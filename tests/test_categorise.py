@@ -80,7 +80,7 @@ def test_history_and_rules_fill_in_the_accounts(book, isolated_home):
     assert result["categorised_by"] == {"rule": 1, "history": 2, "override": 0, "none": 1}
     ledger = book.get_ledger()
     assert ledger.count("Expenses:Food") == 4  # open + history + 2 imported rows
-    assert ledger.count("Expenses:Bakery") == 2  # open + 1 imported row
+    assert ledger.count("Expenses:Bakery") == 3  # open + the rule + 1 imported row
 
 
 def test_a_rule_beats_history(book, isolated_home):

@@ -128,6 +128,9 @@ _ALLOWED_DATED_KINDS = frozenset(
      "price", "event"}
 )
 
+# `include "file"` at the start of a line, in any book file.
+_INCLUDE_LINE_RE = re.compile(r'^include\s+"([^"]+)"', re.MULTILINE)
+
 # A transaction line is a date followed by `txn` or a single-character flag.
 _TXN_FLAGS = frozenset("*!&#?%PSTCURM")
 
@@ -1344,12 +1347,37 @@ class Ledger:
 
     # ---- reads -----------------------------------------------------------
     def read_all(self) -> str:
+        """The text of every file of the book: main.beancount and all it includes.
+
+        Not only the files ``init`` makes: a book may include its own files
+        (a migrated history, a hand-kept file), and the import reads this text
+        to know which accounts are open and which rows are already booked.
+        Missing one re-opens an account (a duplicate ``open``) or books a row
+        twice.
+        """
         parts = []
-        for name in (ACCOUNTS_FILE, TRANSACTIONS_FILE, PRICES_FILE):
-            path = self.root / name
-            if path.exists():
-                parts.append(f"; ==== {name} ====\n" + path.read_text())
+        for path in self._book_files():
+            name = path.relative_to(self.root) if path.is_relative_to(self.root) else path
+            parts.append(f"; ==== {name} ====\n" + path.read_text())
         return "\n".join(parts)
+
+    def _book_files(self) -> list[Path]:
+        """main.beancount and every file it includes, recursively (globs too)."""
+        import glob
+
+        seen: list[Path] = []
+        todo = [self.main]
+        while todo:
+            path = todo.pop(0).resolve()
+            if path in seen or not path.is_file():
+                continue
+            seen.append(path)
+            for match in _INCLUDE_LINE_RE.finditer(path.read_text()):
+                pattern = match.group(1)
+                if not os.path.isabs(pattern):
+                    pattern = str(path.parent / pattern)
+                todo.extend(Path(p) for p in sorted(glob.glob(pattern)))
+        return seen
 
     def query(self, bql: str) -> list[dict[str, str]]:
         """Run a BQL query via bean-query and return rows as dicts.
