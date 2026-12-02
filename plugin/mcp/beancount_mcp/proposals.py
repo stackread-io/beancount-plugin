@@ -596,7 +596,8 @@ def parse_overrides(overrides) -> tuple[dict, dict]:
     return {override_key(k): v for k, v in payees.items()}, dict(rows)
 
 
-def commit(ledger, proposal_id: str, overrides=None, open_new_accounts: bool = False) -> dict:
+def commit(ledger, proposal_id: str, overrides=None, open_new_accounts: bool = False,
+           remember: bool = False) -> dict:
     """Write a stored proposal to the book — bean-check, then git, like every write.
 
     The transactions are rendered HERE from the parsed rows. The model's only
@@ -712,7 +713,7 @@ def commit(ledger, proposal_id: str, overrides=None, open_new_accounts: bool = F
         raise
     record["committed"] = {"commit": result.commit, "at": _now()}
     _save_proposal(root, record)
-    return {
+    outcome = {
         "commit": result.commit,
         "message": result.message,
         "proposal_id": proposal_id,
@@ -724,3 +725,31 @@ def commit(ledger, proposal_id: str, overrides=None, open_new_accounts: bool = F
         "skipped_by_overrides": skipped_by_you,
         "opened_accounts": opened,
     }
+    if remember:
+        outcome["remembered"] = _remember(ledger, payees, proposal_id)
+    return outcome
+
+
+def _remember(ledger, payees: dict, proposal_id: str) -> dict:
+    """Save the payee accounts chosen at commit as rules, in a commit of their own.
+
+    An IBAN key becomes an ``iban`` rule; a name key an exact ``payee`` rule
+    (``^BILLA DANKT$``, matched against the payee key). ``skip`` and per-row
+    overrides are not remembered. The import is already committed, so a
+    failure here is reported, not raised.
+    """
+    from . import rules
+
+    specs = []
+    for key, account in sorted(payees.items()):
+        if account == SKIP:
+            continue
+        iban = importing.normalise_iban(key)
+        specs.append(("iban", iban, account) if iban
+                     else ("payee", rules.exact_payee_pattern(key), account))
+    if not specs:
+        return {"added": 0, "commit": None}
+    try:
+        return rules.add(ledger, specs, message=f"Remember {len(specs)} rules from {proposal_id}")
+    except LedgerError as exc:
+        return {"added": 0, "commit": None, "error": str(exc)}

@@ -306,7 +306,7 @@ The server has these tools:
 `book_location`, `set_book_location`, `create_book`, `book_status`, `list_accounts`, `get_ledger`, `open_accounts`,
 `add_transactions`, `add_directives`, `propose_transactions`, `commit_proposal`, `run_query`,
 `balances`, `assess_book`, `generate_report`, `history`, `revert`, `stage_receipt`,
-`propose_receipt_transaction`.
+`propose_receipt_transaction`, `list_rules`, `add_rule`, `remove_rule`.
 
 The server also has a `bookkeeping` prompt and a `bookkeeping` resource. They contain the
 bookkeeping rules for each MCP client.
@@ -317,7 +317,9 @@ bookkeeping rules for each MCP client.
    the full path of the file (`file_path`). The server reads the file itself. Thus, the size of
    the file is not a problem for the model. The tool does not change the book. It returns a summary with a `proposal_id`. The summary shows the column mapping,
    the counts, the flagged rows and each payee one time.
-2. You select an account for each payee. If the statement has an IBAN column, the plugin
+2. The plugin proposes an account for each payee. It uses a rule first, then the history of the
+   book (see [Categorisation rules](#categorisation-rules)). You check the accounts and select an
+   account for the other payees. If the statement has an IBAN column, the plugin
    identifies each payee by the IBAN of the counterparty, not by the name. Statements from
    countries that use IBANs usually have this column, for example a CSV export of a German
    Girokonto. The name of a counterparty can change from one booking to the next. The IBAN does
@@ -325,9 +327,44 @@ bookkeeping rules for each MCP client.
    (for example a card payment, or a statement from a country without IBANs) is identified by
    the name.
 3. `commit_proposal` writes the proposal with these accounts. The server checks the result and
-   makes one commit.
+   makes one commit. With `remember=true`, the plugin also keeps the accounts that you selected
+   as rules.
 
 The rows do not go through the model. Thus, the model does not limit the size of a statement.
+
+### Categorisation rules
+
+A rule puts the rows of a counterparty on one account. The rules are Beancount entries in the
+file `rules.beancount`:
+
+```beancount
+2026-12-01 custom "rule" "iban"  "AT61 1904 3002 3457 3201" Expenses:Wohnen:Energie
+2026-12-01 custom "rule" "payee" "BILLA|HOFER"              Expenses:Lebensmittel
+2026-12-01 custom "rule" "text"  "PAYPAL.*Steam"            Expenses:Freizeit:Spiele
+```
+
+- `iban` compares the IBAN of the counterparty.
+- `payee` searches a regular expression in the name of the payee. Upper and lower case are
+  the same.
+- `text` searches a regular expression in the booking text. Use it for payment providers, for
+  example PayPal. One PayPal IBAN is used for many merchants.
+
+A `text` rule has priority over an `iban` rule. An `iban` rule has priority over a `payee` rule.
+If two rules of the same kind apply, the newer rule applies.
+
+If no rule applies, the plugin looks at the history of the book. It finds the earlier
+transactions of the same account with the same counterparty (by IBAN, else by name). If all these
+transactions used the same account, the plugin proposes this account. If they used different
+accounts, the plugin proposes no account. It shows the alternatives and you select one.
+
+The summary of the import shows the source of each account: `rule`, `history`, `ambiguous` or
+`none`. An account that you select at the commit has priority over the rules and the history.
+
+`add_rule`, `list_rules` and `remove_rule` change and show the rules. The plugin checks each rule
+before it writes it: the account must be open and the pattern must be correct. If a rule in the
+book has an error, the plugin ignores the rule and tells you. A book from an earlier version has
+no `rules.beancount`. The first rule creates this file and adds `include "rules.beancount"` to
+`main.beancount`.
 
 ### Bank Austria export
 
@@ -362,7 +399,10 @@ The tools do not do OCR. Claude reads the receipt.
 ### Tools that change the book
 
 These tools change the book: `create_book`, `commit_proposal`, `add_transactions`, `open_accounts`,
-`add_directives` and `revert`.
+`add_directives`, `add_rule`, `remove_rule` and `revert`.
+
+`add_directives` and the other general write tools do not accept `custom` entries. Only
+`add_rule`, `remove_rule` and `commit_proposal` (with `remember=true`) write rules.
 
 `set_book_location` changes only the setting in `~/.beancount/config.json`. It does not change a book.
 

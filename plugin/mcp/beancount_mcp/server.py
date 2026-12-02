@@ -21,7 +21,7 @@ from mcp.server.fastmcp import FastMCP
 from mcp.types import ToolAnnotations
 
 from .ledger import Ledger, LedgerError
-from . import assessment, instructions, proposals, receipts, reporting
+from . import assessment, instructions, proposals, receipts, reporting, rules
 
 BOOK_ENV = "BEANCOUNT_BOOK"
 
@@ -444,7 +444,9 @@ def propose_transactions(
 
 
 @mcp.tool(**_tool("Write a proposed import", 'write', destructive=False, idempotent=True))
-def commit_proposal(proposal_id: str, overrides: str = "", open_new_accounts: bool = False) -> str:
+def commit_proposal(
+    proposal_id: str, overrides: str = "", open_new_accounts: bool = False, remember: bool = False,
+) -> str:
     """Write a proposal from `propose_transactions` into the book, as ONE commit.
 
     `overrides` is a JSON object with the accounts you chose:
@@ -467,14 +469,54 @@ def commit_proposal(proposal_id: str, overrides: str = "", open_new_accounts: bo
     the names with the user, then call again with open_new_accounts=true to
     open them in the same commit.
 
+    remember=true also saves each payee account from `overrides.payees` as a
+    categorisation rule (an IBAN as an `iban` rule, a name as an exact `payee`
+    rule), in a second commit, so the next import finds it. Ask the user once
+    per import whether to remember; per-row overrides and "skip" are never
+    remembered.
+
     Only commit after the user has agreed.
     """
     # Raises on refusal, unlike `add_transactions`' catch-and-return, on
     # purpose: MCP reports a raise as `isError: true`, so a caller branching on
     # the error flag cannot read a refused commit as a written one.
     book = _require(_book())
-    result = proposals.commit(book, proposal_id, overrides, open_new_accounts)
+    result = proposals.commit(book, proposal_id, overrides, open_new_accounts, remember)
     return json.dumps(result, indent=1)
+
+
+# ------------------------------------------------------------------ rules ----
+@mcp.tool(**_tool("List categorisation rules", 'read', destructive=False, idempotent=True))
+def list_rules() -> str:
+    """List the book's categorisation rules (`custom "rule"` entries), the one in
+    force first, with where each is written; rules that are broken (an unopened
+    account, a bad pattern) under `problems`. `rules_file` says whether
+    rules.beancount exists and is included — if not, the first add_rule creates
+    it and adds `include "rules.beancount"` to main.beancount; tell the user."""
+    return json.dumps(rules.status(_require(_book())), indent=1)
+
+
+@mcp.tool(**_tool("Add a categorisation rule", 'write', destructive=False, idempotent=True))
+def add_rule(kind: str, pattern: str, account: str) -> str:
+    """Add a rule that puts imported rows on `account`, and commit it.
+
+    kind: "iban" — the counterparty IBAN (exact); "payee" — a case-insensitive
+    regular expression searched in the payee name (and in its key without
+    digit words); "text" — a regular expression searched in the narration, for
+    payment providers such as PayPal whose IBAN stands for many merchants.
+    `text` beats `iban` beats `payee`. A rule with the same kind and pattern is
+    replaced. The account must be open. Show the user the rule before adding.
+    """
+    out = rules.add(_require(_book()), [(kind, pattern, account)])
+    return json.dumps(out, indent=1)
+
+
+@mcp.tool(**_tool("Remove a categorisation rule", 'write', destructive=True, idempotent=False))
+def remove_rule(kind: str, pattern: str) -> str:
+    """Remove the rule with this kind and pattern from rules.beancount, and
+    commit. A rule written elsewhere in the book is named, not removed."""
+    out = rules.remove(_require(_book()), kind, pattern)
+    return json.dumps(out, indent=1)
 
 
 # ---------------------------------------------------------------- reports ----

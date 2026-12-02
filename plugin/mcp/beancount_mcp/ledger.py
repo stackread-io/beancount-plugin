@@ -1116,6 +1116,54 @@ class Ledger:
                 text = rounding_account_open_line() + "\n" + text
         return text, rounding
 
+    def edit_rules(self, plan, message: str) -> dict:
+        """Change ``rules.beancount`` under the write lock, validate, commit.
+
+        ``plan()`` runs INSIDE the lock, so the line numbers it reads are the
+        lines it changes; it returns ``(lines_to_add, line_numbers_to_drop)``.
+        The rule lines are composed by ``rules.format_rule`` from checked
+        values, never from caller text, which is why this bypasses the gate
+        that refuses ``custom`` from the write tools.
+
+        A book made before rules existed gets the file, and an ``include`` of it
+        at the end of ``main.beancount``, in the same commit.
+        """
+        with self.write_lock():
+            add, drop = plan()
+            path = self.root / RULES_FILE
+            existed = path.exists()
+            old_rules = path.read_text() if existed else None
+            main_text = self.main.read_text()
+            included = re.search(
+                r'^include\s+"' + re.escape(RULES_FILE) + r'"', main_text, re.MULTILINE
+            )
+            if not add and not drop:
+                head = self._git("rev-parse", "--short", "HEAD", check=False).stdout.strip()
+                return {"added": 0, "removed": 0, "commit": None, "head": head,
+                        "created_rules_file": False, "added_include": False}
+
+            lines = (old_rules if existed else RULES_FILE_HEADER).splitlines()
+            kept = [line for number, line in enumerate(lines, start=1) if number not in drop]
+            changes = {RULES_FILE: "\n".join(kept + list(add)) + "\n"}
+            if not included:
+                sep = "" if main_text.endswith("\n") or not main_text else "\n"
+                changes["main.beancount"] = main_text + sep + f'include "{RULES_FILE}"\n'
+            backups = {RULES_FILE: old_rules, "main.beancount": main_text}
+            try:
+                for name, content in changes.items():
+                    self._write_atomic(self.root / name, content)
+                self.validate()
+                result = self._commit(message, sorted(changes))
+            except BaseException:
+                if not existed:
+                    path.unlink(missing_ok=True)
+                self._restore({n: o for n, o in backups.items() if o is not None})
+                raise
+            return {
+                "added": len(add), "removed": len(drop), "commit": result.commit,
+                "created_rules_file": not existed, "added_include": not included,
+            }
+
     def upgrade_template(self) -> CommitResult | None:
         """Bring an existing book up to the template ``init`` writes today.
 

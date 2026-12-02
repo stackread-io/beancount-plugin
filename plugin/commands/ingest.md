@@ -93,6 +93,15 @@ whether each line is a debit or credit).
    user and call again with `open_new_accounts=true`. If it is refused, read the error, fix the
    overrides and retry — never leave the user thinking it saved when it didn't.
 
+   **Remember the choices.** If the user chose accounts for payees, ask ONCE per import: "Save
+   these accounts as rules for the next imports?" If yes, pass `remember=true`. Each chosen payee
+   becomes a rule in `rules.beancount` (an IBAN as an `iban` rule, a name as an exact `payee`
+   rule) in a second commit; the result's `remembered` says how many and its commit. If the
+   book has no `rules.beancount` yet (`list_rules` → `rules_file`), say first that the file is
+   created and included from `main.beancount`. A payment provider (one IBAN, many merchants)
+   must not become an `iban` rule: put its rows in `overrides.rows` (never remembered) and
+   suggest a `text` rule with `add_rule` instead.
+
 5. **Report back** the commit id, how many landed, `categorised_by` (rule, history, override,
    none), how many were skipped as already imported, how
    many are still unclassified, and anything flagged. Suggest `/beancount:report` to see the
