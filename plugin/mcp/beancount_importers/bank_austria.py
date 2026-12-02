@@ -35,7 +35,7 @@ from beancount.core import amount as bc_amount
 from beancount.core import data as bc_data
 
 from .common import (
-    ImporterError, Result, Row, account_key, collapse, norm_header, normalise_iban,
+    ImporterError, Result, Row, account_key, collapse, ibans_in_text, norm_header, normalise_iban,
 )
 
 NAME = "Bank Austria"
@@ -53,6 +53,7 @@ COLUMNS = {
     "empfaengername": "payee_name",
     "empfaengerkonto": "payee_account",
     "verwendungszweck": "purpose",
+    "belegdaten": "details",
     "waehrung": "currency",
     "betrag": "amount",
 }
@@ -245,7 +246,43 @@ def _counterparty(values: dict, amount: Decimal, own: str) -> tuple[str, str]:
     else:
         name, account = "", ""
     cleaned = clean_payee(name) if collapse(name) else ""
-    return cleaned or clean_payee(values.get("text") or values.get("purpose")), normalise_iban(account)
+    iban = normalise_iban(account) or _iban_in_row(values, amount, own)
+    return cleaned or clean_payee(values.get("text") or values.get("purpose")), iban
+
+
+# In "Belegdaten" the payer comes after "Zahlungspfl." and the payee after
+# "Zahlungsempf.", each followed by its IBAN.
+_PAYEE_LABEL = re.compile(r"Zahlungsempf|Empf[aä]nger", re.IGNORECASE)
+_PAYER_LABEL = re.compile(r"Zahlungspfl|Auftraggeber", re.IGNORECASE)
+
+
+def _iban_in_row(values: dict, amount: Decimal, own: str) -> str:
+    """The counterparty IBAN when the account columns are empty.
+
+    Many rows carry it only in "Belegdaten" (direct debits) or in the booking
+    text (real-time transfers, glued to the date after it). The own IBAN is
+    never taken. With several candidates, the one after the label of the
+    other side wins (the payee of money out, the payer of money in).
+    """
+    label = _PAYEE_LABEL if amount < 0 else _PAYER_LABEL
+    for field_name in ("details", "text", "purpose"):
+        text = str(values.get(field_name) or "")
+        candidates = [(pos, iban) for pos, iban in ibans_in_text(text)
+                      if not (own and iban == own)]
+        if not candidates:
+            continue
+        labelled = [
+            (pos, iban) for pos, iban in candidates
+            if (last := [m.end() for m in label.finditer(text[:pos])])
+            and not _other_label_between(text, last[-1], pos, amount)
+        ]
+        return (labelled or candidates)[0][1]
+    return ""
+
+
+def _other_label_between(text: str, start: int, end: int, amount: Decimal) -> bool:
+    other = _PAYER_LABEL if amount < 0 else _PAYEE_LABEL
+    return other.search(text[start:end]) is not None
 
 
 def read_rows(data: bytes, own_iban: str = "", filename: str = "") -> Result:

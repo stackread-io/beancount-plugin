@@ -48,6 +48,49 @@ def normalise_iban(text) -> str:
     return candidate if int(digits) % 97 == 1 else ""
 
 
+# IBAN length per country (ISO 13616 registry; SEPA countries and neighbours).
+# Used to cut an IBAN out of free text, where the next characters are often
+# glued to it ("AT61190430023457320103.03/22:13").
+IBAN_LENGTHS = {
+    "AD": 24, "AT": 20, "BE": 16, "BG": 22, "CH": 21, "CY": 28, "CZ": 24, "DE": 22,
+    "DK": 18, "EE": 20, "ES": 24, "FI": 18, "FO": 18, "FR": 27, "GB": 22, "GI": 23,
+    "GL": 18, "GR": 27, "HR": 21, "HU": 28, "IE": 22, "IS": 26, "IT": 27, "LI": 21,
+    "LT": 20, "LU": 20, "LV": 21, "MC": 27, "MT": 31, "NL": 18, "NO": 15, "PL": 28,
+    "PT": 25, "RO": 24, "RS": 22, "SE": 24, "SI": 19, "SK": 24, "SM": 27, "UA": 29,
+    "VA": 22,
+}
+_IBAN_START = re.compile(r"(?<![A-Za-z0-9])([A-Z]{2})(\d{2})")
+# A creditor identifier (CID) looks like an IBAN but is none.
+_NOT_AN_IBAN_BEFORE = re.compile(r"(CID|Creditor|Gläubiger)[\s.:-]*$", re.IGNORECASE)
+
+
+def ibans_in_text(text) -> list[tuple[int, str]]:
+    """Every valid IBAN in free text, as ``(position, IBAN)``.
+
+    An IBAN may be written in groups of four ("AT61 1904 3002 3457 3201") or
+    glued to what follows it; it is cut at its country's length and kept only
+    if the mod-97 checksum holds.
+    """
+    text = str(text or "")
+    found = []
+    for match in _IBAN_START.finditer(text):
+        length = IBAN_LENGTHS.get(match.group(1))
+        if not length or _NOT_AN_IBAN_BEFORE.search(text[:match.start()]):
+            continue
+        chars, i = [], match.start()
+        while i < len(text) and len(chars) < length:
+            ch = text[i]
+            if ch.isalnum():
+                chars.append(ch.upper())
+            elif not (ch == " " and chars and len(chars) % 4 == 0):
+                break  # only the single space between groups of four
+            i += 1
+        iban = normalise_iban("".join(chars)) if len(chars) == length else ""
+        if iban:
+            found.append((match.start(), iban))
+    return found
+
+
 def account_key(text) -> str:
     """An account number or IBAN, compared without spaces and case."""
     return re.sub(r"\s+", "", str(text or "")).upper()

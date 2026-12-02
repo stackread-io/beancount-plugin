@@ -41,8 +41,10 @@ def _serial(iso: str) -> float:
     return float((datetime.date.fromisoformat(iso) - datetime.date(1899, 12, 30)).days)
 
 
-def row(date, text, amount, payer="", payer_acct="", payee="", payee_acct="", purpose="", ccy="EUR"):
+def row(date, text, amount, payer="", payer_acct="", payee="", payee_acct="", purpose="", ccy="EUR",
+        details=""):
     values = {
+        "Belegdaten": details,
         "Buchungsdatum": _serial(date), "Valutadatum": _serial(date), "Buchungstext": text,
         "Währung": ccy, "Betrag": amount, "Auftraggebername": payer,
         "Auftraggeberkonto": payer_acct, "Empfängername": payee, "Empfängerkonto": payee_acct,
@@ -328,3 +330,61 @@ def test_propose_and_commit_a_bank_austria_file(book, xls):
 
     again = json.loads(book.propose_transactions(file_path=str(xls), account="Assets:Giro"))
     assert again["counts"]["skipped_as_already_imported"] == len(ROWS)
+
+
+# ------------------------------------------------- IBAN outside the columns ---
+# Many rows leave both account columns empty although the IBAN is in the row:
+# in "Belegdaten" (direct debits) or in the booking text (real-time credits,
+# where the IBAN is glued to the date that follows it).
+INSURER = _iban("AT", "1200000000000005")
+FRIEND = _iban("AT", "1200000000000006")
+DE_SHOP = _iban("DE", "370400440532013000")
+
+
+def spaced(iban: str) -> str:
+    return " ".join(iban[i:i + 4] for i in range(0, len(iban), 4))
+
+
+def _only(tmp_path, *rows):
+    path = write_xls(tmp_path / "x.xls", rows=list(rows))
+    return ba.read_rows(path.read_bytes(), own_iban=OWN).rows
+
+
+def test_iban_from_belegdaten_of_a_direct_debit(tmp_path):
+    details = (
+        f"SEPA LASTSCHRIFT Belegnr.: 1 Zahlungspfl.: Max Muster ! IBAN: {OWN}: BKAUATWWXXX ! "
+        f"Zahlungsempf.: Versicherung AG ! IBAN: {INSURER}: BKAUATWWXXX ! "
+        f"CID: AT98ZZZ00000000001 SEPA"
+    )
+    [r] = _only(tmp_path, row("2026-03-02", "SEPA Lastschrift a/Versicherung AG", -14.1, details=details))
+    assert r.counterparty_iban == INSURER
+
+
+def test_iban_glued_to_the_date_in_the_booking_text(tmp_path):
+    text = f"Echtzeitgutschrift a/Anna Beispiel {FRIEND}03.03/22:13 Ref: 1148558924253830"
+    [r] = _only(tmp_path, row("2026-03-03", text, 211.34))
+    assert r.counterparty_iban == FRIEND
+    assert r.counterparty == "Anna Beispiel"
+
+
+def test_spaced_foreign_iban_in_the_purpose(tmp_path):
+    [r] = _only(tmp_path, row("2026-03-04", "Überweisung zG/Shop", -9.0,
+                              purpose=f"Rechnung 77 IBAN {spaced(DE_SHOP)} danke"))
+    assert r.counterparty_iban == DE_SHOP
+
+
+def test_own_iban_in_the_text_is_not_the_counterparty(tmp_path):
+    [r] = _only(tmp_path, row("2026-03-05", f"Gutschrift a/Max Muster {OWN}", 5.0))
+    assert r.counterparty_iban == ""
+
+
+def test_numbers_that_only_look_like_an_iban_are_ignored(tmp_path):
+    [r] = _only(tmp_path, row("2026-03-06", "Echtzeitüberweisung zG/SVS 24.01/12:37 "
+                              "Ref: AT3856918015197423 935302333143", -286.58))
+    assert r.counterparty_iban == ""
+
+
+def test_the_account_columns_still_win(tmp_path):
+    [r] = _only(tmp_path, row("2026-03-07", f"Überweisung {FRIEND}", -1.0, payer="Max Muster",
+                              payer_acct=OWN, payee="Shop", payee_acct=SHOP))
+    assert r.counterparty_iban == SHOP
