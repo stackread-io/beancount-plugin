@@ -33,7 +33,21 @@ def test_file_path_gives_the_same_proposal_as_content(book, statement):
     by_path = _propose(book, file_path=str(statement))
     by_content = _propose(book, content=CSV)
     assert by_path["counts"]["proposed"] == 2
-    assert by_path["statement"]["statement_id"] == by_content["statement"]["statement_id"]
+    assert by_path["statement"]["sha256"] == by_content["statement"]["sha256"]
+
+
+def test_a_file_is_read_in_place_and_not_copied_into_the_book(book, statement, isolated_home):
+    # Endpoint security (DLP) may forbid copying a bank export into a synced
+    # folder, and the commit does not need the file: the rows are in the proposal.
+    summary = _propose(book, file_path=str(statement))
+    assert summary["statement"]["statement_id"] is None
+    assert summary["statement"]["path"] == str(statement)
+    store = proposals.store_root(isolated_home / ".beancount" / "main")
+    assert not list(store.glob("statements/*"))
+    book.open_accounts("2020-01-01 open Assets:Giro EUR")
+    result = json.loads(book.commit_proposal(summary["proposal_id"], open_new_accounts=True))
+    assert result["written"] == 2
+    assert "giro-2026-03.csv" in result["message"]
 
 
 def test_file_name_is_recorded(book, statement):

@@ -314,7 +314,7 @@ bookkeeping rules for each MCP client.
 ### Statement import
 
 1. `propose_transactions` reads a statement for one account: CSV, OFX, QFX or a bank export. Give
-   the full path of the file (`file_path`). The server reads the file itself. Thus, the size of
+   the full path of the file (`file_path`). The server reads the file itself. It does not copy the file into the book. Thus, the size of
    the file is not a problem for the model. The tool does not change the book. It returns a summary with a `proposal_id`. The summary shows the column mapping,
    the counts, the flagged rows and each payee one time.
 2. The plugin proposes an account for each payee. It uses a rule first, then the history of the

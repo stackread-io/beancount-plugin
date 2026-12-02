@@ -405,8 +405,9 @@ def propose_transactions(
 
     Give exactly ONE source:
     - `file_path` — the FULL path of the statement file on this machine.
-      Preferred: the server reads the file and its rows never pass through
-      you, so a large statement (up to 8 MB) is no problem;
+      Preferred: the server reads the file in place (it is not copied into
+      the book) and its rows never pass through you, so a large statement
+      (up to 8 MB) is no problem;
     - `statement_id` when you were given one (`stm_…`): the statement is
       already staged beside the book, so do NOT ask for or copy the file;
     - `content` — the statement's bytes, base64-encoded, or its text pasted
@@ -450,9 +451,14 @@ def propose_transactions(
             "statement's text or base64). Nothing was read."
         )
     if file_path.strip():
-        data, name = proposals.read_statement_file(file_path)
-        statement_id = proposals.stage_statement(book.root, data, filename or name)["statement_id"]
-    elif not statement_id:
+        # Read in place, never copied into the book (see proposals.file_statement).
+        data, path = proposals.read_statement_file(file_path)
+        meta = proposals.file_statement(data, Path(path))
+        if filename:
+            meta["filename"] = proposals._clean_filename(filename)
+        summary = proposals.propose_data(book.root, book.read_all(), data, meta, account, **options)
+        return json.dumps(summary, separators=(",", ":"), ensure_ascii=False)
+    if not statement_id:
         statement_id = proposals.stage_statement(
             book.root, proposals.content_to_bytes(content, content_encoding), filename,
         )["statement_id"]

@@ -147,6 +147,23 @@ def content_to_bytes(content, content_encoding: str = "auto") -> bytes:
     return content.encode("utf-8")
 
 
+def file_statement(data: bytes, path: Path) -> dict:
+    """The record of a statement that is read in place and NOT stored.
+
+    A file given by path is parsed where it is. Nothing is copied into the
+    book: endpoint security (DLP) may forbid copying a bank export into a
+    synced folder, and the commit does not need the file — the parsed rows are
+    kept in the proposal.
+    """
+    return {
+        "statement_id": None,
+        "sha256": hashlib.sha256(data).hexdigest(),
+        "bytes": len(data),
+        "filename": _clean_filename(path.name),
+        "path": str(path),
+    }
+
+
 def read_statement_file(file_path: str) -> tuple[bytes, str]:
     """The bytes of a statement file on this machine, and its file name.
 
@@ -172,7 +189,7 @@ def read_statement_file(file_path: str) -> tuple[bytes, str]:
             f"{MAX_STATEMENT_BYTES:,}. Export a shorter date range."
         )
     try:
-        return target.read_bytes(), target.name
+        return target.read_bytes(), str(target)
     except OSError as exc:
         raise ProposalError(f"Could not read {target}: {exc}") from None
 
@@ -348,6 +365,11 @@ def propose(book_root, book_text: str, statement_id: str, account: str, **option
     output is kept on the book under the returned ``proposal_id``.
     """
     data, meta = load_statement(book_root, statement_id)
+    return propose_data(book_root, book_text, data, meta, account, **options)
+
+
+def propose_data(book_root, book_text: str, data: bytes, meta: dict, account: str, **options) -> dict:
+    """``propose`` for statement bytes already in hand (``meta`` describes them)."""
     result = importing.propose(
         data, account, book_text=book_text, filename=meta.get("filename", ""), **options,
     )
@@ -357,7 +379,7 @@ def propose(book_root, book_text: str, statement_id: str, account: str, **option
     record = {
         "proposal_id": proposal_id,
         "created_at": _now(),
-        "statement": _public_statement(meta),
+        "statement": meta if meta.get("statement_id") is None else _public_statement(meta),
         "account": result["account"],
         "options": {k: v for k, v in options.items() if v not in ("", None, "auto", {})},
         "result": result,
