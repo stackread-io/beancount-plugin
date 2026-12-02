@@ -199,6 +199,31 @@ def test_rename_replaces_a_company_with_a_neutral_name(source, tmp_path):
     assert "Wien Energie GmbH  ->  SUPPLIER GMBH" in review
 
 
+def test_single_name_words_are_replaced_in_free_text(tmp_path):
+    # Real case: a transfer text named the account holder by surname only and
+    # a friend by first name only. Whole-name matching missed both.
+    rows = [
+        row("2026-03-01", "Online Überweisung", -30.0, payer="Max Muster", payer_acct=OWN,
+            payee="Anna Beispiel", payee_acct="AT483200000012345864", purpose="Geschenk"),
+        row("2026-03-02", "Echtzeitüberweisung zG/Anna Beispiel 02.09/23:29 Stadtlauf 2026 - Muster. Danke Person!",
+            -15.0, payer="Max Muster", payer_acct=OWN),
+    ]
+    out = tmp_path / "out"
+    anon.run([write_xls(tmp_path / "x.xls", rows=rows)], out, seed=3, target=10)
+    import re
+    text = _texts(out)
+    assert not re.search(r"\bMuster\b", text), "holder surname left"
+    assert not re.search(r"\bAnna\b", text), "first name left"
+    assert "Stadtlauf 2026" in text  # the rest of the text stays
+
+
+def test_review_lists_free_texts_of_transfers(result):
+    review = (result / "review.txt").read_text(encoding="utf-8")
+    assert "Free texts of transfers" in review
+    section = review.split("Free texts of transfers")[1]
+    assert "Strom Teilbetrag" in section  # purpose of a direct debit
+
+
 def test_same_seed_gives_the_same_output(source, tmp_path):
     a, b = tmp_path / "a", tmp_path / "b"
     anon.run([source], a, seed=3, target=50)

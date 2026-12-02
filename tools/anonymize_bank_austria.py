@@ -233,6 +233,20 @@ class Anonymiser:
                         if len(found.split()) >= 2:
                             self.name(found)
 
+    def name_words(self) -> dict[str, str]:
+        """Each word (3+ letters) of the holder's and the replaced people's
+        names -> its replacement. Company words are left alone."""
+        words: dict[str, str] = {}
+        sources = [(n, "Inhaber") for n in self.holder_names]
+        sources += [(n, p) for n, p in self.people.items()]
+        sources += [(n, self.person(n)) for n in self.force_replace]
+        for name, fake in sources:
+            for word in re.findall(r"[^\W\d_]{3,}", name):
+                key = word.lower()
+                if key not in _COMPANY_WORDS and key != "person":
+                    words.setdefault(key, fake)
+        return dict(sorted(words.items(), key=lambda kv: -len(kv[0])))
+
     def text(self, value) -> str:
         t = collapse(value)
         if not t:
@@ -250,6 +264,10 @@ class Anonymiser:
             if real:
                 fake = HOLDER_PSEUDONYM if real in self.holder_names else self.person(real)
                 t = re.sub(re.escape(real), lambda _m, f=fake: protect(f), t, flags=re.I)
+        # Single words of those names too: a text may name someone by first
+        # name or surname only ("Stadtlauf - Muster. Danke Person!").
+        for word, fake in self.name_words().items():
+            t = re.sub(rf"(?<![\w]){re.escape(word)}(?![\w])", lambda _m, f=fake: protect(f), t, flags=re.I)
         t = _DATE_IN_TEXT.sub(lambda m: protect(self.shift_text_date(m)), t)
         t = _CARD_AMOUNT.sub(lambda m: m.group(1) + protect(self.scale_text_amount(m.group(2))), t)
         t = _LONG_NUMBER.sub(lambda m: self.fake_number(m.group(0)), t)
@@ -333,6 +351,20 @@ def card_merchants(header, rows) -> list[str]:
     return sorted(found)
 
 
+def transfer_texts(header, rows) -> list[str]:
+    """Booking text and purpose of every row with a counterparty name or a
+    zG/ a/ v/ marker — free text where people are named, as published."""
+    col = {norm_header(h): i for i, h in enumerate(header)}
+    found = []
+    for r in rows:
+        names = [collapse(r[col[f]]) for f in ("auftraggebername", "empfaengername") if f in col]
+        text = collapse(r[col["buchungstext"]]) if "buchungstext" in col else ""
+        purpose = collapse(r[col["verwendungszweck"]]) if "verwendungszweck" in col else ""
+        if any(names) or re.search(r"(zG|a|v)/", text):
+            found.append(" · ".join(p for p in (text, purpose) if p))
+    return sorted(set(found))
+
+
 def write(out: Path, header, rows, anonymiser, report_lines):
     out.mkdir(parents=True, exist_ok=True)
     with open(out / "rows.jsonl", "w", encoding="utf-8") as handle:
@@ -369,6 +401,10 @@ def write(out: Path, header, rows, anonymiser, report_lines):
         f"Merchants in card texts ({len(card_merchants(header, rows))}) — these stay as they are; "
         "check that none is a person (add it to --names replace):",
         *[f"  {m}" for m in card_merchants(header, rows)],
+        "",
+        f"Free texts of transfers ({len(transfer_texts(header, rows))}) — names can hide here; "
+        "check them (add a name to --names replace):",
+        *[f"  {t}" for t in transfer_texts(header, rows)],
         "",
         "This file names real people. Do NOT commit it.",
     ]
