@@ -143,3 +143,12 @@ def test_unknown_counterparty_has_no_suggestion(tmp_path):
     h = learn(tmp_path, txn("2026-01-05", "BILLA", "-12.00", "Expenses:Lebensmittel"))
     assert h.suggest(counterparty_iban=IBAN, payee="Neuer Laden") is None
     assert h.suggest() is None
+
+
+def test_closed_accounts_are_not_suggested(tmp_path):
+    h = learn(
+        tmp_path,
+        txn("2026-01-05", "BILLA", "-12.00", "Expenses:Drogerie"),
+        "2026-02-01 close Expenses:Drogerie\n",
+    )
+    assert h.suggest(payee="BILLA") is None

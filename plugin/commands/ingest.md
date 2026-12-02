@@ -60,10 +60,16 @@ whether each line is a debit or credit).
    `date_format`, `delimiter`, `decimal_separator`, `sign`, `opening_balance`) — never by editing
    the amounts.
 
-3. **Categorise by payee.** This is your job and the tool deliberately does not do it. Choose an
-   account for each entry in `payees`, following the **beancount-accounting** skill. Payees you
-   leave out stay on `Expenses:Unclassified` / `Income:Unclassified`. Flagged rows (`!`) are rows
-   the file itself could not settle; say so rather than guessing.
+3. **Check the categories, then fill the gaps.** Each entry in `payees` has a `category`: the
+   account and where it came from. `rule` is a `custom "rule"` entry in the book. `history` means
+   earlier transactions with the same counterparty used that account (`seen` says how many).
+   `none` is the placeholder `Expenses:Unclassified` / `Income:Unclassified`. `ambiguous` means
+   earlier transactions used different accounts: its `alternatives` are listed and nothing was
+   guessed — ask the user. `mixed` means the rows of one payee got different accounts (a `text`
+   rule on a payment provider). `categorised` counts the rows per source. Show the user each
+   payee's account and source. For `none` and `ambiguous`, choose an account following the
+   **beancount-accounting** skill, or ask. Broken rules are named in `notes`. Flagged rows (`!`)
+   are rows the file itself could not settle; say so rather than guessing.
 
    **A payee is identified by the counterparty's IBAN, not by its name,** whenever the statement
    has an IBAN column. This is common in countries that use IBANs, for example a German Girokonto
@@ -80,13 +86,15 @@ whether each line is a debit or credit).
 
 4. **Preview, then commit.** Show the user `counts`, the date range and anything flagged. Once
    they agree, call `commit_proposal(proposal_id, overrides='{"payees": {"<payee>":
-   "<account>"}}')`. It writes the parsed rows itself — do **not** re-type them into
+   "<account>"}}')`, with overrides only for what should differ from the proposed `category`
+   (overrides beat rules and history). It writes the parsed rows itself — do **not** re-type them into
    `add_transactions`. The server validates with bean-check and commits to git as one commit; rows
    already in the book are skipped. If it names accounts that are not open, confirm them with the
    user and call again with `open_new_accounts=true`. If it is refused, read the error, fix the
    overrides and retry — never leave the user thinking it saved when it didn't.
 
-5. **Report back** the commit id, how many landed, how many were skipped as already imported, how
+5. **Report back** the commit id, how many landed, `categorised_by` (rule, history, override,
+   none), how many were skipped as already imported, how
    many are still unclassified, and anything flagged. Suggest `/beancount:report` to see the
    updated numbers.
 

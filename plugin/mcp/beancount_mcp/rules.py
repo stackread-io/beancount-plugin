@@ -72,9 +72,15 @@ def _negate(date: str) -> tuple[int, ...]:
 def load(main: str | Path) -> RuleSet:
     """Read every `custom "rule"` entry of the book whose main file is ``main``."""
     from beancount import loader
-    from beancount.core import data
 
     entries, _errors, _options = loader.load_file(str(main))
+    return from_entries(entries)
+
+
+def from_entries(entries) -> RuleSet:
+    """The rules among already-loaded book ``entries``."""
+    from beancount.core import data
+
     opened = {e.account for e in entries if isinstance(e, data.Open)}
     ruleset = RuleSet()
     customs = [e for e in entries if isinstance(e, data.Custom) and e.type == "rule"]

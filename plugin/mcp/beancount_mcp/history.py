@@ -77,6 +77,7 @@ def learn(entries, account: str) -> History:
     from beancount.core import data
 
     hist = History()
+    closed = {e.account for e in entries if isinstance(e, data.Close)}
     for entry in entries:
         if not isinstance(entry, data.Transaction) or entry.flag == "!":
             continue
@@ -87,7 +88,7 @@ def learn(entries, account: str) -> History:
         if len(others) != 1:
             continue
         other = next(iter(others))
-        if other in _NOT_A_CHOICE:
+        if other in _NOT_A_CHOICE or other in closed:
             continue
         iban = normalise_iban(str((entry.meta or {}).get(COUNTERPARTY_IBAN_KEY, "")))
         hist.teach(other, iban, entry.payee or entry.narration or "")
