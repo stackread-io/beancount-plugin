@@ -33,7 +33,7 @@ input always gives the same result. The LLM does not do these steps:
   book does not change.
 - **Calculation.** Balances, totals, currency conversions and reports come from Beancount
   (`bean-query`). The LLM does not calculate a number.
-- **Statement import.** The plugin reads CSV, OFX and QFX statements with its own parser. The rows
+- **Statement import.** The plugin reads CSV, OFX, QFX and Bank Austria `.xls` statements with its own parser. The rows
   do not go through the LLM. Thus, the LLM cannot change an amount or a date.
 - **History.** git records each accepted change. You can see each change and undo it.
 
@@ -59,7 +59,7 @@ data that it reads for you, for example a statement summary or a query result.
 |---|---|
 | `/beancount:init [name] [currency]` | Creates the local book and a starter chart of accounts. It asks you where to keep the book. |
 | `/beancount:location [path\|default]` | Shows the directory of the book, or sets a new directory. |
-| `/beancount:ingest <file or text>` | Imports a bank or card statement (CSV, OFX/QFX, PDF), a receipt photo or a text description. The result is a set of correct transactions. |
+| `/beancount:ingest <file or text>` | Imports a bank or card statement (CSV, OFX/QFX, Bank Austria `.xls`, PDF), a receipt photo or a text description. The result is a set of correct transactions. |
 | `/beancount:report [html\|excel\|both] [as-of] [period-start]` | Makes an HTML report, an Excel workbook or the two. The report has a balance sheet, an income statement and the transactions. |
 | `/beancount:status [question]` | Shows the net worth, the balances and the recent changes. It can also answer a question about your money. |
 | `/beancount:assess [focus]` | Examines the book. It shows the run rate, the categories, the changes, unusual entries and gaps in the data. |
@@ -313,8 +313,9 @@ bookkeeping rules for each MCP client.
 
 ### Statement import
 
-1. `propose_transactions` reads a CSV, OFX or QFX statement for one account. It does not change
-   the book. It returns a summary with a `proposal_id`. The summary shows the column mapping,
+1. `propose_transactions` reads a statement for one account: CSV, OFX, QFX or a bank export. Give
+   the full path of the file (`file_path`). The server reads the file itself. Thus, the size of
+   the file is not a problem for the model. The tool does not change the book. It returns a summary with a `proposal_id`. The summary shows the column mapping,
    the counts, the flagged rows and each payee one time.
 2. You select an account for each payee. If the statement has an IBAN column, the plugin
    identifies each payee by the IBAN of the counterparty, not by the name. Statements from
@@ -327,6 +328,27 @@ bookkeeping rules for each MCP client.
    makes one commit.
 
 The rows do not go through the model. Thus, the model does not limit the size of a statement.
+
+### Bank Austria export
+
+The plugin recognises the Bank Austria "Umsatzliste" (`.xls`) by its content. The file has two
+sides for each booking: the payer (Auftraggeber) and the payee (Empfänger). One side is your own
+account. The plugin uses the other side as the counterparty.
+
+To find your own IBAN, the plugin uses the first available source in this sequence:
+
+1. The `iban:` metadata on the `open` entry of the account. This is the best source.
+2. The IBAN in the file name. Bank Austria puts it there.
+3. The IBAN that is in each booking with two account numbers.
+
+Add your IBAN to the account like this:
+
+```beancount
+2025-01-01 open Assets:Bank:BankAustria:Giro EUR
+  iban: "AT61 1904 3002 3457 3201"
+```
+
+If the plugin cannot find your IBAN, it stops the import. The book does not change.
 
 ### Receipt import
 
@@ -363,7 +385,47 @@ To start the server with a test book:
 BEANCOUNT_BOOK=/tmp/testbook uv run beancount-mcp
 ```
 
-Structure of the repository:
+### Tests
+
+Use this command in the root directory of the repository:
+
+```bash
+uv run --project plugin --group test pytest tests
+```
+
+GitHub Actions runs the same tests on Linux and macOS for each push.
+
+The tests use only made-up data and anonymized data. Never put real bank data in the repository.
+
+### Test data from real exports
+
+`tools/anonymize_bank_austria.py` makes test data from real Bank Austria exports. Run it on your
+own computer. It writes to `tmp/anonymized/`. Git ignores this directory.
+
+```bash
+uv run --project plugin --group test python tools/anonymize_bank_austria.py ~/path/to/*.xls
+```
+
+The tool replaces people, IBANs, account numbers and long numbers. It multiplies all amounts by
+one factor and moves all dates by one offset. Read `review.txt` before you use the result. It
+shows the names that the tool kept and the free texts of transfers. To replace more names, use
+`--names tmp/names.json`. Do not commit `review.txt` or `preview.csv`: they contain real names.
+
+### Acceptance test
+
+`tools/acceptance_bank_austria.py` imports real exports into a separate test book and compares
+the result with your expected numbers. It does not change your book. Put the expected numbers in
+a local file. `tools/acceptance_bank_austria.example.json` shows the format.
+
+```bash
+uv run --project plugin --group test python tools/acceptance_bank_austria.py \
+  --expected tmp/acceptance.json --book-dir ~/beancount-acceptance-book ~/path/to/*.xls
+```
+
+Use a `--book-dir` that is not in a synchronized folder (Dropbox, iCloud, OneDrive). The test book
+contains a copy of each export.
+
+### Structure of the repository
 
 ```
 .claude-plugin/marketplace.json   marketplace entry
@@ -371,8 +433,11 @@ plugin/.claude-plugin/plugin.json plugin manifest
 plugin/.mcp.json                  starts the server with `uv run`
 plugin/pyproject.toml             Python package (beancount-mcp)
 plugin/mcp/beancount_mcp/         the MCP server
+plugin/mcp/beancount_importers/   bank importers (Bank Austria), also as beangulp importers
 plugin/commands/                  slash commands
 plugin/skills/                    the beancount-accounting skill
+tests/                            tests and anonymized test data (tests/fixtures/)
+tools/                            anonymizer and acceptance test for real exports
 docs/architecture.html            source of the architecture diagram (docs/architecture-v4.png)
 ```
 

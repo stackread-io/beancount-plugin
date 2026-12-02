@@ -5,11 +5,12 @@ argument-hint: "[path to statement/CSV/receipt | free text]"
 
 Ingest the data referenced by `$ARGUMENTS` into the user's Beancount book.
 
-`$ARGUMENTS` may be a file path (CSV, OFX/QFX, PDF, an image of a receipt), a directory of such
+`$ARGUMENTS` may be a file path (CSV, OFX/QFX, a bank export such as the Bank Austria `.xls`, PDF,
+an image of a receipt), a directory of such
 files, or a plain-language description ("I got paid $4000, spent $200 on software"). If it's empty,
 ask the user what to import.
 
-## CSV, OFX and QFX go through the importer, not through you
+## CSV, OFX, QFX and bank exports go through the importer, not through you
 
 `propose_transactions` parses statements. Do **not** read a CSV yourself and work out which column
 is the amount: that answer changes between runs, and the tool's does not.
@@ -21,6 +22,21 @@ with what you read and an honest confidence for each field. It returns a proposa
 uncertain flagged rather than filled in, and it will tell you BEFORE the write if the account is
 pinned to another currency or was never opened. Show the proposal to the user, ask about anything
 flagged, and only then pass its `beancount` to `add_transactions` unchanged.
+
+**Bank exports** are recognised by their content, not by their name. Today that is the Bank
+Austria "Umsatzliste" (`.xls`). Pass it by `file_path` like a CSV. The summary then has
+`mapping.bank` and `mapping.own_iban`: the account holder's own IBAN, which is never treated as a
+counterparty. `mapping.own_iban_source` says where it came from, in this order:
+
+- the `iban:` metadata on the account's `open` entry (best: explicit);
+- the IBAN in the file name (Bank Austria names the export `…-Umsatzliste-…-AT….xls`);
+- the rows themselves (the IBAN in every row that has both account columns).
+
+If the import is refused because the own IBAN is unclear, tell the user to add it to the account's
+`open` entry in the book (`iban: "AT…"` on the line under it — there is no tool to amend an
+existing `open`, so this is a manual edit) and import again. For SEPA direct debits the bank puts
+the collecting company in the payer column; the importer handles that, so the creditor is the
+payee and its IBAN is the counterparty IBAN.
 
 A PDF bank STATEMENT is neither: extract the transactions from it (date, payee, amount, and
 whether each line is a debit or credit).

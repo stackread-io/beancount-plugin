@@ -77,7 +77,8 @@ against `Equity:Opening-Balances`:
 
 ## Importing bank / card statements
 
-**A CSV, OFX or QFX goes through `propose_transactions`, not through you.** Pass its full path as
+**A CSV, OFX, QFX or bank export (e.g. the Bank Austria `.xls`) goes through `propose_transactions`,
+not through you.** Pass its full path as
 `file_path` (or the `statement_id` you were given) — never copy the file into `content` — name the
 account, and it returns a summary: the column
 mapping it detected — which column was the amount, which date format, and which way a positive
