@@ -97,6 +97,16 @@ _GIT_MISSING = (
 ACCOUNTS_FILE = "accounts.beancount"
 TRANSACTIONS_FILE = "transactions.beancount"
 PRICES_FILE = "prices.beancount"
+# Categorisation rules (`custom "rule"` entries, see rules.py). Written by hand
+# or by the rule tools, never by add_directives: the write gate refuses custom.
+RULES_FILE = "rules.beancount"
+RULES_FILE_HEADER = (
+    "; Categorisation rules. One per line:\n"
+    ';   2026-12-01 custom "rule" "iban"  "<IBAN>"    Expenses:Category\n'
+    ';   2026-12-01 custom "rule" "payee" "<pattern>" Expenses:Category\n'
+    ';   2026-12-01 custom "rule" "text"  "<pattern>" Expenses:Category\n'
+    "; text beats iban beats payee; within a kind the newer rule wins.\n"
+)
 
 _OPEN_PREFIXES = ("open ", "close ", "commodity ", "note ", "document ")
 
@@ -889,6 +899,7 @@ class Ledger:
             f'include "{ACCOUNTS_FILE}"\n'
             f'include "{TRANSACTIONS_FILE}"\n'
             f'include "{PRICES_FILE}"\n'
+            f'include "{RULES_FILE}"\n'
         )
         (self.root / ACCOUNTS_FILE).write_text(
             "; Account openings live here.\n"
@@ -896,6 +907,7 @@ class Ledger:
         )
         (self.root / TRANSACTIONS_FILE).write_text("; Transactions live here.\n")
         (self.root / PRICES_FILE).write_text("; Price directives live here.\n")
+        (self.root / RULES_FILE).write_text(RULES_FILE_HEADER)
         (self.root / ".gitignore").write_text(
             "".join(line + "\n" for line in GITIGNORE_LINES)
         )
@@ -913,6 +925,7 @@ class Ledger:
                 ACCOUNTS_FILE,
                 TRANSACTIONS_FILE,
                 PRICES_FILE,
+                RULES_FILE,
             ],
         )
 
