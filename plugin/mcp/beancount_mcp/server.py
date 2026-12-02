@@ -21,7 +21,7 @@ from mcp.server.fastmcp import FastMCP
 from mcp.types import ToolAnnotations
 
 from .ledger import Ledger, LedgerError
-from . import assessment, instructions, proposals, receipts, reporting, rules
+from . import assessment, charts, instructions, proposals, receipts, reporting, rules
 
 BOOK_ENV = "BEANCOUNT_BOOK"
 
@@ -291,6 +291,26 @@ def add_directives(beancount_text: str, message: str = "Update ledger via AI") -
 def list_accounts() -> str:
     """List every account currently open in the book."""
     return "\n".join(_require(_book()).accounts()) or "(no accounts yet)"
+
+
+@mcp.tool(**_tool("Starter chart of accounts", 'read', destructive=False, idempotent=True))
+def starter_chart(language: str = "de-AT", currency: str = "EUR") -> str:
+    """A starter chart of accounts for a household, as `open` directives.
+
+    language: "de-AT" (German names, Austrian terms) or "en". currency: the
+    book's currency; bank, card and loan accounts are pinned to it, category
+    accounts are not. Accounts already open in the book are left out. Nothing
+    is written: show the chart to the user, remove what they do not want, and
+    open the rest with open_accounts.
+    """
+    ledger = _book()
+    opened: set[str] = set()
+    if ledger.exists():
+        opened = rules._opened(rules._load_entries(ledger.main))
+    try:
+        return charts.render(language, currency, skip=opened)
+    except ValueError as exc:
+        raise LedgerError(str(exc)) from None
 
 
 @mcp.tool(**_tool("Read the whole ledger", 'read', destructive=False, idempotent=True))

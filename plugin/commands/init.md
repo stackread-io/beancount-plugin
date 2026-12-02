@@ -27,11 +27,13 @@ Do this in order:
    that and ask for another directory. If it fails with "`git` not found", relay the install
    command it gives and stop.
 
-4. **Seed the opening structure.** Offer to set up a starter chart of accounts. If the user
-   agrees (or says something like "set up my money situation"), use `open_accounts` to open
-   sensible accounts — typically `Assets:Checking`, `Assets:Savings`,
-   `Liabilities:CreditCard`, `Income:*`, `Expenses:*` — following the double-entry rules in the
-   beancount-accounting skill. Skip this if the book already has accounts.
+4. **Seed the opening structure.** Offer a starter chart of accounts. Ask which language the
+   account names should use: `de-AT` (German names, Austrian terms such as Abfertigung,
+   Sonderzahlungen, ORF-Beitrag) or `en`. Call `starter_chart(language, currency)`. It returns
+   `open` directives and writes nothing; accounts already open are left out. Show the list to the
+   user, grouped by Assets, Liabilities, Income and Expenses, remove what they do not want, add
+   what they name (following the conventions in the beancount-accounting skill), and open the
+   result with `open_accounts`. Skip this if the user declines.
 
 5. **Confirm against the book, not your own memory.** Call `book_status` and show the location,
    currency and account count it returns. Then point at what is next:

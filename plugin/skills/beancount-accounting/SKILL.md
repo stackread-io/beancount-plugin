@@ -109,6 +109,31 @@ Either way:
    it once instead of twice, and stripping it is silent: nothing fails until the user has two
    of everything.
 
+## Categories: rules and history
+
+`propose_transactions` already proposes an account for each payee: a `custom "rule"` in the book
+first, then earlier transactions with the same counterparty. Check what it proposes instead of
+choosing again. When the user picks accounts, offer once to remember them (`remember=true` on
+`commit_proposal`). For a rule the user describes ("everything from BILLA is groceries"), use
+`add_rule`. A payment provider (PayPal, Klarna) gets a `text` rule on the booking text, never an
+`iban` rule: its IBAN stands for many merchants.
+
+## Household conventions
+
+These are recommendations, not checks. The starter chart (`starter_chart`) follows them.
+
+| Topic | How to book it |
+|---|---|
+| Children's savings | Simple: the transfer is an expense, `Expenses:Kinder:Sparen`. Exact: the child's account as an asset plus an equal trust liability (`Assets:Kinder:<Name>:Sparbuch`, `Liabilities:Treuhand:Kinder:<Name>`), so it does not count to the parents' net worth. Costs per child under `Expenses:Kinder:<Name>`. |
+| Net worth | Assets minus Liabilities. Securities as commodities with cost and `price` entries. Money that is tied up (pension with surrender value, Abfertigung) under `Assets:Vorsorge` or `Assets:Gebunden`: it counts to net worth but not to the cash you can plan with. |
+| Loans | Split each instalment: principal to `Liabilities:Bank:Kredit`, interest to `Expenses:Finanzen:Kreditzinsen`. Check the balance with a `balance` entry from the annual statement. |
+| Abfertigung (AT) | The fund as `Assets:Vorsorge:Abfertigung:<Kasse>`; the employer's contributions as `Income:Vorsorge:Abfertigung-Beitraege`, the gains as `Income:Vorsorge:Abfertigung-Veranlagung`. |
+| 13th/14th salary | Own income account `Income:Gehalt:Sonderzahlungen`, so the monthly salary stays comparable. |
+| Sinking funds | Sub-accounts of the bank account (`Assets:Bank:Giro:Urlaub`). A `balance` on the parent includes them, so the bank balance check stays valid. |
+| Annual payments | Book them in the month they are paid. Planning spreads them, not the ledger. |
+| Cash | A withdrawal is `Expenses:Bargeld` unless the user keeps a cash account. |
+| Unclear rows | Leave them on `Expenses:Unclassified` / `Income:Unclassified` or flag with `!`. Do not invent a "to check" category. |
+
 ## Multi-currency
 
 Amounts always carry a currency: `12.00 USD`, `9.50 EUR`. For a foreign purchase paid from a USD

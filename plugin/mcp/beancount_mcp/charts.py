@@ -1,0 +1,126 @@
+"""Starter charts of accounts for a household book.
+
+Two templates: ``de-AT`` (German account names, Austrian terms such as
+Abfertigung, ORF-Beitrag and Sonderzahlungen) and ``en``. They are a starting
+point, not a rule: ``/beancount:init`` shows the chart and opens only what the
+person agrees to.
+
+Bank, card and loan accounts are pinned to the book's currency. Category
+accounts (Income, Expenses) are not: a foreign-currency purchase must be able
+to land on them. Securities and pension accounts are not pinned either; they
+hold units, not only money.
+"""
+from __future__ import annotations
+
+import re
+
+OPEN_DATE = "1970-01-01"
+_CURRENCY_RE = re.compile(r"[A-Z][A-Z0-9'._-]{0,22}[A-Z0-9]")
+
+# (account, pinned to the book currency)
+_DE_AT = [
+    ("Assets:Bank:Giro", True),
+    ("Assets:Bank:Sparkonto", True),
+    ("Assets:Depot", False),
+    ("Assets:Vorsorge:Abfertigung", False),
+    ("Assets:Vorsorge:Pension", False),
+    ("Assets:Gebunden", False),
+    ("Assets:Verrechnung:Spesen", False),
+    ("Liabilities:Bank:Kredit", True),
+    ("Liabilities:Kreditkarte", True),
+    ("Liabilities:Privat", True),
+    ("Income:Gehalt:Laufend", False),
+    ("Income:Gehalt:Sonderzahlungen", False),
+    ("Income:Gehalt:Bonus", False),
+    ("Income:Kapitalertrag:Zinsen-Dividenden", False),
+    ("Income:Kapitalertrag:Ausschuettungsgleich", False),
+    ("Income:Steuer:Rueckerstattung", False),
+    ("Income:Vorsorge:Abfertigung-Beitraege", False),
+    ("Income:Vorsorge:Abfertigung-Veranlagung", False),
+    ("Income:Sonstiges", False),
+    ("Expenses:Bargeld", False),
+    ("Expenses:Bildung:Kurse", False),
+    ("Expenses:Finanzen:Bankspesen-Zinsen", False),
+    ("Expenses:Finanzen:Kreditzinsen", False),
+    ("Expenses:Freizeit:Ausfluege", False),
+    ("Expenses:Freizeit:Reisen-Urlaub", False),
+    ("Expenses:Gastro:Essen-Lieferdienst", False),
+    ("Expenses:Gesundheit", False),
+    ("Expenses:Haushalt:Einrichtung", False),
+    ("Expenses:Haushalt:Online-Shopping", False),
+    ("Expenses:Kinder:Betreuung-Schule", False),
+    ("Expenses:Kinder:Sparen", False),
+    ("Expenses:Kleidung-Persoenliches", False),
+    ("Expenses:Kommunikation:Abos-Mitgliedschaften", False),
+    ("Expenses:Kommunikation:Telekom", False),
+    ("Expenses:Nahrung:Lebensmittel-Drogerie", False),
+    ("Expenses:Sonstiges:Anschaffungen", False),
+    ("Expenses:Steuern:Finanzamt", False),
+    ("Expenses:Steuern:SVS", False),
+    ("Expenses:Transfers:Unterhalt", False),
+    ("Expenses:Verkehr:Mobilitaet", False),
+    ("Expenses:Versicherungen", False),
+    ("Expenses:Vorsorge:Kosten", False),
+    ("Expenses:Wohnen:Energie:Gas", False),
+    ("Expenses:Wohnen:Energie:Strom", False),
+    ("Expenses:Wohnen:Miete", False),
+    ("Expenses:Wohnen:ORF-Beitrag", False),
+]
+
+_EN = [
+    ("Assets:Bank:Checking", True),
+    ("Assets:Bank:Savings", True),
+    ("Assets:Investments", False),
+    ("Assets:Retirement", False),
+    ("Assets:Restricted", False),
+    ("Assets:Receivable:Expenses", False),
+    ("Liabilities:Bank:Loan", True),
+    ("Liabilities:CreditCard", True),
+    ("Liabilities:Private", True),
+    ("Income:Salary:Regular", False),
+    ("Income:Salary:Bonus", False),
+    ("Income:Investments:Interest-Dividends", False),
+    ("Income:Tax:Refund", False),
+    ("Income:Other", False),
+    ("Expenses:Cash", False),
+    ("Expenses:Education", False),
+    ("Expenses:Finance:BankFees", False),
+    ("Expenses:Finance:LoanInterest", False),
+    ("Expenses:Leisure:Outings", False),
+    ("Expenses:Leisure:Travel", False),
+    ("Expenses:Dining:Restaurants-Delivery", False),
+    ("Expenses:Health", False),
+    ("Expenses:Household:Furnishing", False),
+    ("Expenses:Household:OnlineShopping", False),
+    ("Expenses:Kids:Childcare-School", False),
+    ("Expenses:Kids:Savings", False),
+    ("Expenses:Clothing-Personal", False),
+    ("Expenses:Communication:Subscriptions", False),
+    ("Expenses:Communication:Phone-Internet", False),
+    ("Expenses:Food:Groceries", False),
+    ("Expenses:Other:Purchases", False),
+    ("Expenses:Taxes:IncomeTax", False),
+    ("Expenses:Transfers:Support", False),
+    ("Expenses:Transport", False),
+    ("Expenses:Insurance", False),
+    ("Expenses:Housing:Energy:Gas", False),
+    ("Expenses:Housing:Energy:Electricity", False),
+    ("Expenses:Housing:Rent", False),
+]
+
+CHARTS = {"de-AT": _DE_AT, "en": _EN}
+LANGUAGES = tuple(CHARTS)
+
+
+def render(language: str, currency: str, skip=frozenset()) -> str:
+    """The chart as `open` directives; accounts in ``skip`` are left out."""
+    if language not in CHARTS:
+        raise ValueError(f"No chart for {language!r}; use one of {', '.join(LANGUAGES)}.")
+    if not _CURRENCY_RE.fullmatch(currency or ""):
+        raise ValueError(f"{currency!r} is not a currency code like EUR.")
+    lines = [
+        f"{OPEN_DATE} open {account}" + (f" {currency}" if pinned else "")
+        for account, pinned in CHARTS[language]
+        if account not in skip
+    ]
+    return "\n".join(lines)

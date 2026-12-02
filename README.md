@@ -306,7 +306,7 @@ The server has these tools:
 `book_location`, `set_book_location`, `create_book`, `book_status`, `list_accounts`, `get_ledger`, `open_accounts`,
 `add_transactions`, `add_directives`, `propose_transactions`, `commit_proposal`, `run_query`,
 `balances`, `assess_book`, `generate_report`, `history`, `revert`, `stage_receipt`,
-`propose_receipt_transaction`, `list_rules`, `add_rule`, `remove_rule`.
+`propose_receipt_transaction`, `list_rules`, `add_rule`, `remove_rule`, `starter_chart`.
 
 The server also has a `bookkeeping` prompt and a `bookkeeping` resource. They contain the
 bookkeeping rules for each MCP client.
