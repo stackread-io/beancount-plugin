@@ -18,8 +18,9 @@ The old book is only read. A NEW book is made in an empty directory:
    account's transactions that no export contains (opening balance, rows from
    a PDF). An old transaction that a row matches but that is split over
    several accounts is copied as it is, and the row is skipped.
-4. The bank account's balance and pad entries are written last, so bean-check
-   verifies the re-imported account against them.
+4. The balance and pad entries of the bank account and of the accounts on the
+   other side of the re-imported rows (a transfer to savings, a loan payment)
+   are written last, so bean-check verifies them after the import.
 5. Every account's final balance is compared with the old book.
 
 The book location setting is not changed unless --switch is given.
@@ -183,8 +184,13 @@ def run(old_main: Path, new_dir: Path, account: str, files: list[Path],
         replaced = {id(t) for t in matched.values() if _category(t, account)}
         matched_ids = {id(t) for t in matched.values()}
         old_bank_ids = {id(t) for t in old_bank}
+        # Until the rows are imported, the accounts on the other side of the
+        # replaced transactions (a transfer to savings, a loan payment) miss
+        # those postings, so their balance/pad entries wait as well.
+        waiting = {account} | {_category(t, account) for t in matched.values()
+                               if id(t) in replaced}
 
-        # 3. Copy the rest of the old book; the bank's balance/pad entries wait.
+        # 3. Copy the rest of the old book; balance/pad entries of `waiting` wait.
         new_opens = {e.account for e in _load(new_dir / "main.beancount")[0] if isinstance(e, data.Open)}
         copied, deferred = [], []
         for entry in entries:
@@ -192,7 +198,7 @@ def run(old_main: Path, new_dir: Path, account: str, files: list[Path],
                 continue
             if isinstance(entry, data.Open) and entry.account in new_opens:
                 continue
-            if isinstance(entry, (data.Balance, data.Pad)) and entry.account == account:
+            if isinstance(entry, (data.Balance, data.Pad)) and entry.account in waiting:
                 deferred.append(entry)
                 continue
             if id(entry) in old_bank_ids:
@@ -242,11 +248,11 @@ def run(old_main: Path, new_dir: Path, account: str, files: list[Path],
             for r in rows if r["import_id"] not in matched
         ]
 
-        # 5. The bank's balance assertions, last.
+        # 5. The held-back balance assertions, last.
         if deferred:
             before = migrated.read_text()
             migrated.write_text(
-                before + "\n; Balance and pad entries of the bank account\n\n"
+                before + "\n; Balance and pad entries of the bank account and its counter-accounts\n\n"
                 + "".join(printer.format_entry(e) + "\n" for e in deferred))
             try:
                 ledger.validate()
@@ -256,7 +262,7 @@ def run(old_main: Path, new_dir: Path, account: str, files: list[Path],
                 report.bank_diff = True
             else:
                 report.commits.append(ledger._commit(
-                    f"Add {len(deferred)} balance entries of {account}", [MIGRATED_FILE]).commit)
+                    f"Add {len(deferred)} held-back balance entries", [MIGRATED_FILE]).commit)
 
         # 6. Compare every account with the old book.
         old_bal, new_bal = _balances(entries), _balances(_load(main)[0])
@@ -293,7 +299,7 @@ def main(argv=None) -> int:
         print(f"  {u['date']}  {u['amount']:>10}  {u['payee'][:50]}")
     print(f"Commits: {', '.join(r.commits)}")
     if r.balance_error:
-        print("The bank account's balance entries do not hold; they were NOT added:")
+        print("The held-back balance entries do not hold; they were NOT added:")
         print("  " + r.balance_error.replace("\n", "\n  ")[:3000])
     if r.balance_diffs:
         print("Balances that differ from the old book:")

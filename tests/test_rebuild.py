@@ -106,6 +106,18 @@ def test_an_export_row_missing_in_the_old_book_is_reported(tmp_path, isolated_ho
     assert "Balance failed" in report.balance_error  # the old assertion catches it
 
 
+def test_balance_of_a_counter_account_waits_for_the_import(tmp_path, isolated_home):
+    # Like a transfer to savings or a loan payment: the other account has its
+    # own balance assertion, which only holds once the row is re-imported.
+    old, export = setup(tmp_path, ROWS[:4])
+    old.write_text(OLD + "\n2026-04-01 balance Income:Salary  -3000.00 EUR\n")
+    new = tmp_path / "new"
+    report = rebuild.run(old, new, GIRO, [export])
+
+    assert report.ok and report.balance_diffs == [] and report.balance_error == ""
+    assert "balance Income:Salary" in (new / rebuild.MIGRATED_FILE).read_text()
+
+
 def test_a_book_is_never_overwritten(tmp_path):
     old, export = setup(tmp_path, ROWS[:4])
     (tmp_path / "new").mkdir()
