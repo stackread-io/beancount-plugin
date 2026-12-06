@@ -16,7 +16,7 @@ The old book is only read. A NEW book is made in an empty directory:
 3. Everything else of the old book is copied unchanged into
    `migrated.beancount`: other accounts, prices, custom entries, and the bank
    account's transactions that no export contains (opening balance, rows from
-   a PDF). An old transaction that a row matches but that is split over
+   a PDF). Categorisation rules go into `rules.beancount`. An old transaction that a row matches but that is split over
    several accounts is copied as it is, and the row is skipped.
 4. The balance and pad entries of the bank account and of the accounts on the
    other side of the re-imported rows (a transfer to savings, a loan payment)
@@ -40,7 +40,7 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "plugin" / "mcp"))
 from beancount_mcp import proposals, server  # noqa: E402
-from beancount_mcp.ledger import ROUNDING_ACCOUNT, Ledger, LedgerError  # noqa: E402
+from beancount_mcp.ledger import ROUNDING_ACCOUNT, RULES_FILE, Ledger, LedgerError  # noqa: E402
 
 MIGRATED_FILE = "migrated.beancount"
 
@@ -192,9 +192,12 @@ def run(old_main: Path, new_dir: Path, account: str, files: list[Path],
 
         # 3. Copy the rest of the old book; balance/pad entries of `waiting` wait.
         new_opens = {e.account for e in _load(new_dir / "main.beancount")[0] if isinstance(e, data.Open)}
-        copied, deferred = [], []
+        copied, deferred, rule_entries = [], [], []
         for entry in entries:
             if not _real(entry) or id(entry) in replaced:
+                continue
+            if isinstance(entry, data.Custom) and entry.type == "rule":
+                rule_entries.append(entry)  # into rules.beancount, where new rules go
                 continue
             if isinstance(entry, data.Open) and entry.account in new_opens:
                 continue
@@ -216,9 +219,14 @@ def run(old_main: Path, new_dir: Path, account: str, files: list[Path],
                        and " ".join(line.split()[:2]) not in present]
         main.write_text(main.read_text() + "".join(line + "\n" for line in old_options)
                         + f'include "{MIGRATED_FILE}"\n')
+        if rule_entries:
+            rules_file = new_dir / RULES_FILE
+            rules_file.write_text(rules_file.read_text()
+                                  + "".join(printer.format_entry(e) for e in rule_entries))
         ledger.validate()
-        report.commits.append(ledger._commit(f"Copy {len(copied)} entries from the old book",
-                                             ["main.beancount", MIGRATED_FILE]).commit)
+        report.commits.append(ledger._commit(
+            f"Copy {len(copied) + len(rule_entries)} entries from the old book",
+            ["main.beancount", MIGRATED_FILE, RULES_FILE]).commit)
 
         # 4. Commit the imports with the carried-over accounts.
         for proposal_id in proposal_ids:

@@ -106,6 +106,17 @@ def test_an_export_row_missing_in_the_old_book_is_reported(tmp_path, isolated_ho
     assert "Balance failed" in report.balance_error  # the old assertion catches it
 
 
+def test_rules_go_into_the_rules_file(tmp_path, isolated_home):
+    old, export = setup(tmp_path, ROWS[:4])
+    old.write_text(OLD + '\n2026-03-30 custom "rule" "payee" "BILLA" Expenses:Food\n')
+    new = tmp_path / "new"
+    report = rebuild.run(old, new, GIRO, [export])
+
+    assert report.ok
+    assert 'custom "rule" "payee" "BILLA" Expenses:Food' in (new / "rules.beancount").read_text()
+    assert 'custom "rule"' not in (new / rebuild.MIGRATED_FILE).read_text()
+
+
 def test_balance_of_a_counter_account_waits_for_the_import(tmp_path, isolated_home):
     # Like a transfer to savings or a loan payment: the other account has its
     # own balance assertion, which only holds once the row is re-imported.
