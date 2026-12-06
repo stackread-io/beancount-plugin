@@ -267,6 +267,16 @@ def test_unknown_own_iban_is_refused(tmp_path):
     ("'1070 MEDIAM", "MEDIAM"),
     ("'25,00 % KESt", "KESt"),
     ("94879522 FRANKFURT MAI", "FRANKFURT MAI"),
+    # Payment providers: the merchant after the "*" is kept behind the provider.
+    ("POS 24,99 AT D11 07.09. 13:01 O SUMUP *VETTORE WIEN 1090", "SUMUP VETTORE"),
+    ("POS 50,00 AT D11 16.08. 16:43 O SUMUP *CEELMARINE GMB RUST 7071", "SUMUP CEELMARINE GMB RUST"),
+    ("E-COMM 17,99 NL D11 23.08. 18:38 O PAYPAL *GODADDY COM 35314369001 1076EE", "PAYPAL GODADDY COM"),
+    ("E-COMM 19,67 DE D11 12.05. 12:39 O PAYPAL * SDV GMBH 09119765156 90765", "PAYPAL SDV GMBH"),
+    ("E-COMM 9,38 EUR D11 31.05. 10:21 O PAYPAL *CLOUDFLARE 4029357733 94107 "
+     "SPESEN: 1,48 KURS:1,0832 VOM:31.05.2026", "PAYPAL CLOUDFLARE"),
+    # Other "*" texts still end at the "*".
+    ("E-COMM 12,00 DE D11 01.02. 10:00 O AMZN MKTP DE*2K4LQ 1234", "AMZN MKTP DE"),
+    ("E-COMM 184,99 DE D11 14.12. 02:50 O CONDORFLU PAYPAL COM 63263", "CONDORFLU PAYPAL COM"),
 ])
 def test_clean_payee(text, expected):
     assert ba.clean_payee(text) == expected

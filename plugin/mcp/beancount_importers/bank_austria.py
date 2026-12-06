@@ -151,6 +151,10 @@ _CUT_RE = re.compile(
     re.I,
 )
 _CITY_RE = re.compile(r"\s+(WIEN|VIENNA|UNKNOWN)\b.*")
+# Payment providers that stand for many merchants: "SUMUP *VETTORE",
+# "PAYPAL *GODADDY". The merchant after the "*" is what tells the payments
+# apart, so it is kept behind the provider ("SUMUP VETTORE").
+_PROVIDER_RE = re.compile(r"^(SUMUP|PAYPAL|KLARNA)\s*\*\s*(.+)", re.I)
 
 
 def clean_payee(text) -> str:
@@ -165,6 +169,9 @@ def clean_payee(text) -> str:
         t = standing.group(1)
     t = _PREFIX_RE.sub("", t)
     t = _LEAD_RE.sub("", t, count=1)
+    provider = _PROVIDER_RE.match(t)
+    if provider:
+        t = f"{provider.group(1)} {provider.group(2)}"
     t = _CUT_RE.split(t)[0]
     t = _CITY_RE.sub("", t)
     t = re.sub(r"\s*\d+$", "", t)
