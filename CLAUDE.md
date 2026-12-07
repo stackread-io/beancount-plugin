@@ -24,6 +24,7 @@ English) carried over to German:
 
 ## Way of working
 
+- Follow `docs/ui-standard.md` for every UI element in prototypes and designs.
 - Present a plan first. Build only after approval.
 - Commit only as `b0r1sp <b0r1sp@users.noreply.github.com>`.
 - Write no Claude lines (Co-Authored-By, Claude-Session) in commits.
