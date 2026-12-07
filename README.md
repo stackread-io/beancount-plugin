@@ -21,7 +21,7 @@ The plugin has three parts:
 
 ## How it works
 
-![Architecture: Claude translates requests into MCP tool calls; Beancount validates and calculates on your computer](docs/architecture-v4.png)
+![Architecture: Claude translates requests into MCP tool calls; Beancount validates and calculates on your computer](dev/architecture-v4.png)
 
 ### Beancount does the bookkeeping, not the LLM
 
@@ -477,8 +477,13 @@ plugin/mcp/beancount_importers/   bank importers (Bank Austria), also as beangul
 plugin/commands/                  slash commands
 plugin/skills/                    the beancount-accounting skill
 tests/                            tests and anonymized test data (tests/fixtures/)
-tools/                            anonymizer and acceptance test for real exports
-docs/architecture.html            source of the architecture diagram (docs/architecture-v4.png)
+tools/                            anonymizer, acceptance test for real exports, UI standard checks
+dev/                              documentation for developers
+dev/ui-standard.md                UI standard (core rules) and its modules in dev/ui-standard/
+dev/design/                       pattern catalog and research references of the design workflow
+dev/adr/                          architecture decision records
+dev/architecture.html             source of the architecture diagram (dev/architecture-v4.png)
+.claude/skills/feature-design/    design workflow for new functions and views
 ```
 
 ## License

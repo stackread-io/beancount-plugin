@@ -14,12 +14,12 @@ from pathlib import Path
 import pytest
 
 ROOT = Path(__file__).resolve().parent.parent
-CORE = ROOT / "docs" / "ui-standard.md"
-MODULES = ROOT / "docs" / "ui-standard"
+CORE = ROOT / "dev" / "ui-standard.md"
+MODULES = ROOT / "dev" / "ui-standard"
 SKILL_DIR = ROOT / ".claude" / "skills" / "feature-design"
 SKILL = SKILL_DIR / "SKILL.md"
-DESIGN = ROOT / "docs" / "design"
-ADR_DIR = ROOT / "docs" / "adr"
+DESIGN = ROOT / "dev" / "design"
+ADR_DIR = ROOT / "dev" / "adr"
 CLAUDE_MD = ROOT / "CLAUDE.md"
 
 # Size limits in bytes. A router that grows is read less carefully; move details into a module.
@@ -33,12 +33,12 @@ PATTERN_DEF = re.compile(r"^## (PT-\d+):", re.M)
 PATTERN_REF = re.compile(r"(?<![\w-])(PT-\d+)(?![\w-])")
 LINK = re.compile(r"\]\(([^)\s]+)\)")
 
+# General trigger words. The skill must start for any wording of a request, not only for the
+# examples in the docs.
 TRIGGER_WORDS = [
-    "erstelle eine Funktion für das Importieren von Daten",
-    "regelmäßige Daten-Checks",
-    "Übersicht des Girokontos",
-    "Ansicht", "Bericht", "Dashboard", "Import", "Prüfung", "Abgleich", "Regel", "Meldung",
-    "create a function", "add a view", "build an overview",
+    "erstelle eine Funktion", "erstelle eine Übersicht", "füge", "Ansicht", "Bericht", "Dashboard",
+    "Import", "Prüfung", "Abgleich", "Regel", "Meldung",
+    "create a function", "add a view", "build an overview", "developer",
 ]
 
 
@@ -87,13 +87,13 @@ def test_referenced_rule_ids_exist() -> None:
 
 def test_referenced_patterns_exist() -> None:
     defined = set(PATTERN_DEF.findall((DESIGN / "patterns.md").read_text(encoding="utf-8")))
-    assert defined, "docs/design/patterns.md defines no pattern (## PT-n: …)."
+    assert defined, "dev/design/patterns.md defines no pattern (## PT-n: …)."
     missing: dict[str, set[str]] = {}
     for path in _workflow_files():
         for ref in PATTERN_REF.findall(path.read_text(encoding="utf-8")):
             if ref not in defined:
                 missing.setdefault(ref, set()).add(_rel(path))
-    assert not missing, f"Patterns referenced but not in docs/design/patterns.md: {missing}"
+    assert not missing, f"Patterns referenced but not in dev/design/patterns.md: {missing}"
 
 
 @pytest.mark.parametrize("path", _workflow_files(), ids=_rel)
@@ -133,7 +133,7 @@ def test_skill_description_has_trigger_words() -> None:
 def test_load_matrix_lists_each_module() -> None:
     core = CORE.read_text(encoding="utf-8")
     matrix = core.split("## Load matrix", 1)
-    assert len(matrix) == 2, "docs/ui-standard.md needs the section \"## Load matrix\"."
+    assert len(matrix) == 2, "dev/ui-standard.md needs the section \"## Load matrix\"."
     listed = set(re.findall(r"\]\(ui-standard/([\w-]+\.md)\)", matrix[1]))
     present = {p.name for p in MODULES.glob("*.md")}
     assert listed == present, (f"Load matrix and module files differ. Only in the matrix: "
@@ -151,13 +151,13 @@ def test_module_points_to_core(path: Path) -> None:
 def test_core_has_the_mandatory_parts() -> None:
     core = CORE.read_text(encoding="utf-8")
     for heading in ("## Core rules", "## Anti-patterns", "## Budget", "## Load matrix"):
-        assert heading in core, f"docs/ui-standard.md lost the section \"{heading}\"."
-    assert "tools/check_ui_standard.py" in core, "docs/ui-standard.md must name the checker."
+        assert heading in core, f"dev/ui-standard.md lost the section \"{heading}\"."
+    assert "tools/check_ui_standard.py" in core, "dev/ui-standard.md must name the checker."
 
 
 def test_claude_md_points_to_the_workflow() -> None:
     text = CLAUDE_MD.read_text(encoding="utf-8")
-    for needle in ("feature-design", "docs/ui-standard.md", "tools/check_ui_standard.py"):
+    for needle in ("feature-design", "dev/ui-standard.md", "tools/check_ui_standard.py"):
         assert needle in text, f"CLAUDE.md must mention {needle}, so that each session finds it."
 
 

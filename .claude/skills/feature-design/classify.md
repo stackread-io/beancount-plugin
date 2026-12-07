@@ -4,7 +4,7 @@ The UI class controls which steps run and which modules of the UI standard you l
 
 ## Surfaces of this repository
 
-The user sees the product on these surfaces:
+The end user sees the product on these surfaces:
 
 | Surface | Where | Example |
 | --- | --- | --- |
@@ -21,8 +21,8 @@ Answer the questions in this order. The first "yes" sets the class.
 1. Does the task add a new page, a new view or a new top-level tab? → **K3**
 2. Does the task add an element to an existing view: a panel, a chart, a table, a column, a
    control, a dialog, a step of a flow? → **K2**
-3. Does the task change only text that the user reads: a chat answer, a tool message, a title in
-   the report or the workbook? → **K1**
+3. Does the task change only text that the end user reads: a chat answer, a tool message, a title
+   in the report or the workbook? → **K1**
 4. None of these → **K0**
 
 ## Classes
@@ -43,9 +43,16 @@ if a question about the logic is open (see `prototype.md`, logic branch).
 
 ## Examples
 
-| Request | Class | Reason |
+These examples show how the test works. They are not a fixed list: classify each request on its
+own. The same wording can give different classes; ask the developer when the request does not
+tell which surface changes.
+
+| Request of the developer | Class | Reason |
 | --- | --- | --- |
-| "Erstelle eine Funktion für das Importieren von Daten" (a new bank format, same flow) | K1 | `/beancount:ingest` stays; only the messages and the summary change. |
-| "Erstelle eine Funktion für das Importieren von Daten" (an import page) | K3 | A new page with mapping, preview and confirmation. |
-| "Erstelle eine Funktion, die regelmäßige Daten-Checks ausführt" | K1 or K2 | The checks are PT-0. The result is a chat answer (K1) or a new panel in the report (K2). |
-| "Erstelle eine Übersicht des Girokontos" | K3, or K2 as a tab of the report | A new view with chart, upcoming payments and transactions. |
+| "Mach den Parser für Kontoauszüge schneller" | K0 | Nothing visible changes. |
+| "Erstelle einen Importer für eine neue Bank" (same flow) | K1 | `/beancount:ingest` stays; only the messages and the summary change. |
+| "Verbessere die Fehlermeldungen von `add_transactions`" | K1 | Tool messages are UI text. |
+| "Erstelle eine Funktion, die regelmäßig Daten prüft" | K1 or K2 | The checks are PT-0. The result is a chat answer (K1) or a panel in the report (K2). |
+| "Füge in der Ausgabentabelle eine Spalte für das Vorjahr hinzu" | K2 | A column in an existing view. |
+| "Erstelle eine Übersicht eines Kontos" | K3, or K2 as a tab of the report | A new view with chart, upcoming payments and transactions. |
+| "Baue eine Seite für den Import mit Vorschau" | K3 | A new page with mapping, preview and confirmation. |

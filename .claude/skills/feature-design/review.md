@@ -49,7 +49,7 @@ list into `review.md` of the run.
 
 - [ ] Does each error use the pattern of its type (E-1 to E-4)?
 - [ ] Does a flow that writes to the book show a preview (FL-6)?
-- [ ] Is there a confirmation or an undo action for each change that the user cannot see back
+- [ ] Is there a confirmation or an undo action for each change that the end user cannot see back
   (FL-1)?
 
 **Render and look**
@@ -61,7 +61,7 @@ list into `review.md` of the run.
 Send a sub-agent that did not write the design. Give it:
 
 - the paths of the changed files and of the screenshots,
-- `docs/ui-standard.md` and the modules of the run (from `brief.md`),
+- `dev/ui-standard.md` and the modules of the run (from `brief.md`),
 - this instruction: "Find each place where the design does not follow a rule of the UI standard.
   For each finding, give the file and line or the screenshot, the rule identifier, what is wrong
   and the repair. Report only findings that you can connect to a rule identifier. Report gaps in

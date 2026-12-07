@@ -1,7 +1,7 @@
 # UI standard: Numbers, amounts and dates
 
 This file is a module of the UI standard. Read the core rules in
-[`docs/ui-standard.md`](../ui-standard.md) first. The rules in this module are mandatory in the
+[`dev/ui-standard.md`](../ui-standard.md) first. The rules in this module are mandatory in the
 same way.
 
 Sources: the decision in [ADR 0001](../adr/0001-design-workflow.md), the existing report prototype

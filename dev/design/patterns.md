@@ -1,15 +1,15 @@
 # Pattern catalog
 
 A pattern is a fixed combination of components that solves one frequent design problem (term of
-`docs/ui-standard.md`). Each pattern here is a general template: it names the structure, the base
-in this repository, the references and the rules. Start each design from a pattern. If no pattern
-fits, record a new one here after the decision.
+`dev/ui-standard.md`). Each pattern here is a general template: it names the structure, the base
+in this repository, examples from other products and the rules. Start each design from a
+pattern. If no pattern fits, record a new one here after the decision.
 
 The workflow that uses this catalog: `.claude/skills/feature-design/SKILL.md`.
 
 ## Overview
 
-| ID | Pattern | Use for | Base in the code | References |
+| ID | Pattern | Use for | Base in the code | Seen in (examples) |
 | --- | --- | --- | --- | --- |
 | PT-0 | Function without a view | Logic, MCP tool, command | `plugin/mcp/beancount_mcp/server.py`, `plugin/commands/` | — |
 | PT-1 | Overview page | Account, period, net worth | `src/report/Report.tsx`, `BalanceChart.tsx` | REF-A2 |
@@ -20,7 +20,8 @@ The workflow that uses this catalog: `.claude/skills/feature-design/SKILL.md`.
 | PT-6 | Check result and reconciliation | Data checks, balance against the bank | `assess_book`, `bean-check`, `balance` entries | REF-A5, REF-Y4 |
 
 `src/…` paths are in `plugin/report-ui-prototype/` on branch `claude/wonderful-feynman-036dsc`.
-The reference IDs are in [`references.md`](references.md).
+The reference IDs are in [`references.md`](references.md). They show where an earlier run saw the
+pattern. They are examples, not a model to copy.
 
 ## PT-0: Function without a view
 
@@ -53,7 +54,7 @@ The reference IDs are in [`references.md`](references.md).
   `commit_proposal`. In the chat today; a page would be class K3.
 - **Rules:** `pages` (TB, PG), `flows` (FL-1, FL-6, ST-6), `numbers`, `errors`.
 - **Typical decisions:** Which statuses? What is a duplicate (key, date tolerance)? Does a
-  match with a manual entry keep the amount of the bank (REF-Y3)?
+  match with a manual entry keep the amount of the bank?
 
 ## PT-3: Mapping form with preview
 
@@ -75,8 +76,8 @@ The reference IDs are in [`references.md`](references.md).
   research in `docs/research/plan-forecast-variance.md` (beanahead as model).
 - **Rules:** `pages`, `status` (HS for the status), `numbers`, `charts`.
 - **Typical decisions:** Tolerance for amount and date when a real transaction matches a planned
-  one (REF-A4: ±7.5 % and ±2 days; REF-Y3: same amount and ±10 days). Weekend shift. Who creates
-  the schedules (by hand, proposal from history)?
+  one. Weekend shift. Who creates the schedules (by hand, proposal from history)? Research the
+  values for each request; other products use different tolerances.
 
 ## PT-5: Rule editor with matches
 
@@ -86,24 +87,28 @@ The reference IDs are in [`references.md`](references.md).
   `remove_rule`, `history.py` (proposal from history).
 - **Rules:** `pages`, `flows` (FL-1 for "Regel löschen"), `help`, `errors`.
 - **Typical decisions:** Order and priority of rules. Does the product create rules from the
-  behavior of the user (REF-A6)?
+  behavior of the end user?
 
 ## PT-6: Check result and reconciliation
 
 - **Structure:** a list of findings by severity (HS-0 to HS-5): title, account, period, the
   value, and an action that repairs it. At the top, a summary with the count for each severity.
   For a reconciliation: the balance of the bank as input, the difference to the book, until the
-  difference is 0 (REF-A5).
+  difference is 0.
 - **Base:** `assess_book` (gaps, unusual entries), `bean-check`, `balance` entries in the book.
 - **Rules:** `status`, `errors` (E-18 for a warning about a different part), `flows` (ST-1 for
   "no findings"), `pages`.
 - **Typical decisions:** Which checks? How often, and who starts them (command, scheduled task)?
   Where does the result appear (chat, report)? Which severity for which finding?
 
-## The three typical requests
+## Examples: from a request to patterns
 
-| Request | Class | Patterns | First question of the grilling |
+These examples show how a request leads to patterns and to the first question. They are not a
+fixed list. Classify each request on its own (`classify.md`).
+
+| Request of the developer | Class | Patterns | First question of the grilling |
 | --- | --- | --- | --- |
-| "Erstelle eine Funktion für das Importieren von Daten" | K1 (new source in the chat) or K3 (import page) | PT-0, PT-3, PT-2 | A new source in the existing flow, or a new view? |
-| "Erstelle eine Funktion, die regelmäßige Daten-Checks ausführt" | K1 or K2 | PT-0, PT-6, PT-4 | Who starts the checks, and where does the result appear? |
-| "Erstelle eine Übersicht des Girokontos" | K3, or K2 as a tab of the report | PT-1, PT-4 | Is the primary goal the balance, the upcoming payments or the spending? |
+| "Erstelle einen Import für eine neue Datenquelle" | K1 (new source in the chat) or K3 (import page) | PT-0, PT-3, PT-2 | A new source in the existing flow, or a new view? |
+| "Erstelle eine Funktion, die regelmäßig Daten prüft" | K1 or K2 | PT-0, PT-6, PT-4 | Who starts the checks, and where does the result appear? |
+| "Erstelle eine Übersicht eines Kontos" | K3, or K2 as a tab of the report | PT-1, PT-4 | Is the primary goal the balance, the upcoming payments or the spending? |
+| "Füge eine Seite für die Kategorisierungsregeln hinzu" | K3 | PT-5, PT-2 | Does the end user edit rules, or only check the proposals of the rules? |

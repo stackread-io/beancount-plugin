@@ -1,6 +1,6 @@
 # Brief: <title of the feature>
 
-Run: `docs/design/runs/<YYYY-MM-DD>-<slug>/`
+Run: `dev/design/runs/<YYYY-MM-DD>-<slug>/`
 Request of the developer (verbatim): "<…>"
 
 ## Classification (step 1)
@@ -12,6 +12,6 @@ Request of the developer (verbatim): "<…>"
 
 ## Context (step 2)
 
-- Core: `docs/ui-standard.md` read: <yes>
+- Core: `dev/ui-standard.md` read: <yes>
 - Modules loaded: <text, numbers, …>
 - Candidate patterns: <PT-x: reason>

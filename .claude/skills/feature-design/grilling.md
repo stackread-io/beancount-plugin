@@ -3,7 +3,8 @@
 This step is an adapted copy of the skill `grilling` by Matt Pocock
 (`github.com/mattpocock/skills`, `skills/productivity/grilling/SKILL.md`, version 1.3.2, MIT
 licence). The original text and its licence are at the end of this file. The adapted text in the
-next section is the version to use in this workflow.
+next section is the version to use in this workflow. In the original, "the user" is the person
+that you interview; in this workflow, that is the developer.
 
 ## Adapted version for the design workflow
 
@@ -15,9 +16,10 @@ decisions as a **design tree**: each decision branches into the decisions that d
 Each design tree starts from these roots. Settle them in this order of dependency:
 
 1. **UI class** (K1, K2, K3), from step 1.
-2. **User and goal.** The four questions of B-1: who uses the view, how much time the user has,
-   the primary and the secondary goals, the chart type that shows the answer most directly.
-3. **Pattern** from `docs/design/patterns.md`, and the **base in the code** (reuse, adapt, build
+2. **End user and goal.** The four questions of B-1 about the end user: who uses the view, how
+   much time the end user has, the primary and the secondary goals, the chart type that shows the
+   answer most directly. The developer answers them for the end user.
+3. **Pattern** from `dev/design/patterns.md`, and the **base in the code** (reuse, adapt, build
    new) from step 3.
 4. **Data source**: MCP tool, query, export, `custom` entries in the book.
 5. **Conflicts** with the UI standard, and gaps where the standard has no rule.
@@ -43,7 +45,9 @@ Write the round in German, in the style of `CLAUDE.md`, in this format:
 ➡️ <Empfehlung>
 ```
 
-Word each question so that "ja" accepts your recommendation.
+Word each question so that "ja" accepts your recommendation. The developer knows the code: ask
+technical questions (data model, MCP tool, branch, library) directly, without an explanation of
+the basics.
 
 Each answer changes the tree: settled decisions move the frontier and open the questions that
 depend on them. Compute the frontier again and ask the next round. A question whose answer
@@ -56,7 +60,7 @@ depends on a different question of the same round belongs to a later round.
 - Ask the developer when a rule is in conflict with the goal of the task, when the standard has no
   rule (a gap), or when the standard gives a choice ("prefer", "you can").
 - Each recommendation names the rule identifier and, if there is one, the reference from
-  `docs/design/references.md`. Example: "➡️ Ja: horizontale Balken, sortiert nach Wert (C-7,
+  `dev/design/references.md`. Example: "➡️ Ja: horizontale Balken, sortiert nach Wert (C-7,
   C-8, AP-3)."
 
 ### Facts and decisions

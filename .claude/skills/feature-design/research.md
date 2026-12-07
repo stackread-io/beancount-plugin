@@ -12,18 +12,25 @@ search, send a sub-agent with a fresh context and a precise question.
    - MCP tools: `plugin/mcp/beancount_mcp/server.py`. Commands: `plugin/commands/`.
    - The report UI prototype: `plugin/report-ui-prototype/` on `claude/wonderful-feynman-036dsc`,
      with the catalog page `#kitchen-sink`.
-   - Research documents: `docs/research/` on all branches.
-   - ADRs: `docs/adr/`.
-2. **The pattern catalog** [`docs/design/patterns.md`](../../../docs/design/patterns.md): which
+   - Research documents: `dev/research/`, and `docs/research/` on branches that are older than
+     the move to `dev/` (ADR 0002).
+   - ADRs: `dev/adr/`.
+2. **The pattern catalog** [`dev/design/patterns.md`](../../../dev/design/patterns.md): which
    pattern fits, and which code is its base.
-3. **The reference catalog** [`docs/design/references.md`](../../../docs/design/references.md):
-   what Actual Budget, YNAB, Fava and the Beancount tools do for the same task.
-4. **The Beancount ecosystem.** Fava, beanahead, beanhub-import, fava-dashboards and the tools in
-   `docs/research/plan-forecast-variance.md`. Check the licence before you reuse code.
-5. **Budgeting apps and design systems.** Actual Budget (`actualbudget.org/docs`, source in
-   `github.com/actualbudget/docs`), YNAB (`support.ynab.com`), EUI (`eui.elastic.co/docs`).
-   If a host is blocked, tell the developer the host name. Do not write facts from memory as
-   research results.
+3. **The reference catalog** [`dev/design/references.md`](../../../dev/design/references.md):
+   results of earlier runs. Use an entry if it answers the question of this request. The catalog
+   is not a list of the sources to use.
+4. **External sources that you select for this request.** Select the products and documents
+   that solve the same task for a similar end user. Use primary sources: the official
+   documentation, the source code, the release notes. Look at 2 or more independent products when
+   the question is about a design decision. Examples of sources that earlier runs used:
+   - Beancount tools: Fava, beanahead, beanhub-import, fava-dashboards, and the research in
+     `docs/research/plan-forecast-variance.md` on branch `feature/plan-forecast`.
+   - Budgeting apps: Actual Budget (`github.com/actualbudget/docs`), YNAB (`support.ynab.com`).
+   - Design systems: EUI (`eui.elastic.co/docs`), the base of the UI standard.
+
+   Check the licence before you reuse code. If a host is blocked, tell the developer the host
+   name. Do not write facts from memory as research results.
 
 ## Output
 
@@ -33,4 +40,4 @@ each question:
 - What exists, with the exact file, branch, tool or URL.
 - The decision: **reuse**, **adapt** or **build new**, and the reason.
 
-Add each new external finding to `docs/design/references.md` with its source URL and the date.
+Add each new external finding to `dev/design/references.md` with its source URL and the date.

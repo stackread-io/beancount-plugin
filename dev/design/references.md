@@ -1,8 +1,11 @@
 # Reference catalog
 
-What other products do for the tasks of this plugin. Each entry has its source and the date when
-it was read. Write only facts from a source that you read. The workflow adds new entries in step 3
-(`.claude/skills/feature-design/research.md`).
+Results of earlier research: what other products do for the tasks of this plugin. Each entry has
+its source and the date when it was read. Write only facts from a source that you read. The
+workflow adds new entries in step 3 (`.claude/skills/feature-design/research.md`).
+
+The products in this catalog are examples. They are not the fixed sources of the workflow and not
+a model to copy. Each run selects the sources for its request.
 
 The Beancount ecosystem (Fava budgets, beanahead, beanhub-import, fava-dashboards and more) is in
 `docs/research/plan-forecast-variance.md` on branch `feature/plan-forecast`.
@@ -109,4 +112,4 @@ read 2026-12-07.
   not fail. A baseline exempts old examples.
 
 The decisions that this repository took from REF-D1 to REF-D4 are in
-[`docs/adr/0001-design-workflow.md`](../adr/0001-design-workflow.md).
+[`dev/adr/0001-design-workflow.md`](../adr/0001-design-workflow.md).

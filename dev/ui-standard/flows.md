@@ -1,12 +1,12 @@
 # UI standard: States, confirmations and flows
 
 This file is a module of the UI standard. Read the core rules in
-[`docs/ui-standard.md`](../ui-standard.md) first. The rules in this module are mandatory in the
+[`dev/ui-standard.md`](../ui-standard.md) first. The rules in this module are mandatory in the
 same way.
 
 Sources: EUI component guidelines for empty prompt, skeleton, progress, toast, modal, steps and
 super date picker (eui.elastic.co/docs/components, read December 2026); YNAB file-based import
-and Actual Budget import (see [`docs/design/references.md`](../design/references.md)).
+and Actual Budget import (see [`dev/design/references.md`](../design/references.md)).
 
 ## 18. States: empty, loading and feedback
 

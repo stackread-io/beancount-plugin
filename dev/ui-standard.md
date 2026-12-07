@@ -12,7 +12,7 @@ The standard has two parts:
 
 - **This file.** It has the rules for all tasks: how to use the standard, the terms, the core
   rules, the anti-patterns, the budget and the load matrix. Always read all of this file.
-- **The modules** in [`docs/ui-standard/`](ui-standard/). Each module has the full text of a group
+- **The modules** in [`dev/ui-standard/`](ui-standard/). Each module has the full text of a group
   of rules. Load the modules that the load matrix names for the task.
 
 ## 0. How to use this standard

@@ -8,9 +8,3 @@ plugin/report-ui-prototype/src/chartTheme.ts|AP-15|989c8b0ba8a1
 plugin/report-ui-prototype/src/chartTheme.ts|AP-15|bc083411eb6c
 plugin/report-ui-prototype/src/chartTheme.ts|AP-15|cfa4014b9909
 plugin/report-ui-prototype/src/chartTheme.ts|AP-15|d832f9a5b246
-plugin/report-ui-prototype/src/format.ts|F-14|223dde62c469
-plugin/report-ui-prototype/src/format.ts|F-14|7942fa81b485
-plugin/report-ui-prototype/src/format.ts|F-14|d39da0c76363
-plugin/report-ui-prototype/src/format.ts|F-14|fd5129885d38
-plugin/report-ui-prototype/src/pages/KitchenSink.tsx|F-14|768a75797fec
-plugin/report-ui-prototype/src/pages/KitchenSink.tsx|F-14|f68673e00d0f

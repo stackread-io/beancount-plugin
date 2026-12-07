@@ -1,6 +1,6 @@
 # UI standard: Dashboards, buttons, tables and pages
 
-This file is a module of the UI standard. Read the core rules in [`docs/ui-standard.md`](../ui-standard.md) first. The rules in this module are mandatory in the same way. The section numbers and rule identifiers are the same as in the original single file.
+This file is a module of the UI standard. Read the core rules in [`dev/ui-standard.md`](../ui-standard.md) first. The rules in this module are mandatory in the same way. The section numbers and rule identifiers are the same as in the original single file.
 
 ## 11. Dashboards and report pages
 

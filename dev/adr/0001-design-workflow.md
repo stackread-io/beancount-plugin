@@ -1,12 +1,13 @@
 # ADR 0001: Design workflow with a split UI standard and checks in CI
 
-Status: accepted, 2026-12-07
+Status: accepted, 2026-12-07. Paths and examples changed by
+[ADR 0002](0002-dev-folder-examples-amount-format.md).
 
 ## Context
 
 Requests such as "erstelle eine Funktion für das Importieren von Daten", "erstelle eine Funktion,
 die regelmäßige Daten-Checks ausführt" or "erstelle eine Übersicht des Girokontos" must lead to
-designs that follow `docs/ui-standard.md`. The standard had 16 sections in one file of about
+designs that follow `dev/ui-standard.md`. The standard had 16 sections in one file of about
 56,000 bytes. An agent read it only in parts or not at all. Nothing checked the result.
 
 The developer asked for a reproducible workflow with research of existing solutions, a rough
@@ -25,8 +26,8 @@ Proposal "B+": a project skill, a split standard, and checks that block in CI.
    description holds the trigger words in German and English. `CLAUDE.md` names the skill.
 2. **UI classes** K0 (no visible change) to K3 (new page). The class selects the modules to load
    and decides whether a prototype is necessary (`classify.md`).
-3. **Split standard.** `docs/ui-standard.md` is the core: core rules CR-1 to CR-14, anti-patterns
-   AP-1 to AP-15, a budget BU-1 to BU-11 and the load matrix. 9 modules in `docs/ui-standard/`
+3. **Split standard.** `dev/ui-standard.md` is the core: core rules CR-1 to CR-14, anti-patterns
+   AP-1 to AP-15, a budget BU-1 to BU-11 and the load matrix. 9 modules in `dev/ui-standard/`
    hold the full rules. The text of sections 1 to 16 moved without change.
 4. **New sections** after a comparison with the EUI documentation (content, patterns, dataviz,
    components): 17 numbers and dates (F), 18 states (ST), 19 flows (FL), 20 page layout and
@@ -79,7 +80,7 @@ Proposal "B+": a project skill, a split standard, and checks that block in CI.
 
 ## Sources
 
-- Research: `docs/design/references.md` (REF-A1 to REF-A6, REF-Y1 to REF-Y7, REF-E1, REF-E2,
-  REF-D1 to REF-D4), `docs/design/patterns.md` (PT-0 to PT-6).
+- Research: `dev/design/references.md` (REF-A1 to REF-A6, REF-Y1 to REF-Y7, REF-E1, REF-E2,
+  REF-D1 to REF-D4), `dev/design/patterns.md` (PT-0 to PT-6).
 - Skill `grilling` by Matt Pocock (MIT licence), copied and adapted in
   `.claude/skills/feature-design/grilling.md`.

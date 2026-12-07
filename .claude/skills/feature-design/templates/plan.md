@@ -2,14 +2,14 @@
 
 ## 1. Goal
 
-- User: <who>
-- Time of the user: <how long, how often>
+- End user: <who>
+- Time of the end user: <how long, how often>
 - Primary goal: <…>
 - Secondary goals: <…>
 
 ## 2. Pattern and base
 
-- Pattern: <PT-x> (`docs/design/patterns.md`)
+- Pattern: <PT-x> (`dev/design/patterns.md`)
 - Base in the code: <file, branch> — <reuse | adapt | build new>
 - Data source: <MCP tool, query, export, custom entries>
 
