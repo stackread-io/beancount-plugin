@@ -1,0 +1,47 @@
+# UI standard: Health, severity and trees
+
+This file is a module of the UI standard. Read the core rules in [`docs/ui-standard.md`](../ui-standard.md) first. The rules in this module are mandatory in the same way. The section numbers and rule identifiers are the same as in the original single file.
+
+## 14. Health and severity
+
+Health tells the status of an object, good or bad. Severity tells an increasing level of risk.
+Use the same six levels and colors for both, everywhere in the product.
+
+| ID | Level | Name | Use | Color |
+| --- | --- | --- | --- | --- |
+| **HS-0** | 0 | Unknown | A value that you cannot assign to a level. It is not good and not bad. | Blue gray |
+| **HS-1** | 1 | Good | Healthy objects and good results. | Green |
+| **HS-2** | 2 | Neutral | Usual, acceptable states. The user must see them, but they must not attract attention. | Sky blue |
+| **HS-3** | 3 | Warning | The first level of concern. The object needs attention. | Yellow |
+| **HS-4** | 4 | Risk | The middle level of risk. The problem can become worse. | Orange |
+| **HS-5** | 5 | Danger | The highest level. The object needs attention immediately. | Red |
+
+- **HS-6** You can use different words for the levels in a context. Keep the colors of the levels.
+  Examples:
+
+  | Level | Alerts and priority | Health and status | Severity of logs |
+  | --- | --- | --- | --- |
+  | Unknown | – | Unknown, no data | Other |
+  | Good | – | Healthy | – |
+  | Neutral | Low | – | Low |
+  | Warning | Medium | Degrading | Warn |
+  | Risk | High | – | Minor, major |
+  | Danger | Critical | Violated | Critical |
+
+- **HS-7** Do not use these colors for other meanings near a status. Use the severity colors of the
+  theme, not your own values.
+- **HS-8** Do not use the severity colors of HS-0 to HS-5 for text. Their contrast on a light
+  background is too low. For text in a status color, use the text tokens: `colors.textSubdued`,
+  `.textSuccess`, `.textNeutral`, `.textWarning`, `.textRisk`, `.textDanger`. For a light status
+  background, use `colors.backgroundBase*` (for example `backgroundBaseWarning`) or
+  `colors.backgroundLight*`.
+
+## 15. Trees and nested drag and drop
+
+- **N-1** For simple lists, use the drag-and-drop components of the component library.
+- **N-2** To move items between levels of a tree, use a drag-and-drop library that supports nested
+  levels and good performance.
+- **N-3** Build the tree from nested accordions. Use one tab stop for the tree and move the focus
+  with the arrow keys (roving tab index), as in the usual tree view pattern.
+- **N-4** Do not copy mouse dragging to the keyboard. Give each item a "Move" action in a context
+  menu. The menu opens from a button at the end of the item.

@@ -1,0 +1,16 @@
+# Known findings of tools/check_ui_standard.py. Format: path|rule|hash of line.
+# New and changed lines must have no findings. Remove an entry when you repair it.
+plugin/report-ui-prototype/src/chartTheme.ts|AP-15|0116d9a03ad4
+plugin/report-ui-prototype/src/chartTheme.ts|AP-15|5ce1d3e0e7e0
+plugin/report-ui-prototype/src/chartTheme.ts|AP-15|628960351faf
+plugin/report-ui-prototype/src/chartTheme.ts|AP-15|669ff6c52e99
+plugin/report-ui-prototype/src/chartTheme.ts|AP-15|989c8b0ba8a1
+plugin/report-ui-prototype/src/chartTheme.ts|AP-15|bc083411eb6c
+plugin/report-ui-prototype/src/chartTheme.ts|AP-15|cfa4014b9909
+plugin/report-ui-prototype/src/chartTheme.ts|AP-15|d832f9a5b246
+plugin/report-ui-prototype/src/format.ts|F-14|223dde62c469
+plugin/report-ui-prototype/src/format.ts|F-14|7942fa81b485
+plugin/report-ui-prototype/src/format.ts|F-14|d39da0c76363
+plugin/report-ui-prototype/src/format.ts|F-14|fd5129885d38
+plugin/report-ui-prototype/src/pages/KitchenSink.tsx|F-14|768a75797fec
+plugin/report-ui-prototype/src/pages/KitchenSink.tsx|F-14|f68673e00d0f

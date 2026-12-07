@@ -25,8 +25,20 @@ English) carried over to German:
 ## Way of working
 
 - Follow `docs/ui-standard.md` for every UI element in prototypes and designs.
+- For each new function, view, overview, report, import, check or message, start the skill
+  `feature-design` (`.claude/skills/feature-design/SKILL.md`) before you write code.
+- Load the core of `docs/ui-standard.md` and the modules of its load matrix. List them in the plan.
+- Run `python3 tools/check_ui_standard.py <changed files>` on each changed UI file. Repair each finding.
 - Present a plan first. Build only after approval.
 - Commit only as `b0r1sp <b0r1sp@users.noreply.github.com>`.
 - Write no Claude lines (Co-Authored-By, Claude-Session) in commits.
 - Write no personal data in commits. The repository is public.
 - Real book data stays local. Example: `plugin/report-ui-prototype/src/data/local.json` is in `.gitignore`.
+
+## Mistakes that agents often make
+
+- Formatting amounts with `Intl.NumberFormat('de-AT')`. Write "1.234,56 €" with the helper (F-1, F-14).
+- Writing "Januar". Write "Jänner" (L-1, F-9).
+- Starting a page with a row of metric tiles (AP-1).
+- Writing a design without loading the modules of the load matrix.
+- Copying a prototype into `main`. Write the code again in step 9 of the skill.
