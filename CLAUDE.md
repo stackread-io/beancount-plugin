@@ -14,6 +14,15 @@ English), übertragen auf Deutsch:
 - Nenne Zahlen, Namen, Dateien und Befehle genau.
 - Schreibe kurze Absätze mit höchstens sechs Sätzen.
 
+## Aus Sicht des Benutzers prüfen
+
+- Denke aus der Sicht des Benutzers. Teste genau den Weg, den der Benutzer geht.
+- Prüfe jede Anleitung vor dem Senden: frischer Klon von GitHub, dieselben Befehle in derselben Reihenfolge.
+- Prüfe das Ergebnis im Browser. Lies die Konsole. Fehler und Warnungen müssen fehlen.
+- Teste den Entwicklungsmodus (`npm run dev`) und den Build (`npm run build`).
+- Prüfe vor jedem Commit mit `git status --short --ignored`, dass Git keine benötigte Datei ignoriert.
+- Prüfe jede gebaute Funktion mit einem echten Klick oder einer echten Eingabe.
+
 ## Arbeitsweise
 
 - Lege zuerst einen Plan vor. Baue erst nach Zustimmung.
