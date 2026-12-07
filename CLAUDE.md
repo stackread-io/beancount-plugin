@@ -1,32 +1,31 @@
-# Arbeitsregeln für dieses Repository
+# Working rules for this repository
 
-## Zusammenfassungen
+## Summaries
 
-Schreibe jede Zusammenfassung an den Benutzer im Stil von ASD-STE100 (Simplified Technical
-English), übertragen auf Deutsch:
+Write every summary to the user in German, in the style of ASD-STE100 (Simplified Technical
+English) carried over to German:
 
-- Schreibe kurze Sätze: Anweisungen höchstens 20 Wörter, Beschreibungen höchstens 25 Wörter.
-- Schreibe einen Gedanken pro Satz.
-- Schreibe im Aktiv. Schreibe Anweisungen im Imperativ.
-- Verwende für eine Sache immer dasselbe Wort. Ein Wort hat nur eine Bedeutung.
-- Verwende keine Füllwörter, keine Umgangssprache und keine Bilder.
-- Schreibe Schritte als nummerierte Liste. Schreibe Ergebnisse als Aufzählung.
-- Nenne Zahlen, Namen, Dateien und Befehle genau.
-- Schreibe kurze Absätze mit höchstens sechs Sätzen.
+- Write short sentences: instructions at most 20 words, descriptions at most 25 words.
+- Write one idea per sentence.
+- Use the active voice. Write instructions in the imperative.
+- Always use the same word for one thing. A word has only one meaning.
+- Use no filler words, no colloquial language and no figures of speech.
+- Write steps as a numbered list. Write results as a bulleted list.
+- Give numbers, names, files and commands exactly.
+- Write short paragraphs of at most six sentences.
 
-## Aus Sicht des Benutzers prüfen
+## Check from the user's point of view
 
-- Denke aus der Sicht des Benutzers. Teste genau den Weg, den der Benutzer geht.
-- Prüfe jede Anleitung vor dem Senden: frischer Klon von GitHub, dieselben Befehle in derselben Reihenfolge.
-- Prüfe das Ergebnis im Browser. Lies die Konsole. Fehler und Warnungen müssen fehlen.
-- Teste den Entwicklungsmodus (`npm run dev`) und den Build (`npm run build`).
-- Prüfe vor jedem Commit mit `git status --short --ignored`, dass Git keine benötigte Datei ignoriert.
-- Prüfe jede gebaute Funktion mit einem echten Klick oder einer echten Eingabe.
+- Think from the user's point of view. Check the path the user takes.
+- Prototypes: check briefly. Start `npm run dev`, open the changed page, read the console, click the changed feature once.
+- Prototypes: no fresh clone, no full test suite, no clicking through every page.
+- Code for `main`: check fully. Fresh clone, `npm run dev`, `npm run build`, test suite.
+- Before every commit, run `git status --short --ignored` to check that git ignores no needed file.
 
-## Arbeitsweise
+## Way of working
 
-- Lege zuerst einen Plan vor. Baue erst nach Zustimmung.
-- Committe nur als `b0r1sp <b0r1sp@users.noreply.github.com>`.
-- Schreibe keine Claude-Zeilen (Co-Authored-By, Claude-Session) in Commits.
-- Schreibe keine persönlichen Daten in Commits. Das Repository ist öffentlich.
-- Echte Buchdaten bleiben lokal. Beispiel: `plugin/report-ui-prototype/src/data/local.json` ist in `.gitignore`.
+- Present a plan first. Build only after approval.
+- Commit only as `b0r1sp <b0r1sp@users.noreply.github.com>`.
+- Write no Claude lines (Co-Authored-By, Claude-Session) in commits.
+- Write no personal data in commits. The repository is public.
+- Real book data stays local. Example: `plugin/report-ui-prototype/src/data/local.json` is in `.gitignore`.
