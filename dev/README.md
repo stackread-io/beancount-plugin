@@ -1,7 +1,7 @@
 # Developer docs
 
 This is the entry for developers of the Beancount plugin and for the agents that work for them.
-The docs for end users are in the [README of the repository](../README.md).
+The docs for end users are in [`docs/`](../docs/README.md).
 
 ## Development workflow
 

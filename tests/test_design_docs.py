@@ -119,7 +119,8 @@ def test_referenced_patterns_exist() -> None:
     assert not missing, f"Patterns referenced but not in dev/design/patterns.md: {missing}"
 
 
-README_FILES = [ROOT / "README.md", ROOT / "dev" / "README.md"]
+README_FILES = [ROOT / "README.md", ROOT / "dev" / "README.md", ROOT / "plugin" / "README.md",
+                *sorted((ROOT / "docs").rglob("*.md"))]
 
 
 @pytest.mark.parametrize("path", _workflow_files() + README_FILES, ids=_rel)

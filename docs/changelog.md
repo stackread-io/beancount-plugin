@@ -1,0 +1,59 @@
+# Changelog
+
+The changes of the plugin that you can see, for each release. The newest release is first.
+
+## Unreleased
+
+### Changed
+
+- The documentation for end users moved to `docs/`. The [index](README.md) links to each page.
+  The README of the repository is now a short landing page.
+- Each mode has its own quick start: the
+  [Claude desktop app](quick-start/claude-desktop.md) and
+  [Claude Code](quick-start/claude-code.md).
+
+## 0.3.0 - 2026-12-06
+
+### Added
+
+- Categorisation rules. A rule puts the rows of a counterparty on one account. The rules are in
+  the file `rules.beancount`. See [Categorisation rules](README.md#categorisation-rules).
+- The MCP tools `add_rule`, `list_rules` and `remove_rule`. `commit_proposal` with
+  `remember=true` keeps the accounts that you selected as rules.
+- Account proposals from the history of the book. If no rule applies, the import proposes the
+  account of the earlier transactions with the same counterparty.
+- The summary of an import shows the source of each account: `rule`, `history`, `ambiguous` or
+  `none`.
+- Starter charts of accounts in German (Austria) and English. `/beancount:init` offers them. See
+  the MCP tool `starter_chart` in the [list of MCP tools](README.md#mcp-tools).
+
+### Changed
+
+- `propose_transactions` reads a statement from its `file_path` in place. It does not copy the
+  file into the book. See [Statement import](README.md#statement-import).
+- Bank Austria: the payee of a payment through SumUp, PayPal or Klarna keeps the name of the
+  merchant. Example: "SUMUP VETTORE" instead of "SUMUP".
+
+### Fixed
+
+- Bank Austria: the import finds the IBAN of the counterparty also in the "Belegdaten" and in the
+  booking text, if the account columns are empty.
+
+## 0.2.0 - 2026-12-02
+
+### Added
+
+- Import of the Bank Austria "Umsatzliste" (`.xls`). See
+  [Bank Austria export](README.md#bank-austria-export).
+- `propose_transactions` reads a statement from a local file. Give the full path in `file_path`.
+  The size of the file is not a problem for the model.
+- The command `/beancount:location` and the MCP tool `set_book_location`. They set the directory
+  of the book. See [Use a different directory](README.md#use-a-different-directory).
+
+### Changed
+
+- The import identifies a payee by the IBAN of the counterparty, not by the name. Each entry
+  records the IBAN as `counterparty-iban` metadata. A row without an IBAN is identified by the
+  name.
+- The import recognises column headers with umlauts in other spellings, for example `Waehrung`
+  and `Empfaenger`.
