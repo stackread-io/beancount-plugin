@@ -1,0 +1,172 @@
+# Documentation for developers and agents
+
+Branch file of [`write-docs`](SKILL.md) for each text that a developer or an agent reads: `dev/`,
+ADRs, diagrams, research, the skills, `CLAUDE.md`, and the agent text of the plugin (the body of a
+command, `plugin/skills/*/SKILL.md`, the docstrings of the MCP tools).
+
+The sources of this file are in [`SKILL.md`](SKILL.md#sources-and-licence).
+
+## Kinds of developer docs
+
+| Kind | Path | Rules |
+| --- | --- | --- |
+| Entry for developers | `dev/README.md` | [Entry for developers](#entry-for-developers) |
+| Standards | `dev/design-standard.md`, `dev/language-standard.md` and their modules | [Standards](#standards) |
+| Skills | `.claude/skills/<name>/` | [Text for agents](#text-for-agents), [Skills](#skills) |
+| Agent instructions | `CLAUDE.md` | [Text for agents](#text-for-agents) |
+| Agent text of the plugin | `plugin/commands/*.md` (body), `plugin/skills/*/SKILL.md`, docstrings in `plugin/mcp/` | [Text for agents](#text-for-agents) |
+| ADRs | `dev/adr/<NNNN>-<slug>.md` | [ADRs](#adrs) |
+| Diagrams | `dev/<name>.html` and `dev/<name>.png` | [Diagrams](#diagrams) |
+| Research and catalogs | `dev/design/` | [Research](#research) |
+
+All developer text is in English and follows the
+[developer text](../../../dev/language-standard.md#developer-text) rules 1 to 9 (ASD-STE100).
+
+## Entry for developers
+
+`dev/README.md` is the entry for developers. It has these sections: development workflow, tests,
+test data from real exports, acceptance test, structure of the repository. Each section is short
+and links to the home of its details: the skill, the standard, the ADR, the tool.
+
+When a change adds a file or a folder that a developer must know, add one line to the structure of
+the repository. Until `dev/README.md` exists (ticket #7 of spec #5), this section is in
+`README.md`.
+
+## Text for agents
+
+These rules apply to each text that an agent reads: a skill, `CLAUDE.md`, a file that a pointer
+names, the body of a command, the docstring of an MCP tool. The aim is the same process in each
+run, not the same output.
+
+### Context pointers
+
+A **context pointer** is a short text in the context of the agent that names other material and
+tells when to read it. The `description` of a skill is a pointer. A line in `CLAUDE.md` that names
+a file is a pointer. The words of the pointer decide when and how reliably the agent reads the
+material.
+
+- Tell what the material is, then list the cases (branches) that must make the agent read it.
+- Put the leading word first.
+- Write one trigger for each branch. Two words for the same branch are one branch.
+- Do not repeat in the pointer what the material says.
+- If the agent does not read the material, make the pointer sharper first. Copy the material into
+  the context only if a sharper pointer does not help.
+
+### Two loads
+
+- **Context load** is the cost of text that is always in the context: `CLAUDE.md`, each skill
+  `description`. Each word costs on each turn. Keep this text short.
+- **Cognitive load** is the cost for the developer: which documents exist and when to use each.
+  Spend it where a decision of the developer is necessary.
+
+### Information hierarchy
+
+A document has **steps** (actions in order) and **reference** (rules, terms, facts to look up).
+Put each part on the level that the agent needs:
+
+1. Step in the file: what the agent does, in order.
+2. Reference in the file: rules that the agent reads when necessary.
+3. Reference in a different file, behind a pointer: material that only some branches need.
+
+Put what each branch needs into the file. Put what only some branches need behind a pointer. Keep
+a definition, its rules and its exceptions under one heading. A file that is too long, also when
+each line is correct, makes the agent less careful. Then move reference behind a pointer, or split
+the file by branch or by sequence.
+
+### Completion criteria
+
+Each step ends with a completion criterion: the condition that tells the agent that the step is
+done. In the skills of this repository, it is the **gate**.
+
+- Make it clear: the agent can tell done from not done. "Each modified file has a test" is clear.
+  "Understanding reached" is not clear.
+- Make it demanding: "each acceptance criterion has code and a test" causes more work than "write
+  a list of changes".
+- If the agent ends a step too early, make the gate sharper first. Split the steps into a
+  different file or a sub-agent only if the gate cannot be sharper.
+
+### Leading words
+
+A **leading word** is a short word that the model knows already and that the agent thinks with:
+_gate_, _home_, _vertical slice_, _tight loop_. Repeat the word, not a sentence. Use an existing
+word before you invent one. An invented word needs a definition.
+
+Look for a group of words that says one idea in many places. Replace it with one leading word.
+
+Write the target behaviour, not the prohibition. "Write one-line comments" is better than "do not
+write long comments". Use "do not" only for a hard limit that you cannot write as a positive rule.
+Then give the positive target in the same place.
+
+### Pruning
+
+- Keep each meaning in one place. A copy costs maintenance and tokens.
+- Do not copy what the environment tells: `pyproject.toml`, `package.json`, the folder structure,
+  `--help`. Write only what the agent cannot look up: the convention, the reason, the trap.
+- Check each line: does it still apply? Delete lines that are stale. Delete an instruction that
+  the agent obeys without it. Delete the full sentence, not some words.
+
+## Skills
+
+A skill is a folder `.claude/skills/<name>/` with `SKILL.md` and its step files.
+
+- **Model-invoked** skills have a `description` with the trigger branches. The agent starts the
+  skill when a task fits. Each skill of this repository is model-invoked, because `CLAUDE.md` and
+  the other skills must reach it.
+- **User-invoked** skills have `disable-model-invocation: true`. Only the developer starts them.
+  Use this only for a skill that no other skill calls.
+- `SKILL.md` is a router: terms, steps with gates, pointers to step files. Its limit is 15000
+  bytes (`tests/test_design_docs.py`).
+- Put the details of a step into a step file in the same folder. `SKILL.md` names each step file.
+- Put templates into `templates/`.
+- A skill that adapts text from a different source names the source, the version and the licence,
+  as in [`develop/grilling.md`](../develop/grilling.md).
+- Add the skill to the structure of the repository and to `tests/test_design_docs.py`: front
+  matter, trigger words, links, step files, size.
+
+## Standards
+
+The design standard and the language standard each have a core file and modules.
+
+- The core file has the core rules, the anti-patterns, the budget and the load matrix. Its limit is
+  16000 bytes.
+- A module has the full text of a group of rules. Its limit is 20000 bytes. Each module starts with
+  the note that the core rules come first and that the module is mandatory.
+- Each rule has a unique identifier, for example `W-22`. Do not reuse an identifier.
+- A new module must be in the load matrix.
+
+`tests/test_design_docs.py` checks these rules.
+
+## ADRs
+
+Record each decision of a spec or a design in an ADR: `dev/adr/<NNNN>-<slug>.md`, with the next
+free number.
+
+- Use the template [`feature-design/templates/adr.md`](../feature-design/templates/adr.md):
+  context, decision, alternatives, consequences, sources.
+- Give each decision of the grilling with its number (Q1, Q2, …).
+- Do not change an accepted ADR. Write a new ADR that changes it, and name the old ADR in its
+  status line.
+
+## Diagrams
+
+The diagrams of `dev/` follow the method of `diagram-design`
+([references](../../../dev/design/references.md), REF-D1 to REF-D4).
+
+- The source is an HTML file: `dev/<name>.html`. The rendered image is `dev/<name>.png` next to
+  it. Commit both.
+- After each change of the source, render the PNG again and look at it.
+- Each text in the diagram uses the names of the source of truth. `dev/workflow.html` shows each
+  step of `develop/SKILL.md` with its number and name. `tests/test_design_docs.py` checks this.
+
+## Research
+
+Research for a design lives in `dev/design/`: `references.md` for sources, `patterns.md` for the
+pattern catalog. Give each source its URL or repository, its version and the date when you read
+it. The method is in [`feature-design/research.md`](../feature-design/research.md).
+
+## Done when
+
+- Each changed text follows the rules of its kind in this file.
+- Each new file is in the structure of the repository.
+- Each relative link resolves (`tools/check.sh`).
+- No text has personal data or real book data.

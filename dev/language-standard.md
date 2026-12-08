@@ -2,7 +2,7 @@
 
 This standard is mandatory. It applies to every text that this repository produces: the UI text
 of prototypes and views, the chat answers and messages of the plugin, the documentation, the
-skills, the ADRs, the commit messages and the summaries to the developer. The design of a view
+skills, the ADRs, the commit messages and the replies to the developer. The design of a view
 follows the [design standard](design-standard.md).
 
 The reader is an agent (Claude, Codex or a similar tool) or a person. The text uses ASD-STE100
@@ -40,10 +40,15 @@ The standard has two parts:
 | --- | --- | --- | --- |
 | UI text: report, workbook, prototypes | End user | German (Austria), voice and tone of this file | Core rules, modules |
 | Chat answers after a command, messages of the MCP tools (UI class K1) | End user | German (Austria), voice and tone of this file | Core rules, `text`, `numbers`, `messages` |
-| Documentation for end users: `README.md`, `plugin/README.md`, `docs/` | End user | English as today. Short sentences, steps as numbered lists. | [Developer text](#developer-text), rules 1 to 4 |
-| Documentation for developers: `dev/`, skills, ADRs, `CLAUDE.md` | Developer, agent | English, ASD-STE100 | [Developer text](#developer-text) |
+| `description` in the front matter of a command (`plugin/commands/*.md`), UI class K1 | End user | English until the spec for a multilanguage UI decides | Core rules except CR-1, `text` |
+| Body of a command, `plugin/skills/*/SKILL.md`, docstrings of the MCP tools | Agent | English, ASD-STE100 | [Developer text](#developer-text), `write-docs`: text for agents |
+| Documentation for end users: `README.md`, `plugin/README.md`, `docs/` | End user | English. Short sentences, steps as numbered lists. | [Developer text](#developer-text), rules 1 to 4, `write-docs`: end-user branch |
+| Documentation for developers: `dev/`, skills, ADRs, `CLAUDE.md` | Developer, agent | English, ASD-STE100 | [Developer text](#developer-text), `write-docs`: developer branch |
 | Commit messages, PR descriptions, issues | Developer | English, ASD-STE100 | [Developer text](#developer-text) |
-| Summaries and questions to the developer in the chat | Developer | German, ASD-STE100 carried over to German | [Developer text](#developer-text) |
+| Replies and questions to the developer in the chat | Developer | The language of the developer's message, ASD-STE100 carried over to that language | [Developer text](#developer-text) |
+
+The skill [`write-docs`](../.claude/skills/write-docs/SKILL.md) has the workflow and the rules for
+each kind of documentation.
 
 ## Voice and tone
 
@@ -105,8 +110,8 @@ These patterns show that the standard was not applied. Each one is a finding in 
 
 ## Developer text
 
-These rules apply to all text for developers and agents, and to the summaries to the developer.
-They follow ASD-STE100. For summaries in German, apply them to German.
+These rules apply to all text for developers and agents, and to the replies to the developer.
+They follow ASD-STE100. For a reply in a language other than English, apply them to that language.
 
 1. Write short sentences: instructions at most 20 words, descriptions at most 25 words.
 2. Write one idea per sentence.

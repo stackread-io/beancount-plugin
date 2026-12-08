@@ -31,6 +31,18 @@ Settle these roots in this order of dependency:
 5. **Risks.** Book data, compatibility of existing books, performance, security.
 6. **Slices.** Where the change can be cut into tickets that each give a result (step 4).
 
+### Roots of the tree for a docs-only change
+
+A change of the documentation only is class K0. Settle these roots in this order of dependency.
+The terms are in [`write-docs`](../write-docs/SKILL.md#terms).
+
+1. **Reader.** Who reads the text: the end user, the developer or an agent. The reader sets the
+   branch file of `write-docs` and the language.
+2. **Home.** Where each fact of the change lives. Which other places only link to it.
+3. **Question of the reader.** The question that the reader has when the reader opens the page,
+   in the words of the reader. Where the question comes from: an issue, the changelog, a release.
+4. **Slices.** Where the change can be cut into tickets that each give a result (step 4).
+
 ### Rounds
 
 Work the tree in **rounds**. The **frontier** is each decision whose prerequisites are settled:
@@ -38,7 +50,8 @@ the questions that you can ask now without a guess about an answer that you did 
 the whole frontier in one round. Give each question a number and your recommended answer. Then
 wait for the answers of the developer before the next round.
 
-Write the round in German, in the style of `CLAUDE.md`, in this format:
+Write the round in the language of the developer's message, in the style of `CLAUDE.md`, in this
+format:
 
 ```
 ❓ **Q1** – **<Titel der Frage>**: <Frage, eventuell mehrere Absätze mit Optionen>

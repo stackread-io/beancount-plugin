@@ -508,6 +508,7 @@ dev/architecture.html             source of the architecture diagram (dev/archit
 dev/workflow.html                 source of the workflow diagram (dev/workflow.png)
 .claude/skills/develop/           development workflow for each change (AFK pattern)
 .claude/skills/feature-design/    design phase of develop for visible changes
+.claude/skills/write-docs/        documentation workflow for end users and developers
 ```
 
 ## License

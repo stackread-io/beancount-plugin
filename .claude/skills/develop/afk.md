@@ -36,8 +36,8 @@ Stop only in these three cases:
 To stop:
 
 1. Commit and push the work that you have.
-2. Comment on the ticket: the question, the options, your recommendation, in German, in the
-   format of `grilling.md`.
+2. Comment on the ticket: the question, the options, your recommendation, in the language of the
+   start prompt, in the format of `grilling.md`.
 3. Add the label `blocked`. Remove the label `ready-for-agent`.
 4. Open the draft PR (step 10) with the question in "Open problems", if you have code to show.
    End the session.
@@ -62,14 +62,15 @@ Send a sub-agent with a fresh context (step 9). Give it these inputs:
 
 - the ticket and the spec (number and text),
 - the diff: `git diff origin/main...HEAD`,
-- the paths of `dev/design-standard.md`, `dev/language-standard.md`, the modules of the ticket and
-  `CLAUDE.md`,
+- the paths of `dev/design-standard.md`, `dev/language-standard.md`, the modules of the ticket,
+  `CLAUDE.md` and `.claude/skills/write-docs/review.md`,
 - this instruction:
 
 > Review this diff on three axes. Spec: does the diff do each acceptance criterion of the ticket,
 > and nothing that "Out of scope" excludes? Standards: does the diff break a rule of the design
-> standard, the language standard or CLAUDE.md? Docs: is each document that the ticket names
-> updated, and does each document still agree with the code? For each finding, give the file and
+> standard, the language standard or CLAUDE.md? Docs: go through each item of
+> .claude/skills/write-docs/review.md for each changed document and for each document that the
+> change makes wrong. For each finding, give the file and
 > line, the axis, the rule identifier if there is one, what is wrong and the repair. Report only
 > findings that you can show in the diff.
 

@@ -15,7 +15,8 @@ merged change.
 The diagram of the workflow is [`dev/workflow.html`](../../../dev/workflow.html)
 ([`dev/workflow.png`](../../../dev/workflow.png)).
 
-Talk to the developer in German, in the style of the summaries in `CLAUDE.md`. Write issues, PRs,
+Reply to the developer in the language of the developer's message, in the style of the replies in
+`CLAUDE.md`. Write issues, PRs,
 commits and code comments in English. Write UI text in German (Austria). The audiences and their
 rules are in [`dev/language-standard.md`](../../../dev/language-standard.md#audiences).
 
@@ -48,7 +49,8 @@ Read [`classify.md`](classify.md). Set the UI class K0, K1, K2 or K3.
   reviews and records an ADR.
 - K0: read [`grilling.md`](grilling.md) and grill the developer about the change. The roots of
   the tree: the goal, the behaviour before and after, the affected modules, the tests that prove
-  the change, the risks for the book data.
+  the change, the risks for the book data. For a docs-only change, the roots are the reader, the
+  home and the question of the reader.
 
 **Gate:** the developer confirms the shared understanding. For K1 to K3, the gate of step 8 of
 `feature-design` is met.
@@ -98,8 +100,10 @@ Run `tools/check.sh` until it passes. Run the path of the end user once (`afk.md
 
 ### 8. Update the docs
 
-Update each document that the ticket names, and each document that the change makes wrong:
-`README.md`, `plugin/README.md`, `dev/`, the skills. Render the PNG of each changed diagram again.
+Start the skill [`write-docs`](../write-docs/SKILL.md). Update each document that the ticket names
+under "End-user docs" and "Developer docs", and each document that the change makes wrong:
+`README.md`, `plugin/README.md`, `docs/`, `dev/`, the skills, `CLAUDE.md`. Render the PNG of each
+changed diagram again.
 
 **Gate:** the PR lists each changed document, or "none" and the reason.
 
@@ -151,6 +155,7 @@ a spec closes the spec. The developer starts the sessions of the tickets that ar
 - They ask the developer a question during phase B and wait. Write the assumption into the PR.
 - They write a ticket that only one layer changes ("all models", then "all views").
 - They report "all checks pass" without the output of `tools/check.sh`.
-- They forget the docs, or they update `README.md` but not the diagram.
+- They forget the docs, or they update `README.md` but not the diagram. Start `write-docs` in
+  step 8.
 - They review their own code instead of a sub-agent with a fresh context.
 - They copy the prototype into `main`.

@@ -15,8 +15,8 @@ The steps are fixed. Each step ends at a **gate**. Do not start the next step be
 met. Write the artifacts of a run into `dev/design/runs/<YYYY-MM-DD>-<slug>/`, with the
 templates in [`templates/`](templates/).
 
-Talk to the developer in German, in the style of the summaries in `CLAUDE.md`. Write the artifacts
-in English, the UI text in German (Austria).
+Reply to the developer in the language of the developer's message, in the style of the replies in
+`CLAUDE.md`. Write the artifacts in English, the UI text in German (Austria).
 
 ## Terms
 

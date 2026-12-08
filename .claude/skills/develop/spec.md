@@ -50,7 +50,8 @@ Rules for the slices:
 4. **Explicit blockers.** "Blocked by #n" when the ticket needs the code of a different ticket, or
    when two tickets change the same file. Tickets without an open blocker run in parallel.
 5. **The first ticket** of a K1 to K3 spec adds the ADR to `dev/adr/` (from the throwaway branch).
-6. **Docs.** Each ticket names the documents that change, or "none" and the reason.
+6. **Docs.** Each ticket names the end-user docs and the developer docs that change, or "none"
+   and the reason ([`write-docs`](../write-docs/SKILL.md)).
 7. **Rules.** Each ticket names the modules of the standards to load and the rule identifiers
    that apply. Copy them from `plan.md`.
 8. **Start prompt.** Each ticket ends with the start prompt of its AFK session.

@@ -1,9 +1,10 @@
 # Working rules for this repository
 
-## Summaries
+## Replies to the developer
 
-Write every summary to the user in German, in the style of ASD-STE100 (Simplified Technical
-English) carried over to German:
+Reply to the developer in the language of the developer's message, in the style of ASD-STE100
+(Simplified Technical English). For a language other than English, carry the rules over to that
+language:
 
 - Write short sentences: instructions at most 20 words, descriptions at most 25 words.
 - Write one idea per sentence.
@@ -36,6 +37,8 @@ The full rules for all text of this repository, with the language for each audie
 - In an AFK session (phase B of `develop`), do not ask and wait. Write each assumption into the PR.
   Open a draft PR to `main` at the end. Never merge.
 - Follow `dev/design-standard.md` for the design and `dev/language-standard.md` for all text.
+- For each change of documentation (`README.md`, `docs/`, `dev/`, a skill, `CLAUDE.md`), start
+  the skill `write-docs` (`.claude/skills/write-docs/SKILL.md`). Step 8 of `develop` calls it.
 - Load both cores and the modules of their load matrices. List them in the plan or the ticket.
 - Run `python3 tools/check_ui_standard.py <changed files>` on each changed UI file. Repair each finding.
 - Commit only as `b0r1sp <b0r1sp@users.noreply.github.com>`.
