@@ -119,7 +119,10 @@ def test_referenced_patterns_exist() -> None:
     assert not missing, f"Patterns referenced but not in dev/design/patterns.md: {missing}"
 
 
-@pytest.mark.parametrize("path", _workflow_files(), ids=_rel)
+README_FILES = [ROOT / "README.md", ROOT / "dev" / "README.md"]
+
+
+@pytest.mark.parametrize("path", _workflow_files() + README_FILES, ids=_rel)
 def test_relative_links_resolve(path: Path) -> None:
     broken = []
     for target in LINK.findall(path.read_text(encoding="utf-8")):

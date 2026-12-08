@@ -1,0 +1,120 @@
+# Developer docs
+
+This is the entry for developers of the Beancount plugin and for the agents that work for them.
+The docs for end users are in the [README of the repository](../README.md).
+
+## Development workflow
+
+Each change goes through the workflow `develop`
+([`.claude/skills/develop/SKILL.md`](../.claude/skills/develop/SKILL.md)). It follows the AFK
+pattern ("away from keyboard"):
+
+1. With the developer: classify the change, design it or grill the developer, write a spec and
+   tickets as GitHub issues, release the tickets.
+2. Away from keyboard: an agent builds each ticket alone in its own cloud session. It runs the
+   checks, updates the docs, gets an automated review and opens a draft PR.
+3. With the developer: the developer reads the diff and merges.
+
+![Workflow develop: phases with the developer before and after, an AFK run in between](workflow.png)
+
+The source of the diagram is [`workflow.html`](workflow.html).
+
+### Skills and standards
+
+| Item | Use it for |
+| --- | --- |
+| Skill [`develop`](../.claude/skills/develop/SKILL.md) | Each change, from the request to the draft PR. |
+| Skill [`feature-design`](../.claude/skills/feature-design/SKILL.md) | The design phase of `develop` for a visible change (UI class K1 to K3). |
+| Skill [`write-docs`](../.claude/skills/write-docs/SKILL.md) | Each change of documentation, for end users and for developers. |
+| [`design-standard.md`](design-standard.md) | Design rules. |
+| [`language-standard.md`](language-standard.md) | Rules for all text, with the language for each audience. |
+| [`CLAUDE.md`](../CLAUDE.md) | Working rules for agents in this repository. |
+
+### Start the server
+
+Use these commands in the `plugin` directory.
+
+To start the stdio server:
+
+```bash
+uv run beancount-mcp
+```
+
+To start the server with a test book:
+
+```bash
+BEANCOUNT_BOOK=/tmp/testbook uv run beancount-mcp
+```
+
+## Tests
+
+Use this command in the root directory of the repository:
+
+```bash
+uv run --project plugin --group test pytest tests
+```
+
+To run all checks (tests, UI standards checker, build of the report UI), use:
+
+```bash
+tools/check.sh
+```
+
+GitHub Actions runs `tools/check.sh` on Linux and macOS for each push.
+
+The tests use only made-up data and anonymized data. Never put real bank data in the repository.
+
+## Test data from real exports
+
+`tools/anonymize_bank_austria.py` makes test data from real Bank Austria exports. Run it on your
+own computer. It writes to `tmp/anonymized/`. Git ignores this directory.
+
+```bash
+uv run --project plugin --group test python tools/anonymize_bank_austria.py ~/path/to/*.xls
+```
+
+The tool replaces people, IBANs, account numbers and long numbers. It multiplies all amounts by
+one factor and moves all dates by one offset. Read `review.txt` before you use the result. It
+shows the names that the tool kept and the free texts of transfers. To replace more names, use
+`--names tmp/names.json`. Do not commit `review.txt` or `preview.csv`: they contain real names.
+
+## Acceptance test
+
+`tools/acceptance_bank_austria.py` imports real exports into a separate test book and compares
+the result with your expected numbers. It does not change your book. Put the expected numbers in
+a local file. `tools/acceptance_bank_austria.example.json` shows the format.
+
+```bash
+uv run --project plugin --group test python tools/acceptance_bank_austria.py \
+  --expected tmp/acceptance.json --book-dir ~/beancount-acceptance-book ~/path/to/*.xls
+```
+
+Use a `--book-dir` that is not in a synchronized folder (Dropbox, iCloud, OneDrive). The test book
+contains a copy of each export.
+
+## Structure of the repository
+
+```
+.claude-plugin/marketplace.json   marketplace entry
+plugin/.claude-plugin/plugin.json plugin manifest
+plugin/.mcp.json                  starts the server with `uv run`
+plugin/pyproject.toml             Python package (beancount-mcp)
+plugin/mcp/beancount_mcp/         the MCP server
+plugin/mcp/beancount_importers/   bank importers (Bank Austria), also as beangulp importers
+plugin/commands/                  slash commands
+plugin/skills/                    the beancount-accounting skill
+tests/                            tests and anonymized test data (tests/fixtures/)
+tools/                            anonymizer, acceptance test for real exports, UI standard checks,
+                                  check.sh (all checks of the CI)
+dev/                              documentation for developers
+dev/README.md                     entry for developers (this file)
+dev/design-standard.md            design standard (core rules), modules in dev/design-standard/
+dev/language-standard.md          language standard for all text, modules in dev/language-standard/
+dev/design/                       pattern catalog and research references of the design workflow
+dev/adr/                          architecture decision records
+dev/architecture.html             source of the architecture diagram (dev/architecture-v4.png)
+dev/workflow.html                 source of the workflow diagram (dev/workflow.png)
+.claude/skills/develop/           development workflow for each change (AFK pattern)
+.claude/skills/feature-design/    design phase of develop for visible changes
+.claude/skills/write-docs/        documentation workflow for end users and developers
+```

@@ -29,8 +29,7 @@ test data from real exports, acceptance test, structure of the repository. Each 
 and links to the home of its details: the skill, the standard, the ADR, the tool.
 
 When a change adds a file or a folder that a developer must know, add one line to the structure of
-the repository. Until `dev/README.md` exists (ticket #7 of spec #5), this section is in
-`README.md`.
+the repository.
 
 ## Text for agents
 
