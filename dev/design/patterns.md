@@ -1,7 +1,7 @@
 # Pattern catalog
 
 A pattern is a fixed combination of components that solves one frequent design problem (term of
-`dev/ui-standard.md`). Each pattern here is a general template: it names the structure, the base
+`dev/design-standard.md`). Each pattern here is a general template: it names the structure, the base
 in this repository, examples from other products and the rules. Start each design from a
 pattern. If no pattern fits, record a new one here after the decision.
 

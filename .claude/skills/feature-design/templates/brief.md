@@ -3,7 +3,7 @@
 Run: `dev/design/runs/<YYYY-MM-DD>-<slug>/`
 Request of the developer (verbatim): "<…>"
 
-## Classification (step 1)
+## Classification (step 1 of develop)
 
 - UI class: K<0|1|2|3>
 - Reason: <answer to the test in classify.md>
@@ -12,6 +12,6 @@ Request of the developer (verbatim): "<…>"
 
 ## Context (step 2)
 
-- Core: `dev/ui-standard.md` read: <yes>
-- Modules loaded: <text, numbers, …>
+- Cores read: `dev/design-standard.md` <yes>, `dev/language-standard.md` <yes>
+- Modules loaded: design <pages, …>, language <text, numbers, …>
 - Candidate patterns: <PT-x: reason>

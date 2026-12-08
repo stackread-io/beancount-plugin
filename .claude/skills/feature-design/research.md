@@ -27,7 +27,7 @@ search, send a sub-agent with a fresh context and a precise question.
    - Beancount tools: Fava, beanahead, beanhub-import, fava-dashboards, and the research in
      `docs/research/plan-forecast-variance.md` on branch `feature/plan-forecast`.
    - Budgeting apps: Actual Budget (`github.com/actualbudget/docs`), YNAB (`support.ynab.com`).
-   - Design systems: EUI (`eui.elastic.co/docs`), the base of the UI standard.
+   - Design systems: EUI (`eui.elastic.co/docs`), the base of the design and language standards.
 
    Check the licence before you reuse code. If a host is blocked, tell the developer the host
    name. Do not write facts from memory as research results.

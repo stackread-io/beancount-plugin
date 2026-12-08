@@ -1,0 +1,88 @@
+# Phase B: Build a ticket away from keyboard
+
+You work alone. Nobody answers a question during this session. The developer reads your result
+in the draft PR. Read this file at the start of each AFK session.
+
+## Start
+
+1. Read the ticket: `gh api repos/b0r1sp/beancount-plugin/issues/<n> --jq .body`. Read the spec
+   that it names, and each document that the ticket or the spec names.
+2. Check the label `ready-for-agent`. If the ticket does not have it, stop: comment "Not
+   released." on the ticket and end the session.
+3. Check each "blocked by" issue: `gh api repos/b0r1sp/beancount-plugin/issues/<m> --jq .state`.
+   If one is open, stop: comment on the ticket which blocker is open and end the session.
+4. Work on the branch that the session gives you. If the session gives no branch, create
+   `ticket/<n>-<slug>` from `origin/main`.
+5. Load the modules of the standards that the ticket names. Read `CLAUDE.md`.
+
+## Open questions
+
+You cannot ask. When the ticket, the spec and the repository do not answer a question:
+
+1. Select the most careful default: the smaller change, the existing pattern, the rule of the
+   standards, the behaviour that does not change the book.
+2. Write the assumption into the PR, section "Assumptions": the question, your answer, the
+   reason. One line each.
+3. Continue.
+
+Stop only in these three cases:
+
+- The only solution breaks a "must" or "do not" rule of the design standard, the language
+  standard or `CLAUDE.md`.
+- The change needs real book data, or it can change or delete data in a book of a user without
+  a preview and a confirmation (FL-1, FL-6).
+- A security question is open: credentials, network access, code from an unknown source.
+
+To stop:
+
+1. Commit and push the work that you have.
+2. Comment on the ticket: the question, the options, your recommendation, in German, in the
+   format of `grilling.md`.
+3. Add the label `blocked`. Remove the label `ready-for-agent`.
+4. Open the draft PR (step 10) with the question in "Open problems", if you have code to show.
+   End the session.
+
+## Loop of the checks (step 7)
+
+1. Run `tools/check.sh`. It runs the tests, `tools/check_ui_standard.py` and the build. Add
+   `--look <url>` for a change of a page in the report UI.
+2. Read the first failure. Repair its cause, not the test. Run `tools/check.sh` again.
+3. Do not skip, delete or weaken a test to get a pass. Do not add an entry to
+   `tools/ui_standard_baseline.txt`.
+4. If the same failure comes back 3 times, stop the loop. Write the failure and the output into
+   the PR, section "Open problems". A red check in a draft PR is better than a hidden one.
+
+Then run the path of the end user once: call the changed MCP tool or command with the demo data or
+a fixture, or open the changed page. Write what you did and what you saw into the PR, section
+"Checked path". Before each commit, run `git status --short --ignored` (`CLAUDE.md`).
+
+## Automated review
+
+Send a sub-agent with a fresh context (step 9). Give it these inputs:
+
+- the ticket and the spec (number and text),
+- the diff: `git diff origin/main...HEAD`,
+- the paths of `dev/design-standard.md`, `dev/language-standard.md`, the modules of the ticket and
+  `CLAUDE.md`,
+- this instruction:
+
+> Review this diff on three axes. Spec: does the diff do each acceptance criterion of the ticket,
+> and nothing that "Out of scope" excludes? Standards: does the diff break a rule of the design
+> standard, the language standard or CLAUDE.md? Docs: is each document that the ticket names
+> updated, and does each document still agree with the code? For each finding, give the file and
+> line, the axis, the rule identifier if there is one, what is wrong and the repair. Report only
+> findings that you can show in the diff.
+
+Repair each finding for an acceptance criterion and for a "must" or "do not" rule. Run the loop of
+the checks again. Write the other findings into the PR, section "Review findings", with "repaired"
+or the reason why not.
+
+## Draft PR (step 10)
+
+1. Push the branch: `git push -u origin <branch>`.
+2. Write the body with [`templates/pr.md`](templates/pr.md). The body starts with
+   `Closes #<ticket>`. If all other tickets of the spec are closed, add `Closes #<spec>`.
+3. Open the PR as a draft:
+   `gh api repos/b0r1sp/beancount-plugin/pulls -f title='<title of the ticket>' -f head=<branch> -f base=main -F body=@<file> -F draft=true`.
+4. Remove the label `ready-for-agent` from the ticket. Comment the URL of the PR on the ticket.
+5. Do not merge. Do not mark the PR as ready.

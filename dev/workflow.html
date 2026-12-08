@@ -1,0 +1,287 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>How a change goes from request to main</title>
+  <link href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&family=Geist:wght@400;500;600&family=Geist+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+    :root {
+      --color-paper:   #f5f5f5;
+      --color-ink:     #2d3142;
+      --color-muted:   #4f5d75;
+      --color-soft:    #5a6580;
+      --color-rule:    rgba(45,49,66,0.12);
+      --color-accent:  #bf4520;
+      --font-sans:     'Geist', system-ui, sans-serif;
+      --font-serif:    'Instrument Serif', serif;
+      --font-mono:     'Geist Mono', ui-monospace, monospace;
+    }
+
+    body {
+      font-family: var(--font-sans);
+      background: var(--color-paper);
+      color: var(--color-ink);
+      padding: 3rem 2rem;
+    }
+
+    .frame { max-width: 1280px; margin: 0 auto; }
+
+    .eyebrow {
+      font-family: var(--font-mono);
+      font-size: 0.66rem;
+      font-weight: 500;
+      letter-spacing: 0.18em;
+      text-transform: uppercase;
+      color: var(--color-muted);
+      margin-bottom: 0.5rem;
+    }
+
+    h1 {
+      font-family: var(--font-serif);
+      font-size: clamp(1.5rem, 2.4vw + 0.75rem, 2rem);
+      font-weight: 400;
+      letter-spacing: -0.02em;
+      line-height: 1.15;
+      margin-bottom: 0.75rem;
+    }
+
+    .lede { max-width: 72ch; color: var(--color-muted); font-size: 0.95rem; line-height: 1.5; margin-bottom: 1.5rem; }
+    .lede code, .card code { font-family: var(--font-mono); font-size: 0.85em; }
+
+    .diagram-container { width: 100%; overflow-x: auto; }
+    svg { width: 100%; min-width: 1280px; display: block; }
+
+    .cards {
+      display: grid;
+      grid-template-columns: 1.1fr 1fr 0.9fr;
+      gap: 1rem;
+      margin-top: 1.5rem;
+    }
+    .card {
+      background: #ffffff;
+      border: 1px solid var(--color-rule);
+      border-radius: 6px;
+      padding: 1.25rem;
+    }
+    .card-header { display: flex; align-items: center; gap: 0.5rem; margin-bottom: 0.75rem; }
+    .card-dot { width: 7px; height: 7px; border-radius: 50%; background: var(--color-ink); }
+    .card-dot.muted { background: var(--color-muted); }
+    .card-dot.coral { background: var(--color-accent); }
+    .card h3 { font-size: 0.95rem; font-weight: 600; }
+    .card ul { list-style: none; }
+    .card li { font-size: 0.85rem; line-height: 1.45; color: var(--color-ink); padding: 0.3rem 0; border-top: 1px solid var(--color-rule); }
+    .card li:first-child { border-top: none; }
+    .card li b { font-weight: 600; }
+    .card li span { color: var(--color-muted); }
+    .card .gate { margin-top: 0.75rem; font-family: var(--font-serif); font-style: italic; color: var(--color-muted); font-size: 0.95rem; }
+
+    @media (max-width: 900px) { .cards { grid-template-columns: 1fr; } }
+    @media print {
+      .diagram-container { overflow-x: visible; }
+      svg { min-width: 0; }
+    }
+  </style>
+</head>
+<body>
+  <div class="frame">
+    <p class="eyebrow">Swimlane · Workflow develop</p>
+    <h1>How a change goes from request to main</h1>
+    <p class="lede">The skill <code>develop</code> (<code>.claude/skills/develop/SKILL.md</code>) follows the AFK pattern.
+      The developer gives input before the run and after the run. In between, an agent builds each ticket alone,
+      and automatic checks and an automatic review replace the attention of the developer. The run ends in a draft PR,
+      not in a merge.</p>
+
+    <div class="diagram-container">
+    <svg viewBox="0 0 1280 544" xmlns="http://www.w3.org/2000/svg" role="img" aria-labelledby="workflow-title workflow-desc">
+      <title id="workflow-title">How a change goes from request to main</title>
+      <desc id="workflow-desc">Swimlane of the develop workflow: the developer and an agent settle the design, spec and tickets, an agent builds each released ticket alone with checks, docs and an automated review up to a draft PR, and the developer reviews the diff and merges.</desc>
+      <defs>
+        <pattern id="workflow-dots" width="22" height="22" patternUnits="userSpaceOnUse">
+          <circle cx="1" cy="1" r="0.9" fill="rgba(45,49,66,0.10)"/>
+        </pattern>
+        <marker id="arrow" markerWidth="8" markerHeight="6" refX="7" refY="3" orient="auto"><polygon points="0 0, 8 3, 0 6" fill="#4f5d75"/></marker>
+        <marker id="arrow-accent" markerWidth="8" markerHeight="6" refX="7" refY="3" orient="auto"><polygon points="0 0, 8 3, 0 6" fill="#bf4520"/></marker>
+      </defs>
+
+      <rect width="100%" height="100%" fill="#f5f5f5"/>
+      <rect width="100%" height="100%" fill="url(#workflow-dots)" opacity="0.55"/>
+
+      <!-- AFK band (phase B) -->
+      <rect x="520" y="88" width="460" height="360" fill="#ececec" opacity="0.7"/>
+
+      <!-- Phase labels -->
+      <text x="176" y="72" fill="#4f5d75" font-size="8" font-family="'Geist Mono', monospace" letter-spacing="0.18em">PHASE A · HITL · BEFORE THE RUN</text>
+      <text x="544" y="72" fill="#4f5d75" font-size="8" font-family="'Geist Mono', monospace" letter-spacing="0.18em">PHASE B · AFK · ONE SESSION PER TICKET</text>
+      <text x="1004" y="72" fill="#4f5d75" font-size="8" font-family="'Geist Mono', monospace" letter-spacing="0.18em">PHASE C · HITL · AFTER THE RUN</text>
+
+      <!-- Lane dividers -->
+      <line x1="40" y1="88" x2="1240" y2="88" stroke="rgba(45,49,66,0.22)" stroke-width="1"/>
+      <line x1="40" y1="208" x2="1240" y2="208" stroke="rgba(45,49,66,0.10)" stroke-width="1"/>
+      <line x1="40" y1="328" x2="1240" y2="328" stroke="rgba(45,49,66,0.10)" stroke-width="1"/>
+      <line x1="40" y1="448" x2="1240" y2="448" stroke="rgba(45,49,66,0.22)" stroke-width="1"/>
+
+      <!-- Actor column divider and phase dividers -->
+      <line x1="152" y1="88" x2="152" y2="448" stroke="rgba(45,49,66,0.22)" stroke-width="1"/>
+      <line x1="520" y1="56" x2="520" y2="448" stroke="rgba(45,49,66,0.22)" stroke-width="1" stroke-dasharray="4,3"/>
+      <line x1="980" y1="56" x2="980" y2="448" stroke="rgba(45,49,66,0.22)" stroke-width="1" stroke-dasharray="4,3"/>
+
+      <!-- Lane labels -->
+      <text x="48" y="144" fill="#4f5d75" font-size="8" font-family="'Geist Mono', monospace" letter-spacing="0.18em">DEVELOPER</text>
+      <text x="48" y="158" fill="#5a6580" font-size="8" font-family="'Geist Mono', monospace">decides</text>
+      <text x="48" y="264" fill="#4f5d75" font-size="8" font-family="'Geist Mono', monospace" letter-spacing="0.18em">AGENT</text>
+      <text x="48" y="278" fill="#5a6580" font-size="8" font-family="'Geist Mono', monospace">writes</text>
+      <text x="48" y="384" fill="#4f5d75" font-size="8" font-family="'Geist Mono', monospace" letter-spacing="0.18em">AUTOMATION</text>
+      <text x="48" y="398" fill="#5a6580" font-size="8" font-family="'Geist Mono', monospace">checks · GitHub</text>
+
+      <!-- Arrows (drawn first) -->
+      <!-- a. Grill & design -> Spec & tickets -->
+      <line x1="246" y1="172" x2="246" y2="244" stroke="#4f5d75" stroke-width="1.2" marker-end="url(#arrow)"/>
+      <!-- b. Spec & tickets -> Release -->
+      <path d="M 316,268 H 418 Q 426,268 426,260 V 172" fill="none" stroke="#4f5d75" stroke-width="1.2" marker-end="url(#arrow)"/>
+      <!-- c. Release -> Build: the hand-off into the AFK run -->
+      <path d="M 496,148 H 606 Q 614,148 614,156 V 244" fill="none" stroke="#bf4520" stroke-width="1.4" marker-end="url(#arrow-accent)"/>
+      <!-- d. Build -> Check -->
+      <line x1="592" y1="292" x2="592" y2="364" stroke="#4f5d75" stroke-width="1.2" marker-end="url(#arrow)"/>
+      <!-- e. Check -> Build: repair loop -->
+      <line x1="636" y1="364" x2="636" y2="292" stroke="#4f5d75" stroke-width="1.2" stroke-dasharray="5,4" marker-end="url(#arrow)"/>
+      <!-- f. Check -> Docs & review -->
+      <path d="M 684,388 H 784 Q 792,388 792,380 V 292" fill="none" stroke="#4f5d75" stroke-width="1.2" marker-end="url(#arrow)"/>
+      <!-- g. Docs & review -> Draft PR -->
+      <line x1="836" y1="292" x2="836" y2="364" stroke="#4f5d75" stroke-width="1.2" marker-end="url(#arrow)"/>
+      <!-- h. Draft PR -> Review the diff -->
+      <path d="M 940,388 H 1056 Q 1064,388 1064,380 V 172" fill="none" stroke="#4f5d75" stroke-width="1.2" marker-end="url(#arrow)"/>
+      <!-- i. Review the diff -> Merge -->
+      <line x1="1124" y1="148" x2="1148" y2="148" stroke="#4f5d75" stroke-width="1.2" marker-end="url(#arrow)"/>
+
+      <!-- Arrow labels -->
+      <rect x="254" y="202" width="56" height="12" rx="2" fill="#f5f5f5"/>
+      <text x="282" y="211" fill="#4f5d75" font-size="8" font-family="'Geist Mono', monospace" text-anchor="middle" letter-spacing="0.12em">DECISIONS</text>
+
+      <rect x="434" y="212" width="44" height="12" rx="2" fill="#f5f5f5"/>
+      <text x="456" y="221" fill="#4f5d75" font-size="8" font-family="'Geist Mono', monospace" text-anchor="middle" letter-spacing="0.12em">ISSUES</text>
+
+      <rect x="622" y="190" width="80" height="12" rx="2" fill="#ececec"/>
+      <text x="662" y="199" fill="#bf4520" font-size="8" font-family="'Geist Mono', monospace" text-anchor="middle" letter-spacing="0.12em">START SESSION</text>
+
+      <rect x="552" y="322" width="32" height="12" rx="2" fill="#ececec"/>
+      <text x="568" y="331" fill="#4f5d75" font-size="8" font-family="'Geist Mono', monospace" text-anchor="middle" letter-spacing="0.12em">RUN</text>
+
+      <rect x="644" y="322" width="28" height="12" rx="2" fill="#ececec"/>
+      <text x="658" y="331" fill="#4f5d75" font-size="8" font-family="'Geist Mono', monospace" text-anchor="middle" letter-spacing="0.12em">FIX</text>
+
+      <rect x="716" y="368" width="36" height="12" rx="2" fill="#ececec"/>
+      <text x="734" y="377" fill="#4f5d75" font-size="8" font-family="'Geist Mono', monospace" text-anchor="middle" letter-spacing="0.12em">PASS</text>
+
+      <rect x="1072" y="262" width="68" height="12" rx="2" fill="#f5f5f5"/>
+      <text x="1106" y="271" fill="#4f5d75" font-size="8" font-family="'Geist Mono', monospace" text-anchor="middle" letter-spacing="0.12em">FOR REVIEW</text>
+
+      <!-- Steps -->
+      <!-- Developer + agent: Grill & design -->
+      <rect x="176" y="124" width="140" height="48" rx="6" fill="#ffffff" stroke="#2d3142" stroke-width="1"/>
+      <text x="246" y="145" fill="#2d3142" font-size="12" font-weight="600" font-family="'Geist', sans-serif" text-anchor="middle">Grill &amp; design</text>
+      <text x="246" y="160" fill="#5a6580" font-size="9" font-family="'Geist Mono', monospace" text-anchor="middle">1–2 · feature-design</text>
+
+      <!-- Agent: Spec & tickets -->
+      <rect x="176" y="244" width="140" height="48" rx="6" fill="#ffffff" stroke="#2d3142" stroke-width="1"/>
+      <text x="246" y="265" fill="#2d3142" font-size="12" font-weight="600" font-family="'Geist', sans-serif" text-anchor="middle">Spec &amp; tickets</text>
+      <text x="246" y="280" fill="#5a6580" font-size="9" font-family="'Geist Mono', monospace" text-anchor="middle">3–4 · GitHub issues</text>
+
+      <!-- Developer: Release -->
+      <rect x="356" y="124" width="140" height="48" rx="6" fill="#ffffff" stroke="#2d3142" stroke-width="1"/>
+      <text x="426" y="145" fill="#2d3142" font-size="12" font-weight="600" font-family="'Geist', sans-serif" text-anchor="middle">Release</text>
+      <text x="426" y="160" fill="#5a6580" font-size="9" font-family="'Geist Mono', monospace" text-anchor="middle">5 · ready-for-agent</text>
+
+      <!-- Agent: Build -->
+      <rect x="544" y="244" width="140" height="48" rx="6" fill="#ffffff" stroke="#2d3142" stroke-width="1"/>
+      <text x="614" y="265" fill="#2d3142" font-size="12" font-weight="600" font-family="'Geist', sans-serif" text-anchor="middle">Build</text>
+      <text x="614" y="280" fill="#5a6580" font-size="9" font-family="'Geist Mono', monospace" text-anchor="middle">6 · code and tests</text>
+
+      <!-- Automation: Check -->
+      <rect x="544" y="364" width="140" height="48" rx="6" fill="#ffffff" stroke="#2d3142" stroke-width="1"/>
+      <text x="614" y="385" fill="#2d3142" font-size="12" font-weight="600" font-family="'Geist', sans-serif" text-anchor="middle">Check</text>
+      <text x="614" y="400" fill="#5a6580" font-size="9" font-family="'Geist Mono', monospace" text-anchor="middle">7 · tools/check.sh</text>
+
+      <!-- Agent: Docs & review -->
+      <rect x="744" y="244" width="140" height="48" rx="6" fill="#ffffff" stroke="#2d3142" stroke-width="1"/>
+      <text x="814" y="265" fill="#2d3142" font-size="12" font-weight="600" font-family="'Geist', sans-serif" text-anchor="middle">Docs &amp; review</text>
+      <text x="814" y="280" fill="#5a6580" font-size="9" font-family="'Geist Mono', monospace" text-anchor="middle">8–9 · fresh sub-agent</text>
+
+      <!-- Automation: Draft PR (focal) -->
+      <rect x="800" y="364" width="140" height="48" rx="6" fill="rgba(191,69,32,0.08)" stroke="#bf4520" stroke-width="1"/>
+      <text x="870" y="385" fill="#2d3142" font-size="12" font-weight="600" font-family="'Geist', sans-serif" text-anchor="middle">Draft PR</text>
+      <text x="870" y="400" fill="#5a6580" font-size="9" font-family="'Geist Mono', monospace" text-anchor="middle">10 · closes the ticket</text>
+
+      <!-- Developer: Review the diff -->
+      <rect x="1004" y="124" width="120" height="48" rx="6" fill="#ffffff" stroke="#2d3142" stroke-width="1"/>
+      <text x="1064" y="145" fill="#2d3142" font-size="12" font-weight="600" font-family="'Geist', sans-serif" text-anchor="middle">Review diff</text>
+      <text x="1064" y="160" fill="#5a6580" font-size="9" font-family="'Geist Mono', monospace" text-anchor="middle">11 · read the code</text>
+
+      <!-- Developer: Merge -->
+      <rect x="1148" y="124" width="80" height="48" rx="6" fill="#ffffff" stroke="#2d3142" stroke-width="1"/>
+      <text x="1188" y="145" fill="#2d3142" font-size="12" font-weight="600" font-family="'Geist', sans-serif" text-anchor="middle">Merge</text>
+      <text x="1188" y="160" fill="#5a6580" font-size="9" font-family="'Geist Mono', monospace" text-anchor="middle">12 · main</text>
+
+      <!-- Legend -->
+      <line x1="40" y1="468" x2="1240" y2="468" stroke="rgba(45,49,66,0.10)" stroke-width="0.8"/>
+      <text x="40" y="484" fill="#4f5d75" font-size="8" font-family="'Geist Mono', monospace" letter-spacing="0.18em">LEGEND</text>
+
+      <rect x="40" y="496" width="14" height="10" rx="2" fill="#ffffff" stroke="#2d3142" stroke-width="1"/>
+      <text x="60" y="504" fill="#4f5d75" font-size="9" font-family="'Geist', sans-serif">Step, with the numbers of the skill</text>
+
+      <rect x="248" y="496" width="14" height="10" rx="2" fill="rgba(191,69,32,0.08)" stroke="#bf4520" stroke-width="1"/>
+      <text x="268" y="504" fill="#4f5d75" font-size="9" font-family="'Geist', sans-serif">Result of the AFK run</text>
+
+      <rect x="412" y="496" width="14" height="10" rx="2" fill="#ececec" stroke="rgba(45,49,66,0.22)" stroke-width="0.8"/>
+      <text x="432" y="504" fill="#4f5d75" font-size="9" font-family="'Geist', sans-serif">AFK: no question to the developer</text>
+
+      <line x1="624" y1="501" x2="652" y2="501" stroke="#4f5d75" stroke-width="1.2" marker-end="url(#arrow)"/>
+      <text x="660" y="504" fill="#4f5d75" font-size="9" font-family="'Geist', sans-serif">Flow</text>
+
+      <line x1="716" y1="501" x2="744" y2="501" stroke="#4f5d75" stroke-width="1.2" stroke-dasharray="4,3" marker-end="url(#arrow)"/>
+      <text x="752" y="504" fill="#4f5d75" font-size="9" font-family="'Geist', sans-serif">Repair loop until the check passes</text>
+
+      <line x1="956" y1="501" x2="984" y2="501" stroke="#bf4520" stroke-width="1.4" marker-end="url(#arrow-accent)"/>
+      <text x="992" y="504" fill="#4f5d75" font-size="9" font-family="'Geist', sans-serif">Hand-off into the AFK run</text>
+    </svg>
+    </div>
+
+    <div class="cards">
+      <div class="card">
+        <p class="eyebrow">Phase A · with the developer</p>
+        <div class="card-header"><span class="card-dot"></span><h3>Settle every decision before the run</h3></div>
+        <ul>
+          <li><b>1. Classify</b> <span>— UI class K0 to K3 (<code>classify.md</code>)</span></li>
+          <li><b>2. Design or grill</b> <span>— K1 to K3: <code>feature-design</code>; K0: grilling</span></li>
+          <li><b>3. Write the spec</b> <span>— GitHub issue, label <code>spec</code></span></li>
+          <li><b>4. Slice into tickets</b> <span>— vertical slices as sub-issues, label <code>ticket</code></span></li>
+          <li><b>5. Release the tickets</b> <span>— label <code>ready-for-agent</code>, one cloud session for each ticket</span></li>
+        </ul>
+        <p class="gate">The release replaces a separate approval of a plan.</p>
+      </div>
+      <div class="card">
+        <p class="eyebrow">Phase B · away from keyboard</p>
+        <div class="card-header"><span class="card-dot coral"></span><h3>Build one ticket alone</h3></div>
+        <ul>
+          <li><b>6. Build</b> <span>— code and tests for each acceptance criterion</span></li>
+          <li><b>7. Check</b> <span>— <code>tools/check.sh</code> until it passes, then the path of the end user</span></li>
+          <li><b>8. Update the docs</b> <span>— in the same PR as the code</span></li>
+          <li><b>9. Review automatically</b> <span>— a sub-agent with a fresh context: spec, standards, docs</span></li>
+          <li><b>10. Open a draft PR</b> <span>— assumptions and open problems in the body; never merge</span></li>
+        </ul>
+        <p class="gate">An open question becomes an assumption in the PR. Stop only for a rule, book data or security.</p>
+      </div>
+      <div class="card">
+        <p class="eyebrow">Phase C · with the developer</p>
+        <div class="card-header"><span class="card-dot muted"></span><h3>Review what the run made</h3></div>
+        <ul>
+          <li><b>11. Review the diff</b> <span>— the code, not the description; comments go back to an agent</span></li>
+          <li><b>12. Merge and close</b> <span>— the merge closes the ticket; start the unblocked tickets</span></li>
+        </ul>
+        <p class="gate">Only the developer merges.</p>
+      </div>
+    </div>
+  </div>
+</body>
+</html>

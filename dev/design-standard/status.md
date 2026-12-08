@@ -1,6 +1,8 @@
-# UI standard: Health, severity and trees
+# Design standard: Health, severity and trees
 
-This file is a module of the UI standard. Read the core rules in [`dev/ui-standard.md`](../ui-standard.md) first. The rules in this module are mandatory in the same way. The section numbers and rule identifiers are the same as in the original single file.
+This file is a module of the design standard. Read the core rules in
+[`dev/design-standard.md`](../design-standard.md) first. The rules in this module are mandatory in the
+same way. The section numbers and rule identifiers are the same as in the original single file.
 
 ## 14. Health and severity
 

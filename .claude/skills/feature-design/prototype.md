@@ -10,7 +10,7 @@ and for each open question about logic. For class K1, write the texts into the p
    `git switch -c proto/<YYYY-MM-DD>-<slug> origin/claude/wonderful-feynman-036dsc`.
 2. If the session may push only to one branch, ask the developer where the prototype goes.
 3. Commit the run folder `dev/design/runs/<YYYY-MM-DD>-<slug>/` on the same branch.
-4. Do not merge the branch into `main`. The ADR in `main` names the branch (step 8).
+4. Do not merge the branch into `main`. The ADR names the branch (step 8).
 
 ## Select the branch of the prototype
 
@@ -34,8 +34,8 @@ and for each open question about logic. For class K1, write the texts into the p
 - Use the demo data in `src/data/demo.ts`. To look at a real book, use
   `tools/export_report_ui.py`; its output `src/data/local.json` is in `.gitignore` and never goes
   into a commit.
-- Each variant follows the UI standard. A prototype is not an exception. Use the components of
-  section 16 (`dev/ui-standard/implementation.md`).
+- Each variant follows the design standard and the language standard. A prototype is not an exception. Use the components of
+  section 16 (`dev/design-standard/implementation.md`).
 
 ### Logic prototype
 
@@ -71,4 +71,4 @@ reason in `plan.md`, section "Decisions".
 
 - Do not add tests to a prototype.
 - Do not write to a real book. Use in-memory state or the demo data.
-- Do not copy the prototype into `main`. Write the code again in step 9.
+- Do not copy the prototype into `main`. Write the code again in phase B of `develop`.

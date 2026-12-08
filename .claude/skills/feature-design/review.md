@@ -1,4 +1,4 @@
-# Step 7: Review against the UI standard
+# Step 7: Review against the design and language standards
 
 The review has three parts. Do them in this order.
 
@@ -22,7 +22,7 @@ list into `review.md` of the run.
 
 **Classification and context**
 
-- [ ] Is the UI class correct (`classify.md`)?
+- [ ] Is the UI class correct (`develop/classify.md`)?
 - [ ] Did you load each module that the load matrix names?
 - [ ] Does the design use the pattern and the base from the plan?
 
@@ -61,11 +61,12 @@ list into `review.md` of the run.
 Send a sub-agent that did not write the design. Give it:
 
 - the paths of the changed files and of the screenshots,
-- `dev/ui-standard.md` and the modules of the run (from `brief.md`),
-- this instruction: "Find each place where the design does not follow a rule of the UI standard.
+- `dev/design-standard.md`, `dev/language-standard.md` and the modules of the run (from
+  `brief.md`),
+- this instruction: "Find each place where the design does not follow a rule of the design standard or the language standard.
   For each finding, give the file and line or the screenshot, the rule identifier, what is wrong
   and the repair. Report only findings that you can connect to a rule identifier. Report gaps in
-  the standard separately."
+  the standards separately."
 
 Copy the findings into `review.md` of the run. Repair each finding for a "must" or "do not" rule.
 For a "prefer" rule, repair it or write the reason for the exception.

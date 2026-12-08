@@ -1,9 +1,10 @@
-"""Keep the UI standard, the design workflow and CLAUDE.md in sync.
+"""Keep the design and language standards, the workflows and CLAUDE.md in sync.
 
 These tests fail when a rule identifier is defined twice or referenced but not defined, when a
-relative link breaks, when the router files grow past their size limit, when the skill loses its
-trigger words, when the load matrix and the module files differ, or when CLAUDE.md no longer
-points to the workflow. Each assertion message says what to repair.
+relative link breaks, when the router files grow past their size limit, when the skill develop
+loses its trigger words, when a load matrix and the module files differ, when the diagram of the
+workflow misses a step of the skill develop, or when CLAUDE.md no longer points to the workflow.
+Each assertion message says what to repair.
 """
 
 from __future__ import annotations
@@ -14,16 +15,24 @@ from pathlib import Path
 import pytest
 
 ROOT = Path(__file__).resolve().parent.parent
-CORE = ROOT / "dev" / "ui-standard.md"
-MODULES = ROOT / "dev" / "ui-standard"
-SKILL_DIR = ROOT / ".claude" / "skills" / "feature-design"
+# The two standards: core file and module folder.
+STANDARDS = {
+    "design": (ROOT / "dev" / "design-standard.md", ROOT / "dev" / "design-standard"),
+    "language": (ROOT / "dev" / "language-standard.md", ROOT / "dev" / "language-standard"),
+}
+SKILLS = ROOT / ".claude" / "skills"
+SKILL_DIR = SKILLS / "feature-design"
 SKILL = SKILL_DIR / "SKILL.md"
+DEVELOP_DIR = SKILLS / "develop"
+DEVELOP = DEVELOP_DIR / "SKILL.md"
+WORKFLOW_DIAGRAM = ROOT / "dev" / "workflow.html"
 DESIGN = ROOT / "dev" / "design"
 ADR_DIR = ROOT / "dev" / "adr"
 CLAUDE_MD = ROOT / "CLAUDE.md"
 
 # Size limits in bytes. A router that grows is read less carefully; move details into a module.
-SIZE_LIMITS = {SKILL: 15_000, CORE: 16_000}
+SIZE_LIMITS = {SKILL: 15_000, DEVELOP: 15_000,
+               **{core: 16_000 for core, _ in STANDARDS.values()}}
 MODULE_LIMIT = 20_000
 
 PREFIXES = "V|T|L|W|A|H|P|E|D|C|B|S|TB|HS|N|F|ST|FL|PG|CR|AP|BU"
@@ -33,22 +42,27 @@ PATTERN_DEF = re.compile(r"^## (PT-\d+):", re.M)
 PATTERN_REF = re.compile(r"(?<![\w-])(PT-\d+)(?![\w-])")
 LINK = re.compile(r"\]\(([^)\s]+)\)")
 
-# General trigger words. The skill must start for any wording of a request, not only for the
-# examples in the docs.
+# General trigger words of the skill develop. It must start for any wording of a request, not only
+# for the examples in the docs.
 TRIGGER_WORDS = [
-    "erstelle eine Funktion", "erstelle eine Übersicht", "füge", "Ansicht", "Bericht", "Dashboard",
-    "Import", "Prüfung", "Abgleich", "Regel", "Meldung",
-    "create a function", "add a view", "build an overview", "developer",
+    "erstelle eine Funktion", "erstelle eine Übersicht", "füge", "ändere", "behebe", "Ansicht",
+    "Bericht", "Dashboard", "Import", "Prüfung", "Abgleich", "Regel", "Meldung", "Refactoring",
+    "create a function", "add a view", "build an overview", "fix a bug", "ticket", "developer",
 ]
+STEP = re.compile(r"^### (\d+)\. (.+)$", re.M)
+
+
+def _modules(kind: str) -> list[Path]:
+    return sorted(STANDARDS[kind][1].glob("*.md"))
 
 
 def _standard_files() -> list[Path]:
-    return [CORE, *sorted(MODULES.glob("*.md"))]
+    return [p for kind, (core, _) in STANDARDS.items() for p in (core, *_modules(kind))]
 
 
 def _workflow_files() -> list[Path]:
-    files = _standard_files() + sorted(SKILL_DIR.rglob("*.md")) + sorted(DESIGN.glob("*.md"))
-    files += sorted(ADR_DIR.glob("*.md"))
+    files = _standard_files() + sorted(SKILL_DIR.rglob("*.md")) + sorted(DEVELOP_DIR.rglob("*.md"))
+    files += sorted(DESIGN.glob("*.md")) + sorted(ADR_DIR.glob("*.md"))
     return files + [CLAUDE_MD]
 
 
@@ -112,53 +126,92 @@ def test_router_sizes() -> None:
         size = len(path.read_bytes())
         assert size <= limit, (f"{_rel(path)} has {size} bytes, limit {limit}. "
                                "Move details into a module or a step file.")
-    for path in MODULES.glob("*.md"):
+    for path in (p for kind in STANDARDS for p in _modules(kind)):
         size = len(path.read_bytes())
         assert size <= MODULE_LIMIT, (f"{_rel(path)} has {size} bytes, limit {MODULE_LIMIT}. "
                                       "Split the module and update the load matrix.")
 
 
+def _front_matter(path: Path) -> str:
+    m = re.search(r"^---\n(.*?)\n---", path.read_text(encoding="utf-8"), re.S)
+    assert m, f"{_rel(path)} needs a front matter block."
+    return m.group(1)
+
+
 def test_skill_description_has_trigger_words() -> None:
-    text = SKILL.read_text(encoding="utf-8")
-    m = re.search(r"^---\n(.*?)\n---", text, re.S)
-    assert m, "SKILL.md needs a front matter block."
-    front = m.group(1)
-    assert re.search(r"^name: feature-design$", front, re.M), "SKILL.md: name must be feature-design."
+    front = _front_matter(DEVELOP)
+    assert re.search(r"^name: develop$", front, re.M), "develop/SKILL.md: name must be develop."
     desc = re.search(r"^description: (.+)$", front, re.M)
-    assert desc, "SKILL.md: the front matter needs a description."
+    assert desc, "develop/SKILL.md: the front matter needs a description."
+    assert " #" not in desc.group(1), "A \" #\" in the description starts a YAML comment."
     lost = [w for w in TRIGGER_WORDS if w.lower() not in desc.group(1).lower()]
     assert not lost, f"The skill description lost trigger words; the skill may not start: {lost}"
 
 
-def test_load_matrix_lists_each_module() -> None:
-    core = CORE.read_text(encoding="utf-8")
-    matrix = core.split("## Load matrix", 1)
-    assert len(matrix) == 2, "dev/ui-standard.md needs the section \"## Load matrix\"."
-    listed = set(re.findall(r"\]\(ui-standard/([\w-]+\.md)\)", matrix[1]))
-    present = {p.name for p in MODULES.glob("*.md")}
-    assert listed == present, (f"Load matrix and module files differ. Only in the matrix: "
-                               f"{listed - present}; only on disk: {present - listed}.")
+def test_feature_design_is_a_phase_of_develop() -> None:
+    front = _front_matter(SKILL)
+    assert re.search(r"^name: feature-design$", front, re.M), "SKILL.md: name must be feature-design."
+    assert "develop" in front, "The description of feature-design must name the skill develop."
+    assert "feature-design" in DEVELOP.read_text(encoding="utf-8"), "develop must call feature-design."
 
 
-@pytest.mark.parametrize("path", sorted(MODULES.glob("*.md")), ids=lambda p: p.name)
+@pytest.mark.parametrize("kind", sorted(STANDARDS))
+def test_load_matrix_lists_each_module(kind: str) -> None:
+    core, folder = STANDARDS[kind]
+    matrix = core.read_text(encoding="utf-8").split("## Load matrix", 1)
+    assert len(matrix) == 2, f"{_rel(core)} needs the section \"## Load matrix\"."
+    listed = set(re.findall(r"\]\(" + folder.name + r"/([\w-]+\.md)\)", matrix[1]))
+    present = {p.name for p in _modules(kind)}
+    assert listed == present, (f"Load matrix of {_rel(core)} and module files differ. Only in the "
+                               f"matrix: {listed - present}; only on disk: {present - listed}.")
+
+
+@pytest.mark.parametrize("path", [p for k in sorted(STANDARDS) for p in _modules(k)], ids=_rel)
 def test_module_points_to_core(path: Path) -> None:
     head = " ".join(path.read_text(encoding="utf-8").split("\n")[:8])
-    assert "(../ui-standard.md)" in head and "mandatory" in head, (
-        f"{_rel(path)} must start with the note that the core rules come first and that the "
-        "module is mandatory.")
+    assert f"(../{path.parent.name}.md)" in head and "mandatory" in head, (
+        f"{_rel(path)} must start with the note that the core rules of its standard come first "
+        "and that the module is mandatory.")
 
 
-def test_core_has_the_mandatory_parts() -> None:
-    core = CORE.read_text(encoding="utf-8")
+@pytest.mark.parametrize("kind", sorted(STANDARDS))
+def test_core_has_the_mandatory_parts(kind: str) -> None:
+    core = STANDARDS[kind][0]
+    text = core.read_text(encoding="utf-8")
     for heading in ("## Core rules", "## Anti-patterns", "## Budget", "## Load matrix"):
-        assert heading in core, f"dev/ui-standard.md lost the section \"{heading}\"."
-    assert "tools/check_ui_standard.py" in core, "dev/ui-standard.md must name the checker."
+        assert heading in text, f"{_rel(core)} lost the section \"{heading}\"."
+    assert "tools/check_ui_standard.py" in text, f"{_rel(core)} must name the checker."
+
+
+def test_language_standard_has_audiences() -> None:
+    text = STANDARDS["language"][0].read_text(encoding="utf-8")
+    for needle in ("## Audiences", "## Voice and tone", "## Developer text"):
+        assert needle in text, f"dev/language-standard.md lost the section \"{needle}\"."
 
 
 def test_claude_md_points_to_the_workflow() -> None:
     text = CLAUDE_MD.read_text(encoding="utf-8")
-    for needle in ("feature-design", "dev/ui-standard.md", "tools/check_ui_standard.py"):
+    for needle in ("develop", "dev/design-standard.md", "dev/language-standard.md",
+                   "tools/check_ui_standard.py", "tools/check.sh"):
         assert needle in text, f"CLAUDE.md must mention {needle}, so that each session finds it."
+
+
+def test_develop_steps_are_numbered_in_order() -> None:
+    numbers = [int(n) for n, _ in STEP.findall(DEVELOP.read_text(encoding="utf-8"))]
+    assert numbers == list(range(1, len(numbers) + 1)), f"Steps of develop out of order: {numbers}"
+    for phase in ("## Phase A", "## Phase B", "## Phase C"):
+        assert phase in DEVELOP.read_text(encoding="utf-8"), f"develop/SKILL.md lost \"{phase}\"."
+
+
+def test_workflow_diagram_shows_each_step() -> None:
+    assert WORKFLOW_DIAGRAM.exists(), "dev/workflow.html is missing. Draw it with diagram-design."
+    assert (ROOT / "dev" / "workflow.png").exists(), "dev/workflow.png is missing. Render it."
+    html = WORKFLOW_DIAGRAM.read_text(encoding="utf-8")
+    text = re.sub(r"\s+", " ", re.sub(r"<[^>]+>", " ", html)).replace("&amp;", "&")
+    missing = [f"{n}. {name}" for n, name in STEP.findall(DEVELOP.read_text(encoding="utf-8"))
+               if f"{n}. {name}" not in text]
+    assert not missing, (f"dev/workflow.html does not show these steps of develop/SKILL.md: "
+                         f"{missing}. Update the diagram and render dev/workflow.png again.")
 
 
 def test_templates_exist() -> None:
@@ -177,8 +230,26 @@ def test_templates_exist() -> None:
             assert heading in text, f"Template {_rel(path)} lost the section \"{heading}\"."
 
 
-def test_skill_steps_name_their_files() -> None:
-    text = SKILL.read_text(encoding="utf-8")
-    for name in ("classify.md", "research.md", "grilling.md", "prototype.md", "review.md"):
-        assert name in text, f"SKILL.md must link the step file {name}."
-        assert (SKILL_DIR / name).exists(), f"Step file {name} is missing."
+def test_develop_templates_exist() -> None:
+    needed = {
+        "spec.md": ["## Decisions", "## Out of scope", "## Tickets"],
+        "ticket.md": ["## Acceptance criteria", "## Docs", "## Blocked by", "## Start prompt"],
+        "pr.md": ["Closes #", "## Checks", "## Docs", "## Assumptions", "## Open problems"],
+    }
+    for name, headings in needed.items():
+        path = DEVELOP_DIR / "templates" / name
+        assert path.exists(), f"Template {_rel(path)} is missing."
+        text = path.read_text(encoding="utf-8")
+        for heading in headings:
+            assert heading in text, f"Template {_rel(path)} lost \"{heading}\"."
+
+
+@pytest.mark.parametrize("skill_dir, names", [
+    (SKILL_DIR, ("research.md", "grilling.md", "prototype.md", "review.md")),
+    (DEVELOP_DIR, ("classify.md", "grilling.md", "spec.md", "afk.md")),
+], ids=["feature-design", "develop"])
+def test_skill_steps_name_their_files(skill_dir: Path, names: tuple[str, ...]) -> None:
+    text = (skill_dir / "SKILL.md").read_text(encoding="utf-8")
+    for name in names:
+        assert name in text, f"{_rel(skill_dir)}/SKILL.md must link the step file {name}."
+        assert (skill_dir / name).exists(), f"Step file {_rel(skill_dir)}/{name} is missing."

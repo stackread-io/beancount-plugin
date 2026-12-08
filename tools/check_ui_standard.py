@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Check UI files against the text rules of dev/ui-standard.md.
+"""Check UI files against the text rules of dev/design-standard.md and dev/language-standard.md.
 
 The checker finds patterns that break a rule of the UI standard: forbidden words, "OK" on a
 button, a verb alone on a button, "Januar", Latin abbreviations, exclamation marks, the de-AT

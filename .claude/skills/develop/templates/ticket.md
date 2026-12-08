@@ -1,0 +1,44 @@
+# <verb> <result>
+
+Labels: `ticket`, after the release `ready-for-agent`. Sub-issue of spec #<spec>.
+
+## What to build
+
+<One vertical slice: the behaviour that the end user or the developer can see or test after this
+ticket. Name the layers that it goes through: MCP tool, logic, report, text, tests.>
+
+## Acceptance criteria
+
+- [ ] <Given … when … then …, testable by a test or a command>
+- [ ] `tools/check.sh` passes.
+
+## Checks
+
+- `tools/check.sh`
+- <additional command, for example `tools/check.sh --look "http://localhost:5173/#konto"`, or an
+  acceptance test>
+- Path of the end user: <the command, the tool or the page to run once, with which data>
+
+## Rules
+
+- Load: `dev/design-standard.md` <modules>, `dev/language-standard.md` <modules>.
+- Rules that apply: <rule identifiers from plan.md, or "none">.
+
+## Docs
+
+- <`README.md`, section … | `dev/…` | `.claude/skills/…` | "none": reason>
+
+## Blocked by
+
+- <#m | none>
+
+## Out of scope
+
+- <what this ticket must not change>
+
+## Start prompt
+
+```
+Setze Ticket #<n> von b0r1sp/beancount-plugin mit dem Skill develop um, Phase B (afk.md).
+Arbeite ohne Rückfragen. Öffne am Ende einen Draft-PR auf main.
+```

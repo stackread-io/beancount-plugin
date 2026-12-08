@@ -1,6 +1,9 @@
 # Step 1: Classify the UI impact
 
-The UI class controls which steps run and which modules of the UI standard you load.
+The UI class controls the path through the workflow `develop` and the modules of the
+[design standard](../../../dev/design-standard.md) and the
+[language standard](../../../dev/language-standard.md) that you load. Classify each change: also a
+fix, a refactoring and a change of the docs.
 
 ## Surfaces of this repository
 
@@ -27,19 +30,22 @@ Answer the questions in this order. The first "yes" sets the class.
 
 ## Classes
 
-| Class | Meaning | Steps | Modules (in addition to the core) |
+| Class | Meaning | Step 2 of `develop` | Modules (in addition to the two cores) |
 | --- | --- | --- | --- |
-| K0 | No visible change. Example: a new parser inside `importing.py` that keeps all messages. | Stop. Follow `CLAUDE.md`. | — |
-| K1 | Only text changes. | 1–5, 7–9. No prototype. | `text`, `numbers`, `errors` |
-| K2 | A new element in an existing view. | 1–9. Prototype in the existing page (sub-shape A). | `text`, `numbers` and the modules of the element |
-| K3 | A new view or page. | 1–9. Prototype with up to 3 variants. | The modules of the load matrix for the page |
+| K0 | No visible change. Example: a new parser inside `importing.py` that keeps all messages. | Grilling (`grilling.md`). No design phase. | — |
+| K1 | Only text changes. | `feature-design` steps 2–5, 7, 8. No prototype. | Language: `text`, `numbers`, `messages` |
+| K2 | A new element in an existing view. | `feature-design` steps 2–8. Prototype in the existing page (sub-shape A). | Language: `text`, `numbers`. Design: the modules of the element |
+| K3 | A new view or page. | `feature-design` steps 2–8. Prototype with up to 3 variants. | The modules of both load matrices for the page |
+
+After step 2, each class continues with steps 3 to 12 of `develop`: spec, tickets, release, AFK
+run, review, merge.
 
 ## A function with logic and UI
 
 Many functions have logic without UI and a smaller UI part. Example: "a function that runs
 regular data checks" has a scheduler and checks (no UI) and a result list (UI). Classify by the
 largest visible part. Write the logic part as pattern PT-0 into the plan. Prototype the logic only
-if a question about the logic is open (see `prototype.md`, logic branch).
+if a question about the logic is open (see `feature-design/prototype.md`, logic branch).
 
 ## Examples
 

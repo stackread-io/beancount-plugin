@@ -411,6 +411,20 @@ These tools do not change the book: `propose_transactions`, `stage_receipt` and
 
 ## Development
 
+Each change goes through the workflow `develop` (`.claude/skills/develop/SKILL.md`). It follows
+the AFK pattern ("away from keyboard"):
+
+1. With the developer: classify the change, design it or grill the developer, write a spec and
+   tickets as GitHub issues, release the tickets.
+2. Away from keyboard: an agent builds each ticket alone in its own cloud session. It runs the
+   checks, updates the docs, gets an automated review and opens a draft PR.
+3. With the developer: the developer reads the diff and merges.
+
+![Workflow develop: phases with the developer before and after, an AFK run in between](dev/workflow.png)
+
+The source of the diagram is `dev/workflow.html`. Design rules are in `dev/design-standard.md`,
+rules for all text in `dev/language-standard.md`.
+
 Use these commands in the `plugin` directory.
 
 To start the stdio server:
@@ -433,7 +447,13 @@ Use this command in the root directory of the repository:
 uv run --project plugin --group test pytest tests
 ```
 
-GitHub Actions runs the same tests on Linux and macOS for each push.
+To run all checks (tests, UI standards checker, build of the report UI), use:
+
+```bash
+tools/check.sh
+```
+
+GitHub Actions runs `tools/check.sh` on Linux and macOS for each push.
 
 The tests use only made-up data and anonymized data. Never put real bank data in the repository.
 
@@ -477,13 +497,17 @@ plugin/mcp/beancount_importers/   bank importers (Bank Austria), also as beangul
 plugin/commands/                  slash commands
 plugin/skills/                    the beancount-accounting skill
 tests/                            tests and anonymized test data (tests/fixtures/)
-tools/                            anonymizer, acceptance test for real exports, UI standard checks
+tools/                            anonymizer, acceptance test for real exports, UI standard checks,
+                                  check.sh (all checks of the CI)
 dev/                              documentation for developers
-dev/ui-standard.md                UI standard (core rules) and its modules in dev/ui-standard/
+dev/design-standard.md            design standard (core rules), modules in dev/design-standard/
+dev/language-standard.md          language standard for all text, modules in dev/language-standard/
 dev/design/                       pattern catalog and research references of the design workflow
 dev/adr/                          architecture decision records
 dev/architecture.html             source of the architecture diagram (dev/architecture-v4.png)
-.claude/skills/feature-design/    design workflow for new functions and views
+dev/workflow.html                 source of the workflow diagram (dev/workflow.png)
+.claude/skills/develop/           development workflow for each change (AFK pattern)
+.claude/skills/feature-design/    design phase of develop for visible changes
 ```
 
 ## License

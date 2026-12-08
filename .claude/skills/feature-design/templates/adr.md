@@ -16,7 +16,7 @@ Status: accepted, <YYYY-MM-DD>
 
 ## Consequences
 
-<What the build in main must do. Conflicts with the UI standard that the developer accepted.>
+<What the build in main must do. Conflicts with the design or language standard that the developer accepted.>
 
 ## Sources
 
