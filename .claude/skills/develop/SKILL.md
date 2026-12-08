@@ -16,9 +16,8 @@ The diagram of the workflow is [`dev/workflow.html`](../../../dev/workflow.html)
 ([`dev/workflow.png`](../../../dev/workflow.png)).
 
 Reply to the developer in the language of the developer's message, in the style of the replies in
-`CLAUDE.md`. Write issues, PRs,
-commits and code comments in English. Write UI text in German (Austria). The audiences and their
-rules are in [`dev/language-standard.md`](../../../dev/language-standard.md#audiences).
+`CLAUDE.md`. Write issues, PRs, commits and code comments in English. Write UI text in German
+(Austria). The audiences and their rules are in [`dev/language-standard.md`](../../../dev/language-standard.md#audiences).
 
 ## Terms
 

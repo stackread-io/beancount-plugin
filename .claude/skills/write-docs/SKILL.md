@@ -41,7 +41,7 @@ Find the reader of each text in this table. The language and the style for each 
 | Text | Reader | Branch file |
 | --- | --- | --- |
 | `README.md`, `plugin/README.md`, `docs/` | End user | [`end-user.md`](end-user.md) |
-| `description` in the front matter of a file in `plugin/commands/` | End user (UI text, class K1) | [`end-user.md`](end-user.md), and the language standard for K1 |
+| `description` in the front matter of a file in `plugin/commands/` | End user (UI text, class K1) | [`end-user.md`](end-user.md#command-description), and the [language standard](../../../dev/language-standard.md#audiences) |
 | Messages of the MCP tools, chat answers after a command | End user (UI text, class K1) | Not this skill: [`dev/language-standard.md`](../../../dev/language-standard.md) |
 | Body of a file in `plugin/commands/`, `plugin/skills/*/SKILL.md`, docstrings of the MCP tools | Agent of the end user | [`developer.md`](developer.md), section "Text for agents" |
 | `dev/`, `dev/README.md`, ADRs, diagrams, research | Developer | [`developer.md`](developer.md) |
@@ -99,8 +99,8 @@ allows you to omit it.
 - Write all documentation in English (spec #5, Q13). UI text stays German (Austria).
 - Follow the [developer text](../../../dev/language-standard.md#developer-text) rules 1 to 9 for all
   text of this skill.
-- `docs/` holds only documentation for end users. `dev/` holds documentation for developers
-  (`CLAUDE.md`).
+- `docs/` holds only documentation for end users. `dev/` holds documentation for developers.
+  This rule comes from `CLAUDE.md`.
 - Real book data stays local. Use the demo data and the anonymized fixtures in examples and
   screenshots.
 - Do not copy a fact. Link to its home.

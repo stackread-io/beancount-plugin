@@ -315,11 +315,16 @@ def test_develop_calls_write_docs() -> None:
     assert "docs-only change" in grilling, "grilling.md must have the roots for a docs-only change."
 
 
-@pytest.mark.parametrize("path", [CLAUDE_MD, STANDARDS["language"][0]], ids=_rel)
+@pytest.mark.parametrize("path", [
+    CLAUDE_MD, STANDARDS["language"][0], DEVELOP, DEVELOP_DIR / "afk.md",
+    DEVELOP_DIR / "grilling.md", SKILL,
+], ids=_rel)
 def test_no_rule_fixes_german_for_replies_to_the_developer(path: Path) -> None:
     text = path.read_text(encoding="utf-8")
-    assert not re.search(r"(summar|repl)\w* to the (user|developer) in German", text, re.I), (
+    assert not re.search(r"(summar|repl|talk)\w* to the (user|developer) in German", text, re.I), (
         f"{_rel(path)} fixes German for the replies to the developer. Use the language of the "
         "developer's message (spec #5, Q12).")
     assert not re.search(r"to the developer in the chat \| Developer \| German", text), (
         f"{_rel(path)}: the table of audiences fixes German for the replies to the developer.")
+    assert not re.search(r"(round|comment|recommendation)[^.]{0,60}\bin German\b", text, re.I), (
+        f"{_rel(path)} fixes German for a round or a comment to the developer (spec #5, Q12).")

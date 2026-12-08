@@ -105,6 +105,14 @@ live in Learn, behind a link.
 The coverage check of spec #5 (Q8) fails when an item has no entry, or when an entry names an
 item that does not exist.
 
+## Command description
+
+The `description` in the front matter of a file in `plugin/commands/` is UI text of class K1. The
+end user sees it in the list of commands. It stays English until the spec for a multilanguage UI
+decides (spec #5, Q5). Its rules are in the
+[table of audiences](../../../dev/language-standard.md#audiences). Write one sentence: what the
+command does, with a verb first. The command page in Reference is the home of the details.
+
 ## Command page
 
 Each command has a page with [`templates/command-page.md`](templates/command-page.md). The page

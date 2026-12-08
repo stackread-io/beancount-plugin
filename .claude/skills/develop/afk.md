@@ -37,7 +37,7 @@ To stop:
 
 1. Commit and push the work that you have.
 2. Comment on the ticket: the question, the options, your recommendation, in the language of the
-   start prompt, in the format of `grilling.md`.
+   developer's message (the start prompt), in the format of `grilling.md`.
 3. Add the label `blocked`. Remove the label `ready-for-agent`.
 4. Open the draft PR (step 10) with the question in "Open problems", if you have code to show.
    End the session.

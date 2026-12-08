@@ -54,18 +54,19 @@ Write the round in the language of the developer's message, in the style of `CLA
 format:
 
 ```
-❓ **Q1** – **<Titel der Frage>**: <Frage, eventuell mehrere Absätze mit Optionen>
+❓ **Q1** – **<title of the question>**: <question, maybe several paragraphs with options>
 
-➡️ <Empfehlung, mit Regel-ID und Referenz>
+➡️ <recommendation, with rule identifier and reference>
 
 ---
 
-❓ **Q2** – **<Titel der Frage>**: <Frage>
+❓ **Q2** – **<title of the question>**: <question>
 
-➡️ <Empfehlung>
+➡️ <recommendation>
 ```
 
-Word each question so that "ja" accepts your recommendation. The developer knows the code: ask
+Word each question so that "yes" (or "ja") accepts your recommendation. Write the placeholders
+in the language of the developer's message. The developer knows the code: ask
 technical questions (data model, MCP tool, branch, library) directly, without an explanation of
 the basics.
 
