@@ -7,13 +7,8 @@ The docs for end users are in the [README of the repository](../README.md).
 
 Each change goes through the workflow `develop`
 ([`.claude/skills/develop/SKILL.md`](../.claude/skills/develop/SKILL.md)). It follows the AFK
-pattern ("away from keyboard"):
-
-1. With the developer: classify the change, design it or grill the developer, write a spec and
-   tickets as GitHub issues, release the tickets.
-2. Away from keyboard: an agent builds each ticket alone in its own cloud session. It runs the
-   checks, updates the docs, gets an automated review and opens a draft PR.
-3. With the developer: the developer reads the diff and merges.
+pattern ("away from keyboard"): the developer works with the agent before and after a run, and the
+agent builds each ticket alone in between.
 
 ![Workflow develop: phases with the developer before and after, an AFK run in between](workflow.png)
 
@@ -30,7 +25,7 @@ The source of the diagram is [`workflow.html`](workflow.html).
 | [`language-standard.md`](language-standard.md) | Rules for all text, with the language for each audience. |
 | [`CLAUDE.md`](../CLAUDE.md) | Working rules for agents in this repository. |
 
-### Start the server
+## Start the server
 
 Use these commands in the `plugin` directory.
 
