@@ -147,6 +147,8 @@ same names as the files of a book, the command stops and shows the names.
 
 #### The environment variable BEANCOUNT_BOOK
 
+This variable is for developers.
+
 The variable `BEANCOUNT_BOOK` overrides the saved directory. Set it before you start Claude Code.
 You can also set it in the `env` block of the plugin file `.mcp.json`.
 

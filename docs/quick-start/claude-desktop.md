@@ -37,7 +37,8 @@ You can also use `brew install uv`, `winget install --id astral-sh.uv -e` or `pi
 
 ### Install git
 
-Usually, git is already on your computer. On Windows, Claude Code usually needs Git for Windows.
+Usually, git is already on your computer. On Windows, the desktop app and Claude Code usually need
+Git for Windows.
 
 | Operating system | Command |
 |---|---|
@@ -61,11 +62,12 @@ command for your operating system. The book does not change.
 4. Select **Discover**. Find the plugin `beancount` and select it.
 5. Select **Add** (or **Install**).
 6. Start a new Cowork task, or open a local session in the **Code** tab. The plugin loads when
-   the task or the session starts.
-7. Type this command to create the book:
+   the task or the session starts. The first start takes approximately 30 seconds.
+7. Type this command to create the book. Give the name of the book and the currency. Without a
+   currency, the book uses USD.
 
    ```text
-   /beancount:init
+   /beancount:init Household EUR
    ```
 
 8. Give the directory of the book. The default directory is `~/.beancount/main`. You can select
@@ -74,9 +76,6 @@ command for your operating system. The book does not change.
 
 The plugin is saved to your account. Thus, it is also available in Claude Code when you sign in
 with the same account.
-
-On the first start, uv downloads Python and the dependencies, Beancount included. This takes
-approximately 30 seconds.
 
 ## Result
 

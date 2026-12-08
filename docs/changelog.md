@@ -20,12 +20,14 @@ The changes of the plugin that you can see, for each release. The newest release
   the file `rules.beancount`. See [Categorisation rules](README.md#categorisation-rules).
 - The MCP tools `add_rule`, `list_rules` and `remove_rule`. `commit_proposal` with
   `remember=true` keeps the accounts that you selected as rules.
-- Account proposals from the history of the book. If no rule applies, the import proposes the
-  account of the earlier transactions with the same counterparty.
-- The summary of an import shows the source of each account: `rule`, `history`, `ambiguous` or
-  `none`.
+- Account proposals from the history of the book. See
+  [Categorisation rules](README.md#categorisation-rules).
+- The summary of an import shows the source of each account. See
+  [Categorisation rules](README.md#categorisation-rules).
 - Starter charts of accounts in German (Austria) and English. `/beancount:init` offers them. See
   the MCP tool `starter_chart` in the [list of MCP tools](README.md#mcp-tools).
+- The skill `beancount-accounting` has conventions for a household book, for example loans,
+  children and sinking funds.
 
 ### Changed
 
@@ -38,6 +40,7 @@ The changes of the plugin that you can see, for each release. The newest release
 
 - Bank Austria: the import finds the IBAN of the counterparty also in the "Belegdaten" and in the
   booking text, if the account columns are empty.
+- An import into a book with its own included files no longer opens its accounts a second time.
 
 ## 0.2.0 - 2026-12-02
 
@@ -52,8 +55,7 @@ The changes of the plugin that you can see, for each release. The newest release
 
 ### Changed
 
-- The import identifies a payee by the IBAN of the counterparty, not by the name. Each entry
-  records the IBAN as `counterparty-iban` metadata. A row without an IBAN is identified by the
-  name.
+- The import identifies a payee by the IBAN of the counterparty, not by the name. See
+  [Statement import](README.md#statement-import).
 - The import recognises column headers with umlauts in other spellings, for example `Waehrung`
   and `Empfaenger`.

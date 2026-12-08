@@ -8,16 +8,11 @@ For the Claude desktop app (Cowork and the **Code** tab), use the
 
 ## Before you start
 
-You need these tools on your computer:
+You need [Claude Code](https://docs.claude.com/en/docs/claude-code). It runs the plugin.
 
-| Tool | Function |
-|---|---|
-| [Claude Code](https://docs.claude.com/en/docs/claude-code) | Runs the plugin. |
-| uv | Starts the MCP server. |
-| git | Keeps the history of the book. |
-
-To install uv and git, follow [Install uv](claude-desktop.md#install-uv) and
-[Install git](claude-desktop.md#install-git). The procedures are the same for both applications.
+You also need uv and git. The list of tools and the install procedures are the same for both
+applications. See [Before you start](claude-desktop.md#before-you-start) in the quick start for
+the desktop app.
 
 ## Steps
 
@@ -42,10 +37,14 @@ reads a paste of many lines as one slash command, and the install fails.
    /reload-plugins
    ```
 
-4. Create the book:
+   The first start takes approximately 30 seconds. Claude Code asks you to approve the MCP
+   server. Approve it. If the tools are not available after this, type `/reload-plugins` again.
+
+4. Create the book. Give the name of the book and the currency. Without a currency, the book
+   uses USD.
 
    ```text
-   /beancount:init
+   /beancount:init Household EUR
    ```
 
 5. Give the directory of the book. The default directory is `~/.beancount/main`. You can select
@@ -58,10 +57,8 @@ form can use SSH, and SSH needs a key.
 To install from a local clone, use `/plugin marketplace add ./beancount-plugin`. Then do steps 2
 to 6.
 
-On the first start, uv makes a virtual environment in the plugin directory and installs
-Beancount and the other dependencies into it. This takes approximately 30 seconds. Claude Code
-asks you to approve the MCP server. Approve it. If the tools are not available after this, type
-`/reload-plugins` again.
+On the first start, uv installs Beancount and the other dependencies. See
+[What the plugin installs](../README.md#what-the-plugin-installs).
 
 ## Result
 
