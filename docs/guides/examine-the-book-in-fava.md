@@ -31,7 +31,8 @@ in your browser.
 
 ## Result
 
-Fava shows the book. It shows the entries that Claude flags with `!` as pending.
+Fava shows the book, with the pending entries (see
+[Proposal and preview](../learn.md#proposal-and-preview)).
 
 If you change the ledger in Fava, commit the change yourself. In the book directory, type
 `git commit -am "<message>"`. The plugin adds to git only the files that it writes.

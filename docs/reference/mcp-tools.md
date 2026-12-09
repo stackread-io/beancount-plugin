@@ -70,7 +70,8 @@ Returns the new directory and whether a book exists there. Errors: the path is n
 the path is a file. If [`BEANCOUNT_BOOK`](environment.md#beancount_book) is set, the result warns
 that the variable overrides the setting.
 
-Concept: [Use a different directory](../guides/use-a-different-directory.md)
+Concept: [Location of your data](../learn.md#location-of-your-data). Guide:
+[Use a different directory for the book](../guides/use-a-different-directory.md)
 
 ## `create_book`
 

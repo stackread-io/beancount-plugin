@@ -13,8 +13,7 @@ recognises the file by its content.
 
 ## Steps
 
-1. Optional: add your IBAN as `iban:` metadata to the `open` entry of the account. This is the
-   best source of your own IBAN for the plugin. The format is in the entry of
+1. Optional: add your IBAN as `iban:` metadata to the `open` entry of the account. The format is in the entry of
    [`propose_transactions`](../reference/mcp-tools.md#propose_transactions), part "Bank Austria
    export".
 2. Type [`/beancount:ingest`](../reference/commands/ingest.md) with the full path of the file:
@@ -24,15 +23,14 @@ recognises the file by its content.
    ```
 
 3. Give the account of the statement when Claude asks for it.
-4. Read the preview. Check the own IBAN that the plugin found, and where it found it.
+4. Read the preview. Ask Claude for your own IBAN that the plugin found, and its source.
 5. Select an account for each payee without an account. Change each proposed account that is
    wrong.
 6. Agree to the import. Then answer the question about rules.
 
 ## Result
 
-Claude shows the commit id, the number of new transactions and the number of skipped rows. Each
-transaction has the IBAN of the counterparty as `counterparty-iban` metadata.
-
-If the plugin cannot find your own IBAN, it stops the import. The book does not change. Add the
-IBAN as in step 1, then start again.
+Claude shows the commit id, the number of new transactions and the number of skipped rows. How
+the plugin finds your own IBAN and the counterparty, and when it stops the import: see
+[`propose_transactions`](../reference/mcp-tools.md#propose_transactions), part "Bank Austria
+export".

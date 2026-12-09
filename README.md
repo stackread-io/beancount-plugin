@@ -11,10 +11,8 @@ own bookkeeping. It gives Claude access to Beancount through MCP tools.
 
 The plugin has three parts:
 
-- An **MCP server**. It keeps a Beancount ledger (the "book") in a local directory. The book is a
-  git repository. Before each change, the server checks the ledger with `bean-check`. The server
-  records only a correct change, and it makes a git commit for each change. Thus, you can undo
-  each change.
+- An **MCP server**. It keeps a Beancount ledger (the "book") in a local directory. Beancount
+  checks each change, and you can undo each change. See [Learn](docs/learn.md).
 - **Slash commands**. They create the book, import statements and receipts, and make reports.
 - A **skill** (`beancount-accounting`). It gives Claude the rules for correct double-entry
   transactions.
@@ -34,6 +32,8 @@ Other applications cannot run the plugin. See [Where the plugin works](docs/lear
 
 - [Documentation for end users](docs/README.md): how the plugin works, the commands, the MCP tools
   and the location of your data.
+- [Learn](docs/learn.md): the concepts of the plugin, in learning order.
+- [Guides](docs/README.md#guides): one task in each guide.
 - [Changelog](docs/changelog.md): the changes of each release.
 - [Developer docs](dev/README.md): how to develop the plugin.
 

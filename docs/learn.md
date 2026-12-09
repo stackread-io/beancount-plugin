@@ -49,7 +49,7 @@ The accounts have five kinds. The first part of the name gives the kind:
 | `Liabilities` | What you owe | `Liabilities:CreditCard` |
 | `Income` | Where money comes from | `Income:Salary:Regular` |
 | `Expenses` | Where money goes | `Expenses:Food:Groceries` |
-| `Equity` | The start values of the book | `Equity:Opening-Balances` |
+| `Equity` | The start values of the [book](#the-book) | `Equity:Opening-Balances` |
 
 The list of accounts is the **chart of accounts**. An account must be open before a transaction
 can use it. [`/beancount:init`](reference/commands/init.md) offers a starter chart of accounts
@@ -87,7 +87,8 @@ You create the book with [`/beancount:init`](reference/commands/init.md):
 /beancount:init Household EUR
 ```
 
-The plugin creates the directory with `main.beancount` and a `.git` directory.
+The plugin creates the directory with `main.beancount`, the files that it includes, and a
+`.git` directory.
 
 Next: [Beancount checks](#beancount-does-the-bookkeeping-not-the-llm) each change of the book.
 The [location of your data](#location-of-your-data) tells where the book is.
@@ -159,8 +160,8 @@ plugin tells Claude to show you each proposal before the server writes it.
   [`propose_receipt_transaction`](reference/mcp-tools.md#propose_receipt_transaction) makes the
   proposed entry. A value that Claude is not sure of is **flagged**, not filled in.
 
-A transaction that you must still check has the flag `!` in place of `*`. The report and Fava
-show it as pending.
+A transaction that you must still check has the flag `!` in place of `*`. The report and
+[Fava](#fava) show it as pending.
 
 For example, you type [`/beancount:ingest`](reference/commands/ingest.md) with a statement of 42
 rows. Claude shows: 42 rows, 1 to 30 November, 2 flagged rows, 11 payees with their proposed
@@ -178,9 +179,9 @@ A **categorisation rule** puts the rows of one counterparty on one account. A ru
 IBAN of the counterparty, the name of the payee or the booking text. The rules are Beancount
 entries in the file `rules.beancount` of the book.
 
-If no rule applies, the plugin looks at the **history** of the book: the account that you used
-for the same counterparty before. The summary of an import shows the source of each proposed
-account. An account that you select in the preview has priority over the rules and the history.
+If no rule applies, the plugin looks at the **earlier transactions** of the book (source
+`history`): the account that you used for the same counterparty before. The summary of an import shows the source of each proposed
+account. An account that you select in the preview has priority over the rules and the earlier transactions.
 
 For example, you select `Expenses:Food:Groceries` for the payee BILLA in the preview. Claude asks
 whether to keep your accounts as rules. You agree. On the next import, BILLA has the proposed
@@ -243,8 +244,7 @@ You do not want a second Python installation, or a change to a Beancount that yo
   (`plugin/.venv`). It does not change the Python installation of your computer.
 - If Beancount is already on your computer, the plugin does not use it and does not change it.
   The book is plain Beancount text. Thus, the two versions can read the same book.
-- Fava is not part of the plugin. `uvx fava` gets Fava separately (see
-  [Fava](#fava)).
+- `uvx fava` gets [Fava](#fava) separately.
 
 Next: [where your data is](#location-of-your-data).
 
