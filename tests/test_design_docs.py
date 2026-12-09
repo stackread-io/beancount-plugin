@@ -4,7 +4,8 @@ These tests fail when a rule identifier is defined twice or referenced but not d
 relative link breaks, when the router files grow past their size limit, when the skill develop
 loses its trigger words, when a load matrix and the module files differ, when the diagram of the
 workflow misses a step of the skill develop, when dev/README.md misses the slash command of a
-skill, when the skill write-docs loses a file, a trigger word or its connection to develop, or when
+skill, when the skill write-docs loses a file, a trigger word or its connection to develop, when
+the glossary of the language standard misses a target group or the load matrix, or when
 CLAUDE.md no longer points to the workflow.
 Each assertion message says what to repair.
 """
@@ -201,6 +202,53 @@ def test_language_standard_has_audiences() -> None:
     text = STANDARDS["language"][0].read_text(encoding="utf-8")
     for needle in ("## Audiences", "## Voice and tone", "## Developer text"):
         assert needle in text, f"dev/language-standard.md lost the section \"{needle}\"."
+
+
+GLOSSARY = STANDARDS["language"][1] / "glossary.md"
+
+
+def _table_after(text: str, marker: str) -> list[list[str]]:
+    """Return the rows of the first Markdown table after marker, without the separator row."""
+    rest = text.split(marker, 1)
+    assert len(rest) == 2, f"Marker {marker!r} not found."
+    rows = []
+    for line in rest[1].split("\n"):
+        if line.startswith("|"):
+            rows.append([cell.strip() for cell in line.strip().strip("|").split("|")])
+        elif rows:
+            break
+    return [r for r in rows if not all(set(c) <= set("-: ") for c in r)]
+
+
+def _target_groups() -> list[str]:
+    text = STANDARDS["language"][0].read_text(encoding="utf-8")
+    audiences = text.split("## Audiences", 1)[1].split("\n## ", 1)[0]
+    rows = _table_after(audiences, "### Target groups")
+    assert rows and rows[0][0] == "German name", (
+        "dev/language-standard.md, section \"Audiences\", needs the subsection \"### Target groups\" "
+        "with a table whose first column is \"German name\".")
+    return [r[0] for r in rows[1:]]
+
+
+def test_glossary_has_a_column_for_each_target_group() -> None:
+    groups = _target_groups()
+    assert len(groups) >= 1, "The table of target groups in dev/language-standard.md is empty."
+    assert GLOSSARY.exists(), f"{_rel(GLOSSARY)} is missing. It gives the term for each target group."
+    rows = _table_after(GLOSSARY.read_text(encoding="utf-8"), "## Terms")
+    header, terms = rows[0], rows[1:]
+    assert header[0] == "Term (Beancount)", f"{_rel(GLOSSARY)}: the first column must be \"Term (Beancount)\"."
+    assert sorted(header[1:]) == sorted(groups), (
+        f"Target groups and glossary columns differ. Only in \"Audiences\": "
+        f"{set(groups) - set(header[1:])}; only in {_rel(GLOSSARY)}: {set(header[1:]) - set(groups)}. "
+        "Add a column to the glossary for each target group, with its German name.")
+    empty = [r[0] for r in terms if len(r) != len(header) or not all(r)]
+    assert terms and not empty, f"{_rel(GLOSSARY)}: give a term in each column. Rows with gaps: {empty}"
+
+
+def test_load_matrix_lists_the_glossary() -> None:
+    matrix = STANDARDS["language"][0].read_text(encoding="utf-8").split("## Load matrix", 1)[1]
+    assert "](language-standard/glossary.md)" in matrix, (
+        "The load matrix of dev/language-standard.md must have a row for glossary.md.")
 
 
 def test_claude_md_points_to_the_workflow() -> None:

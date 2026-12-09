@@ -50,6 +50,18 @@ The standard has two parts:
 The skill [`write-docs`](../.claude/skills/write-docs/SKILL.md) has the workflow and the rules for
 each kind of documentation.
 
+### Target groups
+
+The end user of the plugin is in one of three target groups. Each group uses different words for
+the same thing of the book. The [glossary](language-standard/glossary.md) gives the term for each
+target group.
+
+| German name | English name | Who it is | What the book is for |
+| --- | --- | --- | --- |
+| Kleinunternehmen | small business | A sole trader or a small company that keeps its own books. | The book records the income and the expenses of the business for the accounts and the tax return. |
+| Private | private | A person or a household that keeps track of its own money. | The book records the money of the household: income, expenses, accounts and budgets. |
+| Projektmanager | project manager | A person who is responsible for the budget of a project. | The book records the costs and the income of a project against its budget. |
+
 ## Voice and tone
 
 Voice is the character of the text. Tone changes with the situation. The full rules are in
@@ -134,3 +146,4 @@ Always read this file. Then load the modules that the task needs. The UI classes
 | [`numbers.md`](language-standard/numbers.md) | 17 | F | Amounts, numbers, dates, account names. Also class K1. |
 | [`messages.md`](language-standard/messages.md) | 8 | E | Input, import, checks, each error message. Also class K1. |
 | [`help.md`](language-standard/help.md) | 6 | H | Forms, new terms, settings, syntax |
+| [`glossary.md`](language-standard/glossary.md) | Terms | — | Each task that writes UI text with a term of the glossary |
