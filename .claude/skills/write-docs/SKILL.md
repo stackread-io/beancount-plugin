@@ -88,7 +88,9 @@ allows you to omit it.
 
 1. Go through each item of [`review.md`](review.md) for each changed text.
 2. Repair each finding for a "must" or "do not" rule.
-3. Run `tools/check.sh`. It checks the relative links of the workflow files.
+3. Run `tools/check.sh`. `tests/test_docs.py` checks the coverage of Reference and the links and
+   anchors of the docs. `tests/test_design_docs.py` checks the links of the workflow files. See
+   [Tests](../../../dev/README.md#tests).
 4. List each changed document in the PR, section "Docs". If no document changed, write "none" and
    the reason.
 

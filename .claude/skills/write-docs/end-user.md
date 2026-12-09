@@ -102,7 +102,7 @@ Each item has exactly one entry: a heading whose anchor is the name of the item.
 Each entry links to at least one heading in Learn. An entry describes. The reason and the teaching
 live in Learn, behind a link.
 
-The coverage check of spec #5 (Q8) fails when an item has no entry, or when an entry names an
+The coverage check `tests/test_docs.py` fails when an item has no entry, or when an entry names an
 item that does not exist.
 
 ## Command description

@@ -57,6 +57,19 @@ tools/check.sh
 
 GitHub Actions runs `tools/check.sh` on Linux and macOS for each push.
 
+`tests/test_docs.py` checks the documentation:
+
+- Coverage, both ways. Each file in `plugin/commands/` has a page in `docs/reference/commands/`.
+  The page starts with `# /beancount:<name>`.
+- Each MCP tool in `plugin/mcp/beancount_mcp/server.py` has an entry in
+  `docs/reference/mcp-tools.md`.
+- Each `BEANCOUNT_*` variable that the code reads has an entry in `docs/reference/environment.md`.
+- Each page and each entry names a command, a tool or a variable that exists.
+- Links. Each relative link and each anchor in `README.md`, `docs/**/*.md` and `dev/README.md`
+  resolves. Links in code blocks and code spans are examples. The check ignores them.
+
+`tests/test_design_docs.py` checks the relative links of the workflow files and of the README files.
+
 The tests use only made-up data and anonymized data. Never put real bank data in the repository.
 
 ## Test data from real exports
