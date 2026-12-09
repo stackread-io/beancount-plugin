@@ -59,16 +59,22 @@ GitHub Actions runs `tools/check.sh` on Linux and macOS for each push.
 
 `tests/test_docs.py` checks the documentation:
 
-- Coverage, both ways. Each file in `plugin/commands/` has a page in `docs/reference/commands/`.
-  The page starts with `# /beancount:<name>`.
+Coverage, both ways:
+
+- Each file in `plugin/commands/` has a page in `docs/reference/commands/`. The page starts with
+  `# /beancount:<name>`.
 - Each MCP tool in `plugin/mcp/beancount_mcp/server.py` has an entry in
   `docs/reference/mcp-tools.md`.
-- Each `BEANCOUNT_*` variable that the code reads has an entry in `docs/reference/environment.md`.
-- Each page and each entry names a command, a tool or a variable that exists.
-- Links. Each relative link and each anchor in `README.md`, `docs/**/*.md` and `dev/README.md`
-  resolves. Links in code blocks and code spans are examples. The check ignores them.
+- Each `BEANCOUNT_*` variable that the code reads or sets has an entry in
+  `docs/reference/environment.md`. Write each name as one string literal in the code.
+- Each page names a command that exists. Each entry names a tool or a variable of the code.
 
-`tests/test_design_docs.py` checks the relative links of the workflow files and of the README files.
+Links:
+
+- Each relative link and each anchor in `README.md`, `docs/**/*.md` and `dev/README.md` resolves.
+- The check ignores links in code blocks and code spans. These links are examples.
+
+`tests/test_design_docs.py` checks the relative links of the workflow files, without anchors.
 
 The tests use only made-up data and anonymized data. Never put real bank data in the repository.
 

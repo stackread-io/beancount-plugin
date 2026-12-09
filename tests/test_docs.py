@@ -19,6 +19,7 @@ here. Each assertion message says what to repair.
 from __future__ import annotations
 
 import ast
+import html
 import json
 import re
 from pathlib import Path
@@ -34,9 +35,10 @@ CODE = ROOT / "plugin"
 ENVIRONMENT_DOC = ROOT / "docs" / "reference" / "environment.md"
 LINKED_DOCS = [ROOT / "README.md", ROOT / "dev" / "README.md", *sorted((ROOT / "docs").rglob("*.md"))]
 
-FENCE = re.compile(r"^ {0,3}(```|~~~).*?^ {0,3}\1[^\S\n]*$", re.M | re.S)
+FENCE = re.compile(r"^ {0,3}(`{3,}|~{3,}).*?^ {0,3}\1[`~]*[^\S\n]*$", re.M | re.S)
 INLINE_CODE = re.compile(r"`[^`\n]*`")
 LINK = re.compile(r"\]\(([^)\s]+)(?:\s+\"[^\"]*\")?\)")
+REF_DEFINITION = re.compile(r"^ {0,3}\[[^\]]+\]:[ \t]*<?([^\s>]+)>?", re.M)
 HEADING = re.compile(r"^ {0,3}#{1,6}[ \t]+(.+?)[ \t#]*$", re.M)
 HTML_ANCHOR = re.compile(r"<a\s+(?:id|name)=\"([^\"]+)\"", re.I)
 ENTRY = re.compile(r"^## `([^`]+)`[ \t]*$", re.M)
@@ -81,7 +83,9 @@ def server_tools(server: Path) -> set[str]:
         for deco in node.decorator_list:
             target = deco.func if isinstance(deco, ast.Call) else deco
             if isinstance(target, ast.Attribute) and target.attr == "tool":
-                tools.add(node.name)
+                names = [k.value.value for k in getattr(deco, "keywords", [])
+                         if k.arg == "name" and isinstance(k.value, ast.Constant)]
+                tools.add(names[0] if names else node.name)
     return tools
 
 
@@ -102,7 +106,11 @@ def _source_files(code: Path, pattern: str) -> list[Path]:
 
 
 def code_env_vars(code: Path) -> set[str]:
-    """BEANCOUNT_* names that the code reads: string literals in Python files, env keys in .mcp.json."""
+    """BEANCOUNT_* names that the code reads: string literals in Python files, env keys in .mcp.json.
+
+    Limit: a name that the code builds (f"BEANCOUNT_{x}") is not found. Write each name as one
+    literal. A variable that the plugin sets for Beancount also counts: it needs an entry too.
+    """
     names: set[str] = set()
     for path in _source_files(code, "*.py"):
         tree = ast.parse(path.read_text(encoding="utf-8"))
@@ -148,7 +156,10 @@ def test_each_environment_variable_has_an_entry_and_each_entry_a_variable() -> N
 def slug(heading: str) -> str:
     """The anchor that GitHub makes from a heading."""
     text = re.sub(r"!?\[([^\]]*)\]\([^)]*\)", r"\1", heading)  # link text only
-    text = re.sub(r"<[^>]+>", "", text).strip().lower()
+    text = html.unescape(re.sub(r"<[^>]+>", "", text))
+    text = re.sub(r"(\*{1,3})(\S(?:.*?\S)?)\1", r"\2", text)  # *emphasis*
+    text = re.sub(r"(?<!\w)(_{1,3})(\S(?:.*?\S)?)\1(?!\w)", r"\2", text)  # _emphasis_, not snake_case
+    text = text.strip().lower()
     text = re.sub(r"[^\w\- ]", "", text)
     return text.replace(" ", "-")
 
@@ -169,7 +180,8 @@ def anchors(path: Path) -> set[str]:
 def broken_links(path: Path) -> list[str]:
     """Relative links of a Markdown file whose file or anchor does not exist."""
     broken = []
-    for target in LINK.findall(_without_code(path.read_text(encoding="utf-8"))):
+    text = _without_code(path.read_text(encoding="utf-8"))
+    for target in LINK.findall(text) + REF_DEFINITION.findall(text):
         if re.match(r"[a-z][a-z0-9+.-]*:", target, re.I) or target.startswith("<"):
             continue  # external link (https:, mailto:) or a placeholder
         file_part, _, anchor = target.partition("#")
@@ -239,6 +251,10 @@ def book_status() -> str:
 def history() -> str:
     return ""
 
+@mcp.tool(name="revert")
+def _revert_impl() -> str:
+    return ""
+
 @mcp.prompt()
 def bookkeeping() -> str:
     return ""
@@ -258,24 +274,26 @@ TOOLS_DOC = """# MCP tools
 ```
 
 ## `history`
+
+## `revert`
 """
 
 
 def test_tools_pass_when_each_has_an_entry(tmp_path: Path) -> None:
     tools = server_tools(_write(tmp_path / "server.py", SERVER_SOURCE))
-    assert tools == {"book_status", "history"}
+    assert tools == {"book_status", "history", "revert"}
     assert coverage_gaps("MCP tool", tools, _write(tmp_path / "tools.md", TOOLS_DOC)) == []
 
 
 def test_tools_fail_for_a_tool_without_an_entry(tmp_path: Path) -> None:
     doc = _write(tmp_path / "tools.md", TOOLS_DOC.replace("## `history`\n", ""))
-    gaps = coverage_gaps("MCP tool", {"book_status", "history"}, doc)
+    gaps = coverage_gaps("MCP tool", {"book_status", "history", "revert"}, doc)
     assert gaps == [f"MCP tool history has no entry '## `history`' in {doc.name}"]
 
 
 def test_tools_fail_for_an_entry_without_a_tool(tmp_path: Path) -> None:
     doc = _write(tmp_path / "tools.md", TOOLS_DOC + "\n## `removed_tool`\n")
-    gaps = coverage_gaps("MCP tool", {"book_status", "history"}, doc)
+    gaps = coverage_gaps("MCP tool", {"book_status", "history", "revert"}, doc)
     assert gaps == [f"entry '## `removed_tool`' in {doc.name} names no MCP tool in the code"]
 
 
@@ -294,6 +312,12 @@ def test_env_vars_fail_for_a_variable_without_an_entry(tmp_path: Path) -> None:
     assert gaps == [f"variable BEANCOUNT_NEW has no entry '## `BEANCOUNT_NEW`' in {doc.name}"]
 
 
+def test_env_vars_fail_for_an_entry_without_a_variable(tmp_path: Path) -> None:
+    doc = _write(tmp_path / "env.md", "# Environment variables\n\n## `BEANCOUNT_BOOK`\n\n## `BEANCOUNT_OLD`\n")
+    gaps = coverage_gaps("variable", {"BEANCOUNT_BOOK"}, doc)
+    assert gaps == [f"entry '## `BEANCOUNT_OLD`' in {doc.name} names no variable in the code"]
+
+
 @pytest.mark.parametrize(("heading", "expected"), [
     ("`book_location`", "book_location"),
     ("`BEANCOUNT_BOOK`", "beancount_book"),
@@ -302,6 +326,10 @@ def test_env_vars_fail_for_a_variable_without_an_entry(tmp_path: Path) -> None:
     ("Prompt and resource", "prompt-and-resource"),
     ("Use [Fava](https://beancount.github.io/fava/)", "use-fava"),
     ("Konto für Ausgaben", "konto-für-ausgaben"),
+    ("_Note_", "note"),
+    ("**Bold** text", "bold-text"),
+    ("Q &amp; A", "q--a"),
+    ("snake_case_name", "snake_case_name"),
 ])
 def test_slug_matches_github(heading: str, expected: str) -> None:
     assert slug(heading) == expected
@@ -328,6 +356,8 @@ LINKS_THAT_PASS = [
     "`[a](missing.md)` in a code span",
     "```\n[a](missing.md)\n```",
     '[a](learn.md "Title")',
+    "[a][r]\n\n[r]: learn.md#custom",
+    "````markdown\n```\n[a](missing.md)\n```\n````",
 ]
 
 LINKS_THAT_FAIL = [
@@ -336,6 +366,7 @@ LINKS_THAT_FAIL = [
     ("[a](learn.md#notes-2)", "learn.md#notes-2 (no heading #notes-2)"),
     ("[a](#missing-here)", "#missing-here (no heading #missing-here)"),
     ("[a](../learn.md)", "../learn.md (no file)"),
+    ("[a][r]\n\n[r]: gone.md", "gone.md (no file)"),
 ]
 
 
