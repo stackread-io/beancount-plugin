@@ -34,3 +34,5 @@ A command for any time, usually after a wrong [`/beancount:ingest`](ingest.md).
 
 MCP tools: [`history`](../mcp-tools.md#history), [`revert`](../mcp-tools.md#revert),
 [`book_status`](../mcp-tools.md#book_status).
+
+Concept: [Beancount does the bookkeeping, not the LLM](../../README.md#beancount-does-the-bookkeeping-not-the-llm).

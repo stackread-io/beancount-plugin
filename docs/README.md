@@ -110,7 +110,7 @@ start a program on your computer.
 | Data | Location |
 |---|---|
 | The book (a git repository of `.beancount` files) | Default: `~/.beancount/main`. On Windows: `C:\Users\<you>\.beancount\main`. You can select a different directory (see below). |
-| Reports | `<book>/reports/`. Git ignores this directory. |
+| Reports | `<book>/reports/`. Git ignores the report files (`*.html`, `*.xlsx`). |
 | Statements and import proposals before the import | `<book>/.git/beancount-imports/`. Git does not commit these files. |
 | The saved directory of the book | `~/.beancount/config.json` |
 | Receipt photos and PDF files | `~/.beancount/receipts/<sha256>`. These files are outside the book. Thus, they do not make the git history large. |

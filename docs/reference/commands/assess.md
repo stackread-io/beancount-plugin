@@ -14,7 +14,8 @@ want to know what the numbers show over several months. For the current numbers,
 
 ## Prerequisites
 
-- A book with transactions of at least one complete month. More months give more findings.
+- A book with transactions of at least one complete month.
+- "What changed" needs 2 complete months. The run rate needs 3 complete months.
 
 ## The report
 
@@ -40,3 +41,5 @@ A check for any time, after some months of [`/beancount:ingest`](ingest.md). Rep
 `/beancount:ingest`, then run `/beancount:assess` again.
 
 MCP tool: [`assess_book`](../mcp-tools.md#assess_book).
+
+Concept: [Beancount does the bookkeeping, not the LLM](../../README.md#beancount-does-the-bookkeeping-not-the-llm).

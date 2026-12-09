@@ -44,8 +44,9 @@ Concept: [Location of your data](../README.md#location-of-your-data)
 ## `BEANCOUNT_DISABLE_LOAD_CACHE`
 
 A variable of Beancount. If it is set, Beancount does not use its load cache
-(`.main.beancount.picklecache`). The plugin sets it to `1` for each `bean-check` run. Thus, the
-check always reads the current files of the book, also in a copied or restored book directory.
+(`.main.beancount.picklecache`). The plugin sets it to `1` for each check of a write:
+`bean-check` and the check of the postings. Thus, the check always reads the current files of
+the book, also in a copied or restored book directory.
 
 | Value | Meaning | Default |
 | --- | --- | --- |

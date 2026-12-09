@@ -26,9 +26,9 @@ The changes of the plugin that you can see, for each release. The newest release
 - The MCP tools `add_rule`, `list_rules` and `remove_rule`. `commit_proposal` with
   `remember=true` keeps the accounts that you selected as rules.
 - Account proposals from the history of the book. See
-  [Categorisation rules](reference/mcp-tools.md#add_rule).
+  [Proposed accounts](reference/mcp-tools.md#propose_transactions).
 - The summary of an import shows the source of each account. See
-  [Categorisation rules](reference/mcp-tools.md#add_rule).
+  [Proposed accounts](reference/mcp-tools.md#propose_transactions).
 - Starter charts of accounts in German (Austria) and English. `/beancount:init` offers them. See
   the MCP tool `starter_chart` in the [MCP tools](reference/mcp-tools.md#starter_chart).
 - The skill `beancount-accounting` has conventions for a household book, for example loans,

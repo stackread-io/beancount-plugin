@@ -18,9 +18,13 @@ food?`. Use this for a short look at the book in the chat. For a document, use
 
 ## The summary
 
-Claude shows the name, the location and the currency of the book, the number of accounts, the
-net worth (assets and liabilities), the net income from 1 January to today and the last five
-commits. For a question, Claude runs a query on the book. Beancount calculates the numbers, not
+Claude shows:
+
+- the name, the location and the currency of the book,
+- the number of accounts,
+- the net worth (assets and liabilities),
+- the net income from 1 January to today,
+- the last five commits. For a question, Claude runs a query on the book. Beancount calculates the numbers, not
 Claude.
 
 ## It's working if
@@ -34,3 +38,5 @@ A check that runs often, for example after each [`/beancount:ingest`](ingest.md)
 
 MCP tools: [`book_status`](../mcp-tools.md#book_status), [`run_query`](../mcp-tools.md#run_query),
 [`balances`](../mcp-tools.md#balances).
+
+Concept: [Beancount does the bookkeeping, not the LLM](../../README.md#beancount-does-the-bookkeeping-not-the-llm).

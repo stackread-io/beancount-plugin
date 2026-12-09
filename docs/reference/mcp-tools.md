@@ -4,7 +4,7 @@ The MCP server of the plugin has 23 tools. Claude calls them for you. You select
 ask in your own words. You do not call a tool yourself.
 
 Each tool that changes the book first checks the result with `bean-check`. If the check fails,
-the book does not change. If it passes, git records the change as one commit. Concept:
+the book does not change. If it passes, git records the change as a commit. Concept:
 [Beancount does the bookkeeping, not the LLM](../README.md#beancount-does-the-bookkeeping-not-the-llm).
 
 ## Overview
@@ -49,9 +49,7 @@ attach the resource.
 
 Shows the directory of the book, the source of the setting and whether a book exists there.
 
-| Parameter | Meaning | Default |
-| --- | --- | --- |
-| None | | |
+No parameters.
 
 The source is one of: the environment variable [`BEANCOUNT_BOOK`](environment.md#beancount_book),
 the saved setting of [`set_book_location`](#set_book_location), or the default
@@ -84,9 +82,13 @@ Creates a new, empty book: a git repository with `main.beancount` and the other 
 | `currency` | The operating currency. | `USD` |
 | `path` | The full path of a directory for the book. If given, the tool also saves it as the location, as [`set_book_location`](#set_book_location) does. | The current location |
 
-Returns the name, the currency, the directory and the commit. Errors: a book already exists in
-the directory; the directory has files with the names of the files of a book (the tool names
-them and overwrites nothing); git is not found.
+Returns the name, the currency, the directory and the commit. Errors:
+
+- A book already exists in the directory.
+- The directory has files with the names of the files of a book. The tool names them and
+  overwrites nothing.
+- The currency is not a currency code.
+- git is not found.
 
 Concept: [Location of your data](../README.md#location-of-your-data)
 
@@ -95,9 +97,7 @@ Concept: [Location of your data](../README.md#location-of-your-data)
 Summarises the book: name, currency, directory, number of accounts, net worth, net income of the
 year to date and the last five commits.
 
-| Parameter | Meaning | Default |
-| --- | --- | --- |
-| None | | |
+No parameters.
 
 Without a book, it returns "No book yet at <directory>".
 
@@ -116,7 +116,7 @@ Accounts that are already open in the book are left out.
 Error: an unknown language. Claude shows the chart, you remove what you do not want, and
 [`open_accounts`](#open_accounts) opens the rest.
 
-Concept: [Location of your data](../README.md#location-of-your-data)
+Concept: [The role of the LLM: a translator](../README.md#the-role-of-the-llm-a-translator)
 
 ## `add_transactions`
 
@@ -166,9 +166,7 @@ Concept: [Beancount does the bookkeeping, not the LLM](../README.md#beancount-do
 
 Lists each account that is open in the book.
 
-| Parameter | Meaning | Default |
-| --- | --- | --- |
-| None | | |
+No parameters.
 
 Returns one account in each line, or "(no accounts yet)".
 
@@ -178,9 +176,7 @@ Concept: [Beancount does the bookkeeping, not the LLM](../README.md#beancount-do
 
 Returns the full text of the book: accounts, transactions and prices.
 
-| Parameter | Meaning | Default |
-| --- | --- | --- |
-| None | | |
+No parameters.
 
 Concept: [Beancount does the bookkeeping, not the LLM](../README.md#beancount-does-the-bookkeeping-not-the-llm)
 
@@ -211,13 +207,17 @@ Concept: [Beancount does the bookkeeping, not the LLM](../README.md#beancount-do
 
 ## `assess_book`
 
-Examines the book and returns calculated facts as JSON: the window of the data, income and
-expenses for each month, cash, run rate and runway, the shares of the categories, the largest
-changes between two months, unusually large postings and gaps in the data.
+Examines the book and returns calculated facts as JSON:
 
-| Parameter | Meaning | Default |
-| --- | --- | --- |
-| None | | |
+- the window of the data,
+- income and expenses for each month, and cash,
+- run rate and runway,
+- the shares of the categories,
+- the largest changes between two months,
+- unusually large postings,
+- gaps in the data.
+
+No parameters.
 
 Each month has the field `complete`. Only complete months go into an average. A figure with
 `sufficient: false` has too little data: the result names the missing data, not a number. If the
@@ -237,10 +237,10 @@ Claude.
 | `file_path` | The full path of the statement file. The server reads the file in place. It does not copy the file into the book. Maximum 8 MB. | One source is required |
 | `statement_id` | The id (`stm_…`) of a statement that the plugin already keeps. | One source is required |
 | `content` | The text of the statement, or its bytes in base64. Only for a client without file access. | One source is required |
-| `content_encoding` | The encoding of `content`. | `auto` |
+| `content_encoding` | `auto`, `text` or `base64`: the encoding of `content`. | `auto` |
 | `filename` | The name of the file, for the record. | The name in `file_path` |
-| `file_format` | The format: CSV, OFX, QFX or a bank export. | `auto` |
-| `currency` | The currency of the statement. | Found in the file |
+| `file_format` | `auto`, `csv`, `ofx` or `qfx`. With `auto`, the plugin also finds a bank export by its content. | `auto` |
+| `currency` | The currency of the statement. | The currency column of the file, else the currency of the `open` entry of the account |
 | `amount_shape` | `signed`, `debit_credit` or `balance`. | `auto` |
 | `columns` | JSON that maps the columns, for example `{"date": "Posted Date", "amount": "Amount"}`. | Found in the file |
 | `date_format` | The date format, in `strptime` syntax. | Found in the file |
@@ -297,7 +297,7 @@ Add your IBAN to the account like this:
 If the plugin cannot find your IBAN, it stops the import. The book does not change.
 
 Errors: no account; not exactly one source; a file larger than 8 MB; a file that the plugin
-cannot read.
+cannot read; the currency is not clear.
 
 Concept: [Beancount does the bookkeeping, not the LLM](../README.md#beancount-does-the-bookkeeping-not-the-llm)
 
@@ -318,13 +318,14 @@ An account in `overrides` has priority over the rules and the history. A payee k
 `payee` of the proposal: an IBAN or a name. A payee without an account stays on
 `Expenses:Unclassified` or `Income:Unclassified`.
 
-Rows that are already in the book are skipped. Thus, a second call does not book a row two
-times.
+A row that a different import already wrote is skipped. Thus, an overlapping statement does
+not book a row two times. A second call with the same `proposal_id` is refused and writes
+nothing.
 
 With `remember=true`, each payee becomes a rule in `rules.beancount`: an IBAN becomes an `iban`
 rule, a name becomes an exact `payee` rule. The accounts of `overrides.rows` and `skip` do not
-become rules. A book from an earlier version has no `rules.beancount`. The first rule creates
-this file and adds `include "rules.beancount"` to `main.beancount`.
+become rules. If a rule fails, the import stays: `remembered.error` gives the reason. For a
+book without `rules.beancount`, see [`add_rule`](#add_rule).
 
 Returns JSON with the commit, the counts, the source of each account (`categorised_by`), the
 skipped rows and the kept rules (`remembered`). Errors: an account is not open (the tool names
@@ -338,9 +339,7 @@ Concept: [Beancount does the bookkeeping, not the LLM](../README.md#beancount-do
 Lists the categorisation rules of the book, the rule that applies first at the top, with the
 file of each rule.
 
-| Parameter | Meaning | Default |
-| --- | --- | --- |
-| None | | |
+No parameters.
 
 Returns JSON. `problems` lists the rules with an error, for example an account that is not open
 or a pattern that is not correct. `rules_file` tells whether `rules.beancount` exists and
@@ -392,6 +391,7 @@ Removes the rule with this kind and pattern from `rules.beancount` and commits t
 | `pattern` | The pattern of the rule, as `list_rules` shows it. | Required |
 
 A rule in a different file of the book is named, not removed. Remove it in that file yourself.
+Error: no rule with this kind and pattern is in the book.
 
 Concept: [Beancount does the bookkeeping, not the LLM](../README.md#beancount-does-the-bookkeeping-not-the-llm)
 
@@ -409,8 +409,11 @@ Keeps a photo or a PDF file of a receipt as evidence and returns a reference. Th
 Accepted types: JPEG, PNG, WebP, HEIC, HEIF and PDF. The tool finds the type from the bytes, not
 from the file name.
 
-Returns JSON with the key and the SHA-256 hash of the file. Errors: no source; an unknown file
-type; the file cannot be stored.
+Give exactly one of `file_path` and `content_base64`. Maximum 10 MB.
+
+Returns JSON with the key and the SHA-256 hash of the file. Errors: not exactly one source; an
+empty file; a file larger than 10 MB; base64 that is not valid; an unknown file type; the file
+cannot be stored.
 
 Concept: [Location of your data](../README.md#location-of-your-data)
 
@@ -452,7 +455,7 @@ Makes a report from the book and writes it to `<book>/reports/`.
 Returns the path of the file, for example `<book>/reports/report-latest.html`. Error: an unknown
 format.
 
-Concept: [Location of your data](../README.md#location-of-your-data)
+Concept: [Beancount does the bookkeeping, not the LLM](../README.md#beancount-does-the-bookkeeping-not-the-llm)
 
 ## `history`
 
