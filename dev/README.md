@@ -69,10 +69,14 @@ Coverage, both ways:
 - Each `BEANCOUNT_*` variable that the code reads or sets has an entry in
   `docs/reference/environment.md`. Write each name as one string literal in the code.
 - Each page names a command that exists. Each entry names a tool or a variable of the code.
+- Each dependency of `plugin/pyproject.toml` has a row in `THIRD_PARTY_LICENSES.md`, and each row
+  names a dependency. The licence of each row agrees with the installed metadata. Each `OFL-*.txt`
+  in `plugin/mcp/beancount_mcp/fonts/` has a row.
 
 Links:
 
-- Each relative link and each anchor in `README.md`, `docs/**/*.md` and `dev/README.md` resolves.
+- Each relative link and each anchor in `README.md`, `THIRD_PARTY_LICENSES.md`, `docs/**/*.md` and
+  `dev/README.md` resolves.
 - No relative link in `docs/` leaves `docs/`. The docs site publishes only `docs/`. The rule is in
   [`end-user.md`](../.claude/skills/write-docs/end-user.md#rules-for-end-user-text).
 - The check ignores links in code blocks and code spans. These links are examples.
@@ -147,6 +151,7 @@ contains a copy of each export.
 
 ```
 .claude-plugin/marketplace.json   marketplace entry
+THIRD_PARTY_LICENSES.md           licences of the runtime packages, fonts and adapted texts
 plugin/.claude-plugin/plugin.json plugin manifest
 plugin/.mcp.json                  starts the server with `uv run`
 plugin/pyproject.toml             Python package (beancount-mcp)

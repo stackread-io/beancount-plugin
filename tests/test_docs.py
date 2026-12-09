@@ -7,10 +7,14 @@ Coverage, both ways:
 - each MCP tool in server.py has an entry in docs/reference/mcp-tools.md, and each entry names a
   tool that exists;
 - each BEANCOUNT_* variable that the code reads has an entry in docs/reference/environment.md,
-  and each entry names a variable that the code reads.
+  and each entry names a variable that the code reads;
+- each dependency of plugin/pyproject.toml has a row in THIRD_PARTY_LICENSES.md, and each row names
+  a dependency; the licence of each row agrees with the installed metadata; each font licence file
+  OFL-*.txt has a row (spec #19, Q12).
 
-Links: each relative link and each anchor in README.md, docs/**/*.md and dev/README.md resolves.
-No relative link in docs/ leaves docs/: the docs site (mkdocs.yml) publishes only docs/.
+Links: each relative link and each anchor in README.md, THIRD_PARTY_LICENSES.md, docs/**/*.md and
+dev/README.md resolves. No relative link in docs/ leaves docs/: the docs site (mkdocs.yml) publishes
+only docs/.
 
 Each check is a function that takes paths, so that the adversarial tests at the end can run it on
 made-up files. A case that must fail and does not, or a case that must pass and does not, fails
@@ -21,8 +25,10 @@ from __future__ import annotations
 
 import ast
 import html
+import importlib.metadata
 import json
 import re
+import tomllib
 from pathlib import Path
 
 import pytest
@@ -34,9 +40,13 @@ SERVER = ROOT / "plugin" / "mcp" / "beancount_mcp" / "server.py"
 MCP_TOOLS_DOC = ROOT / "docs" / "reference" / "mcp-tools.md"
 CODE = ROOT / "plugin"
 ENVIRONMENT_DOC = ROOT / "docs" / "reference" / "environment.md"
+PYPROJECT = ROOT / "plugin" / "pyproject.toml"
+FONTS = ROOT / "plugin" / "mcp" / "beancount_mcp" / "fonts"
+LICENCES_DOC = ROOT / "THIRD_PARTY_LICENSES.md"
 DOCS = ROOT / "docs"
 REPO_URL = "https://github.com/b0r1sp/beancount-plugin"
-LINKED_DOCS = [ROOT / "README.md", ROOT / "dev" / "README.md", *sorted(DOCS.rglob("*.md"))]
+LINKED_DOCS = [ROOT / "README.md", LICENCES_DOC, ROOT / "dev" / "README.md",
+               *sorted(DOCS.rglob("*.md"))]
 
 FENCE = re.compile(r"^ {0,3}(`{3,}|~{3,}).*?^ {0,3}\1[`~]*[^\S\n]*$", re.M | re.S)
 INLINE_CODE = re.compile(r"`[^`\n]*`")
@@ -151,6 +161,110 @@ def test_each_environment_variable_has_an_entry_and_each_entry_a_variable() -> N
     assert names, f"No BEANCOUNT_* variable found in {_rel(CODE)}."
     gaps = coverage_gaps("variable", names, ENVIRONMENT_DOC)
     assert not gaps, "Add or remove the entry: " + "; ".join(gaps)
+
+
+# --- Third-party licences -----------------------------------------------------------------------
+
+PACKAGES_SECTION = "Runtime packages"
+FONTS_SECTION = "Fonts"
+REQUIREMENT_NAME = re.compile(r"^\s*([A-Za-z0-9][A-Za-z0-9._-]*)")
+
+
+def _normalize(name: str) -> str:
+    """The PEP 503 form of a package name: mcp, Beancount and bean_query compare as on PyPI."""
+    return re.sub(r"[-_.]+", "-", name).lower()
+
+
+def dependencies(pyproject: Path) -> set[str]:
+    """Normalized names of the entries of [project] dependencies."""
+    deps = tomllib.loads(pyproject.read_text(encoding="utf-8"))["project"]["dependencies"]
+    return {_normalize(REQUIREMENT_NAME.match(d).group(1)) for d in deps}
+
+
+def table_rows(doc: Path, section: str) -> list[list[str]]:
+    """The cells of each body row of the first table under '## <section>'."""
+    text = _without_fences(doc.read_text(encoding="utf-8"))
+    match = re.search(rf"^## {re.escape(section)}[ \t]*$(.*?)(?=^## |\Z)", text, re.M | re.S)
+    if not match:
+        return []
+    rows = []
+    for line in match.group(1).splitlines():
+        line = line.strip()
+        if not line.startswith("|"):
+            if rows:
+                break
+            continue
+        cells = [c.strip() for c in line.strip("|").split("|")]
+        if all(re.fullmatch(r":?-{3,}:?", c) for c in cells):
+            continue
+        rows.append(cells)
+    return rows[1:]  # without the header row
+
+
+def package_rows(doc: Path) -> dict[str, str]:
+    """Normalized package name → licence text, from the table of runtime packages."""
+    return {_normalize(cells[0].strip("`")): cells[1] for cells in table_rows(doc, PACKAGES_SECTION)}
+
+
+def package_gaps(deps: set[str], doc: Path) -> list[str]:
+    rows = set(package_rows(doc))
+    gaps = [f"dependency {n} has no row in '## {PACKAGES_SECTION}' of {_rel(doc)}" for n in sorted(deps - rows)]
+    gaps += [f"row {n} in '## {PACKAGES_SECTION}' of {_rel(doc)} names no dependency of plugin/pyproject.toml"
+             for n in sorted(rows - deps)]
+    return gaps
+
+
+def installed_licence(metadata) -> str:
+    """The licence of an installed package, as the table writes it.
+
+    The field License-Expression; else the field License, if it has one line; else the licence
+    classifier without its prefix. Some packages put the full licence text into License.
+    """
+    if metadata.get("License-Expression"):
+        return metadata["License-Expression"].strip()
+    licence = (metadata.get("License") or "").strip()
+    if licence and "\n" not in licence and len(licence) <= 80:
+        return licence
+    for classifier in metadata.get_all("Classifier") or []:
+        if classifier.startswith("License ::"):
+            return classifier.split("::")[-1].strip()
+    return "unknown"
+
+
+def licence_gaps(rows: dict[str, str], licence_of) -> list[str]:
+    """Rows whose licence text differs from the installed metadata. licence_of(name) gives it."""
+    gaps = []
+    for name, licence in sorted(rows.items()):
+        installed = licence_of(name)
+        if licence != installed:
+            gaps.append(f"row {name} says '{licence}', the installed metadata says '{installed}'")
+    return gaps
+
+
+def font_gaps(fonts: Path, doc: Path) -> list[str]:
+    """Each OFL-*.txt in the fonts folder needs a row that links to it."""
+    cells = " ".join(" ".join(row) for row in table_rows(doc, FONTS_SECTION))
+    return [f"font licence {p.name} has no row in '## {FONTS_SECTION}' of {_rel(doc)}"
+            for p in sorted(fonts.glob("OFL-*.txt")) if f"/{p.name})" not in cells]
+
+
+def test_each_dependency_has_a_licence_row_and_each_row_a_dependency() -> None:
+    deps = dependencies(PYPROJECT)
+    assert deps, f"No dependency found in {_rel(PYPROJECT)}."
+    gaps = package_gaps(deps, LICENCES_DOC)
+    assert not gaps, "Add or remove the row: " + "; ".join(gaps)
+
+
+def test_each_licence_row_agrees_with_the_installed_metadata() -> None:
+    gaps = licence_gaps(package_rows(LICENCES_DOC),
+                        lambda name: installed_licence(importlib.metadata.metadata(name)))
+    assert not gaps, "Copy the licence from the installed metadata into the row: " + "; ".join(gaps)
+
+
+def test_each_font_licence_has_a_row() -> None:
+    assert list(FONTS.glob("OFL-*.txt")), f"No OFL-*.txt found in {_rel(FONTS)}."
+    gaps = font_gaps(FONTS, LICENCES_DOC)
+    assert not gaps, "Add the row: " + "; ".join(gaps)
 
 
 # --- Links ---------------------------------------------------------------------------------------
@@ -340,6 +454,109 @@ def test_env_vars_fail_for_an_entry_without_a_variable(tmp_path: Path) -> None:
     doc = _write(tmp_path / "env.md", "# Environment variables\n\n## `BEANCOUNT_BOOK`\n\n## `BEANCOUNT_OLD`\n")
     gaps = coverage_gaps("variable", {"BEANCOUNT_BOOK"}, doc)
     assert gaps == [f"entry '## `BEANCOUNT_OLD`' in {doc.name} names no variable in the code"]
+
+
+PYPROJECT_SOURCE = """[project]
+name = "x"
+dependencies = [
+  "mcp>=1.28,<2",
+  # a comment
+  "Bean_Query[extra]>=0.2.0,<1",
+  "xlrd",
+]
+"""
+
+LICENCES_SOURCE = """# Third-party licences
+
+## Runtime packages
+
+| Package | Licence | Project |
+| --- | --- | --- |
+| `mcp` | MIT | <https://example.com/mcp> |
+| `bean-query` | GPL-2.0-only | <https://example.com/bq> |
+| `xlrd` | BSD | <https://example.com/xlrd> |
+
+## Fonts
+
+| Font | Licence | Licence file |
+| --- | --- | --- |
+| Inter | SIL Open Font License 1.1 | [`OFL-inter.txt`](fonts/OFL-inter.txt) |
+
+## Adapted texts
+
+| Files | Source | Licence notice |
+| --- | --- | --- |
+| `other` | x | y |
+"""
+
+
+@pytest.fixture
+def licences(tmp_path: Path) -> tuple[set[str], Path]:
+    deps = dependencies(_write(tmp_path / "pyproject.toml", PYPROJECT_SOURCE))
+    return deps, _write(tmp_path / "LICENSES.md", LICENCES_SOURCE)
+
+
+def test_licences_pass_when_each_dependency_has_a_row(licences: tuple[set[str], Path]) -> None:
+    deps, doc = licences
+    assert deps == {"mcp", "bean-query", "xlrd"}
+    assert package_gaps(deps, doc) == []
+
+
+def test_licences_fail_for_a_dependency_without_a_row(licences: tuple[set[str], Path]) -> None:
+    deps, doc = licences
+    gaps = package_gaps(deps | {"newpkg"}, doc)
+    assert gaps == [f"dependency newpkg has no row in '## Runtime packages' of {doc.name}"]
+
+
+def test_licences_fail_for_a_row_without_a_dependency(licences: tuple[set[str], Path]) -> None:
+    deps, doc = licences
+    gaps = package_gaps(deps - {"xlrd"}, doc)
+    assert gaps == [f"row xlrd in '## Runtime packages' of {doc.name} names no dependency of plugin/pyproject.toml"]
+
+
+def test_licences_ignore_the_rows_of_other_tables(licences: tuple[set[str], Path]) -> None:
+    _, doc = licences
+    assert set(package_rows(doc)) == {"mcp", "bean-query", "xlrd"}
+
+
+def test_licences_fail_when_the_metadata_differs(licences: tuple[set[str], Path]) -> None:
+    _, doc = licences
+    installed = {"mcp": "MIT", "bean-query": "GPL-2.0-only", "xlrd": "BSD"}
+    assert licence_gaps(package_rows(doc), installed.get) == []
+    installed["xlrd"] = "BSD-3-Clause"
+    assert licence_gaps(package_rows(doc), installed.get) == [
+        "row xlrd says 'BSD', the installed metadata says 'BSD-3-Clause'"]
+
+
+class _Metadata(dict):
+    def __init__(self, fields: dict[str, str], classifiers: list[str]) -> None:
+        super().__init__(fields)
+        self.classifiers = classifiers
+
+    def get_all(self, key: str):
+        return self.classifiers if key == "Classifier" else None
+
+
+@pytest.mark.parametrize(("fields", "classifiers", "expected"), [
+    ({"License-Expression": "MIT", "License": "Other"}, [], "MIT"),
+    ({"License": "BSD"}, ["License :: OSI Approved :: BSD License"], "BSD"),
+    ({"License": "GNU GENERAL PUBLIC LICENSE\n Version 2"},
+     ["License :: OSI Approved :: GNU General Public License v2 (GPLv2)"],
+     "GNU General Public License v2 (GPLv2)"),
+    ({}, ["Programming Language :: Python", "License :: OSI Approved :: MIT License"], "MIT License"),
+    ({}, [], "unknown"),
+])
+def test_installed_licence(fields: dict[str, str], classifiers: list[str], expected: str) -> None:
+    assert installed_licence(_Metadata(fields, classifiers)) == expected
+
+
+def test_fonts_fail_for_a_licence_file_without_a_row(licences: tuple[set[str], Path]) -> None:
+    _, doc = licences
+    fonts = doc.parent / "fonts"
+    _write(fonts / "OFL-inter.txt", "")
+    assert font_gaps(fonts, doc) == []
+    _write(fonts / "OFL-newfont.txt", "")
+    assert font_gaps(fonts, doc) == [f"font licence OFL-newfont.txt has no row in '## Fonts' of {doc.name}"]
 
 
 @pytest.mark.parametrize(("heading", "expected"), [
