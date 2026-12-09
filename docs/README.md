@@ -21,10 +21,23 @@ One task in each guide. This part has no pages yet.
 
 ## Reference
 
-One entry for each command, MCP tool and environment variable. This part has no pages yet. Until
-then, the [commands](#commands), the [MCP tools](#mcp-tools) and the
-[environment variable](#the-environment-variable-beancount_book) are in
-[Not yet moved](#not-yet-moved).
+One entry for each command, MCP tool and environment variable.
+
+Commands:
+
+- [`/beancount:init`](reference/commands/init.md): create the book and a starter chart of accounts.
+- [`/beancount:location`](reference/commands/location.md): show or set the directory of the book.
+- [`/beancount:ingest`](reference/commands/ingest.md): import a statement, a receipt or a text.
+- [`/beancount:report`](reference/commands/report.md): make an HTML report or an Excel workbook.
+- [`/beancount:status`](reference/commands/status.md): show the net worth and the recent changes.
+- [`/beancount:assess`](reference/commands/assess.md): examine the book for trends and gaps.
+- [`/beancount:undo`](reference/commands/undo.md): revert a change.
+
+Other entries:
+
+- [MCP tools](reference/mcp-tools.md): the 23 tools that Claude calls for you.
+- [Environment variables](reference/environment.md): `BEANCOUNT_BOOK` and
+  `BEANCOUNT_DISABLE_LOAD_CACHE`.
 
 ## Changelog
 
@@ -92,18 +105,6 @@ start a program on your computer.
 - Fava is not part of the plugin. `uvx fava` gets Fava separately (see
   [Examine the book in Fava](#examine-the-book-in-fava)).
 
-### Commands
-
-| Command | Function |
-|---|---|
-| `/beancount:init [name] [currency]` | Creates the local book and a starter chart of accounts. It asks you where to keep the book. |
-| `/beancount:location [path\|default]` | Shows the directory of the book, or sets a new directory. |
-| `/beancount:ingest <file or text>` | Imports a bank or card statement (CSV, OFX/QFX, Bank Austria `.xls`, PDF), a receipt photo or a text description. The result is a set of correct transactions. |
-| `/beancount:report [html\|excel\|both] [as-of] [period-start]` | Makes an HTML report, an Excel workbook or the two. The report has a balance sheet, an income statement and the transactions. |
-| `/beancount:status [question]` | Shows the net worth, the balances and the recent changes. It can also answer a question about your money. |
-| `/beancount:assess [focus]` | Examines the book. It shows the run rate, the categories, the changes, unusual entries and gaps in the data. |
-| `/beancount:undo [commit]` | Reverts a change from the git history. |
-
 ### Location of your data
 
 | Data | Location |
@@ -134,44 +135,13 @@ To select the directory, use one of these procedures:
 - You can also ask Claude in your own words, for example "keep my book in
   D:\finance\books".
 
-The plugin saves the directory in `~/.beancount/config.json`. All tools use the new directory
-immediately. You do not have to restart the application.
-
 To go back to the default directory, type `/beancount:location default`.
 
-The command does not move the book. To move a book, first move the full directory to the new
-location. Include the hidden `.git` directory. Then set the new location.
+To move a book, first move the full directory to the new location. Include the hidden `.git`
+directory. Then set the new location.
 
-`/beancount:init` does not overwrite files. If the directory already contains files with the
-same names as the files of a book, the command stops and shows the names.
-
-#### The environment variable BEANCOUNT_BOOK
-
-This variable is for developers.
-
-The variable `BEANCOUNT_BOOK` overrides the saved directory. Set it before you start Claude Code.
-You can also set it in the `env` block of the plugin file `.mcp.json`.
-
-On macOS or Linux:
-
-```bash
-export BEANCOUNT_BOOK=~/finance/books
-```
-
-On Windows (the setting applies to new terminals):
-
-```powershell
-setx BEANCOUNT_BOOK "D:\finance\books"
-```
-
-The plugin uses the first available value in this sequence:
-
-1. The variable `BEANCOUNT_BOOK`.
-2. The directory that you saved with `/beancount:location` or `/beancount:init`.
-3. The default directory `~/.beancount/main`.
-
-To see the directory that the plugin uses, ask Claude "where is my book?". Claude uses the
-`book_location` tool.
+What the command does, and where it saves the directory:
+[`/beancount:location`](reference/commands/location.md).
 
 The book is a git repository of text files. To make a backup, push the repository to a remote.
 
@@ -196,114 +166,3 @@ as pending.
 
 If you change the ledger in Fava, commit the change yourself. In the book directory, type
 `git commit -am "<message>"`. The plugin adds to git only the files that it writes.
-
-### MCP tools
-
-The server has these tools:
-
-`book_location`, `set_book_location`, `create_book`, `book_status`, `list_accounts`, `get_ledger`, `open_accounts`,
-`add_transactions`, `add_directives`, `propose_transactions`, `commit_proposal`, `run_query`,
-`balances`, `assess_book`, `generate_report`, `history`, `revert`, `stage_receipt`,
-`propose_receipt_transaction`, `list_rules`, `add_rule`, `remove_rule`, `starter_chart`.
-
-The server also has a `bookkeeping` prompt and a `bookkeeping` resource. They contain the
-bookkeeping rules for each MCP client.
-
-#### Statement import
-
-1. `propose_transactions` reads a statement for one account: CSV, OFX, QFX or a bank export. Give
-   the full path of the file (`file_path`). The server reads the file itself. It does not copy the file into the book. Thus, the size of
-   the file is not a problem for the model. The tool does not change the book. It returns a summary with a `proposal_id`. The summary shows the column mapping,
-   the counts, the flagged rows and each payee one time.
-2. The plugin proposes an account for each payee. It uses a rule first, then the history of the
-   book (see [Categorisation rules](#categorisation-rules)). You check the accounts and select an
-   account for the other payees. If the statement has an IBAN column, the plugin
-   identifies each payee by the IBAN of the counterparty, not by the name. Statements from
-   countries that use IBANs usually have this column, for example a CSV export of a German
-   Girokonto. The name of a counterparty can change from one booking to the next. The IBAN does
-   not change. Each entry records the IBAN as `counterparty-iban` metadata. A row without an IBAN
-   (for example a card payment, or a statement from a country without IBANs) is identified by
-   the name.
-3. `commit_proposal` writes the proposal with these accounts. The server checks the result and
-   makes one commit. With `remember=true`, the plugin also keeps the accounts that you selected
-   as rules.
-
-The rows do not go through the model. Thus, the model does not limit the size of a statement.
-
-#### Categorisation rules
-
-A rule puts the rows of a counterparty on one account. The rules are Beancount entries in the
-file `rules.beancount`:
-
-```beancount
-2026-12-01 custom "rule" "iban"  "AT61 1904 3002 3457 3201" Expenses:Wohnen:Energie
-2026-12-01 custom "rule" "payee" "BILLA|HOFER"              Expenses:Lebensmittel
-2026-12-01 custom "rule" "text"  "PAYPAL.*Steam"            Expenses:Freizeit:Spiele
-```
-
-- `iban` compares the IBAN of the counterparty.
-- `payee` searches a regular expression in the name of the payee. Upper and lower case are
-  the same.
-- `text` searches a regular expression in the booking text. Use it for payment providers, for
-  example PayPal. One PayPal IBAN is used for many merchants.
-
-A `text` rule has priority over an `iban` rule. An `iban` rule has priority over a `payee` rule.
-If two rules of the same kind apply, the newer rule applies.
-
-If no rule applies, the plugin looks at the history of the book. It finds the earlier
-transactions of the same account with the same counterparty (by IBAN, else by name). If all these
-transactions used the same account, the plugin proposes this account. If they used different
-accounts, the plugin proposes no account. It shows the alternatives and you select one.
-
-The summary of the import shows the source of each account: `rule`, `history`, `ambiguous` or
-`none`. An account that you select at the commit has priority over the rules and the history.
-
-`add_rule`, `list_rules` and `remove_rule` change and show the rules. The plugin checks each rule
-before it writes it: the account must be open and the pattern must be correct. If a rule in the
-book has an error, the plugin ignores the rule and tells you. A book from an earlier version has
-no `rules.beancount`. The first rule creates this file and adds `include "rules.beancount"` to
-`main.beancount`.
-
-#### Bank Austria export
-
-The plugin recognises the Bank Austria "Umsatzliste" (`.xls`) by its content. The file has two
-sides for each booking: the payer (Auftraggeber) and the payee (Empfänger). One side is your own
-account. The plugin uses the other side as the counterparty.
-
-To find your own IBAN, the plugin uses the first available source in this sequence:
-
-1. The `iban:` metadata on the `open` entry of the account. This is the best source.
-2. The IBAN in the file name. Bank Austria puts it there.
-3. The IBAN that is in each booking with two account numbers.
-
-Add your IBAN to the account like this:
-
-```beancount
-2025-01-01 open Assets:Bank:BankAustria:Giro EUR
-  iban: "AT61 1904 3002 3457 3201"
-```
-
-If the plugin cannot find your IBAN, it stops the import. The book does not change.
-
-#### Receipt import
-
-1. `stage_receipt` keeps the photo or the PDF file as evidence. It returns a reference.
-2. Claude reads the receipt.
-3. `propose_receipt_transaction` makes a proposed entry from the data that Claude read. If a
-   value is not certain, the tool flags the value. It does not supply a value.
-
-The tools do not do OCR. Claude reads the receipt.
-
-#### Tools that change the book
-
-These tools change the book: `create_book`, `commit_proposal`, `add_transactions`, `open_accounts`,
-`add_directives`, `add_rule`, `remove_rule` and `revert`.
-
-`add_directives` and the other general write tools do not accept `custom` entries. Only
-`add_rule`, `remove_rule` and `commit_proposal` (with `remember=true`) write rules.
-
-`set_book_location` changes only the setting in `~/.beancount/config.json`. It does not change a book.
-
-These tools do not change the book: `propose_transactions`, `stage_receipt` and
-`propose_receipt_transaction`.
-

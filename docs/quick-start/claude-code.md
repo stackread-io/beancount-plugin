@@ -70,7 +70,7 @@ Next steps:
 - Import a statement or a receipt with `/beancount:ingest <file>`.
 - Make a report with `/beancount:report`.
 
-The [list of commands](../README.md#commands) has all commands.
+The [Reference](../README.md#reference) has all commands.
 
 ## If the server does not start
 

@@ -1,0 +1,36 @@
+# /beancount:status
+
+## What it does
+
+`/beancount:status` shows the net worth, the net income of the year to date, the number of
+accounts and the recent changes of the book. With a question, it answers the question from the
+book.
+
+## When to reach for it
+
+Type `/beancount:status [question]`, for example `/beancount:status how much did I spend on
+food?`. Use this for a short look at the book in the chat. For a document, use
+[`/beancount:report`](report.md). For trends and gaps, use [`/beancount:assess`](assess.md).
+
+## Prerequisites
+
+- A book. Without a book, Claude tells you to type [`/beancount:init`](init.md).
+
+## The summary
+
+Claude shows the name, the location and the currency of the book, the number of accounts, the
+net worth (assets and liabilities), the net income from 1 January to today and the last five
+commits. For a question, Claude runs a query on the book. Beancount calculates the numbers, not
+Claude.
+
+## It's working if
+
+- The summary shows the location that you selected.
+- The last import or entry is in the list of recent commits.
+
+## Where it fits
+
+A check that runs often, for example after each [`/beancount:ingest`](ingest.md).
+
+MCP tools: [`book_status`](../mcp-tools.md#book_status), [`run_query`](../mcp-tools.md#run_query),
+[`balances`](../mcp-tools.md#balances).

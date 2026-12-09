@@ -4,6 +4,11 @@ The changes of the plugin that you can see, for each release. The newest release
 
 ## Unreleased
 
+### Added
+
+- The [Reference](README.md#reference): one page for each command, one entry for each
+  MCP tool and each environment variable.
+
 ### Changed
 
 - The documentation for end users moved to `docs/`. The [index](README.md) links to each page.
@@ -17,22 +22,22 @@ The changes of the plugin that you can see, for each release. The newest release
 ### Added
 
 - Categorisation rules. A rule puts the rows of a counterparty on one account. The rules are in
-  the file `rules.beancount`. See [Categorisation rules](README.md#categorisation-rules).
+  the file `rules.beancount`. See [Categorisation rules](reference/mcp-tools.md#add_rule).
 - The MCP tools `add_rule`, `list_rules` and `remove_rule`. `commit_proposal` with
   `remember=true` keeps the accounts that you selected as rules.
 - Account proposals from the history of the book. See
-  [Categorisation rules](README.md#categorisation-rules).
+  [Categorisation rules](reference/mcp-tools.md#add_rule).
 - The summary of an import shows the source of each account. See
-  [Categorisation rules](README.md#categorisation-rules).
+  [Categorisation rules](reference/mcp-tools.md#add_rule).
 - Starter charts of accounts in German (Austria) and English. `/beancount:init` offers them. See
-  the MCP tool `starter_chart` in the [list of MCP tools](README.md#mcp-tools).
+  the MCP tool `starter_chart` in the [MCP tools](reference/mcp-tools.md#starter_chart).
 - The skill `beancount-accounting` has conventions for a household book, for example loans,
   children and sinking funds.
 
 ### Changed
 
 - `propose_transactions` reads a statement from its `file_path` in place. It does not copy the
-  file into the book. See [Statement import](README.md#statement-import).
+  file into the book. See [Statement import](reference/mcp-tools.md#propose_transactions).
 - Bank Austria: the payee of a payment through SumUp, PayPal or Klarna keeps the name of the
   merchant. Example: "SUMUP VETTORE" instead of "SUMUP".
 
@@ -47,7 +52,7 @@ The changes of the plugin that you can see, for each release. The newest release
 ### Added
 
 - Import of the Bank Austria "Umsatzliste" (`.xls`). See
-  [Bank Austria export](README.md#bank-austria-export).
+  [Bank Austria export](reference/mcp-tools.md#propose_transactions).
 - `propose_transactions` reads a statement from a local file. Give the full path in `file_path`.
   The size of the file is not a problem for the model.
 - The command `/beancount:location` and the MCP tool `set_book_location`. They set the directory
@@ -56,6 +61,6 @@ The changes of the plugin that you can see, for each release. The newest release
 ### Changed
 
 - The import identifies a payee by the IBAN of the counterparty, not by the name. See
-  [Statement import](README.md#statement-import).
+  [Statement import](reference/mcp-tools.md#propose_transactions).
 - The import recognises column headers with umlauts in other spellings, for example `Waehrung`
   and `Empfaenger`.
