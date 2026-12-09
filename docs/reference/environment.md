@@ -39,7 +39,7 @@ variable. Their result warns you. Remove the variable and restart the applicatio
 saved directory. To see the directory that the plugin uses, ask Claude "where is my book?".
 Claude uses [`book_location`](mcp-tools.md#book_location).
 
-Concept: [Location of your data](../README.md#location-of-your-data)
+Concept: [Location of your data](../learn.md#location-of-your-data)
 
 ## `BEANCOUNT_DISABLE_LOAD_CACHE`
 
@@ -57,4 +57,4 @@ variable yourself before you start the application, all reads also run without t
 give the same results, but they are slower on a large book. Git ignores the cache file
 (`*.picklecache` in the `.gitignore` of the book).
 
-Concept: [Beancount does the bookkeeping, not the LLM](../README.md#beancount-does-the-bookkeeping-not-the-llm)
+Concept: [Beancount does the bookkeeping, not the LLM](../learn.md#beancount-does-the-bookkeeping-not-the-llm)

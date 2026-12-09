@@ -29,7 +29,7 @@ document of the numbers to read, print or keep. For a short answer in the chat, 
 | Excel | Four sheets: Balance sheet, Income statement, Transactions and To check. To check has the entries with the flag `!`. |
 
 The plugin writes the files to `<book>/reports/`. See
-[Location of your data](../../README.md#location-of-your-data).
+[Location of your data](../../learn.md#location-of-your-data).
 
 The balance sheet shows the profit of the earlier years as an Equity row "Retained earnings
 (before <period start>)". An amount without a price in the currency of the book is listed as
@@ -49,4 +49,4 @@ unusual entries, use [`/beancount:assess`](assess.md).
 MCP tools: [`book_status`](../mcp-tools.md#book_status),
 [`generate_report`](../mcp-tools.md#generate_report).
 
-Concept: [Beancount does the bookkeeping, not the LLM](../../README.md#beancount-does-the-bookkeeping-not-the-llm).
+Concept: [Beancount does the bookkeeping, not the LLM](../../learn.md#beancount-does-the-bookkeeping-not-the-llm).

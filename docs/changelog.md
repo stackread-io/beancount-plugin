@@ -6,6 +6,11 @@ The changes of the plugin that you can see, for each release. The newest release
 
 ### Added
 
+- [Learn](learn.md): the concepts of the plugin in learning order, from double-entry bookkeeping
+  to the git history of the book.
+- The [Guides](README.md#guides): one page for each task, for example
+  [Import a bank statement](guides/import-a-bank-statement.md) and
+  [Undo a change](guides/undo-a-change.md).
 - The [Reference](README.md#reference): one page for each command, one entry for each
   MCP tool and each environment variable.
 
@@ -56,7 +61,7 @@ The changes of the plugin that you can see, for each release. The newest release
 - `propose_transactions` reads a statement from a local file. Give the full path in `file_path`.
   The size of the file is not a problem for the model.
 - The command `/beancount:location` and the MCP tool `set_book_location`. They set the directory
-  of the book. See [Use a different directory](README.md#use-a-different-directory).
+  of the book. See [Use a different directory](guides/use-a-different-directory.md).
 
 ### Changed
 

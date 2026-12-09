@@ -13,7 +13,7 @@ The end-user docs have five parts. Each part owns one kind of fact.
 | Part | Path | Owns | Links to |
 | --- | --- | --- | --- |
 | Quick start | `docs/quick-start/<mode>.md` | The shortest path from install to a first result, for one mode. | Learn for each concept, Reference for each command |
-| Learn | `docs/learn/` | What each concept is, why it exists, the order to learn it. | Reference for each command, MCP tool and variable |
+| Learn | `docs/learn.md` | What each concept is, why it exists, the order to learn it. | Reference for each command, MCP tool and variable |
 | Guides | `docs/guides/<task>.md` | The steps and the choices of one task. | Learn for each concept, Reference for each item |
 | Reference | `docs/reference/` | What each command, MCP tool and environment variable does. | Learn for the concept behind the item |
 | Changelog | `docs/changelog.md` | What changed for the end user, for each release. | The entry or the guide of the change |

@@ -5,7 +5,7 @@ ask in your own words. You do not call a tool yourself.
 
 Each tool that changes the book first checks the result with `bean-check`. If the check fails,
 the book does not change. If it passes, git records the change as a commit. Concept:
-[Beancount does the bookkeeping, not the LLM](../README.md#beancount-does-the-bookkeeping-not-the-llm).
+[Beancount does the bookkeeping, not the LLM](../learn.md#beancount-does-the-bookkeeping-not-the-llm).
 
 ## Overview
 
@@ -55,7 +55,7 @@ The source is one of: the environment variable [`BEANCOUNT_BOOK`](environment.md
 the saved setting of [`set_book_location`](#set_book_location), or the default
 `~/.beancount/main`.
 
-Concept: [Location of your data](../README.md#location-of-your-data)
+Concept: [Location of your data](../learn.md#location-of-your-data)
 
 ## `set_book_location`
 
@@ -70,7 +70,7 @@ Returns the new directory and whether a book exists there. Errors: the path is n
 the path is a file. If [`BEANCOUNT_BOOK`](environment.md#beancount_book) is set, the result warns
 that the variable overrides the setting.
 
-Concept: [Use a different directory](../README.md#use-a-different-directory)
+Concept: [Use a different directory](../guides/use-a-different-directory.md)
 
 ## `create_book`
 
@@ -90,7 +90,7 @@ Returns the name, the currency, the directory and the commit. Errors:
 - The currency is not a currency code.
 - git is not found.
 
-Concept: [Location of your data](../README.md#location-of-your-data)
+Concept: [Location of your data](../learn.md#location-of-your-data)
 
 ## `book_status`
 
@@ -101,7 +101,7 @@ No parameters.
 
 Without a book, it returns "No book yet at <directory>".
 
-Concept: [Beancount does the bookkeeping, not the LLM](../README.md#beancount-does-the-bookkeeping-not-the-llm)
+Concept: [Beancount does the bookkeeping, not the LLM](../learn.md#beancount-does-the-bookkeeping-not-the-llm)
 
 ## `starter_chart`
 
@@ -116,7 +116,7 @@ Accounts that are already open in the book are left out.
 Error: an unknown language. Claude shows the chart, you remove what you do not want, and
 [`open_accounts`](#open_accounts) opens the rest.
 
-Concept: [The role of the LLM: a translator](../README.md#the-role-of-the-llm-a-translator)
+Concept: [Double-entry bookkeeping](../learn.md#double-entry-bookkeeping)
 
 ## `add_transactions`
 
@@ -132,7 +132,7 @@ unchanged." and the errors. The book does not change.
 It does not accept `custom` entries. Only [`add_rule`](#add_rule), [`remove_rule`](#remove_rule)
 and [`commit_proposal`](#commit_proposal) write rules.
 
-Concept: [Beancount does the bookkeeping, not the LLM](../README.md#beancount-does-the-bookkeeping-not-the-llm)
+Concept: [Beancount does the bookkeeping, not the LLM](../learn.md#beancount-does-the-bookkeeping-not-the-llm)
 
 ## `open_accounts`
 
@@ -145,7 +145,7 @@ Adds `open`, `close` or `commodity` entries to the book, as one commit.
 Returns the commit, or "REJECTED — ledger left unchanged." and the errors. It does not accept
 `custom` entries.
 
-Concept: [Beancount does the bookkeeping, not the LLM](../README.md#beancount-does-the-bookkeeping-not-the-llm)
+Concept: [Beancount does the bookkeeping, not the LLM](../learn.md#beancount-does-the-bookkeeping-not-the-llm)
 
 ## `add_directives`
 
@@ -160,7 +160,7 @@ The plugin puts each entry into the file for its kind.
 Returns the commit, or "REJECTED — ledger left unchanged." and the errors. It does not accept
 `custom` entries.
 
-Concept: [Beancount does the bookkeeping, not the LLM](../README.md#beancount-does-the-bookkeeping-not-the-llm)
+Concept: [Beancount does the bookkeeping, not the LLM](../learn.md#beancount-does-the-bookkeeping-not-the-llm)
 
 ## `list_accounts`
 
@@ -170,7 +170,7 @@ No parameters.
 
 Returns one account in each line, or "(no accounts yet)".
 
-Concept: [Beancount does the bookkeeping, not the LLM](../README.md#beancount-does-the-bookkeeping-not-the-llm)
+Concept: [Beancount does the bookkeeping, not the LLM](../learn.md#beancount-does-the-bookkeeping-not-the-llm)
 
 ## `get_ledger`
 
@@ -178,7 +178,7 @@ Returns the full text of the book: accounts, transactions and prices.
 
 No parameters.
 
-Concept: [Beancount does the bookkeeping, not the LLM](../README.md#beancount-does-the-bookkeeping-not-the-llm)
+Concept: [Beancount does the bookkeeping, not the LLM](../learn.md#beancount-does-the-bookkeeping-not-the-llm)
 
 ## `run_query`
 
@@ -191,7 +191,7 @@ Runs a query in the Beancount Query Language (BQL) with `bean-query`.
 Returns the rows as JSON, or "(no rows)". A query with an error returns the error of
 `bean-query`.
 
-Concept: [Beancount does the bookkeeping, not the LLM](../README.md#beancount-does-the-bookkeeping-not-the-llm)
+Concept: [Beancount does the bookkeeping, not the LLM](../learn.md#beancount-does-the-bookkeeping-not-the-llm)
 
 ## `balances`
 
@@ -203,7 +203,7 @@ Shows the balance of each account.
 
 Returns one account and its balance in each line, or "(no balances)".
 
-Concept: [Beancount does the bookkeeping, not the LLM](../README.md#beancount-does-the-bookkeeping-not-the-llm)
+Concept: [Beancount does the bookkeeping, not the LLM](../learn.md#beancount-does-the-bookkeeping-not-the-llm)
 
 ## `assess_book`
 
@@ -223,7 +223,7 @@ Each month has the field `complete`. Only complete months go into an average. A 
 `sufficient: false` has too little data: the result names the missing data, not a number. If the
 book cannot be examined, it returns "Could not assess the book:" and the reason.
 
-Concept: [Beancount does the bookkeeping, not the LLM](../README.md#beancount-does-the-bookkeeping-not-the-llm)
+Concept: [Beancount does the bookkeeping, not the LLM](../learn.md#beancount-does-the-bookkeeping-not-the-llm)
 
 ## `propose_transactions`
 
@@ -299,7 +299,7 @@ If the plugin cannot find your IBAN, it stops the import. The book does not chan
 Errors: no account; not exactly one source; a file larger than 8 MB; a file that the plugin
 cannot read; the currency is not clear.
 
-Concept: [Beancount does the bookkeeping, not the LLM](../README.md#beancount-does-the-bookkeeping-not-the-llm)
+Concept: [Proposal and preview](../learn.md#proposal-and-preview)
 
 ## `commit_proposal`
 
@@ -332,7 +332,7 @@ skipped rows and the kept rules (`remembered`). Errors: an account is not open (
 it); `bean-check` rejects the result; an unknown `proposal_id`; `overrides` is not valid JSON.
 After an error, the book does not change.
 
-Concept: [Beancount does the bookkeeping, not the LLM](../README.md#beancount-does-the-bookkeeping-not-the-llm)
+Concept: [Proposal and preview](../learn.md#proposal-and-preview)
 
 ## `list_rules`
 
@@ -345,7 +345,7 @@ Returns JSON. `problems` lists the rules with an error, for example an account t
 or a pattern that is not correct. `rules_file` tells whether `rules.beancount` exists and
 whether `main.beancount` includes it.
 
-Concept: [Beancount does the bookkeeping, not the LLM](../README.md#beancount-does-the-bookkeeping-not-the-llm)
+Concept: [Categorisation rules](../learn.md#categorisation-rules)
 
 ## `add_rule`
 
@@ -379,7 +379,7 @@ The plugin checks each rule before it writes it. Errors: an unknown kind; an acc
 open; a pattern that is not correct. If `rules.beancount` does not exist, the tool creates it and
 adds `include "rules.beancount"` to `main.beancount`.
 
-Concept: [Beancount does the bookkeeping, not the LLM](../README.md#beancount-does-the-bookkeeping-not-the-llm)
+Concept: [Categorisation rules](../learn.md#categorisation-rules)
 
 ## `remove_rule`
 
@@ -393,7 +393,7 @@ Removes the rule with this kind and pattern from `rules.beancount` and commits t
 A rule in a different file of the book is named, not removed. Remove it in that file yourself.
 Error: no rule with this kind and pattern is in the book.
 
-Concept: [Beancount does the bookkeeping, not the LLM](../README.md#beancount-does-the-bookkeeping-not-the-llm)
+Concept: [Categorisation rules](../learn.md#categorisation-rules)
 
 ## `stage_receipt`
 
@@ -415,7 +415,7 @@ Returns JSON with the key and the SHA-256 hash of the file. Errors: not exactly 
 empty file; a file larger than 10 MB; base64 that is not valid; an unknown file type; the file
 cannot be stored.
 
-Concept: [Location of your data](../README.md#location-of-your-data)
+Concept: [Location of your data](../learn.md#location-of-your-data)
 
 ## `propose_receipt_transaction`
 
@@ -440,7 +440,7 @@ Returns JSON with the proposed entry in Beancount syntax and the flagged values.
 the `open` entries of the book. Thus, it tells you now if an account is not open or does not
 accept the currency of the receipt. Error: `line_items_json` is not a JSON array.
 
-Concept: [The role of the LLM: a translator](../README.md#the-role-of-the-llm-a-translator)
+Concept: [Proposal and preview](../learn.md#proposal-and-preview)
 
 ## `generate_report`
 
@@ -455,7 +455,7 @@ Makes a report from the book and writes it to `<book>/reports/`.
 Returns the path of the file, for example `<book>/reports/report-latest.html`. Error: an unknown
 format.
 
-Concept: [Beancount does the bookkeeping, not the LLM](../README.md#beancount-does-the-bookkeeping-not-the-llm)
+Concept: [Beancount does the bookkeeping, not the LLM](../learn.md#beancount-does-the-bookkeeping-not-the-llm)
 
 ## `history`
 
@@ -467,7 +467,7 @@ Shows the git history of the book. Each change is one commit.
 
 Returns one commit in each line: id, date and message.
 
-Concept: [Beancount does the bookkeeping, not the LLM](../README.md#beancount-does-the-bookkeeping-not-the-llm)
+Concept: [Git history and undo](../learn.md#git-history-and-undo)
 
 ## `revert`
 
@@ -482,4 +482,4 @@ plugin cancels the revert. Returns the id of the new commit. Errors: an unknown 
 with a conflict (the plugin cancels it); the book is not valid after the revert. After an error,
 the book does not change.
 
-Concept: [Beancount does the bookkeeping, not the LLM](../README.md#beancount-does-the-bookkeeping-not-the-llm)
+Concept: [Git history and undo](../learn.md#git-history-and-undo)

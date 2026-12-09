@@ -48,7 +48,7 @@ reads a paste of many lines as one slash command, and the install fails.
    ```
 
 5. Give the directory of the book. The default directory is `~/.beancount/main`. You can select
-   a different local directory. See [Location of your data](../README.md#location-of-your-data).
+   a different local directory. See [Location of your data](../learn.md#location-of-your-data).
 6. Select the language of the starter chart of accounts (`de-AT` or `en`), or decline it.
 
 Use the full HTTPS URL in step 1. Do not use the short form `b0r1sp/beancount-plugin`. The short
@@ -58,7 +58,7 @@ To install from a local clone, use `/plugin marketplace add ./beancount-plugin`.
 to 6.
 
 On the first start, uv installs Beancount and the other dependencies. See
-[What the plugin installs](../README.md#what-the-plugin-installs).
+[What the plugin installs](../learn.md#what-the-plugin-installs).
 
 ## Result
 

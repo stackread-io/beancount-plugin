@@ -17,7 +17,7 @@ You need these tools on your computer:
 | [git](https://git-scm.com/) | Keeps the history of the book. |
 
 You do not have to install Beancount. The plugin installs its own copy. See
-[What the plugin installs](../README.md#what-the-plugin-installs).
+[What the plugin installs](../learn.md#what-the-plugin-installs).
 
 ### Install uv
 
@@ -71,7 +71,7 @@ command for your operating system. The book does not change.
    ```
 
 8. Give the directory of the book. The default directory is `~/.beancount/main`. You can select
-   a different local directory. See [Location of your data](../README.md#location-of-your-data).
+   a different local directory. See [Location of your data](../learn.md#location-of-your-data).
 9. Select the language of the starter chart of accounts (`de-AT` or `en`), or decline it.
 
 The plugin is saved to your account. Thus, it is also available in Claude Code when you sign in

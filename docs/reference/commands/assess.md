@@ -42,4 +42,4 @@ A check for any time, after some months of [`/beancount:ingest`](ingest.md). Rep
 
 MCP tool: [`assess_book`](../mcp-tools.md#assess_book).
 
-Concept: [Beancount does the bookkeeping, not the LLM](../../README.md#beancount-does-the-bookkeeping-not-the-llm).
+Concept: [Beancount does the bookkeeping, not the LLM](../../learn.md#beancount-does-the-bookkeeping-not-the-llm).

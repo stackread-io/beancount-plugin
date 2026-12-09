@@ -70,4 +70,5 @@ A step of a chain: [`/beancount:init`](init.md) once, then `/beancount:ingest` f
 statement, then [`/beancount:report`](report.md) or [`/beancount:assess`](assess.md) to see the
 numbers. To undo an import, use [`/beancount:undo`](undo.md).
 
-Concept: [Beancount does the bookkeeping, not the LLM](../../README.md#beancount-does-the-bookkeeping-not-the-llm).
+Concepts: [Beancount does the bookkeeping, not the LLM](../../learn.md#beancount-does-the-bookkeeping-not-the-llm),
+[Proposal and preview](../../learn.md#proposal-and-preview).

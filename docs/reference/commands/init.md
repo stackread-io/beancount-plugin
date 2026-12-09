@@ -25,7 +25,7 @@ directory, use [`/beancount:location`](location.md).
 
 1. The plugin shows where the book goes. If a book exists there, the command skips to step 4.
 2. You give the directory. The default is `~/.beancount/main`. Any local directory works. See
-   [Location of your data](../../README.md#location-of-your-data).
+   [Location of your data](../../learn.md#location-of-your-data).
 3. The plugin creates the book: a git repository of `.beancount` files. If you gave a directory,
    the plugin saves it as the location of the book.
 4. You select the language of the starter chart: `de-AT` (German names, Austrian terms) or `en`.

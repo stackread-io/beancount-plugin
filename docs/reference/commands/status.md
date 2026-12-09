@@ -39,4 +39,4 @@ A check that runs often, for example after each [`/beancount:ingest`](ingest.md)
 MCP tools: [`book_status`](../mcp-tools.md#book_status), [`run_query`](../mcp-tools.md#run_query),
 [`balances`](../mcp-tools.md#balances).
 
-Concept: [Beancount does the bookkeeping, not the LLM](../../README.md#beancount-does-the-bookkeeping-not-the-llm).
+Concept: [Beancount does the bookkeeping, not the LLM](../../learn.md#beancount-does-the-bookkeeping-not-the-llm).
