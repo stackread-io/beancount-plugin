@@ -139,7 +139,7 @@ Claude cannot record an entry that Beancount rejects.
 The plugin does not send data to a server. The book stays on your computer. Claude sees only the
 data that it reads for you, for example a statement summary or a query result.
 
-The [README](../README.md) shows this flow in the architecture image.
+The [README](https://github.com/b0r1sp/beancount-plugin#readme) shows this flow in the architecture image.
 
 Next: before Claude writes an entry, you see a
 [proposal](#proposal-and-preview).

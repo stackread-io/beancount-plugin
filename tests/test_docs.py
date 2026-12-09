@@ -10,6 +10,7 @@ Coverage, both ways:
   and each entry names a variable that the code reads.
 
 Links: each relative link and each anchor in README.md, docs/**/*.md and dev/README.md resolves.
+No relative link in docs/ leaves docs/: the docs site (mkdocs.yml) publishes only docs/.
 
 Each check is a function that takes paths, so that the adversarial tests at the end can run it on
 made-up files. A case that must fail and does not, or a case that must pass and does not, fails
@@ -33,7 +34,9 @@ SERVER = ROOT / "plugin" / "mcp" / "beancount_mcp" / "server.py"
 MCP_TOOLS_DOC = ROOT / "docs" / "reference" / "mcp-tools.md"
 CODE = ROOT / "plugin"
 ENVIRONMENT_DOC = ROOT / "docs" / "reference" / "environment.md"
-LINKED_DOCS = [ROOT / "README.md", ROOT / "dev" / "README.md", *sorted((ROOT / "docs").rglob("*.md"))]
+DOCS = ROOT / "docs"
+REPO_URL = "https://github.com/b0r1sp/beancount-plugin"
+LINKED_DOCS = [ROOT / "README.md", ROOT / "dev" / "README.md", *sorted(DOCS.rglob("*.md"))]
 
 FENCE = re.compile(r"^ {0,3}(`{3,}|~{3,}).*?^ {0,3}\1[`~]*[^\S\n]*$", re.M | re.S)
 INLINE_CODE = re.compile(r"`[^`\n]*`")
@@ -191,6 +194,27 @@ def broken_links(path: Path) -> list[str]:
         elif anchor and dest.suffix == ".md" and anchor not in anchors(dest):
             broken.append(f"{target} (no heading #{anchor})")
     return broken
+
+
+def links_out_of(path: Path, folder: Path) -> list[str]:
+    """Relative links of a Markdown file whose target is outside the folder."""
+    out = []
+    text = _without_code(path.read_text(encoding="utf-8"))
+    for target in LINK.findall(text) + REF_DEFINITION.findall(text):
+        if re.match(r"[a-z][a-z0-9+.-]*:", target, re.I) or target.startswith("<"):
+            continue  # external link (https:, mailto:) or a placeholder
+        file_part = target.partition("#")[0]
+        dest = (path.parent / file_part).resolve() if file_part else path.resolve()
+        if not dest.is_relative_to(folder.resolve()):
+            out.append(target)
+    return out
+
+
+@pytest.mark.parametrize("path", sorted(DOCS.rglob("*.md")), ids=_rel)
+def test_no_relative_link_leaves_docs(path: Path) -> None:
+    out = links_out_of(path, DOCS)
+    assert not out, (f"{_rel(path)} links out of docs/, and the docs site does not publish the "
+                     f"target. Use the GitHub URL, for example {REPO_URL}#readme: {out}")
 
 
 @pytest.mark.parametrize("path", LINKED_DOCS, ids=_rel)
@@ -380,3 +404,24 @@ def test_link_passes(pages: Path, link: str) -> None:
 def test_link_fails(pages: Path, link: str, finding: str) -> None:
     page = _write(pages / "docs" / "page.md", f"# Page\n\n{link}\n")
     assert broken_links(page) == [finding]
+
+
+@pytest.mark.parametrize("link", [
+    "[a](learn.md#notes)",
+    "[a](guides/page.md)",
+    f"[a]({REPO_URL}#readme)",
+    "`[a](../README.md)` in a code span",
+])
+def test_link_stays_in_docs(pages: Path, link: str) -> None:
+    page = _write(pages / "docs" / "page.md", f"# Page\n\n{link}\n")
+    assert links_out_of(page, pages / "docs") == []
+
+
+@pytest.mark.parametrize(("link", "finding"), [
+    ("[a](../README.md)", "../README.md"),
+    ("[a](../dev/README.md#tests)", "../dev/README.md#tests"),
+    ("[a][r]\n\n[r]: ../LICENSE", "../LICENSE"),
+])
+def test_link_leaves_docs(pages: Path, link: str, finding: str) -> None:
+    page = _write(pages / "docs" / "page.md", f"# Page\n\n{link}\n")
+    assert links_out_of(page, pages / "docs") == [finding]

@@ -164,8 +164,10 @@ section.
 - Write in English, with the [developer text](../../../dev/language-standard.md#developer-text)
   rules 1 to 4 (table of audiences). Write steps as a numbered list.
 - Give each command, file, path and variable exactly, in code format.
-- Write relative links between the files of the repository. Each link and each anchor must
-  resolve.
+- In `docs/`, write relative links only to files of `docs/`. Each link and each anchor must resolve.
+- For a file outside `docs/`, write its GitHub URL, for example
+  `https://github.com/b0r1sp/beancount-plugin#readme`. The docs site publishes only `docs/`.
+- When you add a page to `docs/`, add it to `nav` in `mkdocs.yml`.
 - Use one word for one thing: the terms of [`SKILL.md`](SKILL.md#terms) and of the plugin.
 - Put a choice into a table or a list, not into a paragraph. The reader looks for the one row that
   fits.

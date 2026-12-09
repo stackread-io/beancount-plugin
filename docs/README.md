@@ -1,7 +1,7 @@
 # Documentation for end users
 
 This is the index of the documentation for end users of the Beancount plugin. For a short
-introduction, read the [README of the repository](../README.md).
+introduction, read the [README of the repository](https://github.com/b0r1sp/beancount-plugin#readme).
 
 ## Quick start
 

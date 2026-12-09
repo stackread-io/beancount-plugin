@@ -44,8 +44,8 @@ To stop:
 
 ## Loop of the checks (step 7)
 
-1. Run `tools/check.sh`. It runs the tests, `tools/check_ui_standard.py` and the build. Add
-   `--look <url>` for a change of a page in the report UI.
+1. Run `tools/check.sh`. It runs the tests, `tools/check_ui_standard.py`, the build of the report
+   UI and the build of the docs site. Add `--look <url>` for a change of a page in the report UI.
 2. Read the first failure. Repair its cause, not the test. Run `tools/check.sh` again.
 3. Do not skip, delete or weaken a test to get a pass. Do not add an entry to
    `tools/ui_standard_baseline.txt`.

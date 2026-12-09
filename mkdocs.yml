@@ -1,0 +1,79 @@
+# Docs site for end users: the pages in docs/, published on GitHub Pages.
+# Build: uv run --project plugin --group docs mkdocs build --strict
+# Preview: uv run --project plugin --group docs mkdocs serve
+# CI: .github/workflows/pages.yml. Check: tools/check.sh, step "Docs site".
+site_name: Beancount plugin
+site_description: Bookkeeping with Claude in a local, git-backed Beancount book.
+site_url: https://b0r1sp.github.io/beancount-plugin/
+repo_url: https://github.com/b0r1sp/beancount-plugin
+repo_name: b0r1sp/beancount-plugin
+edit_uri: edit/main/docs/
+docs_dir: docs
+site_dir: site
+
+theme:
+  name: material
+  features:
+    - navigation.sections
+    - navigation.indexes
+    - search.suggest
+    - content.code.copy
+
+plugins:
+  - search
+
+# The order of docs/README.md: Quick start, Learn, Guides, Reference, Changelog.
+nav:
+  - Home: README.md
+  - Quick start:
+      - quick-start/claude-desktop.md
+      - quick-start/claude-code.md
+  - Learn: learn.md
+  - Guides:
+      - guides/import-a-bank-statement.md
+      - guides/import-a-bank-austria-export.md
+      - guides/import-a-receipt.md
+      - guides/record-a-payment-in-your-own-words.md
+      - guides/undo-a-change.md
+      - guides/use-a-different-directory.md
+      - guides/examine-the-book-in-fava.md
+  - Reference:
+      - Commands:
+          - reference/commands/init.md
+          - reference/commands/location.md
+          - reference/commands/ingest.md
+          - reference/commands/report.md
+          - reference/commands/status.md
+          - reference/commands/assess.md
+          - reference/commands/undo.md
+      - reference/mcp-tools.md
+      - reference/environment.md
+  - Changelog: changelog.md
+
+# --strict turns each warning into a failure: a broken link, a broken anchor, a page that is not
+# in the navigation.
+validation:
+  omitted_files: warn
+  absolute_links: warn
+  unrecognized_links: warn
+  anchors: warn
+
+# Repeated headings get the anchors of GitHub: "added-1", not "added_1".
+hooks:
+  - tools/mkdocs_hooks.py
+
+markdown_extensions:
+  - admonition
+  - attr_list
+  - md_in_html
+  - pymdownx.details
+  - pymdownx.superfences
+  - pymdownx.highlight
+  - pymdownx.inlinehilite
+  - tables
+  - toc:
+      permalink: true
+      # The anchors of GitHub, so that a link works on GitHub and on the site (tests/test_docs.py).
+      slugify: !!python/object/apply:pymdownx.slugs.slugify
+        kwds:
+          case: lower

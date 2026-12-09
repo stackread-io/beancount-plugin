@@ -49,7 +49,8 @@ Use this command in the root directory of the repository:
 uv run --project plugin --group test pytest tests
 ```
 
-To run all checks (tests, UI standards checker, build of the report UI), use:
+To run all checks (tests, UI standards checker, build of the report UI, build of the docs site),
+use:
 
 ```bash
 tools/check.sh
@@ -72,11 +73,47 @@ Coverage, both ways:
 Links:
 
 - Each relative link and each anchor in `README.md`, `docs/**/*.md` and `dev/README.md` resolves.
+- No relative link in `docs/` leaves `docs/`. The docs site publishes only `docs/`. The rule is in
+  [`end-user.md`](../.claude/skills/write-docs/end-user.md#rules-for-end-user-text).
 - The check ignores links in code blocks and code spans. These links are examples.
 
 `tests/test_design_docs.py` checks the relative links of the workflow files, without anchors.
 
 The tests use only made-up data and anonymized data. Never put real bank data in the repository.
+
+## Docs site
+
+The end-user docs in `docs/` are a website on GitHub Pages:
+<https://b0r1sp.github.io/beancount-plugin/>. MkDocs Material builds the site from `mkdocs.yml`.
+The dependency group `docs` in `plugin/pyproject.toml` installs MkDocs Material. Users do not get
+this group.
+
+To preview the site, use this command in the root directory of the repository:
+
+```bash
+uv run --project plugin --group docs mkdocs serve
+```
+
+Then open <http://127.0.0.1:8000/beancount-plugin/>. The preview updates when you save a page.
+
+The strict build fails for a page that is not in `nav` of `mkdocs.yml`
+([rules for end-user text](../.claude/skills/write-docs/end-user.md#rules-for-end-user-text)).
+
+The anchors of the site are the anchors of GitHub. A link with an anchor works on GitHub and on
+the site:
+
+- `mkdocs.yml` sets the slug function `pymdownx.slugs.slugify` (lower case).
+- `tools/mkdocs_hooks.py` gives a repeated heading the GitHub anchor (`added-1`, not `added_1`).
+
+Checks:
+
+- `tools/check.sh`, step "Docs site", runs `mkdocs build --strict` into `site/` and
+  `tests/test_docs_site.py`. A broken link, a broken anchor or a page outside `nav` fails the step.
+  Git ignores `site/`.
+- The workflow `.github/workflows/pages.yml` builds the site for each pull request and each push.
+
+Deployment: on each push to `main`, `.github/workflows/pages.yml` deploys the site to GitHub
+Pages. The Pages source of the repository must be "GitHub Actions" (Settings, Pages).
 
 ## Test data from real exports
 
@@ -119,7 +156,9 @@ plugin/commands/                  slash commands
 plugin/skills/                    the beancount-accounting skill
 tests/                            tests and anonymized test data (tests/fixtures/)
 tools/                            anonymizer, acceptance test for real exports, UI standard checks,
-                                  check.sh (all checks of the CI)
+                                  check.sh (all checks of the CI), mkdocs_hooks.py (docs site)
+mkdocs.yml                        configuration of the docs site (docs/ on GitHub Pages)
+.github/workflows/                CI: tests.yml (tools/check.sh), pages.yml (docs site)
 dev/                              documentation for developers
 dev/README.md                     entry for developers (this file)
 dev/design-standard.md            design standard (core rules), modules in dev/design-standard/

@@ -23,7 +23,7 @@ The full rules for all text of this repository, with the language for each audie
 - Think from the user's point of view. Check the path the user takes.
 - Prototypes: check briefly. Start `npm run dev`, open the changed page, read the console, click the changed feature once.
 - Prototypes: no fresh clone, no full test suite, no clicking through every page.
-- Code for `main`: check fully. Run `tools/check.sh` (tests, UI standards checker, build) and the
+- Code for `main`: check fully. Run `tools/check.sh` (tests, UI standards checker, builds) and the
   path of the end user once. The CI runs the same command.
 - Before every commit, run `git status --short --ignored` to check that git ignores no needed file.
 

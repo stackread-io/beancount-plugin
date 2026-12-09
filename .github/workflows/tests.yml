@@ -17,6 +17,7 @@ jobs:
       # Same start-up path as the plugin: uv provisions Python and the
       # dependencies from plugin/pyproject.toml. The test group adds pytest.
       # tools/check.sh is the same command that the AFK sessions run
-      # (.claude/skills/develop/afk.md): tests, UI standards checker, build.
+      # (.claude/skills/develop/afk.md): tests, UI standards checker, builds of the report UI
+      # and the docs site.
       - name: Run all checks
         run: tools/check.sh
