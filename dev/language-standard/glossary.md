@@ -6,8 +6,7 @@ same way. The target groups are in the [table of target groups](../language-stan
 
 ## Use of the glossary
 
-Each target group uses its own word for the same thing of the book. This module gives the German
-term for each target group.
+This module gives the German term for each target group.
 
 - Find the target group of the text in the
   [table of target groups](../language-standard.md#target-groups).
@@ -17,10 +16,10 @@ term for each target group.
 
 The UI does not select a term yet. Spec #12 brings the terms into the UI.
 
-## Terms
+## Terms of the target groups
 
-The column "Term (Beancount)" names the thing in the book. The other columns have one column for
-each target group, with the German name of the target group as the heading.
+The column "Term (Beancount)" names the thing in the book. Each other column is a target group.
+Its heading is the German name of the target group.
 
 | Term (Beancount) | Private | Projektmanager | Kleinunternehmen |
 | --- | --- | --- | --- |
@@ -33,7 +32,7 @@ each target group, with the German name of the target group as the heading.
 
 ## Add a term
 
-1. Add one row to the table of terms.
+1. Add one row to the table of terms of the target groups.
 2. Give a term in each column of a target group. Do not leave a cell empty.
 3. Name the thing of the book in the first column, in English.
 

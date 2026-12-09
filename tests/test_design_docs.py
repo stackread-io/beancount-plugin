@@ -234,7 +234,7 @@ def test_glossary_has_a_column_for_each_target_group() -> None:
     groups = _target_groups()
     assert len(groups) >= 1, "The table of target groups in dev/language-standard.md is empty."
     assert GLOSSARY.exists(), f"{_rel(GLOSSARY)} is missing. It gives the term for each target group."
-    rows = _table_after(GLOSSARY.read_text(encoding="utf-8"), "## Terms")
+    rows = _table_after(GLOSSARY.read_text(encoding="utf-8"), "## Terms of the target groups")
     header, terms = rows[0], rows[1:]
     assert header[0] == "Term (Beancount)", f"{_rel(GLOSSARY)}: the first column must be \"Term (Beancount)\"."
     assert sorted(header[1:]) == sorted(groups), (

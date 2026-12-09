@@ -14,7 +14,7 @@ The standard has two parts:
   the core rules, the anti-patterns, the budget, the rules for developer text and the load matrix.
   Always read all of this file.
 - **The modules** in [`dev/language-standard/`](language-standard/). Each module has the full
-  text of a group of rules. Load the modules that the load matrix names for the task.
+  text of a group of rules, or a reference such as the glossary. Load the modules that the load matrix names for the task.
 
 ## 0. How to use this standard
 
@@ -146,4 +146,4 @@ Always read this file. Then load the modules that the task needs. The UI classes
 | [`numbers.md`](language-standard/numbers.md) | 17 | F | Amounts, numbers, dates, account names. Also class K1. |
 | [`messages.md`](language-standard/messages.md) | 8 | E | Input, import, checks, each error message. Also class K1. |
 | [`help.md`](language-standard/help.md) | 6 | H | Forms, new terms, settings, syntax |
-| [`glossary.md`](language-standard/glossary.md) | Terms | — | Each task that writes UI text with a term of the glossary |
+| [`glossary.md`](language-standard/glossary.md) | Terms of the target groups | — | Each task that writes UI text with a term of the glossary |

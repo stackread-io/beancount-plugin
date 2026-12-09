@@ -129,8 +129,9 @@ The design standard and the language standard each have a core file and modules.
 
 - The core file has the core rules, the anti-patterns, the budget and the load matrix. Its limit is
   16000 bytes.
-- A module has the full text of a group of rules. Its limit is 20000 bytes. Each module starts with
-  the note that the core rules come first and that the module is mandatory.
+- A module has the full text of a group of rules, or a reference such as the glossary. Its limit
+  is 20000 bytes. Each module starts with the note that the core rules come first and that the
+  module is mandatory.
 - Each rule has a unique identifier, for example `W-22`. Do not reuse an identifier.
 - A new module must be in the load matrix.
 
