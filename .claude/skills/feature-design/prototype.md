@@ -52,10 +52,10 @@ and for each open question about logic. For class K1, write the texts into the p
    console, select the changed feature once.
 2. Render and look:
    `node tools/ui_look.mjs "http://localhost:5173/?variant=A#ausgaben" <scratch>/a.png`.
-   The script writes a screenshot at scale 1. It reports console errors, horizontal overflow, cut
-   text, text that a container cuts, and controls without a name. The header of
-   `tools/ui_look.mjs` gives the details. The script does not check text in a `canvas` or
-   overlapping text.
+   The script writes a screenshot at scale 1. It reports console errors, horizontal overflow,
+   text wider than its element (`cutText`), text that a container clips (`clippedText`) and
+   controls without a name. The header of `tools/ui_look.mjs` gives the details. The script does
+   not check text in a `canvas` or an `svg`, or overlapping text.
    Open the PNG. Name at least one defect, or tell for each item of this list why it does not
    apply: cut or overlapping text, a column that cannot be read, a chart that is too narrow
    (D-27), a second primary button (S-9), color as the only signal (A-10), an empty area without an
