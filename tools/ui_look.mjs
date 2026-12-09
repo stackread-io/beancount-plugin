@@ -12,6 +12,10 @@
 //   - console errors and uncaught page errors,
 //   - horizontal overflow of the page,
 //   - elements whose text is cut (text wider than the element, without a tooltip),
+//   - text that goes more than 1px past the padding box of the container that cuts it: the
+//     nearest ancestor in the containing-block chain with overflow `hidden` or `clip` on that
+//     axis. Containers with overflow `auto` or `scroll` do not count: the user can scroll to the
+//     text. Text in a `canvas` is not checked,
 //   - buttons and links without an accessible name.
 // Exit code 0: no problem found. 1: a problem found. 2: the page did not load.
 //
@@ -78,13 +82,80 @@ const findings = await page.evaluate(() => {
       cut.push(`${describe(el)}: "${el.textContent.trim().slice(0, 60)}"`);
     }
   }
+  // Text that a container cuts: compare the box of the text with the padding box of the nearest
+  // ancestor that cuts it on that axis (overflow `hidden` or `clip`).
+  const clips = (value) => value === 'hidden' || value === 'clip';
+  const scrolls = (value) => value === 'auto' || value === 'scroll';
+  const nextContainer = (el) => {
+    // The next ancestor whose overflow applies to el: for absolute and fixed boxes, skip
+    // ancestors that are not their containing block.
+    const position = getComputedStyle(el).position;
+    let anc = el.parentElement;
+    while (anc && anc !== document.body && anc !== doc) {
+      const s = getComputedStyle(anc);
+      const transformed = s.transform !== 'none' || s.filter !== 'none' || s.contain.includes('paint');
+      if (position === 'fixed' && !transformed) { anc = anc.parentElement; continue; }
+      if (position === 'absolute' && s.position === 'static' && !transformed) { anc = anc.parentElement; continue; }
+      return anc;
+    }
+    return null;
+  };
+  const clipped = [];
+  for (const el of document.querySelectorAll('body *')) {
+    if (el.children.length > 0 || !el.textContent.trim()) continue;
+    if (el.closest('canvas, svg, script, style, noscript, template')) continue;
+    const style = getComputedStyle(el);
+    if (style.visibility === 'hidden' || style.display === 'none') continue;
+    const box = el.getBoundingClientRect();
+    if (box.width <= 1 || box.height <= 1 || style.clip !== 'auto' || style.clipPath !== 'none') continue;
+    const range = document.createRange();
+    range.selectNodeContents(el);
+    const text = range.getBoundingClientRect();
+    if (text.width <= 1 || text.height <= 1) continue;
+    // Find the cutting container for each axis. A scroll container on an axis ends the search
+    // on that axis.
+    let x = null;
+    let y = null;
+    let doneX = false;
+    let doneY = false;
+    for (let anc = nextContainer(el); anc && !(doneX && doneY); anc = nextContainer(anc)) {
+      const s = getComputedStyle(anc);
+      if (!doneX && (clips(s.overflowX) || scrolls(s.overflowX))) { doneX = true; if (clips(s.overflowX)) x = anc; }
+      if (!doneY && (clips(s.overflowY) || scrolls(s.overflowY))) { doneY = true; if (clips(s.overflowY)) y = anc; }
+    }
+    const pad = (anc) => {
+      const r = anc.getBoundingClientRect();
+      const left = r.left + anc.clientLeft;
+      const top = r.top + anc.clientTop;
+      return { left, top, right: left + anc.clientWidth, bottom: top + anc.clientHeight };
+    };
+    const edges = [];
+    // An ellipsis with a tooltip is a known way to shorten text (the same rule as cutText).
+    const titled = (anc) => [...document.querySelectorAll('[title]')]
+      .some((t) => t.contains(el) && anc.contains(t));
+    if (x && getComputedStyle(x).textOverflow === 'ellipsis' && titled(x)) x = null;
+    if (x) {
+      const p = pad(x);
+      if (p.left - text.left > 1) edges.push([p.left - text.left, 'left']);
+      if (text.right - p.right > 1) edges.push([text.right - p.right, 'right']);
+    }
+    if (y) {
+      const p = pad(y);
+      if (p.top - text.top > 1) edges.push([p.top - text.top, 'top']);
+      if (text.bottom - p.bottom > 1) edges.push([text.bottom - p.bottom, 'bottom']);
+    }
+    if (edges.length) {
+      const where = edges.map(([n, side]) => `${Math.round(n)}px past the ${side} edge`).join(', ');
+      clipped.push(`${describe(el)}: "${el.textContent.trim().slice(0, 60)}" (${where})`);
+    }
+  }
   const unnamed = [];
   for (const el of document.querySelectorAll('button, a[href], [role="button"]')) {
     const name = (el.getAttribute('aria-label') || el.getAttribute('aria-labelledby')
       || el.getAttribute('title') || el.textContent || '').trim();
     if (!name) unnamed.push(describe(el));
   }
-  return { overflow, cut: cut.slice(0, 20), unnamed: unnamed.slice(0, 20) };
+  return { overflow, cut: cut.slice(0, 20), clipped: clipped.slice(0, 20), unnamed: unnamed.slice(0, 20) };
 });
 
 await page.screenshot({ path: out, fullPage: true });
@@ -97,11 +168,13 @@ const summary = {
   consoleErrors,
   horizontalOverflow: findings.overflow,
   cutText: findings.cut,
+  clippedText: findings.clipped,
   controlsWithoutName: findings.unnamed,
   next: 'Open the PNG. Name at least one defect, or tell for each item of the list in prototype.md why it does not apply.',
 };
 console.log(JSON.stringify(summary, null, 2));
-if (consoleErrors.length || findings.overflow.length || findings.cut.length || findings.unnamed.length) {
+if (consoleErrors.length || findings.overflow.length || findings.cut.length || findings.clipped.length
+  || findings.unnamed.length) {
   status = 1;
 }
 process.exit(status);
