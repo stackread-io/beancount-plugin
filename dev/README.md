@@ -32,10 +32,10 @@ To call a skill, type its slash command in the chat: `/develop`, `/feature-desig
 | Situation | Call |
 | --- | --- |
 | Start a new change (phase A) | `/develop <request>`, for example `/develop Demobuch als Testdaten` |
-| Start the design phase directly when the class K1 to K3 is known | `/feature-design <request>` |
+| Start the design phase directly when you know the class (K1 to K3) | `/feature-design <request>` |
 | Build a released ticket (phase B) | `/develop setze Ticket <n> um`, for example `/develop setze Ticket 12 um` |
 | Work in the review comments (phase C) | `/develop Arbeite die Review-Kommentare von PR #<n> ein` |
-| Write, change or review docs | `/write-docs <task>`, for example `/write-docs prüfe docs/learn.md` |
+| Write, change or review docs | `/write-docs <request>`, for example `/write-docs prüfe docs/learn.md` |
 
 Claude also starts each skill without the slash command when the request matches the
 `description` of the skill. Usually, `feature-design` starts from step 2 of `develop`.
