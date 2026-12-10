@@ -6,6 +6,7 @@
 2022-01-01 open Assets:Bank:Musterbank:Sparbuch EUR
 2022-01-01 open Assets:Depot:Wertpapiere FONDS "FIFO"
 2022-01-01 open Assets:Bargeld EUR
+2022-01-01 open Assets:Kreditkarte:Karte41111111 EUR
 2022-01-01 open Liabilities:Darlehen:AnnaBeispiel EUR
 2022-01-01 open Income:Gehalt:BeispielWerke EUR
 2022-01-01 open Income:Kursgewinne EUR

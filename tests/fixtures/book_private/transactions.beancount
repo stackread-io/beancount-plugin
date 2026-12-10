@@ -842,4 +842,8 @@
 2024-03-01 document Assets:Bank:Musterbank:Giro "documents/2024-03-01.rechnung-anna.txt"
 2024-03-02 note Assets:Bank:Musterbank:Giro "Anruf von Anna Beispiel"
 2024-04-01 event "location" "Musterstraße 5, Wien"
+2025-02-10 * "Hotel Seeblick" "Urlaub" #karte-41111111 #urlaub
+  Expenses:Urlaub  120.00 EUR
+  Assets:Kreditkarte:Karte41111111
+
 2025-02-26 balance Assets:Bank:Musterbank:Giro  73144.13 EUR

@@ -26,9 +26,11 @@ What it does:
   before the period becomes one opening balance for each account, history
   after the period is cut off;
 * removes IBANs, account numbers, metadata, comments, links, tags that are not
-  generic, and the directives document, note, event, query, custom and pad.
+  generic, and the directives document, note, event, query, custom (rules) and pad.
   It writes the balance assertions again with the new amounts;
 * checks the result with Beancount, like bean-check.
+
+It refuses an output folder in a git repository that git does not ignore.
 
 Output (in the output folder), in the file layout of a new book:
 
@@ -105,8 +107,8 @@ GENERIC_WORDS = {
     "mobilfunk", "rundfunk", "haushalt", "möbel", "reparatur", "reparaturen",
     "instandhaltung", "garten", "reinigung", "utilities",
     # Food and shops.
-    "lebensmittel", "groceries", "supermarkt", "markt", "bäckerei", "bäcker",
-    "fleischerei", "metzger", "drogerie", "apotheke", "trafik", "kiosk", "restaurant",
+    "lebensmittel", "groceries", "supermarkt", "markt", "bäckerei",
+    "fleischerei", "drogerie", "apotheke", "trafik", "kiosk", "restaurant",
     "restaurants", "gasthaus", "café", "cafe", "kaffee", "essen", "lieferservice",
     "kantine", "einkauf", "einkäufe", "shopping", "kleidung", "schuhe", "elektronik",
     "baumarkt", "buchhandlung", "bücher", "versandhandel", "onlineshop", "shop",
@@ -194,6 +196,7 @@ class Anonymiser:
         self.removed: Counter = Counter()
         self.categories: dict[str, Counter] = defaultdict(Counter)
         self.cost_commodities: set[str] = set()
+        self.commodities: list[str] = []
 
     # -- words and texts
     def is_generic(self, word: str) -> bool:
@@ -223,7 +226,8 @@ class Anonymiser:
         if part in self.rename:
             return self.rename[part]
         found = words(part)
-        if found and all(self.is_generic(w) for w in found):
+        # Digits never stay: "Konto12345678" may hold an account or card number.
+        if found and not re.search(r"\d", part) and all(self.is_generic(w) for w in found):
             for w in found:
                 self.kept_words[w.lower()] += 1
             return part
@@ -271,8 +275,9 @@ class Anonymiser:
         kept = set()
         for tag in tags or ():
             found = words(tag)
-            if found and all(self.is_generic(w) for w in found):
+            if found and not re.search(r"\d", tag) and all(self.is_generic(w) for w in found):
                 kept.add(tag)
+                self.kept_words[f"#{tag}"] += 1
             else:
                 self.removed["tag"] += 1
         return frozenset(kept)
@@ -516,6 +521,9 @@ def review_text(a: Anonymiser, report, start, end) -> str:
         f"Narrations REPLACED ({len(a.narrations)}):",
         *[f"  {real}  ->  {fake}" for real, fake in sorted(a.narrations.items())],
         "",
+        f"Commodities KEPT ({len(a.commodities)}) — check that none names a person or a company:",
+        *[f"  {c}" for c in a.commodities],
+        "",
         "Removed:",
         *[f"  {what}: {n}" for what, n in sorted(a.removed.items())],
         "",
@@ -545,6 +553,13 @@ def run(book: Path, out: Path, seed: int | None = None, names=None,
         raise SystemExit(f"{book}: the book has no transactions.")
     a.choose_offset(max(dated), end)
     a.learn(entries)
+    # The equity accounts of the opening balances get the same new names.
+    options_map = dict(options_map)
+    for key in ("account_previous_balances", "account_previous_earnings"):
+        options_map[key] = ":".join(a.component(part) for part in options_map[key].split(":"))
+    a.commodities = sorted({e.currency for e in entries if isinstance(e, data.Commodity)}
+                           | {p.units.currency for e in entries if isinstance(e, data.Transaction)
+                              for p in e.postings if p.units is not None})
     new = [n for n in (a.entry(e) for e in entries) if n is not None]
     new = clip(new, start, end, options_map)
     new = balances(open_missing(new))

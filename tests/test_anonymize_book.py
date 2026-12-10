@@ -58,6 +58,15 @@ def test_no_name_survives(out):
     assert [n for n in NAMES if n.lower() in text] == []
 
 
+def test_no_number_in_account_names_or_tags(loaded):
+    entries, _, _ = loaded
+    accounts = {e.account for e in entries if isinstance(e, data.Open)}
+    tags = {t for e in entries if isinstance(e, data.Transaction) for t in e.tags}
+    assert [a for a in accounts if re.search(r"\d", a)] == []
+    assert [t for t in tags if re.search(r"\d", t)] == []
+    assert "urlaub" in tags  # a generic tag stays
+
+
 def test_no_metadata_comment_document_or_note(out, loaded):
     entries, _, _ = loaded
     keys = set()

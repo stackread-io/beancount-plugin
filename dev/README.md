@@ -260,7 +260,7 @@ shows the names that the tool kept and the free texts of transfers. To replace m
 
 `tools/anonymize_book.py` makes an anonymized copy of a Beancount book, for a Testbuch. Run it
 on your own computer, on your own book. It writes to `tmp/anonymized/`. It refuses an output
-folder that git does not ignore.
+folder in a git repository that git does not ignore.
 
 ```bash
 uv run --project plugin --group test python tools/anonymize_book.py ~/path/to/book/main.beancount
@@ -268,14 +268,16 @@ uv run --project plugin --group test python tools/anonymize_book.py ~/path/to/bo
 
 The tool keeps only generic words in payees, narrations, account names and tags. It replaces all
 other words. It multiplies all amounts by one factor. It moves all dates into the period Jänner
-2025 to November 2026. It removes metadata, comments, links, documents, notes and rules. The
-docstring of the tool has the full list. The output is a book with the files of a new book. The
-tool checks it with Beancount.
+2025 to November 2026. It removes metadata, comments, links, documents, notes and `custom` directives
+(rules). The docstring of the tool has the full list. The output has the files `main.beancount`,
+`accounts.beancount`, `transactions.beancount` and `prices.beancount`. The tool checks them with
+Beancount.
 
 1. Read `tmp/anonymized/review.txt`. It lists each kept word and each replaced value.
 2. If a kept word is a name, add it to `"replace"` in `tmp/names.json`. Run the tool again with
-   `--names tmp/names.json --seed <n>`.
-3. Copy only the four `.beancount` files. Do not commit `review.txt`: it contains real names.
+   `--names tmp/names.json --seed <n>`. The first line of `review.txt` gives the seed.
+3. Copy only the four `.beancount` files into the folder of the Testbuch (ticket #54). Do not
+   commit `review.txt`: it contains real names.
 
 `tests/fixtures/book_private/` is a synthetic book for the tests of the tool.
 
