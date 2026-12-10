@@ -13,7 +13,7 @@ The Beancount ecosystem (Fava budgets, beanahead, beanhub-import, fava-dashboard
 ## Actual Budget
 
 Source: the documentation source in `github.com/actualbudget/docs` (folder `docs/`), the same text
-as `actualbudget.org/docs`. Read 2026-12-07.
+as `actualbudget.org/docs`. Read 2026-12-07, REF-A7 read 2026-12-09.
 
 - **REF-A1 Envelope budget** (`getting-started/envelope-budgeting.md`). Each category is an
   envelope. All income goes to categories until "To Budget" is 0 (zero-sum budgeting). Overspending
@@ -49,7 +49,7 @@ as `actualbudget.org/docs`. Read 2026-12-07.
 
 - **REF-A7 Demo budget** (`actualbudget.org/docs/getting-started/roadmap-for-new-users`, read
   2026-12-09). The roadmap for new users sends a person who wants to try Actual without work or
-  installation to the demo. The demo budget is apart from the own budget.
+  installation to the demo.
 
 ## YNAB
 
@@ -93,7 +93,7 @@ Source: `codeberg.org/firefly-iii/data-generator`, read through a mirror on 2026
 
 - **REF-F1 Data generator.** A separate tool creates the data. It has one data set for the demo
   site and one for the tests. The data sets are files that a person can edit. The generator
-  deletes all data of the target database before it writes. The demo data is in its own database.
+  deletes all data of the target database.
 
 ## GnuCash
 
