@@ -47,6 +47,10 @@ as `actualbudget.org/docs`. Read 2026-12-07.
   rules from the behavior of the user: rename a payee, categorize a transaction. The rule editor
   shows the transactions that match now, with "Apply actions".
 
+- **REF-A7 Demo budget** (`actualbudget.org/docs/getting-started/roadmap-for-new-users`, read
+  2026-12-09). The roadmap for new users sends a person who wants to try Actual without work or
+  installation to the demo. The demo budget is apart from the own budget.
+
 ## YNAB
 
 Read 2026-12-07.
@@ -82,6 +86,21 @@ Read 2026-12-07.
   (`www.ynab.com/whats-new/effortlessly-import-your-apple-transactions-with-ynab`, 5 March 2024).
   Direct import of Apple Card, Apple Cash and Savings with Apple Card on iOS 17.4 and later. The
   transactions appear almost at once, ready to categorize. A release note; no rules for the UI.
+
+## Firefly III
+
+Source: `codeberg.org/firefly-iii/data-generator`, read through a mirror on 2026-12-09.
+
+- **REF-F1 Data generator.** A separate tool creates the data. It has one data set for the demo
+  site and one for the tests. The data sets are files that a person can edit. The generator
+  deletes all data of the target database before it writes. The demo data is in its own database.
+
+## GnuCash
+
+Source: `code.gnucash.org/docs/C/gnucash-guide`, read 2026-12-09.
+
+- **REF-G1 Sample business and account templates.** The tutorial of the guide builds the account
+  hierarchy of a sample business. The assistant for a new book offers account templates by use.
 
 ## Elastic UI (EUI)
 

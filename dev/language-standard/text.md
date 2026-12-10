@@ -11,7 +11,8 @@ The voice is the character of the UI text. It is the same in all products.
 ### Conversational: real people talk to real people
 
 - **V-1** Speak to the user directly. Use "you". Do not use possessive words such as "your" more
-  than necessary.
+  than necessary. In German UI text, use „du", not „Sie". Correct: „Womit beginnst du?".
+  Incorrect: „Womit beginnen Sie?".
 - **V-2** Use "I" and "my" only when the user makes a statement as owner of an action. Example:
   a check box "I agree to the terms of use".
 - **V-3** Use "we" only for an action that the product team or the product does for the user.
@@ -42,6 +43,25 @@ The voice is the character of the UI text. It is the same in all products.
   a decision, and no more.
 - **V-15** Do not use jargon or vague statements. Give values or real ranges. Correct: "This
   operation can take up to 5 minutes." Incorrect: "Wait a few minutes."
+- **V-16** When the user must select an option in the chat, write a numbered list of at most 3
+  options. If you recommend an option, put it first and add „(empfohlen)" after it (V-14). If you
+  do not recommend an option, add „(empfohlen)" to no option and sort the options in alphabetical
+  order.
+
+  With a recommendation:
+
+  > Womit beginnst du?
+  >
+  > 1. Testbuch „Private" ansehen (empfohlen)
+  > 2. Eigenes Haushaltsbuch anlegen
+
+  Without a recommendation:
+
+  > Für wen ist das Buch?
+  >
+  > 1. Kleinunternehmen
+  > 2. Private
+  > 3. Projektmanager
 
 ## 2. Tone
 

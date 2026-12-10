@@ -28,7 +28,7 @@ pattern. They are examples, not a model to copy.
 - **Structure:** an MCP tool in `server.py`, a command in `plugin/commands/<name>.md` that calls
   it, and the chat answer that Claude writes from the result.
 - **Rules:** the messages of the tool and the text of the command are UI text (class K1):
-  `text`, `numbers`, `errors`. A tool that changes the book shows the change first and waits for a
+  `text`, `numbers`, `messages`. A tool that changes the book shows the change first and waits for a
   "yes" (server instructions, FL-6).
 - **Typical decisions:** Who starts the function (command, scheduled task, other tool)? Does it
   change the book? Which summary does the chat answer give?
@@ -52,7 +52,7 @@ pattern. They are examples, not a model to copy.
   count and "Rückgängig machen" (ST-6, FL-1).
 - **Base:** `propose_transactions` (proposal with duplicate key, `skipped_as_already_imported`),
   `commit_proposal`. In the chat today; a page would be class K3.
-- **Rules:** `pages` (TB, PG), `flows` (FL-1, FL-6, ST-6), `numbers`, `errors`.
+- **Rules:** `pages` (TB, PG), `flows` (FL-1, FL-6, ST-6), `numbers`, `messages`.
 - **Typical decisions:** Which statuses? What is a duplicate (key, date tolerance)? Does a
   match with a manual entry keep the amount of the bank?
 
@@ -63,7 +63,7 @@ pattern. They are examples, not a model to copy.
   memo, amount or inflow and outflow), and the interpreted value of the first rows next to it
   (FL-7). Options for frequent problems. The preview is PT-2.
 - **Base:** `plugin/mcp/beancount_importers/common.py` (CSV, OFX, QFX), `bank_austria.py`.
-- **Rules:** `flows`, `help` (hint text H-16, syntax), `errors` (E-17, P-6 to P-8), `numbers`.
+- **Rules:** `flows`, `help` (hint text H-16, syntax), `messages` (E-17, P-6 to P-8), `numbers`.
 - **Typical decisions:** Does the mapping stay for the next import of the same bank? Which date
   formats? One amount column or two?
 
@@ -85,7 +85,7 @@ pattern. They are examples, not a model to copy.
   and the action, and under them the transactions that match now. Bulk action "Regel anwenden".
 - **Base:** `rules.py` (`custom "rule"` entries), the tools `add_rule`, `list_rules`,
   `remove_rule`, `history.py` (proposal from history).
-- **Rules:** `pages`, `flows` (FL-1 for "Regel löschen"), `help`, `errors`.
+- **Rules:** `pages`, `flows` (FL-1 for "Regel löschen"), `help`, `messages`.
 - **Typical decisions:** Order and priority of rules. Does the product create rules from the
   behavior of the end user?
 
@@ -96,7 +96,7 @@ pattern. They are examples, not a model to copy.
   For a reconciliation: the balance of the bank as input, the difference to the book, until the
   difference is 0.
 - **Base:** `assess_book` (gaps, unusual entries), `bean-check`, `balance` entries in the book.
-- **Rules:** `status`, `errors` (E-18 for a warning about a different part), `flows` (ST-1 for
+- **Rules:** `status`, `messages` (E-18 for a warning about a different part), `flows` (ST-1 for
   "no findings"), `pages`.
 - **Typical decisions:** Which checks? How often, and who starts them (command, scheduled task)?
   Where does the result appear (chat, report)? Which severity for which finding?

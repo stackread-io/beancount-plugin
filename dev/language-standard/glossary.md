@@ -29,6 +29,7 @@ Its heading is the German name of the target group.
 | Plan for a period | Budget | Budget | Plan |
 | Payee (`payee`) | Empfänger | Lieferant | Lieferant |
 | Book | Haushaltsbuch | Projektbuch | Buchhaltung |
+| Test book (copied demo data) | Testbuch | Testbuch | Testbuch |
 
 ## Add a term
 
