@@ -20,7 +20,8 @@ The changes of the plugin that you can see, for each release. The newest release
 ### Changed
 
 - The documentation for end users moved to `docs/`. The [index](README.md) links to each page.
-  The README of the repository is now a short landing page.
+- The [README of the repository](https://github.com/b0r1sp/beancount-plugin#readme) is a landing
+  page with a section for users and a section for developers.
 - The [quick start](quick-start/claude-desktop.md) covers only the Claude desktop app: Cowork, the
   new Claude experience and the **Code** tab. The install for Claude Code in a terminal moved to
   the developer docs:

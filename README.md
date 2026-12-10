@@ -1,39 +1,27 @@
-# Beancount plugin for Claude Code
+# Beancount plugin for Claude
 
-This plugin makes Claude Code a bookkeeper. It uses
-[Beancount](https://github.com/beancount/beancount), which is an open-source, command-line
-[double-entry bookkeeping system](https://beancount.io/de/blog/2025/09/02/journal-entries-in-beancount).
-With Beancount, you record financial transactions in plain text files. The ledger stays on your
-computer.
-
-The plugin is a wrapper around Beancount. It does not replace Beancount, and it does not do its
-own bookkeeping. It gives Claude access to Beancount through MCP tools.
-
-The plugin has three parts:
-
-- An **MCP server**. It keeps a Beancount ledger (the "book") in a local directory. Beancount
-  checks each change, and you can undo each change. See [Learn](docs/learn.md).
-- **Slash commands**. They create the book, import statements and receipts, and make reports.
-- A **skill** (`beancount-accounting`). It gives Claude the rules for correct double-entry
-  transactions.
+This plugin makes Claude a bookkeeper in the Claude desktop app. Claude imports bank statements
+and receipts into a [Beancount](https://github.com/beancount/beancount) book and makes reports as
+HTML and Excel. The book is a set of plain text files in a git repository on your computer.
+Beancount checks each transaction before the plugin writes it. You can undo each change.
 
 ![Architecture: Claude translates requests into MCP tool calls; Beancount validates and calculates on your computer](dev/architecture-v4.png)
 
-## Quick start
+## For users
 
-- [Claude desktop app (Cowork and the **Code** tab)](docs/quick-start/claude-desktop.md)
+- [Documentation](https://b0r1sp.github.io/beancount-plugin/): Learn, the guides, the reference
+  and the changelog.
+- [Quick start: Claude desktop app](docs/quick-start/claude-desktop.md): install the plugin and
+  create your first book.
+- [Use the plugin from your phone](docs/guides/use-the-plugin-from-your-phone.md): give a task to
+  the Claude desktop app from the Claude app on your phone (not tested).
 
-Other applications cannot run the plugin. See [Where the plugin works](docs/learn.md#where-the-plugin-works).
+## For developers
 
-## Documentation
-
-- [Documentation for end users](docs/README.md): how the plugin works, the commands, the MCP tools
-  and the location of your data.
-- [Learn](docs/learn.md): the concepts of the plugin, in learning order.
-- [Guides](docs/README.md#guides): one task in each guide.
-- [Changelog](docs/changelog.md): the changes of each release.
-- [Developer docs](dev/README.md): how to develop the plugin.
-
-## License
-
-[MIT](LICENSE)
+- [Developer docs](dev/README.md): the workflow, the install for development, the tests and the
+  docs site.
+- [Contributing](CONTRIBUTING.md): how to report a problem and how to propose a change.
+- [Working rules for agents](AGENTS.md): the rules for each agent that works in this repository.
+- [Security policy](SECURITY.md): how to report a weakness.
+- [Third-party licences](THIRD_PARTY_LICENSES.md): the licences of the packages, fonts and texts
+  that the plugin uses.

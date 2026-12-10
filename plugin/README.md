@@ -1,5 +1,5 @@
-# Beancount plugin for Claude Code
+# Beancount plugin for Claude
 
-Local, git-backed Beancount bookkeeping for Claude Code. See the
-[documentation for end users](../docs/README.md) for installation, commands and where your data
-lives.
+- [Documentation](https://b0r1sp.github.io/beancount-plugin/)
+- [Quick start: Claude desktop app](../docs/quick-start/claude-desktop.md)
+- [Repository](../README.md)
