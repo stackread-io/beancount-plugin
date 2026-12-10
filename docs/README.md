@@ -5,10 +5,8 @@ introduction, read the [README of the repository](https://github.com/b0r1sp/bean
 
 ## Quick start
 
-Install the plugin and create your first book. Select the application that you use:
-
-- [Claude desktop app (Cowork and the **Code** tab)](quick-start/claude-desktop.md)
-- [Claude Code in a terminal or an IDE](quick-start/claude-code.md)
+Install the plugin in the Claude desktop app and create your first book:
+[Quick start](quick-start/claude-desktop.md).
 
 ## Learn
 
@@ -27,6 +25,7 @@ One task in each guide:
 - [Undo a change](guides/undo-a-change.md)
 - [Use a different directory for the book](guides/use-a-different-directory.md)
 - [Examine the book in Fava](guides/examine-the-book-in-fava.md)
+- [Use the plugin from your phone](guides/use-the-plugin-from-your-phone.md) (not tested)
 
 ## Reference
 

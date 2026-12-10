@@ -1,7 +1,7 @@
 # <The task, in the words that the end user searches for>
 
 <!-- Guide for docs/guides/. A quick start has the same shape: its result is the first working
-result in one mode, and it needs no section of Learn. -->
+result in the mode, and it needs no section of Learn. -->
 
 <The result, in one or two lines.>
 

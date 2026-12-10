@@ -18,8 +18,8 @@ The plugin uses the first available value in this sequence:
    [`/beancount:init`](commands/init.md).
 3. The default directory `~/.beancount/main`.
 
-Set the variable before you start Claude Code. You can also set it in the `env` block of the
-plugin file `.mcp.json`.
+Set the variable before you start the Claude desktop app. You can also set it in the `env` block
+of the plugin file `.mcp.json`.
 
 On macOS or Linux:
 

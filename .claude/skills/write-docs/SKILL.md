@@ -23,8 +23,8 @@ automated review (step 9, [`afk.md`](../develop/afk.md#automated-review)) uses
 | Reader | The person or agent that reads a text. The reader sets the branch file and the language. |
 | Home | The one place where a fact lives. Each other place links to it, with at most one line of summary. |
 | Branch file | [`end-user.md`](end-user.md) or [`developer.md`](developer.md). It has the rules for one kind of reader. |
-| Mode | A way to use the plugin: the Claude desktop app, or Claude Code in a terminal. |
-| Quick start | The shortest path from install to a first result, for one mode. |
+| Mode | A way to use the plugin. The end-user docs have one mode: the Claude desktop app (Cowork, the new Claude experience, the **Code** tab), also from the phone through Dispatch. |
+| Quick start | The shortest path from install to a first result, for the mode. |
 | Learn | The concepts of the plugin, in learning order. Each concept has its home in a heading of Learn. |
 | Guide | One task of the end user, with steps. |
 | Reference | One entry for each command, MCP tool and environment variable. |

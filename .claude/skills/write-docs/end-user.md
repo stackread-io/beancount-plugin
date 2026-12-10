@@ -12,20 +12,23 @@ The end-user docs have five parts. Each part owns one kind of fact.
 
 | Part | Path | Owns | Links to |
 | --- | --- | --- | --- |
-| Quick start | `docs/quick-start/<mode>.md` | The shortest path from install to a first result, for one mode. | Learn for each concept, Reference for each command |
+| Quick start | `docs/quick-start/claude-desktop.md` | The shortest path from install to a first result, for the mode. | Learn for each concept, Reference for each command |
 | Learn | `docs/learn.md` | What each concept is, why it exists, the order to learn it. | Reference for each command, MCP tool and variable |
 | Guides | `docs/guides/<task>.md` | The steps and the choices of one task. | Learn for each concept, Reference for each item |
 | Reference | `docs/reference/` | What each command, MCP tool and environment variable does. | Learn for the concept behind the item |
 | Changelog | `docs/changelog.md` | What changed for the end user, for each release. | The entry or the guide of the change |
 
-`README.md` is a short landing page: what the plugin does, one link to each quick start, one link
+`README.md` is a short landing page: what the plugin does, one link to the quick start, one link
 to Learn, Guides, Reference and the changelog, the licence. Facts live in `docs/`, not in the
 README.
 
-The modes are the Claude desktop app and Claude Code in a terminal. Each mode has one quick
-start. The quick starts are first in the index of `docs/`, before Learn.
+The end-user docs have one mode: the Claude desktop app (Cowork, the new Claude experience, the
+**Code** tab), also from the phone through Dispatch. The mode has one quick start. The quick start
+is first in the index of `docs/`, before Learn. Do not write a quick start for Claude Code in a
+terminal: its install is for developers and lives in `dev/README.md`, section "Install for
+development". Docs for other MCP clients are a later spec.
 
-The quick starts, Learn and Reference are complete: each mode has a quick start, each concept has
+The quick start, Learn and Reference are complete: the mode has a quick start, each concept has
 a home in Learn, and each command, MCP tool and `BEANCOUNT_*` variable has an entry. Guides are
 extra. A guide is never necessary for completeness.
 
@@ -40,7 +43,7 @@ cannot contradict each other.
 | What a concept is and why it exists | Its heading in Learn |
 | What a command, MCP tool or variable does | Its entry in Reference |
 | How to do one task | Its guide |
-| How to install and get a first result | The quick start of the mode |
+| How to install and get a first result | The quick start |
 | What changed in a release | `docs/changelog.md` |
 | How to develop the plugin | `dev/README.md` ([`developer.md`](developer.md)) |
 
@@ -83,7 +86,7 @@ you find when you go through the commands belongs in Reference.
 Write each guide with [`templates/guide.md`](templates/guide.md). A guide explains no concept. It
 links each concept to its home in Learn and each command to its entry in Reference.
 
-A quick start has the shape of a guide. Its result is the first working result in one mode. It
+The quick start has the shape of a guide. Its result is the first working result in the mode. It
 needs no section of Learn.
 
 ## Reference

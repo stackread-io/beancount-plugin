@@ -40,6 +40,65 @@ To call a skill, type its slash command in the chat: `/develop`, `/feature-desig
 Claude also starts each skill without the slash command when the request matches the
 `description` of the skill. Usually, `feature-design` starts from step 2 of `develop`.
 
+## Install for development
+
+You want to run the plugin from your clone in Claude Code, to test a change before a release. The
+install for end users is in the
+[quick start for the desktop app](../docs/quick-start/claude-desktop.md).
+
+Before you start:
+
+- [Claude Code](https://docs.claude.com/en/docs/claude-code) in a terminal or an IDE.
+- uv and git. See [Before you start](../docs/quick-start/claude-desktop.md#before-you-start) in
+  the quick start.
+- A clone of this repository.
+
+Steps:
+
+Type each command separately in Claude Code. Do not paste the commands together. Claude Code reads
+a paste of many lines as one slash command, and the install fails.
+
+1. Start Claude Code in the parent directory of the clone.
+2. Add the clone as a marketplace:
+
+   ```text
+   /plugin marketplace add ./beancount-plugin
+   ```
+
+3. Install the plugin:
+
+   ```text
+   /plugin install beancount@beancount
+   ```
+
+4. Load the plugin into the session:
+
+   ```text
+   /reload-plugins
+   ```
+
+   The first start takes approximately 30 seconds. Claude Code asks you to approve the MCP
+   server. Approve it. If the tools are not available after this, type `/reload-plugins` again.
+
+5. Create a test book:
+
+   ```text
+   /beancount:init Test EUR
+   ```
+
+   Give a directory that is not the directory of your real book, for example `/tmp/testbook`.
+
+To install the published version instead of the clone, use the full HTTPS URL in step 2:
+`/plugin marketplace add https://github.com/b0r1sp/beancount-plugin.git`. Do not use the short
+form `b0r1sp/beancount-plugin`. The short form can use SSH, and SSH needs a key.
+
+If the server does not start:
+
+1. Type `/mcp`. Claude Code shows the error from the server.
+2. Make sure that uv is on the `PATH`. If you installed uv after you started Claude Code,
+   restart Claude Code.
+3. Make sure that the computer has a network connection for the first start.
+
 ## Start the server
 
 Use these commands in the `plugin` directory.

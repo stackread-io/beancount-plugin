@@ -1,10 +1,6 @@
 # Quick start: Claude desktop app
 
-Install the plugin in the Claude desktop app and create your first book. This procedure applies
-to Cowork and to the **Code** tab.
-
-For Claude Code in a terminal or an IDE, use the
-[quick start for Claude Code](claude-code.md).
+Install the plugin in the Claude desktop app and create your first book.
 
 ## Before you start
 
@@ -12,7 +8,7 @@ You need these tools on your computer:
 
 | Tool | Function |
 |---|---|
-| The Claude desktop app (Cowork or the **Code** tab) | Runs the plugin. |
+| The Claude desktop app | Runs the plugin. |
 | [uv](https://docs.astral.sh/uv/) | Starts the MCP server. On the first start, uv downloads Python 3.11+ and the dependencies. |
 | [git](https://git-scm.com/) | Keeps the history of the book. |
 
@@ -37,8 +33,8 @@ You can also use `brew install uv`, `winget install --id astral-sh.uv -e` or `pi
 
 ### Install git
 
-Usually, git is already on your computer. On Windows, the desktop app and Claude Code usually need
-Git for Windows.
+Usually, git is already on your computer. On Windows, the desktop app usually needs Git for
+Windows.
 
 | Operating system | Command |
 |---|---|
@@ -48,6 +44,19 @@ Git for Windows.
 
 If git is not available, the first change to the book stops. The error message shows the install
 command for your operating system. The book does not change.
+
+## Where to work
+
+The plugin works in these places of the desktop app. The concept is in
+[Where the plugin works](../learn.md#where-the-plugin-works).
+
+| Place | How to start |
+|---|---|
+| Cowork | Start a new Cowork task. |
+| A conversation in the new Claude experience (not tested) | Start a new conversation. |
+| The **Code** tab | Open a local session in the **Code** tab. |
+
+The new Claude experience comes to the accounts in stages.
 
 ## Steps
 
@@ -61,8 +70,9 @@ command for your operating system. The book does not change.
 
 4. Select **Discover**. Find the plugin `beancount` and select it.
 5. Select **Add** (or **Install**).
-6. Start a new Cowork task, or open a local session in the **Code** tab. The plugin loads when
-   the task or the session starts. The first start takes approximately 30 seconds.
+6. Start a task, a conversation or a session in one of the places of
+   [Where to work](#where-to-work). The plugin loads when it starts. The first start takes
+   approximately 30 seconds.
 7. Type this command to create the book. Give the name of the book and the currency. Without a
    currency, the book uses USD.
 
@@ -74,8 +84,7 @@ command for your operating system. The book does not change.
    a different local directory. See [Location of your data](../learn.md#location-of-your-data).
 9. Select the language of the starter chart of accounts (`de-AT` or `en`), or decline it.
 
-The plugin is saved to your account. Thus, it is also available in Claude Code when you sign in
-with the same account.
+The plugin is saved to your account. Thus, it is also available in the **Code** tab.
 
 ## Result
 
@@ -86,15 +95,18 @@ Next steps:
 
 - Import a statement or a receipt with `/beancount:ingest <file>`.
 - Make a report with `/beancount:report`.
+- Record a payment from your phone: see
+  [Use the plugin from your phone](../guides/use-the-plugin-from-your-phone.md).
 
 The [Reference](../README.md#reference) has all commands.
 
 ## If the tools are not available
 
-1. Open the plugin in **Customize** > **Plugins**. Make sure that the plugin is enabled.
-2. Make sure that uv is installed. If you installed uv after you started the desktop app, quit
+1. If the message box shows "Chat" and "Cowork", select Cowork.
+2. Open the plugin in **Customize** > **Plugins**. Make sure that the plugin is enabled.
+3. Make sure that uv is installed. If you installed uv after you started the desktop app, quit
    the desktop app and start it again.
-3. Make sure that the computer has a network connection for the first start.
+4. Make sure that the computer has a network connection for the first start.
 
 ## Get a new version
 

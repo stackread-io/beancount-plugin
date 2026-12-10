@@ -24,8 +24,8 @@ All developer text is in English and follows the
 
 ## Entry for developers
 
-`dev/README.md` is the entry for developers. It has these sections: development workflow, start
-the server, tests, docs site, test data from real exports, acceptance test, structure of the
+`dev/README.md` is the entry for developers. It has these sections: development workflow, install for
+development, start the server, tests, docs site, test data from real exports, acceptance test, structure of the
 repository. Each section is short
 and links to the home of its details: the skill, the standard, the ADR, the tool.
 

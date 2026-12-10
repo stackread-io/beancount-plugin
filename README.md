@@ -21,10 +21,7 @@ The plugin has three parts:
 
 ## Quick start
 
-Select the application that you use:
-
 - [Claude desktop app (Cowork and the **Code** tab)](docs/quick-start/claude-desktop.md)
-- [Claude Code in a terminal or an IDE](docs/quick-start/claude-code.md)
 
 Other applications cannot run the plugin. See [Where the plugin works](docs/learn.md#where-the-plugin-works).
 

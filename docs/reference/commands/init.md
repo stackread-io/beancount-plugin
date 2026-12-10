@@ -18,7 +18,7 @@ directory, use [`/beancount:location`](location.md).
 
 ## Prerequisites
 
-- The plugin is installed. See the [quick starts](../../README.md#quick-start).
+- The plugin is installed. See the [quick start](../../quick-start/claude-desktop.md).
 - git and uv are on your computer.
 
 ## The setup

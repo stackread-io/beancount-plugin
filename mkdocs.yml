@@ -25,9 +25,7 @@ plugins:
 # The order of docs/README.md: Quick start, Learn, Guides, Reference, Changelog.
 nav:
   - Home: README.md
-  - Quick start:
-      - quick-start/claude-desktop.md
-      - quick-start/claude-code.md
+  - Quick start: quick-start/claude-desktop.md
   - Learn: learn.md
   - Guides:
       - guides/import-a-bank-statement.md
@@ -37,6 +35,7 @@ nav:
       - guides/undo-a-change.md
       - guides/use-a-different-directory.md
       - guides/examine-the-book-in-fava.md
+      - guides/use-the-plugin-from-your-phone.md
   - Reference:
       - Commands:
           - reference/commands/init.md

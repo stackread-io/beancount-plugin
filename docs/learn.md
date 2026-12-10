@@ -220,17 +220,18 @@ Next: the plugin needs a program on your computer. See
 
 ## Where the plugin works
 
-You want to use the plugin in the Claude application that you have.
+You want to know if the plugin works in your Claude app.
 
-The MCP server of the plugin runs on your computer. Thus, the plugin works in these applications:
+The MCP server of the plugin runs on your computer. The Claude desktop app starts it. Thus, the
+plugin works in these places:
 
-- The Claude desktop app: Cowork and the **Code** tab. Use this application if you are a user.
-  See the [quick start for the desktop app](quick-start/claude-desktop.md).
-- Claude Code in a terminal or an IDE. Use this application if you are a developer. See the
-  [quick start for Claude Code](quick-start/claude-code.md).
+- Cowork in the Claude desktop app, on your computer.
+- The **Code** tab of the Claude desktop app.
+- The Claude app on your phone, through Dispatch (not tested). The desktop app on your computer does the
+  work. See [Use the plugin from your phone](guides/use-the-plugin-from-your-phone.md).
 
-The plugin does not work in a chat on claude.ai or in a cloud session. These applications cannot
-start a program on your computer.
+The plugin is tested only in the Claude desktop app. The steps to install it are in the
+[quick start](quick-start/claude-desktop.md).
 
 Next: [what the plugin installs](#what-the-plugin-installs) on your computer.
 
