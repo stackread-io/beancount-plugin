@@ -73,7 +73,7 @@ def test_the_accounts_are_german(book):
     assert any(a.startswith("Expenses:") for a in opened)
     # The words of the English chart that the German chart does not use.
     english = {c for a, _ in charts._EN for c in a.split(":")[1:]}
-    german = {c for a, _ in charts._DE_AT + charts.SMALL_BUSINESS for c in a.split(":")[1:]}
+    german = {c for a, _ in charts._DE_AT + gen.SMALL_BUSINESS_CHART for c in a.split(":")[1:]}
     for account in opened:
         words = set(account.split(":")[1:]) & (english - german)
         assert not words, f"{account}: English {sorted(words)}"
@@ -93,14 +93,25 @@ def test_the_wheel_contains_the_testbuch(book):
     pyproject = tomllib.loads((ROOT / "plugin" / "pyproject.toml").read_text(encoding="utf-8"))
     globs = pyproject["tool"]["setuptools"]["package-data"]["beancount_mcp"]
     for path in (DEMO / book).iterdir():
-        relative = path.relative_to(PACKAGE).as_posix()
-        assert any(fnmatch.fnmatch(relative, g) for g in globs), relative
+        # The parts of a glob match the parts of the path one by one, like
+        # setuptools: "*" does not match "/".
+        relative = path.relative_to(PACKAGE).parts
+        assert any(
+            len(g.split("/")) == len(relative)
+            and all(fnmatch.fnmatchcase(part, pattern) for part, pattern in zip(relative, g.split("/")))
+            for g in globs
+        ), "/".join(relative)
 
 
 def test_the_small_business_book_opens_the_small_business_chart():
     entries, _, _ = load("small-business")
     opened = {e.account for e in entries if isinstance(e, data.Open)}
-    assert opened == {a for a, _ in charts.SMALL_BUSINESS} | {"Equity:Opening-Balances"}
+    assert opened == {a for a, _ in gen.SMALL_BUSINESS_CHART} | {"Equity:Opening-Balances"}
+
+
+@pytest.mark.skipif(not hasattr(charts, "_SMALL_BUSINESS"), reason="ticket #52 is not merged")
+def test_the_generator_uses_the_starter_chart_of_charts_py():
+    assert gen.SMALL_BUSINESS_CHART == charts._SMALL_BUSINESS
 
 
 @pytest.mark.parametrize("target_group", sorted(gen.GENERATORS))

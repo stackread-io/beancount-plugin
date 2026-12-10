@@ -14,7 +14,7 @@ the generator, run it, and commit the generator and the new files together.
 
 One function for each target group. Each function returns the transactions;
 write() makes the files. Only fictional names: no real company, no real person.
-The two public authorities (SVS, Finanzamt Österreich) are not companies; the
+The public bodies (SVS, Finanzamt Österreich, Wirtschaftskammer) are not companies; the
 book of an Austrian sole trader names them.
 """
 from __future__ import annotations
@@ -122,6 +122,50 @@ RESTAURANTS = ("Café Beispiel", "Gasthaus Muster", "Restaurant Fiktiv", "Bistro
 GWG = ("Monitor", "Drucker", "Headset", "Dockingstation", "Bürosessel", "Tablet")
 REVENUE_LIMIT = Decimal("55000")  # Kleinunternehmerregelung from 2025, gross
 
+# The starter chart of the target group Kleinunternehmen (ticket #52, PR #57:
+# charts._SMALL_BUSINESS). A copy until #57 is merged. Then use the chart of
+# charts.py; tests/test_demo_books.py checks that the two lists are equal.
+# The Testbuch opens each account of the chart and books only on them.
+SMALL_BUSINESS_CHART = [
+    ("Assets:Bank:Geschaeftskonto", True),
+    ("Assets:Bank:Sparkonto", True),
+    ("Assets:Kassa", False),
+    ("Assets:Anlagen:Betriebsausstattung", False),
+    ("Liabilities:Bank:Kredit", True),
+    ("Liabilities:Kreditkarte", True),
+    ("Liabilities:Finanzamt:Umsatzsteuer-Reverse-Charge", True),
+    ("Equity:Privat:Einlagen", False),
+    ("Equity:Privat:Entnahmen", False),
+    ("Income:Leistungen", False),
+    ("Income:Waren", False),
+    ("Income:Sonstige", False),
+    ("Income:Zinsertraege", False),
+    ("Expenses:Wareneinkauf", False),
+    ("Expenses:Fremdleistungen", False),
+    ("Expenses:Abschreibung:AfA", False),
+    ("Expenses:Abschreibung:GWG", False),
+    ("Expenses:Raum:Miete", False),
+    ("Expenses:Raum:Energie", False),
+    ("Expenses:Buero:Material", False),
+    ("Expenses:Buero:Software-Abos", False),
+    ("Expenses:Buero:Telefon-Internet", False),
+    ("Expenses:Buero:Porto", False),
+    ("Expenses:Fahrzeug:Kilometergeld", False),
+    ("Expenses:Fahrzeug:Kosten", False),
+    ("Expenses:Reisen:Fahrtkosten", False),
+    ("Expenses:Reisen:Diaeten-Naechtigung", False),
+    ("Expenses:Werbung", False),
+    ("Expenses:Bewirtung", False),
+    ("Expenses:Fortbildung-Fachliteratur", False),
+    ("Expenses:Beratung:Steuerberatung", False),
+    ("Expenses:Versicherungen:Betrieblich", False),
+    ("Expenses:Sozialversicherung:SVS", False),
+    ("Expenses:Beitraege:WKO", False),
+    ("Expenses:Finanzen:Bankspesen", False),
+    ("Expenses:Finanzen:Kreditzinsen", False),
+    ("Expenses:Sonstiges", False),
+]
+
 
 def small_business(rng: random.Random) -> list[Txn]:
     txns: list[Txn] = [
@@ -137,8 +181,9 @@ def small_business(rng: random.Random) -> list[Txn]:
     invoice_no = {2025: 0, 2026: 0}
     revenue = {2025: Decimal(0), 2026: Decimal(0)}
     bank = Decimal("6500.00")
-    gwg_months = set(rng.sample(range(23), 4))
-    ad_months = set(rng.sample(range(23), 5))
+    count_months = len(list(months()))
+    gwg_months = set(rng.sample(range(count_months), 4))
+    ad_months = set(rng.sample(range(count_months), 5))
 
     for index, (year, month) in enumerate(months()):
         name = f"{MONTHS[month - 1]} {year}"
@@ -170,27 +215,27 @@ def small_business(rng: random.Random) -> list[Txn]:
             revenue[year] += amount
             txns.append(Txn(paid, customer,
                             f"Rechnung {year}-{invoice_no[year]:03d} {text}",
-                            [(BANK, amount), (f"Income:Erloese:{kind}", -amount)]))
+                            [(BANK, amount), ("Income:Leistungen", -amount)]))
 
         # Fixed costs from the business account.
         rent = Decimal("480.00") if year == 2025 else Decimal("495.00")
         pay(workday(year, month, 1), "Bürogemeinschaft Beispielgasse",
-            f"Büromiete {name}", "Expenses:Miete:Buero", rent)
+            f"Büromiete {name}", "Expenses:Raum:Miete", rent)
         pay(workday(year, month, 5), "Mobilfunk Beispiel", f"Handy {name}",
-            "Expenses:Telefon-Internet", Decimal("25.90"))
+            "Expenses:Buero:Telefon-Internet", Decimal("25.90"))
         pay(workday(year, month, 5), "Glasfaser Muster", f"Internet {name}",
-            "Expenses:Telefon-Internet", Decimal("39.90"))
+            "Expenses:Buero:Telefon-Internet", Decimal("39.90"))
         pay(workday(year, month, 10), "Versicherung Beispiel AG",
-            f"Betriebshaftpflicht {name}", "Expenses:Versicherungen", Decimal("18.40"))
+            f"Betriebshaftpflicht {name}", "Expenses:Versicherungen:Betrieblich", Decimal("18.40"))
         pay(workday(year, month, last), "Hausbank Beispiel", f"Kontoführung {name}",
-            "Expenses:Bankspesen", Decimal("9.80"))
+            "Expenses:Finanzen:Bankspesen", Decimal("9.80"))
 
         # Software subscriptions on the credit card.
         for i, (payee, text, amount) in enumerate(SOFTWARE):
             if i == 4 and index < 6:
                 continue  # the online storage starts in July 2025
             pay(workday(year, month, 2 + i), payee, f"{text} {name}",
-                "Expenses:Software", amount, CARD)
+                "Expenses:Buero:Software-Abos", amount, CARD)
 
         # Cash from the business account: more when the cash box is low.
         cash = sum((a for t in txns for acc, a in t.postings if acc == CASH), Decimal(0))
@@ -201,25 +246,38 @@ def small_business(rng: random.Random) -> list[Txn]:
         # Small costs by card or in cash.
         for _ in range(rng.randint(3, 5)):
             pay(day(), "Tankstelle Beispiel", "Treibstoff",
-                "Expenses:Kfz:Treibstoff", cents(rng, 45, 85), CARD)
+                "Expenses:Fahrzeug:Kosten", cents(rng, 45, 85), CARD)
         for _ in range(rng.randint(2, 4)):
             pay(day(), "Parkgarage Muster", "Parken bei Kunden",
-                "Expenses:Kfz:Parken", cents(rng, 3.2, 14), CASH)
+                "Expenses:Fahrzeug:Kosten", cents(rng, 3.2, 14), CASH)
         for _ in range(rng.randint(1, 3)):
             pay(day(), "Bahnreisen Beispiel", "Bahnticket zu Kunden",
                 "Expenses:Reisen:Fahrtkosten", cents(rng, 9.6, 59), CARD)
         for _ in range(rng.randint(2, 5)):
+            # The book holds the full amount. The 50 % limit for business meals
+            # is part of the tax return, not of the book.
             pay(day(), rng.choice(RESTAURANTS), "Geschäftsessen mit Kunden",
                 "Expenses:Bewirtung", cents(rng, 18, 95), by_card_or_cash())
         for _ in range(rng.randint(1, 2)):
             pay(day(), "Papierhandel Muster", "Büromaterial",
-                "Expenses:Bueromaterial", cents(rng, 6, 60), by_card_or_cash())
+                "Expenses:Buero:Material", cents(rng, 6, 60), by_card_or_cash())
         for _ in range(rng.randint(1, 2)):
             pay(day(), "Postpartner Beispiel", "Porto",
-                "Expenses:Porto", cents(rng, 1, 8.5), CASH)
+                "Expenses:Buero:Porto", cents(rng, 1, 8.5), CASH)
         if rng.random() < 0.5:
             pay(day(), "Buchhandlung Beispiel", "Fachbuch",
-                "Expenses:Fachliteratur", cents(rng, 19, 49), CARD)
+                "Expenses:Fortbildung-Fachliteratur", cents(rng, 19, 49), CARD)
+
+        # The cash box never goes below zero: in date order, a cash payment
+        # without enough cash goes to the credit card.
+        cash = sum((a for t in txns[:first_new] for acc, a in t.postings if acc == CASH),
+                   Decimal(0))
+        for t in sorted(txns[first_new:], key=lambda t: t.day):
+            change = sum((a for acc, a in t.postings if acc == CASH), Decimal(0))
+            if cash + change < 0:
+                t.postings = [(CARD if acc == CASH else acc, a) for acc, a in t.postings]
+            else:
+                cash += change
 
         # A business trip in some months: train and one or two nights.
         if rng.random() < 0.3:
@@ -227,10 +285,10 @@ def small_business(rng: random.Random) -> list[Txn]:
             pay(trip, "Bahnreisen Beispiel", "Bahnticket Dienstreise",
                 "Expenses:Reisen:Fahrtkosten", cents(rng, 39, 89), CARD)
             nights = rng.randint(1, 2)
-            pay(trip + timedelta(days=nights), "Hotel Beispielhof",
+            pay(min(trip + timedelta(days=nights), date(year, month, last)), "Hotel Beispielhof",
                 f"Nächtigung Dienstreise, {nights} Nächte" if nights > 1
                 else "Nächtigung Dienstreise, 1 Nacht",
-                "Expenses:Reisen:Naechtigung", cents(rng, 89, 139) * nights, CARD)
+                "Expenses:Reisen:Diaeten-Naechtigung", cents(rng, 89, 139) * nights, CARD)
 
         # Costs some months of the year.
         if index in ad_months:
@@ -239,29 +297,36 @@ def small_business(rng: random.Random) -> list[Txn]:
         if index in gwg_months:
             item = rng.choice(GWG)
             pay(day(), "Elektronik Fiktiv", item,
-                "Expenses:Geringwertige-Wirtschaftsgueter", cents(rng, 199, 899), CARD)
+                "Expenses:Abschreibung:GWG", cents(rng, 199, 899), CARD)
         if month in (3, 10):
             pay(day(), "Akademie Beispiel", "Fortbildung",
-                "Expenses:Fortbildung", cents(rng, 290, 690))
+                "Expenses:Fortbildung-Fachliteratur", cents(rng, 290, 690))
+        if month == 3:
+            pay(day(), "Wirtschaftskammer", f"Grundumlage {year}",
+                "Expenses:Beitraege:WKO", Decimal("120.00") if year == 2025 else Decimal("124.00"))
         if month == 4:
             pay(day(), "Steuerberatung Muster",
-                f"Steuererklärung {year - 1}", "Expenses:Steuerberatung",
+                f"Steuererklärung {year - 1}", "Expenses:Beratung:Steuerberatung",
                 cents(rng, 600, 900))
 
         # Quarterly payments: SVS contributions, income tax prepayment, interest.
+        # Income tax is not a business expense in an Einnahmen-Ausgaben-Rechnung:
+        # paid from the business account, it is a private withdrawal.
         if month in (2, 5, 8, 11):
-            svs = Decimal("1742.36") if year == 2025 else Decimal("1868.12")
+            # SVS prepayments follow an older year's profit; the income tax
+            # prepayments fit the low profit of the book.
+            svs = Decimal("1286.40") if year == 2025 else Decimal("1238.75")
             pay(workday(year, month, last), "SVS",
                 f"Beiträge {month // 3 + 1}. Quartal {year}",
                 "Expenses:Sozialversicherung:SVS", svs)
-            tax = Decimal("650.00") if year == 2025 else Decimal("820.00")
+            tax = Decimal("150.00") if year == 2025 else Decimal("180.00")
             pay(workday(year, month, 15), "Finanzamt Österreich",
                 f"Einkommensteuer-Vorauszahlung {month // 3 + 1}. Quartal {year}",
-                "Equity:Privat:Einkommensteuer", tax)
+                "Equity:Privat:Entnahmen", tax)
         if month in (3, 6, 9, 12):
             interest = cents(rng, 0.12, 2.4)
             txns.append(Txn(date(year, month, last), "Hausbank Beispiel", "Habenzinsen",
-                            [(BANK, interest), ("Income:Sonstige:Zinsen", -interest)]))
+                            [(BANK, interest), ("Income:Zinsertraege", -interest)]))
 
         # The credit card bill of the month before.
         if index > 0:
@@ -296,7 +361,7 @@ def small_business(rng: random.Random) -> list[Txn]:
 
 GENERATORS = {"small-business": small_business}
 SEEDS = {"small-business": 51}
-CHARTS = {"small-business": charts.SMALL_BUSINESS}
+CHARTS = {"small-business": SMALL_BUSINESS_CHART}
 TITLES = {"small-business": "Testbuch Kleinunternehmen"}
 
 
@@ -313,7 +378,7 @@ def render_txn(t: Txn) -> str:
 def balances(txns: list[Txn], account: str) -> list[str]:
     """A balance assertion at the first of each month after START."""
     out = []
-    for year, month in months(date(START.year, START.month + 1, 1), END):
+    for year, month in list(months())[1:]:
         first = date(year, month, 1)
         total = sum((a for t in txns if t.day < first for acc, a in t.postings if acc == account),
                     Decimal(0))
@@ -326,9 +391,11 @@ def files(target_group: str) -> dict[str, str]:
     """The text of each file of the Testbuch, by file name."""
     rng = random.Random(SEEDS[target_group])
     txns = sorted(GENERATORS[target_group](rng), key=lambda t: t.day)  # stable sort
+    header = f"; Generated by tools/generate_demo_book.py {target_group}. Do not edit.\n"
     main = (
-        f'option "title" "{TITLES[target_group]}"\n'
-        f'option "operating_currency" "{CURRENCY}"\n'
+        header
+        + f'option "title" "{TITLES[target_group]}"\n'
+        + f'option "operating_currency" "{CURRENCY}"\n'
         + "".join(line + "\n" for line in ledger.template_options())
         + "\n"
         + "".join(
@@ -337,7 +404,6 @@ def files(target_group: str) -> dict[str, str]:
                          ledger.PRICES_FILE, ledger.RULES_FILE)
         )
     )
-    header = f"; Generated by tools/generate_demo_book.py {target_group}. Do not edit.\n"
     accounts = (
         header
         + f"{charts.OPEN_DATE} open Equity:Opening-Balances\n"

@@ -233,8 +233,9 @@ Rules:
 
 - The tests use the Testbücher. Do not make a second set of test books.
 - `tests/test_demo_books.py` checks each directory in `demo/`: `bean-check` passes, the period is
-  Jänner 2025 to November 2026, the account names are German, the wheel contains the files. It also
-  checks that the output of the generator is equal to the committed files.
+  Jänner 2025 to November 2026, the account names are German, the package data of
+  `plugin/pyproject.toml` includes the files. It also checks that the output of the generator is
+  equal to the committed files.
 - A Testbuch has only fictional names. Never put real book data in a Testbuch.
 
 To read a Testbuch in Fava, use this command:
