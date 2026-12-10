@@ -1,0 +1,83 @@
+// Shared format functions for all components of plugin/ui (CR-6, F-13).
+// No EUI page: this module has no EUI component (dev/design-standard/implementation.md, IM-1).
+//
+// Rules: F-1 (amount "1.234,56 €"), F-2 (minus sign U+2212), F-4 (sign of a change),
+// F-7 (no-break space before the unit), F-8 (date "07.12.2026"), F-9 ("Jänner"),
+// F-13 (one function for each type of value), F-14 (no de-AT number format).
+
+/** Minus sign U+2212 (F-2). */
+export const MINUS = '−';
+/** No-break space U+00A0 between a number and its unit (F-7). */
+export const NBSP = ' ';
+
+// de-DE gives "1.234,56 €" with a no-break space before "€" (F-1). de-AT does not (F-14).
+const amountFormat = new Intl.NumberFormat('de-DE', {
+  style: 'currency',
+  currency: 'EUR',
+  minimumFractionDigits: 2,
+  maximumFractionDigits: 2,
+});
+const countFormat = new Intl.NumberFormat('de-DE', { maximumFractionDigits: 0 });
+
+// F-9: the Austrian month names. A fixed list gives the same text in each browser.
+const MONTHS = [
+  'Jänner', 'Februar', 'März', 'April', 'Mai', 'Juni',
+  'Juli', 'August', 'September', 'Oktober', 'November', 'Dezember',
+] as const;
+
+/** Replace the hyphen-minus of Intl with the minus sign U+2212 (F-2). */
+function withMinusSign(text: string): string {
+  return text.replace(/-/g, MINUS);
+}
+
+/** Avoid "−0,00 €" and "−0": a negative zero shows as zero. */
+function noNegativeZero(value: number, digits: number): number {
+  const factor = 10 ** digits;
+  return Math.round(value * factor) === 0 ? 0 : value;
+}
+
+/** Amount in euro: "1.234,56 €", "−1.234,56 €" (F-1, F-2, F-7). */
+export function formatAmount(value: number): string {
+  return withMinusSign(amountFormat.format(noNegativeZero(value, 2)));
+}
+
+/** Count or whole number: "1.234", "−12" (F-1, F-2). */
+export function formatCount(value: number): string {
+  return withMinusSign(countFormat.format(noNegativeZero(value, 0)));
+}
+
+/** Change in percent, always with a sign: "+105 %", "−12 %", "±0 %" (F-4, F-7). */
+export function formatChange(percent: number): string {
+  // Round half away from zero, the same as Intl, so the sign does not depend on the direction.
+  const rounded = Math.sign(percent) * Math.round(Math.abs(percent));
+  if (rounded === 0) return `±0${NBSP}%`;
+  const sign = rounded > 0 ? '+' : MINUS;
+  return `${sign}${countFormat.format(Math.abs(rounded))}${NBSP}%`;
+}
+
+/** Split an ISO date "2026-12-07" into numbers. A Date object uses its local date. */
+function dateParts(value: string | Date): { year: number; month: number; day: number } {
+  if (value instanceof Date) {
+    return { year: value.getFullYear(), month: value.getMonth() + 1, day: value.getDate() };
+  }
+  const match = /^(\d{4})-(\d{2})(?:-(\d{2}))?/.exec(value);
+  if (!match) throw new Error(`Not an ISO date: ${value}`);
+  const month = Number(match[2]);
+  const day = Number(match[3] ?? '1');
+  if (month < 1 || month > 12 || day < 1 || day > 31) throw new Error(`Not an ISO date: ${value}`);
+  return { year: Number(match[1]), month, day };
+}
+
+const pad = (n: number): string => String(n).padStart(2, '0');
+
+/** Date in a table or a list: "07.12.2026" (F-8). */
+export function formatDate(value: string | Date): string {
+  const { year, month, day } = dateParts(value);
+  return `${pad(day)}.${pad(month)}.${year}`;
+}
+
+/** Month and year: "Jänner 2026" (F-9, F-10). Accepts "2026-01" or a full date. */
+export function formatMonth(value: string | Date): string {
+  const { year, month } = dateParts(value);
+  return `${MONTHS[month - 1]} ${year}`;
+}

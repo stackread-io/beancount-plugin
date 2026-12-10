@@ -17,7 +17,11 @@ jobs:
       # Same start-up path as the plugin: uv provisions Python and the
       # dependencies from plugin/pyproject.toml. The test group adds pytest.
       # tools/check.sh is the same command that the AFK sessions run
-      # (.claude/skills/develop/afk.md): tests, UI standards checker, builds of the report UI
-      # and the docs site.
+      # (.claude/skills/develop/afk.md): tests, UI standards checker, builds of the report UI,
+      # of plugin/ui and of the docs site.
+      # plugin/ui needs Node.js for its build and its tests (Vite, Vitest).
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
       - name: Run all checks
         run: tools/check.sh

@@ -123,8 +123,8 @@ Use this command in the root directory of the repository:
 uv run --project plugin --group test pytest tests
 ```
 
-To run all checks (tests, UI standards checker, build of the report UI, build of the docs site),
-use:
+To run all checks (tests, UI standards checker, builds of the report UI and of `plugin/ui`,
+tests of `plugin/ui`, build of the docs site), use:
 
 ```bash
 tools/check.sh
@@ -253,6 +253,7 @@ plugin/mcp/beancount_mcp/         the MCP server
 plugin/mcp/beancount_importers/   bank importers (Bank Austria), also as beangulp importers
 plugin/commands/                  slash commands
 plugin/skills/                    the beancount-accounting skill
+plugin/ui/                        reusable EUI components and their catalog page (plugin/ui/README.md)
 tests/                            tests and anonymized test data (tests/fixtures/)
 tools/                            anonymizer, acceptance test for real exports, UI standard checks,
                                   check.sh (all checks of the CI), mkdocs_hooks.py (docs site)

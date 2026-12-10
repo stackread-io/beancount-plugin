@@ -6,7 +6,7 @@ same way. The section numbers and rule identifiers are the same as in the origin
 
 ## 16. Implementation in this repository
 
-The prototypes and `plugin/ui/` (planned, spec #41) use React with the component library EUI and the chart library
+The prototypes and [`plugin/ui/`](../../plugin/ui/README.md) use React with the component library EUI and the chart library
 Elastic Charts.
 
 - **IM-1** Read the EUI page of each component before you design, plan, build or review with it.
@@ -44,15 +44,17 @@ Use these components for the patterns of this standard:
 | Tree with "Move" action (N-3, N-4) | `EuiAccordion`, `EuiPopover` with `EuiContextMenu` in `extraAction` | `components/containers/accordion/`, `components/navigation/context-menu/` |
 | Sparkline (C-18 to C-20) | `Settings` with `showLegend={false}`, `Tooltip` with `type="none"`, the sparkline theme overrides | `dataviz/sizing/` |
 | Status text and background (HS-8) | `euiTheme.colors.textSuccess`, `.textWarning`, `.textRisk`, `.textDanger`, `.textNeutral`, `.textSubdued`; `euiTheme.colors.backgroundBaseWarning` and related tokens | `getting-started/theming/tokens/colors/` |
-| Amount, difference, number, date (F-1 to F-14) | One shared module, `src/format.ts` in the prototype. Amounts: `Intl.NumberFormat('de-DE', { style: 'currency', currency: 'EUR' })`, then replace "-" with "−" (U+2212). Month names: `Intl.DateTimeFormat('de-AT', …)` gives "Jänner". Do not use the `de-AT` number format (F-14). | none: no EUI component |
+| Amount, difference, number, date (F-1 to F-14) | One shared module: `plugin/ui/src/format.ts` (`src/format.ts` in the prototype). Amounts: `Intl.NumberFormat('de-DE', { style: 'currency', currency: 'EUR' })`, then replace "-" with "−" (U+2212). Month names: a fixed list with "Jänner" in `plugin/ui`; `Intl.DateTimeFormat('de-AT', …)` in the prototype. Do not use the `de-AT` number format (F-14). | none: no EUI component |
 | Empty state (ST-1 to ST-3) | `EuiEmptyPrompt`; full page: `EuiPageTemplate.EmptyPrompt` | `components/display/empty-prompt/` |
 | Loading (ST-4, ST-5) | `EuiSkeletonLoading` with `EuiSkeletonText`, `EuiSkeletonRectangle` and `contentAriaLabel`; `EuiProgress` with `value` and `max`, or without them for an unknown duration | `components/display/skeleton/`, `components/display/progress/` |
 | Feedback toast (ST-6) | `EuiGlobalToastList` with one toast, `color="success"` | `components/display/toast/` |
 | Confirmation (FL-1 to FL-3) | `EuiConfirmModal` with `buttonColor="danger"` for a destructive action, `cancelButtonText="Abbrechen"` | `containers/modal/` |
 | Flow with steps (FL-5) | `EuiStepsHorizontal` with a `status` for each step | `components/navigation/steps/` |
 | Period (FL-8) | `EuiSuperDatePicker` with `commonlyUsedRanges` in German, or `EuiSelect` for fixed ranges | `components/forms/date-and-time/super-date-picker/`, `components/forms/selection/basic-select/` |
-| Page (PG-1, PG-2) | `Page` in `src/layout/Page.tsx` of the prototype (`EuiPageHeader` with `rightSideItems`); `EuiBreadcrumbs` in the header | `components/layout/page-header/`, `components/navigation/breadcrumbs/` |
-| App frame with side menu (PG-2, PT-11) | `EuiPageTemplate` with `.Sidebar`, `.Header` and `.Section`, not plain `EuiPage`; `EuiSideNav` with `items`, `heading`, `mobileTitle`, `toggleOpenOnMobile` and `isOpenOnMobile`; `EuiHeader` | `components/templates/page-template/`, `components/templates/page-template/guidelines/`, `components/navigation/side-nav/`, `components/layout/header/` |
+| Page (PG-1, PG-2) | `AppFrame` in `plugin/ui/src/frame/AppFrame.tsx`: `EuiPageTemplate.Header` with `rightSideItems` for the page header; the breadcrumbs (`EuiHeaderBreadcrumbs`) are in the second `EuiHeader` row, not in the page header. Prototype: `Page` in `src/layout/Page.tsx` | `components/layout/page-header/`, `components/navigation/breadcrumbs/` |
+| App frame with side menu (PG-2, PT-11) | `EuiPageTemplate` with `.Sidebar`, `.Header` and `.Section`, not plain `EuiPage`; `EuiSideNav` with `items`, `heading`, `mobileTitle`, `toggleOpenOnMobile` and `isOpenOnMobile`; `EuiHeader`. Base: `AppFrame` in `plugin/ui/src/frame/AppFrame.tsx` | `components/templates/page-template/`, `components/templates/page-template/guidelines/`, `components/navigation/side-nav/`, `components/layout/header/`, `components/navigation/breadcrumbs/` |
+| Search for pages in the header (PT-11) | `EuiSelectableTemplateSitewide` with `options`, `searchProps`, `popoverButton` and `popoverButtonBreakpoints` for small screens | `components/templates/sitewide-search/` |
+| German texts of EUI (CR-1, L-1) | `EuiContext` with `i18n={{ mapping }}`; the mapping is `plugin/ui/src/i18n.ts` | `utilities/i18n/` |
 | Tabs (PG-3) | `EuiTabs` with `size="m"`; the selected tab in `location.hash` | `components/containers/tabs/` |
 | Table layout (PG-4 to PG-8) | Column `align: 'right'` for amounts, `footer` for "Summe", `truncateText: false`, `width`/`minWidth` in `em`; `scrollableInline` and `tableLayout="auto"`; CSS `font-variant-numeric: tabular-nums` for tabular numerals | `components/tables/layout-guidelines/` |
 | Status (PG-11) | `EuiHealth` or `EuiBadge` with a color from HS-0 to HS-5 and a text | `components/display/health/`, `components/display/badge/` |

@@ -26,6 +26,25 @@ else the licence classifier. The project link is the source repository, else `Ho
 | `beangulp` | GNU General Public License v2 (GPLv2) | <https://github.com/beancount/beangulp> |
 | `xlrd` | BSD | <http://www.python-excel.org/> |
 
+## Packages of plugin/ui
+
+The repository does not contain these packages. `npm ci` installs them from the npm registry into
+`plugin/ui/node_modules`. The table lists each entry of `dependencies` in
+[`plugin/ui/package.json`](plugin/ui/package.json). The plugin does not ship `plugin/ui` yet. Each
+installed package keeps its licence notice in its folder in `plugin/ui/node_modules`. The notice
+of the `@elastic` packages is `LICENSE.txt`: Elastic License 2.0 or Server Side Public License v1,
+and Apache License 2.0 for the files whose header states it.
+
+| Package | Licence | Project |
+| --- | --- | --- |
+| `react`, `react-dom` | MIT | <https://github.com/facebook/react> |
+| `@elastic/eui`, `@elastic/eui-theme-borealis` | Elastic License 2.0 or SSPL v1 | <https://github.com/elastic/eui> |
+| `@elastic/charts` | Elastic License 2.0 or SSPL v1 | <https://github.com/elastic/elastic-charts> |
+| `@elastic/datemath` | Apache-2.0 | <https://www.npmjs.com/package/@elastic/datemath> |
+| `@emotion/react`, `@emotion/css` | MIT | <https://github.com/emotion-js/emotion> |
+| `moment` | MIT | <https://github.com/moment/moment> |
+| `moment-timezone` | MIT | <https://github.com/moment/moment-timezone> |
+
 ## Fonts
 
 The report embeds these fonts. The fonts and their licence files are in

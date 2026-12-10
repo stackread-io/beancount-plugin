@@ -1,0 +1,5 @@
+# Dependencies and the build output of the catalog page.
+node_modules/
+dist/
+# The entry page of Vite. plugin/.gitignore ignores *.html for generated reports.
+!index.html

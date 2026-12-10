@@ -5,15 +5,18 @@
 # (.claude/skills/develop/afk.md) run this command. A change passes when this command exits 0.
 #
 # Usage:
-#   tools/check.sh                      tests, UI standards checker, build of the report UI,
-#                                       build of the docs site
+#   tools/check.sh                      tests, UI standards checker, builds of the report UI and
+#                                       of plugin/ui, build of the docs site
 #   tools/check.sh --look URL [--look URL]
 #                                       also render each page and look for defects (tools/ui_look.mjs)
 #
 # Steps:
 #   1. Tests: uv run --project plugin --group test pytest tests -q
 #   2. Text rules of the design and language standards: tools/check_ui_standard.py --all
-#   3. Build of the report UI, if plugin/report-ui-prototype/package.json exists on this branch
+#      (also plugin/ui/src)
+#   3. Build of the report UI, if plugin/report-ui-prototype/package.json exists on this branch.
+#      Component package plugin/ui: npm ci (if node_modules is missing), type check and build
+#      (npm run build), unit tests (npm test, Vitest).
 #   4. Docs site: mkdocs build --strict into site/ (git ignores it), tests/test_docs_site.py and
 #      tests/test_issue_forms.py (both need the group docs).
 #      A broken link or anchor in docs/ fails this step.
@@ -31,7 +34,7 @@ while [ $# -gt 0 ]; do
       [ $# -ge 2 ] || { echo "--look needs a URL." >&2; exit 2; }
       looks+=("$2"); shift 2 ;;
     -h|--help)
-      sed -n '2,22p' "$0" | sed 's/^# \{0,1\}//'; exit 0 ;;
+      sed -n '2,25p' "$0" | sed 's/^# \{0,1\}//'; exit 0 ;;
     *)
       echo "Unknown argument: $1. See tools/check.sh --help." >&2; exit 2 ;;
   esac
@@ -50,13 +53,23 @@ run "tests" uv run --project plugin --group test pytest tests -q
 step "2/5 Text rules of the design and language standards"
 run "check_ui_standard" uv run --project plugin python tools/check_ui_standard.py --all
 
-step "3/5 Build of the report UI"
+step "3/5 Builds of the report UI and of plugin/ui"
 ui=plugin/report-ui-prototype
 if [ -f "$ui/package.json" ]; then
   build_ui() { (cd "$ui" && { [ -d node_modules ] || npm ci; } && npm run build); }
   run "build" build_ui
 else
   echo "-- build: skipped, $ui/package.json is not on this branch"
+fi
+components=plugin/ui
+if [ -f "$components/package.json" ]; then
+  # npm run build runs the type check (tsc --noEmit) before vite build.
+  build_components() { (cd "$components" && { [ -d node_modules ] || npm ci; } && npm run build); }
+  test_components() { (cd "$components" && npm test); }
+  run "plugin/ui build" build_components
+  run "plugin/ui tests" test_components
+else
+  echo "-- plugin/ui: skipped, $components/package.json is not on this branch"
 fi
 
 step "4/5 Docs site"

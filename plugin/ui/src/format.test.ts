@@ -1,0 +1,83 @@
+import { describe, expect, it } from 'vitest';
+import {
+  MINUS,
+  NBSP,
+  formatAmount,
+  formatChange,
+  formatCount,
+  formatDate,
+  formatMonth,
+} from './format';
+
+describe('formatAmount (F-1, F-2, F-7)', () => {
+  it('writes the euro sign after the number with a no-break space', () => {
+    expect(formatAmount(1234.56)).toBe(`1.234,56${NBSP}€`);
+  });
+  it('uses the minus sign U+2212 for a negative amount', () => {
+    expect(formatAmount(-1234.56)).toBe(`${MINUS}1.234,56${NBSP}€`);
+    expect(formatAmount(-1234.56)).not.toContain('-');
+  });
+  it('always shows two decimal places', () => {
+    expect(formatAmount(5)).toBe(`5,00${NBSP}€`);
+  });
+  it('does not show a negative zero', () => {
+    expect(formatAmount(-0.001)).toBe(`0,00${NBSP}€`);
+  });
+});
+
+describe('formatCount (F-1)', () => {
+  it('groups thousands with a period', () => {
+    expect(formatCount(1234)).toBe('1.234');
+    expect(formatCount(1234567)).toBe('1.234.567');
+  });
+  it('uses the minus sign U+2212', () => {
+    expect(formatCount(-12)).toBe(`${MINUS}12`);
+  });
+});
+
+describe('formatChange (F-4, F-7)', () => {
+  it('always shows the sign', () => {
+    expect(formatChange(105)).toBe(`+105${NBSP}%`);
+    expect(formatChange(-12)).toBe(`${MINUS}12${NBSP}%`);
+    expect(formatChange(0)).toBe(`±0${NBSP}%`);
+  });
+  it('rounds to whole percent', () => {
+    expect(formatChange(0.4)).toBe(`±0${NBSP}%`);
+    expect(formatChange(-11.6)).toBe(`${MINUS}12${NBSP}%`);
+  });
+  it('rounds half away from zero in both directions', () => {
+    expect(formatChange(2.5)).toBe(`+3${NBSP}%`);
+    expect(formatChange(-2.5)).toBe(`${MINUS}3${NBSP}%`);
+    expect(formatChange(-0.4)).toBe(`±0${NBSP}%`);
+    expect(formatChange(-0.5)).toBe(`${MINUS}1${NBSP}%`);
+  });
+  it('groups large changes', () => {
+    expect(formatChange(1250)).toBe(`+1.250${NBSP}%`);
+  });
+});
+
+describe('formatDate (F-8)', () => {
+  it('writes two digits for day and month and four for the year', () => {
+    expect(formatDate('2026-12-07')).toBe('07.12.2026');
+  });
+  it('accepts a Date object', () => {
+    expect(formatDate(new Date(2026, 0, 3))).toBe('03.01.2026');
+  });
+  it('rejects a value that is not an ISO date', () => {
+    expect(() => formatDate('7.12.2026')).toThrow();
+  });
+});
+
+describe('formatMonth (F-9, F-10)', () => {
+  it('uses the Austrian month name "Jänner"', () => {
+    expect(formatMonth('2026-01')).toBe('Jänner 2026');
+    expect(formatMonth('2026-01-15')).toBe('Jänner 2026');
+  });
+  it('rejects a month outside 1 to 12', () => {
+    expect(() => formatMonth('2026-13')).toThrow();
+    expect(() => formatMonth('2026-00')).toThrow();
+  });
+  it('writes the other months in full', () => {
+    expect(formatMonth('2026-12-07')).toBe('Dezember 2026');
+  });
+});

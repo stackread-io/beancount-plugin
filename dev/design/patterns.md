@@ -22,11 +22,12 @@ The workflow that uses this catalog: `.claude/skills/feature-design/SKILL.md`.
 | PT-8 | Detail flyout from a list | Details of one transaction, rule or finding | `DetailFlyout` in `plugin/ui/` (planned, spec #41) | REF-E4 |
 | PT-9 | Event detail page with a threshold chart | A budget overrun, a balance under a limit | `EventDetailPage`, `ThresholdChart` in `plugin/ui/` (planned, spec #41) | REF-E5 |
 | PT-10 | List page | Each list: transactions, rules, proposals, findings | `ListTable`, `ListPage` in `plugin/ui/` (planned, spec #41) | REF-E6, REF-E7 |
-| PT-11 | App frame | The frame of each page: header rows, side menu, breadcrumbs | `AppFrame` in `plugin/ui/` (planned, spec #41) | REF-E5, REF-E8 |
+| PT-11 | App frame | The frame of each page: header rows, side menu, breadcrumbs | `plugin/ui/src/frame/AppFrame.tsx` | REF-E5, REF-E8 |
 
 `src/…` paths are in `plugin/report-ui-prototype/` on branch `claude/wonderful-feynman-036dsc`.
-PT-7 to PT-11 are planned as reusable components in the package `plugin/ui/` (spec #41,
-[ADR 0005](../adr/0005-eui-component-library.md)). The lists of PT-2, PT-4, PT-5 and PT-6 use
+PT-7 to PT-11 are reusable components in the package [`plugin/ui/`](../../plugin/ui/README.md)
+(spec #41, [ADR 0005](../adr/0005-eui-component-library.md)). PT-11 is built. PT-7 to PT-10 are
+planned. The lists of PT-2, PT-4, PT-5 and PT-6 use
 PT-10.
 The reference IDs are in [`references.md`](references.md). They show where an earlier run saw the
 pattern. They are examples, not a model to copy.
@@ -186,8 +187,8 @@ filters, statuses and actions.
   `EuiSideNav` with a heading, groups with bold titles and links. The current link is bold and has
   `aria-current="page"` (CR-4). On small screens, the side menu has its own button "Menü öffnen".
   No footer, no hamburger menu.
-- **Base:** `AppFrame` in `plugin/ui/` (planned, spec #41). The menu comes from a configuration
-  object. Model: REF-E5, REF-E8.
+- **Base:** `AppFrame` in `plugin/ui/src/frame/AppFrame.tsx`. The menu comes from a configuration
+  object (`MenuConfig` in `plugin/ui/src/frame/menu.ts`). Model: REF-E5, REF-E8.
 - **Rules:** `pages` (PG-2), `implementation` (IM-1: page template and side nav), `text` (CR-2 for
   the names of icon buttons).
 - **Typical decisions:** Which groups and links does the menu have? Which page link goes into

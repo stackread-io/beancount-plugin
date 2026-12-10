@@ -40,10 +40,13 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parent.parent
 BASELINE = ROOT / "tools" / "ui_standard_baseline.txt"
 
-# Files that --all checks: the UI of the report prototype and the HTML/Excel report.
+# Files that --all checks: the UI of the report prototype, the component package plugin/ui and
+# the HTML/Excel report.
 DEFAULT_GLOBS = (
     "plugin/report-ui-prototype/src/**/*.ts",
     "plugin/report-ui-prototype/src/**/*.tsx",
+    "plugin/ui/src/**/*.ts",
+    "plugin/ui/src/**/*.tsx",
     "plugin/mcp/beancount_mcp/reporting.py",
     "plugin/mcp/beancount_mcp/charts.py",
 )
