@@ -50,7 +50,7 @@ the questions that you can ask now without a guess about an answer that you did 
 the whole frontier in one round. Give each question a number and your recommended answer. Then
 wait for the answers of the developer before the next round.
 
-Write the round in the language of the developer's message, in the style of `CLAUDE.md`, in this
+Write the round in the language of the developer's message, in the style of `AGENTS.md`, in this
 format:
 
 ```

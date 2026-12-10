@@ -23,7 +23,7 @@ The source of the diagram is [`workflow.html`](workflow.html).
 | Skill [`write-docs`](../.claude/skills/write-docs/SKILL.md) | Each change of documentation, for end users and for developers. |
 | [`design-standard.md`](design-standard.md) | Design rules. |
 | [`language-standard.md`](language-standard.md) | Rules for all text, with the language for each audience. |
-| [`CLAUDE.md`](../CLAUDE.md) | Working rules for agents in this repository. |
+| [`AGENTS.md`](../AGENTS.md) | Working rules for each agent in this repository. [`CLAUDE.md`](../CLAUDE.md) imports it for Claude. |
 
 To call a skill, type its slash command in the chat: `/develop`, `/feature-design` or
 `/write-docs`. Write the request after the command. The steps of each phase are in
@@ -37,8 +37,8 @@ To call a skill, type its slash command in the chat: `/develop`, `/feature-desig
 | Work in the review comments (phase C) | `/develop Arbeite die Review-Kommentare von PR #<n> ein` |
 | Write, change or review docs | `/write-docs <request>`, for example `/write-docs prüfe docs/learn.md` |
 
-Claude also starts each skill without the slash command when the request matches the
-`description` of the skill. Usually, `feature-design` starts from step 2 of `develop`.
+An agent with skill support also starts each skill without the slash command when the request
+matches the `description` of the skill. Usually, `feature-design` starts from step 2 of `develop`.
 
 ## Install for development
 
@@ -240,6 +240,8 @@ contains a copy of each export.
 
 ```
 .claude-plugin/marketplace.json   marketplace entry
+AGENTS.md                         working rules for each agent (Claude, Codex, Cursor)
+CLAUDE.md                         imports AGENTS.md for Claude
 THIRD_PARTY_LICENSES.md           licences of the runtime packages, fonts and adapted texts
 CONTRIBUTING.md                   how an outside developer proposes a change
 SECURITY.md                       how to report a security weakness privately

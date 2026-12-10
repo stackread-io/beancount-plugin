@@ -1,9 +1,9 @@
 # Documentation for developers and agents
 
 Branch file of [`write-docs`](SKILL.md) for each text that a developer or an agent reads: `dev/`,
-ADRs, diagrams, research, the skills, `CLAUDE.md`, the community files in the root directory, and
-the agent text of the plugin (the body of a command, `plugin/skills/*/SKILL.md`, the docstrings of
-the MCP tools).
+ADRs, diagrams, research, the skills, `AGENTS.md`, `CLAUDE.md`, the community files in the root
+directory, and the agent text of the plugin (the body of a command, `plugin/skills/*/SKILL.md`, the
+docstrings of the MCP tools).
 
 The sources of this file are in [`SKILL.md`](SKILL.md#sources-and-licence).
 
@@ -14,7 +14,7 @@ The sources of this file are in [`SKILL.md`](SKILL.md#sources-and-licence).
 | Entry for developers | `dev/README.md` | [Entry for developers](#entry-for-developers) |
 | Standards | `dev/design-standard.md`, `dev/language-standard.md` and their modules | [Standards](#standards) |
 | Skills | `.claude/skills/<name>/` | [Text for agents](#text-for-agents), [Skills](#skills) |
-| Agent instructions | `CLAUDE.md` | [Text for agents](#text-for-agents) |
+| Agent instructions | `AGENTS.md` (the working rules), `CLAUDE.md` (imports `AGENTS.md`) | [Text for agents](#text-for-agents) |
 | Agent text of the plugin | `plugin/commands/*.md` (body), `plugin/skills/*/SKILL.md`, docstrings in `plugin/mcp/` | [Text for agents](#text-for-agents) |
 | ADRs | `dev/adr/<NNNN>-<slug>.md` | [ADRs](#adrs) |
 | Diagrams | `dev/<name>.html` and `dev/<name>.png` | [Diagrams](#diagrams) |
@@ -36,14 +36,14 @@ the repository.
 
 ## Text for agents
 
-These rules apply to each text that an agent reads: a skill, `CLAUDE.md`, a file that a pointer
+These rules apply to each text that an agent reads: a skill, `AGENTS.md`, a file that a pointer
 names, the body of a command, the docstring of an MCP tool. The aim is the same process in each
 run, not the same output.
 
 ### Context pointers
 
 A **context pointer** is a short text in the context of the agent that names other material and
-tells when to read it. The `description` of a skill is a pointer. A line in `CLAUDE.md` that names
+tells when to read it. The `description` of a skill is a pointer. A line in `AGENTS.md` that names
 a file is a pointer. The words of the pointer decide when and how reliably the agent reads the
 material.
 
@@ -56,7 +56,7 @@ material.
 
 ### Two loads
 
-- **Context load** is the cost of text that is always in the context: `CLAUDE.md`, each skill
+- **Context load** is the cost of text that is always in the context: `AGENTS.md`, each skill
   `description`. Each word costs on each turn. Keep this text short.
 - **Cognitive load** is the cost for the developer: which documents exist and when to use each.
   Spend it where a decision of the developer is necessary.
@@ -112,7 +112,7 @@ Then give the positive target in the same place.
 A skill is a folder `.claude/skills/<name>/` with `SKILL.md` and its step files.
 
 - **Model-invoked** skills have a `description` with the trigger branches. The agent starts the
-  skill when a task fits. Each skill of this repository is model-invoked, because `CLAUDE.md` and
+  skill when a task fits. Each skill of this repository is model-invoked, because `AGENTS.md` and
   the other skills must reach it.
 - **User-invoked** skills have `disable-model-invocation: true`. Only the developer starts them.
   Use this only for a skill that no other skill calls.

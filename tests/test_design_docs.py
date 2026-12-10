@@ -1,12 +1,12 @@
-"""Keep the design and language standards, the workflows and CLAUDE.md in sync.
+"""Keep the design and language standards, the workflows and AGENTS.md in sync.
 
 These tests fail when a rule identifier is defined twice or referenced but not defined, when a
 relative link breaks, when the router files grow past their size limit, when the skill develop
 loses its trigger words, when a load matrix and the module files differ, when the diagram of the
 workflow misses a step of the skill develop, when dev/README.md misses the slash command of a
 skill, when the skill write-docs loses a file, a trigger word or its connection to develop, when
-the glossary of the language standard misses a target group or the load matrix, or when
-CLAUDE.md no longer points to the workflow.
+the glossary of the language standard misses a target group or the load matrix, when
+AGENTS.md no longer points to the workflow, or when CLAUDE.md no longer imports AGENTS.md.
 Each assertion message says what to repair.
 """
 
@@ -33,6 +33,7 @@ WRITE_DOCS = WRITE_DOCS_DIR / "SKILL.md"
 WORKFLOW_DIAGRAM = ROOT / "dev" / "workflow.html"
 DESIGN = ROOT / "dev" / "design"
 ADR_DIR = ROOT / "dev" / "adr"
+AGENTS_MD = ROOT / "AGENTS.md"
 CLAUDE_MD = ROOT / "CLAUDE.md"
 
 # Size limits in bytes. A router that grows is read less carefully; move details into a module.
@@ -57,7 +58,7 @@ TRIGGER_WORDS = [
 # Trigger branches of the skill write-docs: each kind of documentation that must start it.
 WRITE_DOCS_TRIGGER_WORDS = [
     "write", "change", "move", "review", "documentation", "README", "docs/", "dev/", "changelog",
-    "command page", "guide", "reference", "ADR", "skill", "CLAUDE.md", "step 8", "develop",
+    "command page", "guide", "reference", "ADR", "skill", "AGENTS.md", "CLAUDE.md", "step 8", "develop",
 ]
 STEP = re.compile(r"^### (\d+)\. (.+)$", re.M)
 
@@ -74,7 +75,7 @@ def _workflow_files() -> list[Path]:
     files = _standard_files() + sorted(SKILL_DIR.rglob("*.md")) + sorted(DEVELOP_DIR.rglob("*.md"))
     files += sorted(WRITE_DOCS_DIR.rglob("*.md"))
     files += sorted(DESIGN.glob("*.md")) + sorted(ADR_DIR.glob("*.md"))
-    return files + [CLAUDE_MD]
+    return files + [AGENTS_MD, CLAUDE_MD]
 
 
 def _definitions() -> dict[str, list[str]]:
@@ -251,11 +252,21 @@ def test_load_matrix_lists_the_glossary() -> None:
         "The load matrix of dev/language-standard.md must have a row for glossary.md.")
 
 
-def test_claude_md_points_to_the_workflow() -> None:
-    text = CLAUDE_MD.read_text(encoding="utf-8")
+def test_agents_md_points_to_the_workflow() -> None:
+    text = AGENTS_MD.read_text(encoding="utf-8")
     for needle in ("develop", "write-docs", "dev/design-standard.md", "dev/language-standard.md",
                    "tools/check_ui_standard.py", "tools/check.sh"):
-        assert needle in text, f"CLAUDE.md must mention {needle}, so that each session finds it."
+        assert needle in text, f"AGENTS.md must mention {needle}, so that each session finds it."
+    for skill in sorted(p.parent.name for p in SKILLS.glob("*/SKILL.md")):
+        assert f".claude/skills/{skill}/SKILL.md" in text, (
+            f"AGENTS.md must name the path .claude/skills/{skill}/SKILL.md, so that an agent "
+            "without skill support can read the skill.")
+
+
+def test_claude_md_imports_agents_md() -> None:
+    lines = CLAUDE_MD.read_text(encoding="utf-8").splitlines()
+    assert "@AGENTS.md" in lines, (
+        "CLAUDE.md must import the working rules with the line @AGENTS.md. AGENTS.md is their home.")
 
 
 def test_dev_readme_names_the_slash_command_of_each_skill() -> None:
@@ -333,7 +344,7 @@ def test_write_docs_description_has_trigger_words() -> None:
     front = _front_matter(WRITE_DOCS)
     assert re.search(r"^name: write-docs$", front, re.M), "write-docs/SKILL.md: name must be write-docs."
     assert "disable-model-invocation" not in front, (
-        "write-docs must stay model-invoked: step 8 of develop and CLAUDE.md must reach it.")
+        "write-docs must stay model-invoked: step 8 of develop and AGENTS.md must reach it.")
     desc = re.search(r"^description: (.+)$", front, re.M)
     assert desc, "write-docs/SKILL.md: the front matter needs a description."
     assert " #" not in desc.group(1), "A \" #\" in the description starts a YAML comment."
@@ -379,7 +390,7 @@ def test_develop_calls_write_docs() -> None:
 
 
 @pytest.mark.parametrize("path", [
-    CLAUDE_MD, STANDARDS["language"][0], DEVELOP, DEVELOP_DIR / "afk.md",
+    AGENTS_MD, STANDARDS["language"][0], DEVELOP, DEVELOP_DIR / "afk.md",
     DEVELOP_DIR / "grilling.md", SKILL,
 ], ids=_rel)
 def test_no_rule_fixes_german_for_replies_to_the_developer(path: Path) -> None:

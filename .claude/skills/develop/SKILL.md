@@ -16,7 +16,7 @@ The diagram of the workflow is [`dev/workflow.html`](../../../dev/workflow.html)
 ([`dev/workflow.png`](../../../dev/workflow.png)).
 
 Reply to the developer in the language of the developer's message, in the style of the replies in
-`CLAUDE.md`. Write issues, PRs, commits and code comments in English. Write UI text in German
+`AGENTS.md`. Write issues, PRs, commits and code comments in English. Write UI text in German
 (Austria). The audiences and their rules are in [`dev/language-standard.md`](../../../dev/language-standard.md#audiences).
 
 ## Terms
@@ -101,8 +101,8 @@ Run `tools/check.sh` until it passes. Run the path of the end user once (`afk.md
 
 Start the skill [`write-docs`](../write-docs/SKILL.md). Update each document that the ticket names
 under "End-user docs" and "Developer docs", and each document that the change makes wrong:
-`README.md`, `plugin/README.md`, `docs/`, `dev/`, the skills, `CLAUDE.md`. Render the PNG of each
-changed diagram again.
+`README.md`, `plugin/README.md`, `docs/`, `dev/`, the skills, `AGENTS.md`, `CLAUDE.md`. Render the
+PNG of each changed diagram again.
 
 **Gate:** the PR lists each changed document, or "none" and the reason.
 
@@ -145,7 +145,7 @@ a spec closes the spec. The developer starts the sessions of the tickets that ar
 - Name the rule identifier for each decision that a rule of the standards controls.
 - Real book data stays local. Use the demo data and the anonymized fixtures in commits, issues
   and screenshots.
-- Commit as `b0r1sp <b0r1sp@users.noreply.github.com>`, without Claude lines (`CLAUDE.md`).
+- Commit as `b0r1sp <b0r1sp@users.noreply.github.com>`, without agent lines (`AGENTS.md`).
 - An agent never merges and never pushes to `main`.
 
 ## Mistakes that agents often make

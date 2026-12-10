@@ -48,7 +48,7 @@ and for each open question about logic. For class K1, write the texts into the p
 
 ## Check
 
-1. Run the brief check of `CLAUDE.md`: start `npm run dev`, open the changed page, read the
+1. Run the brief check of `AGENTS.md`: start `npm run dev`, open the changed page, read the
    console, select the changed feature once.
 2. Render and look:
    `node tools/ui_look.mjs "http://localhost:5173/?variant=A#ausgaben" <scratch>/a.png`.

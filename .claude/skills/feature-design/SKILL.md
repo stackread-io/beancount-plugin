@@ -16,7 +16,7 @@ met. Write the artifacts of a run into `dev/design/runs/<YYYY-MM-DD>-<slug>/`, w
 templates in [`templates/`](templates/).
 
 Reply to the developer in the language of the developer's message, in the style of the replies in
-`CLAUDE.md`. Write the artifacts in English, the UI text in German (Austria).
+`AGENTS.md`. Write the artifacts in English, the UI text in German (Austria).
 
 ## Terms
 
@@ -71,7 +71,7 @@ Read [`grilling.md`](grilling.md) and ask the open decisions in rounds.
 ### 6. Prototype (K2, K3, or an open question about logic)
 
 Read [`prototype.md`](prototype.md). Build on a throwaway branch. Run the brief check of
-`CLAUDE.md` and the step "render and look".
+`AGENTS.md` and the step "render and look".
 
 **Gate:** the developer selected a variant, or decided that no prototype is necessary.
 
