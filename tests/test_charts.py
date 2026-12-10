@@ -4,6 +4,7 @@ from __future__ import annotations
 import pytest
 
 from beancount_mcp import charts
+from beancount_mcp.ledger import LedgerError
 
 
 @pytest.mark.parametrize("language", charts.LANGUAGES)
@@ -65,14 +66,17 @@ def test_small_business_chart_is_an_einnahmen_ausgaben_rechnung():
     text = charts.render_for_target_group("small-business", "EUR")
     for account in (
         "Assets:Bank:Geschaeftskonto",
-        "Income:Erloese:Leistungen",
+        "Income:Leistungen",
         "Expenses:Sozialversicherung:SVS",
         "Expenses:Abschreibung:GWG",
         "Equity:Privat:Entnahmen",
     ):
         assert f" {account}" in text
-    # Kleinunternehmerregelung: no VAT accounts.
-    assert "Umsatzsteuer" not in text and "Vorsteuer" not in text
+    # Kleinunternehmerregelung: no Vorsteuer; only the reverse charge.
+    assert "Vorsteuer" not in text
+    assert [line for line in text.splitlines() if "Umsatzsteuer" in line] == [
+        "1970-01-01 open Liabilities:Finanzamt:Umsatzsteuer-Reverse-Charge EUR"
+    ]
 
 
 def test_private_is_the_de_at_household_chart(book):
@@ -81,7 +85,7 @@ def test_private_is_the_de_at_household_chart(book):
 
 @pytest.mark.parametrize("target_group", ["project-manager", "freelancer"])
 def test_a_target_group_without_a_chart_is_refused(book, target_group):
-    with pytest.raises(Exception, match="small-business, private") as info:
+    with pytest.raises(LedgerError, match="small-business, private") as info:
         book.starter_chart(target_group=target_group)
     assert target_group in str(info.value) and "open_accounts" in str(info.value)
 

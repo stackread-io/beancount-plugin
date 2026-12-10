@@ -120,7 +120,7 @@ choosing again. When the user picks accounts, offer once to remember them (`reme
 
 ## Household conventions
 
-These are recommendations, not checks. The starter chart (`starter_chart`) follows them.
+These are recommendations, not checks. The household charts of `starter_chart` follow them.
 
 | Topic | How to book it |
 |---|---|

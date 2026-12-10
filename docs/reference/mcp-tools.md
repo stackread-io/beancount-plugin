@@ -111,11 +111,11 @@ already open in the book are left out.
 
 | Parameter | Meaning | Default |
 | --- | --- | --- |
-| `target_group` | `small-business`: a chart for an Einnahmen-Ausgaben-Rechnung with the Kleinunternehmerregelung, with German names and no VAT accounts. `private`: the household chart `de-AT`. When you set it, `language` has no effect. | Empty: the household chart of `language` |
+| `target_group` | `small-business`: a chart for an Einnahmen-Ausgaben-Rechnung with the Kleinunternehmerregelung, with German names. It has no Vorsteuer account, only an account for the reverse charge. `private`: the household chart `de-AT`. When you set it, `language` has no effect. | Empty: the household chart of `language` |
 | `language` | The household chart without a target group: `de-AT` (German names, Austrian terms) or `en`. | `de-AT` |
 | `currency` | The currency of the book. Bank, card and loan accounts use only this currency. Category accounts accept each currency. | `EUR` |
 
-Errors: an unknown language, or a target group without a chart. The target group
+Errors: an unknown language, an unknown target group, or a target group without a chart. The target group
 `project-manager` has no chart yet. The message names the target groups that have a chart.
 
 Claude shows the chart, you remove what you do not want, and [`open_accounts`](#open_accounts)

@@ -111,8 +111,10 @@ _EN = [
     ("Expenses:Housing:Rent", False),
 ]
 
-# Einnahmen-Ausgaben-Rechnung with the Kleinunternehmerregelung: no VAT
-# accounts. Income tax and private use are Privatentnahmen, not expenses.
+# Einnahmen-Ausgaben-Rechnung with the Kleinunternehmerregelung: no Vorsteuer.
+# The one VAT account is for the reverse charge on services from other EU
+# countries (online ads, software), which a Kleinunternehmer owes too.
+# Income tax and private use are Privatentnahmen, not expenses.
 _SMALL_BUSINESS = [
     ("Assets:Bank:Geschaeftskonto", True),
     ("Assets:Bank:Sparkonto", True),
@@ -120,11 +122,12 @@ _SMALL_BUSINESS = [
     ("Assets:Anlagen:Betriebsausstattung", False),
     ("Liabilities:Bank:Kredit", True),
     ("Liabilities:Kreditkarte", True),
+    ("Liabilities:Finanzamt:Umsatzsteuer-Reverse-Charge", True),
     ("Equity:Privat:Einlagen", False),
     ("Equity:Privat:Entnahmen", False),
-    ("Income:Erloese:Leistungen", False),
-    ("Income:Erloese:Waren", False),
-    ("Income:Erloese:Sonstige", False),
+    ("Income:Leistungen", False),
+    ("Income:Waren", False),
+    ("Income:Sonstige", False),
     ("Income:Zinsertraege", False),
     ("Expenses:Wareneinkauf", False),
     ("Expenses:Fremdleistungen", False),
