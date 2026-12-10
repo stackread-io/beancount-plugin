@@ -38,6 +38,7 @@ list into `review.md` of the run.
 - [ ] Is no anti-pattern AP-1 to AP-15 present?
 - [ ] Does each area that can be empty have an empty state (ST-1)?
 - [ ] Is there one primary action for each group (S-9, PG-1)?
+- [ ] Does the code use each EUI component as its page shows (CR-15)?
 
 **Charts and tables (if present)**
 

@@ -19,12 +19,15 @@ The standard has two parts:
 ## 0. How to use this standard
 
 - Read this file before you design or change a view.
+- Before you design, plan, build or review with an EUI component, read its page on
+  `eui.elastic.co/docs` (CR-15). The page of each component is in section 16 of
+  [`implementation.md`](design-standard/implementation.md) (IM-1).
 - Load the modules that the [load matrix](#load-matrix) names for the task. In the plan, list the
   modules that you loaded.
 - Apply each rule that is applicable to the element.
 - Each rule has an identifier, for example `S-9`. Give the identifier when you refer to a rule in
   a plan, a review or a commit message. The identifiers are unique across the design standard and
-  the language standard.
+  the language standard. The prefix `IM` is for the rules of the implementation (section 16).
 - "Must" and "do not" are mandatory. "Prefer" is the default: do not use the alternative without
   a reason.
 - If a rule is in conflict with an explicit instruction from the developer, obey the developer.
@@ -71,6 +74,7 @@ load no module. The core rules for text (CR-1, CR-2, CR-3, CR-5, CR-6, CR-12) ar
 | **CR-11** | A flow that writes to the book shows a preview first. Before an action that the user cannot undo, ask for a confirmation. | FL-1, FL-6 |
 | **CR-13** | Status colors come from the theme. Text in a status color uses the text tokens. | HS-7, HS-8 |
 | **CR-14** | Each chart has an accessible name and a description. Text has a contrast of 4.5:1. The keyboard reaches each control. | D-31, D-33, PG-12 |
+| **CR-15** | Read the EUI page of each component before you design, plan, build or review with it. Use the props of its examples. | IM-1 |
 
 ## Anti-patterns
 
@@ -121,7 +125,7 @@ from its own load matrix.
 | [`flows.md`](design-standard/flows.md) | 18, 19 | ST, FL | Empty states, loading, toasts, confirmations, flows with steps, periods, filters |
 | [`prevention.md`](design-standard/prevention.md) | 7 | P | Input, import, forms, checks |
 | [`status.md`](design-standard/status.md) | 14, 15 | HS, N | Status, health, severity, checks, trees |
-| [`implementation.md`](design-standard/implementation.md) | 16 | — | Each prototype and each code change in the UI |
+| [`implementation.md`](design-standard/implementation.md) | 16 | IM | Each prototype and each code change in the UI |
 
 Typical combinations (modules of the language standard in brackets):
 

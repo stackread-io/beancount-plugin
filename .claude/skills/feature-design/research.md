@@ -20,7 +20,11 @@ search, send a sub-agent with a fresh context and a precise question.
 3. **The reference catalog** [`dev/design/references.md`](../../../dev/design/references.md):
    results of earlier runs. Use an entry if it answers the question of this request. The catalog
    is not a list of the sources to use.
-4. **External sources that you select for this request.** Select the products and documents
+4. **The EUI documentation** (`eui.elastic.co/docs`), for K2 and K3. Read the page of each
+   component that the design can use, with its guidelines (CR-15). Section 16 of
+   [`implementation.md`](../../../dev/design-standard/implementation.md) gives the page of each
+   component (IM-1).
+5. **External sources that you select for this request.** Select the products and documents
    that solve the same task for a similar end user. Use primary sources: the official
    documentation, the source code, the release notes. Look at 2 or more independent products when
    the question is about a design decision. Examples of sources that earlier runs used:
@@ -39,5 +43,10 @@ each question:
 
 - What exists, with the exact file, branch, tool or URL.
 - The decision: **reuse**, **adapt** or **build new**, and the reason.
+
+For K2 and K3, list each EUI page that you read (CR-15). Give for each page:
+
+- the component and the path,
+- the props and the "Do" and "Don't" items that the design uses.
 
 Add each new external finding to `dev/design/references.md` with its source URL and the date.

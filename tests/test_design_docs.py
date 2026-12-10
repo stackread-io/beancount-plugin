@@ -41,7 +41,7 @@ SIZE_LIMITS = {SKILL: 15_000, DEVELOP: 15_000, WRITE_DOCS: 15_000,
                **{core: 16_000 for core, _ in STANDARDS.values()}}
 MODULE_LIMIT = 20_000
 
-PREFIXES = "V|T|L|W|A|H|P|E|D|C|B|S|TB|HS|N|F|ST|FL|PG|CR|AP|BU"
+PREFIXES = "V|T|L|W|A|H|P|E|D|C|B|S|TB|HS|N|F|ST|FL|PG|CR|AP|BU|IM"
 DEFINITION = re.compile(r"^(?:- |\| )\*\*((?:" + PREFIXES + r")-\d+[a-z]?)\*\*", re.M)
 REFERENCE = re.compile(r"(?<![\w-])((?:" + PREFIXES + r")-\d+[a-z]?)(?![\w-])")
 PATTERN_DEF = re.compile(r"^## (PT-\d+):", re.M)
@@ -97,7 +97,7 @@ def test_rule_ids_are_unique() -> None:
 
 def test_standard_has_rules() -> None:
     defs = _definitions()
-    for prefix in ("CR", "AP", "BU", "V", "W", "F", "ST", "FL", "PG", "HS", "D", "E"):
+    for prefix in ("CR", "AP", "BU", "V", "W", "F", "ST", "FL", "PG", "HS", "D", "E", "IM"):
         assert any(k.startswith(prefix + "-") for k in defs), f"No rule with prefix {prefix}- found."
 
 

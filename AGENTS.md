@@ -73,5 +73,6 @@ its `SKILL.md` and follow the steps.
 - Writing "Januar". Write "Jänner" (L-1, F-9).
 - Starting a page with a row of metric tiles (AP-1).
 - Writing a design without loading the modules of the two load matrices.
+- Using an EUI component without reading its page on eui.elastic.co (CR-15).
 - Copying a prototype into `main`. Write the code again in phase B of `develop`.
 - Building before the release of the tickets, or asking and waiting during an AFK session.

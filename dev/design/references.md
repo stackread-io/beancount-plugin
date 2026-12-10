@@ -113,6 +113,35 @@ Source: `eui.elastic.co/docs`, read 2026-12-07. The design and language standard
   steps, super date picker, page template, page header, breadcrumbs, tabs, basic table, table
   layout guidelines, health, badge). Sources of sections 18 to 20 of the design standard.
 
+Source of REF-E3 to REF-E6: four Kibana screenshots from the developer, read 2026-12-10. The
+images are not in the repository. The full descriptions are in the file `research.md` of the run
+folder `dev/design/runs/2026-12-10-eui-patterns/` on branch `claude/eui-design-patterns-hzmeoy`.
+The run folder is not on `main`.
+
+- **REF-E3 Grouped table with trend** (Logs "Categories"). Each row is a group with a count, a
+  sparkline, a change ("↑ +105 %", "↑ new"), a score as a dot and a number, and an expand arrow.
+  An expanded row shows 5 example entries of the group. Pattern PT-7.
+- **REF-E4 Detail flyout** (Security alert). The list stays visible. The flyout has a title, a
+  date, header actions, tabs, a row of 4 key facts (status badge with a menu, severity, score, rule
+  link), a reason sentence with value tokens, a field table and collapsible related sections. One
+  action button with a menu in the footer. Pattern PT-8.
+- **REF-E5 Event detail page and app frame** (Observability alert). Two header rows (dark: logo,
+  search; light: breadcrumbs, one link). A side menu with a heading, groups with bold titles and
+  the current link in blue. The title is a sentence with the value. A grid of facts (actual,
+  expected, duration, status). A chart with a threshold band and a marker. A history panel.
+  Patterns PT-9 and PT-11.
+- **REF-E6 List page** (Cases). Page header with a secondary and a primary button, an optional
+  row of 4 counts, a search field, filter buttons with counts, "Showing 3 of 3", "Columns", a
+  table with check boxes, badges, status, severity and a "…" menu. Pattern PT-10.
+- **REF-E7 Private EUI project** (an earlier private project of the developer, read 2026-12-10).
+  Its list page builds REF-E6 in one file. It has no reusable components. Model for the structure
+  of PT-10, not for the code.
+- **REF-E8 Page template and side nav** (`eui.elastic.co/docs/components/templates/page-template/`
+  with its guidelines, `/docs/components/navigation/side-nav/`, read 2026-12-10). Use
+  `EuiPageTemplate` with `.Sidebar`, `.Header` and `.Section`, not plain `EuiPage`.
+  `EuiSideNav` takes `items`, a `heading` and `mobileTitle`. On small screens it becomes an
+  accordion. Do not mix linked and not linked root items.
+
 ## Enforcement of design rules: diagram-design
 
 Source: `github.com/cathrynlavery/diagram-design`, version 2.6 (installed plugin and `AGENTS.md`),

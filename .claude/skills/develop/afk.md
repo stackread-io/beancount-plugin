@@ -14,6 +14,8 @@ in the draft PR. Read this file at the start of each AFK session.
 4. Work on the branch that the session gives you. If the session gives no branch, create
    `ticket/<n>-<slug>` from `origin/main`.
 5. Load the modules of the standards that the ticket names. Read `AGENTS.md`.
+6. Read each EUI page that the ticket names under "EUI pages" (CR-15, IM-1). Read the page of
+   each other EUI component before you use it.
 
 ## Open questions
 
@@ -68,7 +70,8 @@ Send a sub-agent with a fresh context (step 9). Give it these inputs:
 
 > Review this diff on three axes. Spec: does the diff do each acceptance criterion of the ticket,
 > and nothing that "Out of scope" excludes? Standards: does the diff break a rule of the design
-> standard, the language standard or AGENTS.md? Docs: go through each item of
+> standard, the language standard or AGENTS.md? Does the code use each EUI component as its page
+> on eui.elastic.co/docs shows (CR-15)? Docs: go through each item of
 > .claude/skills/write-docs/review.md for each changed document and for each document that the
 > change makes wrong. For each finding, give the file and
 > line, the axis, the rule identifier if there is one, what is wrong and the repair. Report only

@@ -41,7 +41,7 @@ Step 1 of `develop` sets the UI class with [`classify.md`](../develop/classify.m
    anti-patterns, budget and load matrix.
 2. Load the modules that the two load matrices name for the class and the task.
 3. Read [`dev/design/patterns.md`](../../../dev/design/patterns.md). Select the candidate
-   patterns PT-0 to PT-6.
+   patterns PT-0 to PT-11.
 
 **Gate:** `brief.md` lists the loaded modules of both standards and the candidate patterns.
 
@@ -52,7 +52,8 @@ catalog, external sources that you select for the request. Write new findings in
 [`dev/design/references.md`](../../../dev/design/references.md), so that the next run finds them.
 
 **Gate:** `research.md` of the run names for each question: what exists, where, and the decision
-reuse, adapt or build new.
+reuse, adapt or build new. For K2 and K3, it names the EUI page of each component that the design
+can use (CR-15).
 
 ### 4. Rough plan
 
@@ -60,6 +61,7 @@ Fill in [`templates/plan.md`](templates/plan.md). The plan names the pattern, th
 code, the rule identifiers that apply, the budget, and each conflict with the standards.
 
 **Gate:** each section of the template has content. The table "Rules that apply" is not empty.
+The section "EUI pages" names the page of each EUI component of the design (CR-15).
 
 ### 5. Grill
 

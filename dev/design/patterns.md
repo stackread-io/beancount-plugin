@@ -18,8 +18,16 @@ The workflow that uses this catalog: `.claude/skills/feature-design/SKILL.md`.
 | PT-4 | Planned items with status | Recurring payments, forecast | `src/report/ForecastTab.tsx` | REF-A4, REF-Y5 |
 | PT-5 | Rule editor with matches | Categorisation rules | `plugin/mcp/beancount_mcp/rules.py` | REF-A6 |
 | PT-6 | Check result and reconciliation | Data checks, balance against the bank | `assess_book`, `bean-check`, `balance` entries | REF-A5, REF-Y4 |
+| PT-7 | Grouped table with trend | Spending by payee or category, with a trend and examples | `GroupedTrendTable` in `plugin/ui/` (planned, spec #41) | REF-E3 |
+| PT-8 | Detail flyout from a list | Details of one transaction, rule or finding | `DetailFlyout` in `plugin/ui/` (planned, spec #41) | REF-E4 |
+| PT-9 | Event detail page with a threshold chart | A budget overrun, a balance under a limit | `EventDetailPage`, `ThresholdChart` in `plugin/ui/` (planned, spec #41) | REF-E5 |
+| PT-10 | List page | Each list: transactions, rules, proposals, findings | `ListTable`, `ListPage` in `plugin/ui/` (planned, spec #41) | REF-E6, REF-E7 |
+| PT-11 | App frame | The frame of each page: header rows, side menu, breadcrumbs | `AppFrame` in `plugin/ui/` (planned, spec #41) | REF-E5, REF-E8 |
 
 `src/…` paths are in `plugin/report-ui-prototype/` on branch `claude/wonderful-feynman-036dsc`.
+PT-7 to PT-11 are planned as reusable components in the package `plugin/ui/` (spec #41,
+[ADR 0005](../adr/0005-eui-component-library.md)). The lists of PT-2, PT-4, PT-5 and PT-6 use
+PT-10.
 The reference IDs are in [`references.md`](references.md). They show where an earlier run saw the
 pattern. They are examples, not a model to copy.
 
@@ -49,7 +57,7 @@ pattern. They are examples, not a model to copy.
 - **Structure:** a table of proposals with status (new, already in the book, skipped) and the
   reason (PG-11). Selection with a check box (TB-1). Bulk action "Buchungen übernehmen" as the
   primary button (TB-4, S-9). A summary line with the counts. After the action: a toast with the
-  count and "Rückgängig machen" (ST-6, FL-1).
+  count and "Rückgängig machen" (ST-6, FL-1). The list uses PT-10.
 - **Base:** `propose_transactions` (proposal with duplicate key, `skipped_as_already_imported`),
   `commit_proposal`. In the chat today; a page would be class K3.
 - **Rules:** `pages` (TB, PG), `flows` (FL-1, FL-6, ST-6), `numbers`, `messages`.
@@ -71,7 +79,7 @@ pattern. They are examples, not a model to copy.
 
 - **Structure:** a list of upcoming payments in date order: date, payee, account, amount, status
   (due, overdue, paid, skipped) and the running balance. A control for the horizon. In the chart of
-  PT-1: the forecast as a dashed line.
+  PT-1: the forecast as a dashed line. The list uses PT-10.
 - **Base:** `ForecastTab.tsx`, `Schedule` in `src/data/types.ts`, `custom "schedule"` entries,
   research in `docs/research/plan-forecast-variance.md` (beanahead as model).
 - **Rules:** `pages`, `status` (HS for the status), `numbers`, `charts`.
@@ -83,6 +91,7 @@ pattern. They are examples, not a model to copy.
 
 - **Structure:** a list of rules (pattern, target account, stage). The editor has the conditions
   and the action, and under them the transactions that match now. Bulk action "Regel anwenden".
+  The list of rules and the list of matches use PT-10.
 - **Base:** `rules.py` (`custom "rule"` entries), the tools `add_rule`, `list_rules`,
   `remove_rule`, `history.py` (proposal from history).
 - **Rules:** `pages`, `flows` (FL-1 for "Regel löschen"), `help`, `messages`.
@@ -94,12 +103,95 @@ pattern. They are examples, not a model to copy.
 - **Structure:** a list of findings by severity (HS-0 to HS-5): title, account, period, the
   value, and an action that repairs it. At the top, a summary with the count for each severity.
   For a reconciliation: the balance of the bank as input, the difference to the book, until the
-  difference is 0.
+  difference is 0. The list of findings uses PT-10.
 - **Base:** `assess_book` (gaps, unusual entries), `bean-check`, `balance` entries in the book.
 - **Rules:** `status`, `messages` (E-18 for a warning about a different part), `flows` (ST-1 for
   "no findings"), `pages`.
 - **Typical decisions:** Which checks? How often, and who starts them (command, scheduled task)?
   Where does the result appear (chat, report)? Which severity for which finding?
+
+## PT-7: Grouped table with trend
+
+- **Structure:** one row for each group (payee, category). Columns: the count or the amount
+  (right-aligned, PG-4), a sparkline with 12 values or fewer (C-19, BU-3), the change with a sign
+  and a text ("+105 %", "−12 %", "Neu"), the group name, the status, an expand button. An expanded
+  row shows the newest 5 entries of the group. The count line and the pagination come from PT-10
+  (CR-9, TB-2, TB-7).
+- **Base:** `GroupedTrendTable` in `plugin/ui/` (planned, spec #41). Model: REF-E3.
+- **Rules:** `charts` (C-18 to C-20), `pages` (TB, PG-4, PG-7), `numbers` (F-2, F-4, F-7), `flows`
+  (ST-1 to ST-4).
+- **Typical decisions:** Which period does the sparkline show? Does the change compare with the
+  last period or with the average? Which column is sorted first?
+
+## PT-8: Detail flyout from a list
+
+- **Structure:** the list stays visible. `EuiFlyout` with `type="push"` (H-11). Header: title,
+  date as subtitle, header actions. Tabs, 6 at maximum (BU-6). A row of up to 4 key facts (BU-5).
+  A reason sentence with value tokens. A field table. Collapsible related sections. One primary
+  action in the footer (S-9).
+- **Base:** `DetailFlyout` in `plugin/ui/` (planned, spec #41). Model: REF-E4.
+- **Rules:** `pages` (PG-3, PG-11, S-9), `status` (HS-0 to HS-5), `flows` (FL-1, ST-6),
+  `help` (H-11).
+- **Typical decisions:** Which key facts? Which tabs? Does the primary action change the book
+  (then FL-1)? The reason sentence and the status badge with a menu have no rule yet; describe them
+  in the plan.
+
+## PT-9: Event detail page with a threshold chart
+
+- **Structure:** the title is a sentence with the value ("Lebensmittel 18 % über Plan"). A status
+  badge and one primary action in the page header (PG-1, BU-4). Tabs (PG-3). A grid of facts:
+  actual, expected, period, status. A panel with the threshold chart at full width (D-27). Then the
+  history panel. The threshold band and the marker have a text label (D-36, CR-4).
+- **Base:** `EventDetailPage`, `ThresholdChart` in `plugin/ui/` (planned, spec #41). Model:
+  REF-E5.
+- **Rules:** `charts` (D-2, D-7, D-31, D-33, D-36), `pages` (PG-1, PG-3), `status` (HS),
+  `numbers`.
+- **Typical decisions:** Which event opens the page (budget, balance, check)? Which period does the
+  chart show? Which facts go into the grid? The threshold band has no rule yet; describe it in the
+  plan.
+
+## PT-10: List page
+
+The base for all lists. The data type sets the content with one configuration object: columns,
+filters, statuses and actions.
+
+- **Structure:** `ListPage` has the page header (title, optional description of one sentence,
+  actions with one primary button at the right end, CR-8, PG-1), an optional metric row and
+  `ListTable`. `ListTable` has, from top to bottom:
+  1. Toolbar: search field, filter buttons with the count of options, "Filter zurücksetzen" when a
+     filter is active (FL-9), "Spalten auswählen".
+  2. Count line: "1–25 von 45 Buchungen" (TB-2), or the bulk actions "2 ausgewählt" (TB-4 to TB-6).
+  3. Table: check boxes on the left (TB-1), row actions on the right, 2 visible at maximum (PG-10,
+     BU-7), 25 rows (CR-9).
+  4. Pagination: "Zeilen pro Seite: 25" and the options 10, 25, 50, 100 (TB-7 to TB-9). The
+     number of rows is saved in `localStorage` (TB-10).
+  5. Empty state in place of the table (ST-1, ST-2).
+
+  A tab of a page uses `ListTable` without the page header.
+- **Base:** `ListTable`, `ListPage` in `plugin/ui/` (planned, spec #41). Model: the structure of
+  REF-E6 and REF-E7, not their code.
+- **Rules:** `pages` (TB-1 to TB-12, PG-4 to PG-11, S-9), `flows` (FL-1 to FL-3, FL-9, ST-1 to
+  ST-6), `status` (HS-0 to HS-5), `numbers` (F-13).
+- **Typical decisions:** Which columns and which filters? Which bulk actions? Does the data type
+  show the metric row? Show it only if it answers the primary goal of the page (B-1). Each metric
+  has its own panel (B-6), 4 at maximum (BU-5). This is an accepted conflict with AP-1
+  ([ADR 0005](../adr/0005-eui-component-library.md)). Does a delete give a toast with "Rückgängig
+  machen" (the book can undo it) or a confirmation (FL-1, FL-2)?
+
+## PT-11: App frame
+
+- **Structure:** `EuiPageTemplate` with `.Sidebar`, `.Header` and `.Section`, not plain `EuiPage`.
+  Header row 1 (dark): logo, sitewide search, help. Header row 2 (light): one row of breadcrumbs,
+  the last item is not a link (PG-2), and one page link on the right. The side menu is
+  `EuiSideNav` with a heading, groups with bold titles and links. The current link is bold and has
+  `aria-current="page"` (CR-4). On small screens, the side menu has its own button "Menü öffnen".
+  No footer, no hamburger menu.
+- **Base:** `AppFrame` in `plugin/ui/` (planned, spec #41). The menu comes from a configuration
+  object. Model: REF-E5, REF-E8.
+- **Rules:** `pages` (PG-2), `implementation` (IM-1: page template and side nav), `text` (CR-2 for
+  the names of icon buttons).
+- **Typical decisions:** Which groups and links does the menu have? Which page link goes into
+  header row 2? Do not mix linked and not linked root items of the menu (REF-E8).
 
 ## Examples: from a request to patterns
 

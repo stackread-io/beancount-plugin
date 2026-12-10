@@ -23,6 +23,7 @@ ticket. Name the layers that it goes through: MCP tool, logic, report, text, tes
 
 - Load: `dev/design-standard.md` <modules>, `dev/language-standard.md` <modules>.
 - Rules that apply: <rule identifiers from plan.md, or "none">.
+- EUI pages: <paths under `eui.elastic.co/docs/` from plan.md, section "EUI pages", or "none"> (CR-15).
 
 ## Docs
 
