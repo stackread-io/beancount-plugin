@@ -109,10 +109,6 @@ def test_the_small_business_book_opens_the_small_business_chart():
     assert opened == {a for a, _ in gen.SMALL_BUSINESS_CHART} | {"Equity:Opening-Balances"}
 
 
-@pytest.mark.skipif(not hasattr(charts, "_SMALL_BUSINESS"), reason="ticket #52 is not merged")
-def test_the_generator_uses_the_starter_chart_of_charts_py():
-    assert gen.SMALL_BUSINESS_CHART == charts._SMALL_BUSINESS
-
 
 @pytest.mark.parametrize("target_group", sorted(gen.GENERATORS))
 def test_the_generator_output_equals_the_committed_files(target_group, tmp_path):

@@ -122,49 +122,9 @@ RESTAURANTS = ("Café Beispiel", "Gasthaus Muster", "Restaurant Fiktiv", "Bistro
 GWG = ("Monitor", "Drucker", "Headset", "Dockingstation", "Bürosessel", "Tablet")
 REVENUE_LIMIT = Decimal("55000")  # Kleinunternehmerregelung from 2025, gross
 
-# The starter chart of the target group Kleinunternehmen (ticket #52, PR #57:
-# charts._SMALL_BUSINESS). A copy until #57 is merged. Then use the chart of
-# charts.py; tests/test_demo_books.py checks that the two lists are equal.
-# The Testbuch opens each account of the chart and books only on them.
-SMALL_BUSINESS_CHART = [
-    ("Assets:Bank:Geschaeftskonto", True),
-    ("Assets:Bank:Sparkonto", True),
-    ("Assets:Kassa", False),
-    ("Assets:Anlagen:Betriebsausstattung", False),
-    ("Liabilities:Bank:Kredit", True),
-    ("Liabilities:Kreditkarte", True),
-    ("Liabilities:Finanzamt:Umsatzsteuer-Reverse-Charge", True),
-    ("Equity:Privat:Einlagen", False),
-    ("Equity:Privat:Entnahmen", False),
-    ("Income:Leistungen", False),
-    ("Income:Waren", False),
-    ("Income:Sonstige", False),
-    ("Income:Zinsertraege", False),
-    ("Expenses:Wareneinkauf", False),
-    ("Expenses:Fremdleistungen", False),
-    ("Expenses:Abschreibung:AfA", False),
-    ("Expenses:Abschreibung:GWG", False),
-    ("Expenses:Raum:Miete", False),
-    ("Expenses:Raum:Energie", False),
-    ("Expenses:Buero:Material", False),
-    ("Expenses:Buero:Software-Abos", False),
-    ("Expenses:Buero:Telefon-Internet", False),
-    ("Expenses:Buero:Porto", False),
-    ("Expenses:Fahrzeug:Kilometergeld", False),
-    ("Expenses:Fahrzeug:Kosten", False),
-    ("Expenses:Reisen:Fahrtkosten", False),
-    ("Expenses:Reisen:Diaeten-Naechtigung", False),
-    ("Expenses:Werbung", False),
-    ("Expenses:Bewirtung", False),
-    ("Expenses:Fortbildung-Fachliteratur", False),
-    ("Expenses:Beratung:Steuerberatung", False),
-    ("Expenses:Versicherungen:Betrieblich", False),
-    ("Expenses:Sozialversicherung:SVS", False),
-    ("Expenses:Beitraege:WKO", False),
-    ("Expenses:Finanzen:Bankspesen", False),
-    ("Expenses:Finanzen:Kreditzinsen", False),
-    ("Expenses:Sonstiges", False),
-]
+# The starter chart of the target group Kleinunternehmen (ticket #52). The
+# Testbuch opens each account of the chart and books only on them.
+SMALL_BUSINESS_CHART = charts._SMALL_BUSINESS
 
 
 def small_business(rng: random.Random) -> list[Txn]:
