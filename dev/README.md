@@ -149,11 +149,26 @@ Coverage, both ways:
 
 Links:
 
-- Each relative link and each anchor in `README.md`, `THIRD_PARTY_LICENSES.md`, `docs/**/*.md` and
-  `dev/README.md` resolves.
+- Each relative link and each anchor in `README.md`, `THIRD_PARTY_LICENSES.md`, `CONTRIBUTING.md`,
+  `SECURITY.md`, `CODE_OF_CONDUCT.md`, `docs/**/*.md` and `dev/README.md` resolves.
 - No relative link in `docs/` leaves `docs/`. The docs site publishes only `docs/`. The rule is in
   [`end-user.md`](../.claude/skills/write-docs/end-user.md#rules-for-end-user-text).
 - The check ignores links in code blocks and code spans. These links are examples.
+
+Community files:
+
+- `CONTRIBUTING.md`, `SECURITY.md` and `CODE_OF_CONDUCT.md` contain no e-mail address.
+
+`tests/test_issue_forms.py` checks the issue forms in `.github/ISSUE_TEMPLATE/`:
+
+- Each file is valid YAML.
+- `bug.yml` sets only the label `bug`. `feature.yml` sets only the label `enhancement`. No form
+  sets `spec`, `ticket` or `ready-for-agent`.
+- The first element of each form is the notice that the repository is public.
+- `config.yml` turns off blank issues and links to the private security report.
+
+The test needs PyYAML from the dependency group `docs`. `tools/check.sh` runs it in the step
+"Docs site".
 
 `tests/test_design_docs.py` checks the relative links of the workflow files, without anchors.
 
@@ -226,6 +241,9 @@ contains a copy of each export.
 ```
 .claude-plugin/marketplace.json   marketplace entry
 THIRD_PARTY_LICENSES.md           licences of the runtime packages, fonts and adapted texts
+CONTRIBUTING.md                   how an outside developer proposes a change
+SECURITY.md                       how to report a security weakness privately
+CODE_OF_CONDUCT.md                code of conduct (Contributor Covenant 2.1)
 plugin/.claude-plugin/plugin.json plugin manifest
 plugin/.mcp.json                  starts the server with `uv run`
 plugin/pyproject.toml             Python package (beancount-mcp)
@@ -238,6 +256,7 @@ tools/                            anonymizer, acceptance test for real exports, 
                                   check.sh (all checks of the CI), mkdocs_hooks.py (docs site)
 mkdocs.yml                        configuration of the docs site (docs/ on GitHub Pages)
 .github/workflows/                CI: tests.yml (tools/check.sh), pages.yml (docs site)
+.github/ISSUE_TEMPLATE/           issue forms: bug.yml, feature.yml, config.yml
 dev/                              documentation for developers
 dev/README.md                     entry for developers (this file)
 dev/design-standard.md            design standard (core rules), modules in dev/design-standard/

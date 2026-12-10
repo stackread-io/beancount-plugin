@@ -12,9 +12,9 @@ Coverage, both ways:
   a dependency; the licence of each row agrees with the installed metadata; each font licence file
   OFL-*.txt has a row (spec #19, Q12).
 
-Links: each relative link and each anchor in README.md, THIRD_PARTY_LICENSES.md, docs/**/*.md and
-dev/README.md resolves. No relative link in docs/ leaves docs/: the docs site (mkdocs.yml) publishes
-only docs/.
+Links: each relative link and each anchor in README.md, THIRD_PARTY_LICENSES.md, CONTRIBUTING.md,
+SECURITY.md, CODE_OF_CONDUCT.md, docs/**/*.md and dev/README.md resolves. No relative link in
+docs/ leaves docs/: the docs site (mkdocs.yml) publishes only docs/.
 
 Each check is a function that takes paths, so that the adversarial tests at the end can run it on
 made-up files. A case that must fail and does not, or a case that must pass and does not, fails
@@ -45,7 +45,8 @@ FONTS = ROOT / "plugin" / "mcp" / "beancount_mcp" / "fonts"
 LICENCES_DOC = ROOT / "THIRD_PARTY_LICENSES.md"
 DOCS = ROOT / "docs"
 REPO_URL = "https://github.com/b0r1sp/beancount-plugin"
-LINKED_DOCS = [ROOT / "README.md", LICENCES_DOC, ROOT / "dev" / "README.md",
+COMMUNITY_DOCS = [ROOT / "CONTRIBUTING.md", ROOT / "SECURITY.md", ROOT / "CODE_OF_CONDUCT.md"]
+LINKED_DOCS = [ROOT / "README.md", LICENCES_DOC, *COMMUNITY_DOCS, ROOT / "dev" / "README.md",
                *sorted(DOCS.rglob("*.md"))]
 
 FENCE = re.compile(r"^ {0,3}(`{3,}|~{3,}).*?^ {0,3}\1[`~]*[^\S\n]*$", re.M | re.S)
@@ -335,6 +336,23 @@ def test_no_relative_link_leaves_docs(path: Path) -> None:
 def test_relative_links_and_anchors_resolve(path: Path) -> None:
     broken = broken_links(path)
     assert not broken, f"{_rel(path)} has broken links; correct the path or the anchor: {broken}"
+
+
+# --- Community files -----------------------------------------------------------------------------
+
+EMAIL = re.compile(r"[\w.+-]+@[\w-]+(?:\.[\w-]+)+")
+
+
+def email_addresses(path: Path) -> list[str]:
+    """E-mail addresses in a file. The community files give no address (spec #19, Q11)."""
+    return EMAIL.findall(path.read_text(encoding="utf-8"))
+
+
+@pytest.mark.parametrize("path", COMMUNITY_DOCS, ids=_rel)
+def test_community_file_has_no_email_address(path: Path) -> None:
+    found = email_addresses(path)
+    assert not found, (f"{_rel(path)} gives an e-mail address. Link to the private security report "
+                       f"{REPO_URL}/security/advisories/new instead: {found}")
 
 
 # --- Adversarial cases: each check must fail on a gap and pass without one -----------------------
@@ -642,3 +660,10 @@ def test_link_stays_in_docs(pages: Path, link: str) -> None:
 def test_link_leaves_docs(pages: Path, link: str, finding: str) -> None:
     page = _write(pages / "docs" / "page.md", f"# Page\n\n{link}\n")
     assert links_out_of(page, pages / "docs") == [finding]
+
+
+def test_email_check_finds_an_address_and_ignores_the_word(tmp_path: Path) -> None:
+    found = _write(tmp_path / "A.md", "Write to report@example.org.")
+    clean = _write(tmp_path / "B.md", "Using an official e-mail address is in scope.")
+    assert email_addresses(found) == ["report@example.org"]
+    assert email_addresses(clean) == []

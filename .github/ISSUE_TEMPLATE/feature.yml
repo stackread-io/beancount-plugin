@@ -1,0 +1,35 @@
+name: Feature request
+description: Ask for a function that the plugin does not have.
+labels: ["enhancement"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        **This repository is public. Everybody can read this request.**
+        Write no names, IBANs, amounts or files from your book. Use made-up values in examples.
+  - type: textarea
+    id: problem
+    attributes:
+      label: What is the problem?
+      description: Tell what you cannot do today, or what takes too much time.
+      placeholder: I must sort each receipt to the correct account by hand.
+    validations:
+      required: true
+  - type: textarea
+    id: result
+    attributes:
+      label: What result do you want?
+      description: Tell what you see or get when the function exists.
+      placeholder: Claude suggests the account for each receipt, and I confirm it.
+    validations:
+      required: true
+  - type: textarea
+    id: today
+    attributes:
+      label: How do you work today?
+      description: Tell the steps that you do today, with the plugin or with a different tool.
+      placeholder: |
+        1. I open each receipt.
+        2. I write the account into the request to Claude.
+    validations:
+      required: false

@@ -42,8 +42,8 @@ The standard has two parts:
 | Chat answers after a command, messages of the MCP tools (UI class K1) | End user | German (Austria), voice and tone of this file | Core rules, `text`, `numbers`, `messages` |
 | `description` in the front matter of a command (`plugin/commands/*.md`), UI class K1 | End user | English until the spec for a multilanguage UI decides | Core rules except CR-1, `text` |
 | Body of a command, `plugin/skills/*/SKILL.md`, docstrings of the MCP tools | Agent | English, ASD-STE100 | [Developer text](#developer-text), `write-docs`: text for agents |
-| Documentation for end users: `README.md`, `plugin/README.md`, `docs/` | End user | English. Short sentences, steps as numbered lists. | [Developer text](#developer-text), rules 1 to 4, `write-docs`: end-user branch |
-| Documentation for developers: `dev/`, skills, ADRs, `CLAUDE.md` | Developer, agent | English, ASD-STE100 | [Developer text](#developer-text), `write-docs`: developer branch |
+| Documentation for end users: `README.md`, `plugin/README.md`, `docs/`, issue forms in `.github/ISSUE_TEMPLATE/` | End user | English. Short sentences, steps as numbered lists. | [Developer text](#developer-text), rules 1 to 4, `write-docs`: end-user branch |
+| Documentation for developers: `dev/`, skills, ADRs, `CLAUDE.md`, `CONTRIBUTING.md`, `SECURITY.md`, `CODE_OF_CONDUCT.md`, `THIRD_PARTY_LICENSES.md` | Developer, agent | English, ASD-STE100 | [Developer text](#developer-text), `write-docs`: developer branch |
 | Commit messages, PR descriptions, issues | Developer | English, ASD-STE100 | [Developer text](#developer-text) |
 | Replies and questions to the developer in the chat | Developer | The language of the developer's message, ASD-STE100 carried over to that language | [Developer text](#developer-text) |
 

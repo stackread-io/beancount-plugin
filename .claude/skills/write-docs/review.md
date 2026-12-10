@@ -19,8 +19,10 @@ finding, or write the reason into the PR, section "Review findings".
    changed docs exists and is spelled as in the code.
 3. **One home.** Each fact has exactly one home. Each other mention is a link, with at most one
    line of summary ([`end-user.md`](end-user.md#one-home-for-each-fact)).
-4. **Right reader, right place.** End-user text is in `README.md`, `plugin/README.md` or `docs/`.
-   Developer text is in `dev/`, the skills or `CLAUDE.md` ([table of readers](SKILL.md#readers)).
+4. **Right reader, right place.** End-user text is in `README.md`, `plugin/README.md`, `docs/` or
+   `.github/ISSUE_TEMPLATE/`. Developer text is in `dev/`, the skills, `CLAUDE.md`,
+   `CONTRIBUTING.md`, `SECURITY.md`, `CODE_OF_CONDUCT.md` or `THIRD_PARTY_LICENSES.md`
+   ([table of readers](SKILL.md#readers)).
 5. **Links.** Each relative link and each anchor resolves.
 6. **Changelog.** A change that the end user can see has an entry under "Unreleased" in
    `docs/changelog.md`, or in the PR if the file does not exist yet.

@@ -1,7 +1,8 @@
 # Documentation for end users
 
 Branch file of [`write-docs`](SKILL.md) for each text that the end user reads: `README.md`,
-`plugin/README.md`, `docs/` and the `description` of a command. The end user installs the plugin
+`plugin/README.md`, `docs/`, the issue forms in `.github/ISSUE_TEMPLATE/` and the `description`
+of a command. The end user installs the plugin
 and keeps a book with it. The end user does not read the code.
 
 The sources of this file are in [`SKILL.md`](SKILL.md#sources-and-licence).

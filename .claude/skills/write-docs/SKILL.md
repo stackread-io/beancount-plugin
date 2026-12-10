@@ -41,10 +41,12 @@ Find the reader of each text in this table. The language and the style for each 
 | Text | Reader | Branch file |
 | --- | --- | --- |
 | `README.md`, `plugin/README.md`, `docs/` | End user | [`end-user.md`](end-user.md) |
+| `.github/ISSUE_TEMPLATE/` (issue forms) | End user | [`end-user.md`](end-user.md) |
 | `description` in the front matter of a file in `plugin/commands/` | End user (UI text, class K1) | [`end-user.md`](end-user.md#command-description), and the [language standard](../../../dev/language-standard.md#audiences) |
 | Messages of the MCP tools, chat answers after a command | End user (UI text, class K1) | Not this skill: [`dev/language-standard.md`](../../../dev/language-standard.md) |
 | Body of a file in `plugin/commands/`, `plugin/skills/*/SKILL.md`, docstrings of the MCP tools | Agent of the end user | [`developer.md`](developer.md), section "Text for agents" |
 | `dev/`, `dev/README.md`, ADRs, diagrams, research | Developer | [`developer.md`](developer.md) |
+| `CONTRIBUTING.md`, `SECURITY.md`, `CODE_OF_CONDUCT.md`, `THIRD_PARTY_LICENSES.md` | Developer | [`developer.md`](developer.md) |
 | `.claude/skills/`, `CLAUDE.md` | Agent of the developer | [`developer.md`](developer.md), section "Text for agents" |
 | Issues, PRs, commit messages | Developer | [`dev/language-standard.md`](../../../dev/language-standard.md#developer-text) |
 

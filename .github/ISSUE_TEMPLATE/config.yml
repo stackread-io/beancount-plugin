@@ -1,0 +1,8 @@
+blank_issues_enabled: false
+contact_links:
+  - name: Documentation
+    url: https://b0r1sp.github.io/beancount-plugin/
+    about: Read the quick start, the guides and the reference of the plugin.
+  - name: Report a security weakness
+    url: https://github.com/b0r1sp/beancount-plugin/security/advisories/new
+    about: Report a weakness privately. Do not open a public issue for it.

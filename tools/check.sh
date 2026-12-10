@@ -14,7 +14,8 @@
 #   1. Tests: uv run --project plugin --group test pytest tests -q
 #   2. Text rules of the design and language standards: tools/check_ui_standard.py --all
 #   3. Build of the report UI, if plugin/report-ui-prototype/package.json exists on this branch
-#   4. Docs site: mkdocs build --strict into site/ (git ignores it), and tests/test_docs_site.py.
+#   4. Docs site: mkdocs build --strict into site/ (git ignores it), tests/test_docs_site.py and
+#      tests/test_issue_forms.py (both need the group docs).
 #      A broken link or anchor in docs/ fails this step.
 #   5. Render and look for each --look URL. The page must already run (npm run dev).
 #
@@ -30,7 +31,7 @@ while [ $# -gt 0 ]; do
       [ $# -ge 2 ] || { echo "--look needs a URL." >&2; exit 2; }
       looks+=("$2"); shift 2 ;;
     -h|--help)
-      sed -n '2,21p' "$0" | sed 's/^# \{0,1\}//'; exit 0 ;;
+      sed -n '2,22p' "$0" | sed 's/^# \{0,1\}//'; exit 0 ;;
     *)
       echo "Unknown argument: $1. See tools/check.sh --help." >&2; exit 2 ;;
   esac
@@ -61,7 +62,7 @@ fi
 step "4/5 Docs site"
 docs_site() {
   NO_MKDOCS_2_WARNING=1 uv run --project plugin --group docs mkdocs build --strict --site-dir site &&
-    uv run --project plugin --group docs --group test pytest tests/test_docs_site.py -q
+    uv run --project plugin --group docs --group test pytest tests/test_docs_site.py tests/test_issue_forms.py -q
 }
 run "docs site" docs_site
 

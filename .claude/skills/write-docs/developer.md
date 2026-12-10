@@ -1,8 +1,9 @@
 # Documentation for developers and agents
 
 Branch file of [`write-docs`](SKILL.md) for each text that a developer or an agent reads: `dev/`,
-ADRs, diagrams, research, the skills, `CLAUDE.md`, and the agent text of the plugin (the body of a
-command, `plugin/skills/*/SKILL.md`, the docstrings of the MCP tools).
+ADRs, diagrams, research, the skills, `CLAUDE.md`, the community files in the root directory, and
+the agent text of the plugin (the body of a command, `plugin/skills/*/SKILL.md`, the docstrings of
+the MCP tools).
 
 The sources of this file are in [`SKILL.md`](SKILL.md#sources-and-licence).
 
@@ -18,6 +19,7 @@ The sources of this file are in [`SKILL.md`](SKILL.md#sources-and-licence).
 | ADRs | `dev/adr/<NNNN>-<slug>.md` | [ADRs](#adrs) |
 | Diagrams | `dev/<name>.html` and `dev/<name>.png` | [Diagrams](#diagrams) |
 | Research and catalogs | `dev/design/` | [Research](#research) |
+| Community files | `CONTRIBUTING.md`, `SECURITY.md`, `CODE_OF_CONDUCT.md`, `THIRD_PARTY_LICENSES.md` | [Developer text](../../../dev/language-standard.md#developer-text). Link to the home of each fact in `dev/` and in the skills. |
 
 All developer text is in English and follows the
 [developer text](../../../dev/language-standard.md#developer-text) rules 1 to 9 (ASD-STE100).

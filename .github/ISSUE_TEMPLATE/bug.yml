@@ -1,0 +1,63 @@
+name: Bug report
+description: Report a result of the plugin that is wrong, or an error message.
+labels: ["bug"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        **This repository is public. Everybody can read this report.**
+        Write no names, IBANs, amounts or files from your book. Replace each real value with a made-up value, for example `AT00 0000 0000 0000 0000` or `123,45 €`.
+
+        To report a security weakness, do not use this form. Use the [private security report](https://github.com/b0r1sp/beancount-plugin/security/advisories/new).
+  - type: textarea
+    id: action
+    attributes:
+      label: What did you do?
+      description: Give the command or the request that you wrote in Claude, and the steps before it.
+      placeholder: |
+        1. I wrote "/beancount:import" and attached a CSV export of my bank.
+        2. I confirmed the preview.
+    validations:
+      required: true
+  - type: textarea
+    id: expected
+    attributes:
+      label: What did you expect?
+      placeholder: The new entry has the amount 123,45 €.
+    validations:
+      required: true
+  - type: textarea
+    id: actual
+    attributes:
+      label: What happened?
+      description: Copy the error message, if there is one. Remove real values first.
+      placeholder: The new entry has the amount 12.345,00 €.
+    validations:
+      required: true
+  - type: dropdown
+    id: where
+    attributes:
+      label: Where did you use the plugin?
+      options:
+        - Cowork in the Claude desktop app
+        - The new Claude experience in the Claude desktop app
+        - The Code tab in the Claude desktop app
+        - Dispatch from the Claude phone app
+        - Other
+    validations:
+      required: true
+  - type: input
+    id: os
+    attributes:
+      label: Which operating system does your computer use?
+      placeholder: macOS 15, Windows 11
+    validations:
+      required: true
+  - type: input
+    id: version
+    attributes:
+      label: Which version of the plugin do you use?
+      description: In the Claude desktop app, open **Customize** > **Plugins** and look at the plugin. If you do not find the version, write "unknown".
+      placeholder: 0.3.0
+    validations:
+      required: false
