@@ -1,0 +1,21 @@
+; Accounts of Max Muster
+2022-01-01 open Equity:Opening-Balances
+2022-01-01 open Assets:Bank:Musterbank:Giro EUR
+  iban: "AT611904300234573201"
+  owner: "Max Muster"
+2022-01-01 open Assets:Bank:Musterbank:Sparbuch EUR
+2022-01-01 open Assets:Depot:Wertpapiere FONDS "FIFO"
+2022-01-01 open Assets:Bargeld EUR
+2022-01-01 open Liabilities:Darlehen:AnnaBeispiel EUR
+2022-01-01 open Income:Gehalt:BeispielWerke EUR
+2022-01-01 open Income:Kursgewinne EUR
+2022-01-01 open Expenses:Lebensmittel EUR
+2022-01-01 open Expenses:Wohnen:Miete EUR
+2022-01-01 open Expenses:Geschenke:Anna EUR
+2022-01-01 open Expenses:Urlaub
+2022-01-01 open Expenses:Bankspesen EUR
+2022-01-01 commodity EUR
+2022-01-01 commodity USD
+2022-01-01 commodity FONDS
+  name: "Muster Weltfonds"
+2025-02-28 close Assets:Bank:Musterbank:Sparbuch

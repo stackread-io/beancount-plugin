@@ -1,0 +1,845 @@
+; Transactions of Max Muster, Musterstraße 5, 1010 Wien
+2022-01-01 pad Assets:Bank:Musterbank:Giro Equity:Opening-Balances
+2022-01-02 balance Assets:Bank:Musterbank:Giro 2500.00 EUR
+2022-01-01 * "Eröffnung Sparbuch Max Muster"
+  Assets:Bank:Musterbank:Sparbuch  4000.00 EUR
+  Equity:Opening-Balances
+2022-02-01 * "Beispiel Werke GmbH" "Gehalt 02/2022 Max Muster" #gehalt
+  iban: "AT483200000012345864"
+  Assets:Bank:Musterbank:Giro  2814.37 EUR
+  Income:Gehalt:BeispielWerke
+2022-02-03 * "Hausverwaltung Muster" "Miete Musterstraße 5 Top 7" ^miete-2022-02
+  Assets:Bank:Musterbank:Giro  -812.40 EUR
+  Expenses:Wohnen:Miete
+2022-02-06 * "BILLA DANKT" "POS 1234 K1 Einkauf"
+  ; comment inside a transaction
+  Expenses:Lebensmittel  87.33 EUR
+    receipt: "beleg-0.pdf"
+  Assets:Bank:Musterbank:Giro
+2022-02-10 * "Apotheke zum Hirschen" ""
+  Expenses:Lebensmittel  12.95 EUR
+  Assets:Bargeld  -12.95 EUR
+2022-02-10 * "Bankomat" "Abhebung Max Muster"
+  Assets:Bargeld  100.00 EUR
+  Assets:Bank:Musterbank:Giro
+2022-02-28 * "Musterbank" "Kontoführung"
+  Expenses:Bankspesen  6.90 EUR
+  Assets:Bank:Musterbank:Giro
+2022-02-15 * "Anna Beispiel" "Geburtstag Anna, IBAN AT61 1904 3002 3457 3201" #anna-beispiel ^geschenk-0
+  Expenses:Geschenke:Anna  50.00 EUR
+  Assets:Bank:Musterbank:Giro
+2022-02-16 * "Weltfonds Sparplan Karl Beispielmann"
+  Assets:Depot:Wertpapiere  3 FONDS {104.31 EUR}
+  Assets:Bank:Musterbank:Giro
+2022-03-01 * "Beispiel Werke GmbH" "Gehalt 03/2022 Max Muster" #gehalt
+  iban: "AT483200000012345864"
+  Assets:Bank:Musterbank:Giro  2814.37 EUR
+  Income:Gehalt:BeispielWerke
+2022-03-03 * "Hausverwaltung Muster" "Miete Musterstraße 5 Top 7" ^miete-2022-03
+  Assets:Bank:Musterbank:Giro  -812.40 EUR
+  Expenses:Wohnen:Miete
+2022-03-06 * "BILLA DANKT" "POS 1234 K1 Einkauf"
+  ; comment inside a transaction
+  Expenses:Lebensmittel  87.33 EUR
+    receipt: "beleg-1.pdf"
+  Assets:Bank:Musterbank:Giro
+2022-03-10 * "Apotheke zum Hirschen" ""
+  Expenses:Lebensmittel  12.95 EUR
+  Assets:Bargeld  -12.95 EUR
+2022-03-10 * "Bankomat" "Abhebung Max Muster"
+  Assets:Bargeld  100.00 EUR
+  Assets:Bank:Musterbank:Giro
+2022-03-28 * "Musterbank" "Kontoführung"
+  Expenses:Bankspesen  6.90 EUR
+  Assets:Bank:Musterbank:Giro
+2022-04-01 * "Beispiel Werke GmbH" "Gehalt 04/2022 Max Muster" #gehalt
+  iban: "AT483200000012345864"
+  Assets:Bank:Musterbank:Giro  2814.37 EUR
+  Income:Gehalt:BeispielWerke
+2022-04-03 * "Hausverwaltung Muster" "Miete Musterstraße 5 Top 7" ^miete-2022-04
+  Assets:Bank:Musterbank:Giro  -812.40 EUR
+  Expenses:Wohnen:Miete
+2022-04-06 * "BILLA DANKT" "POS 1234 K1 Einkauf"
+  ; comment inside a transaction
+  Expenses:Lebensmittel  87.33 EUR
+    receipt: "beleg-2.pdf"
+  Assets:Bank:Musterbank:Giro
+2022-04-10 * "Apotheke zum Hirschen" ""
+  Expenses:Lebensmittel  12.95 EUR
+  Assets:Bargeld  -12.95 EUR
+2022-04-10 * "Bankomat" "Abhebung Max Muster"
+  Assets:Bargeld  100.00 EUR
+  Assets:Bank:Musterbank:Giro
+2022-04-28 * "Musterbank" "Kontoführung"
+  Expenses:Bankspesen  6.90 EUR
+  Assets:Bank:Musterbank:Giro
+2022-05-01 * "Beispiel Werke GmbH" "Gehalt 05/2022 Max Muster" #gehalt
+  iban: "AT483200000012345864"
+  Assets:Bank:Musterbank:Giro  2814.37 EUR
+  Income:Gehalt:BeispielWerke
+2022-05-03 * "Hausverwaltung Muster" "Miete Musterstraße 5 Top 7" ^miete-2022-05
+  Assets:Bank:Musterbank:Giro  -812.40 EUR
+  Expenses:Wohnen:Miete
+2022-05-06 * "BILLA DANKT" "POS 1234 K1 Einkauf"
+  ; comment inside a transaction
+  Expenses:Lebensmittel  87.33 EUR
+    receipt: "beleg-3.pdf"
+  Assets:Bank:Musterbank:Giro
+2022-05-10 * "Apotheke zum Hirschen" ""
+  Expenses:Lebensmittel  12.95 EUR
+  Assets:Bargeld  -12.95 EUR
+2022-05-10 * "Bankomat" "Abhebung Max Muster"
+  Assets:Bargeld  100.00 EUR
+  Assets:Bank:Musterbank:Giro
+2022-05-28 * "Musterbank" "Kontoführung"
+  Expenses:Bankspesen  6.90 EUR
+  Assets:Bank:Musterbank:Giro
+2022-06-01 * "Beispiel Werke GmbH" "Gehalt 06/2022 Max Muster" #gehalt
+  iban: "AT483200000012345864"
+  Assets:Bank:Musterbank:Giro  2814.37 EUR
+  Income:Gehalt:BeispielWerke
+2022-06-03 * "Hausverwaltung Muster" "Miete Musterstraße 5 Top 7" ^miete-2022-06
+  Assets:Bank:Musterbank:Giro  -812.40 EUR
+  Expenses:Wohnen:Miete
+2022-06-06 * "BILLA DANKT" "POS 1234 K1 Einkauf"
+  ; comment inside a transaction
+  Expenses:Lebensmittel  87.33 EUR
+    receipt: "beleg-4.pdf"
+  Assets:Bank:Musterbank:Giro
+2022-06-10 * "Apotheke zum Hirschen" ""
+  Expenses:Lebensmittel  12.95 EUR
+  Assets:Bargeld  -12.95 EUR
+2022-06-10 * "Bankomat" "Abhebung Max Muster"
+  Assets:Bargeld  100.00 EUR
+  Assets:Bank:Musterbank:Giro
+2022-06-28 * "Musterbank" "Kontoführung"
+  Expenses:Bankspesen  6.90 EUR
+  Assets:Bank:Musterbank:Giro
+2022-07-01 * "Beispiel Werke GmbH" "Gehalt 07/2022 Max Muster" #gehalt
+  iban: "AT483200000012345864"
+  Assets:Bank:Musterbank:Giro  2814.37 EUR
+  Income:Gehalt:BeispielWerke
+2022-07-03 * "Hausverwaltung Muster" "Miete Musterstraße 5 Top 7" ^miete-2022-07
+  Assets:Bank:Musterbank:Giro  -812.40 EUR
+  Expenses:Wohnen:Miete
+2022-07-06 * "BILLA DANKT" "POS 1234 K1 Einkauf"
+  ; comment inside a transaction
+  Expenses:Lebensmittel  87.33 EUR
+    receipt: "beleg-5.pdf"
+  Assets:Bank:Musterbank:Giro
+2022-07-10 * "Apotheke zum Hirschen" ""
+  Expenses:Lebensmittel  12.95 EUR
+  Assets:Bargeld  -12.95 EUR
+2022-07-10 * "Bankomat" "Abhebung Max Muster"
+  Assets:Bargeld  100.00 EUR
+  Assets:Bank:Musterbank:Giro
+2022-07-28 * "Musterbank" "Kontoführung"
+  Expenses:Bankspesen  6.90 EUR
+  Assets:Bank:Musterbank:Giro
+2022-08-01 * "Beispiel Werke GmbH" "Gehalt 08/2022 Max Muster" #gehalt
+  iban: "AT483200000012345864"
+  Assets:Bank:Musterbank:Giro  2814.37 EUR
+  Income:Gehalt:BeispielWerke
+2022-08-03 * "Hausverwaltung Muster" "Miete Musterstraße 5 Top 7" ^miete-2022-08
+  Assets:Bank:Musterbank:Giro  -812.40 EUR
+  Expenses:Wohnen:Miete
+2022-08-06 * "BILLA DANKT" "POS 1234 K1 Einkauf"
+  ; comment inside a transaction
+  Expenses:Lebensmittel  87.33 EUR
+    receipt: "beleg-6.pdf"
+  Assets:Bank:Musterbank:Giro
+2022-08-10 * "Apotheke zum Hirschen" ""
+  Expenses:Lebensmittel  12.95 EUR
+  Assets:Bargeld  -12.95 EUR
+2022-08-10 * "Bankomat" "Abhebung Max Muster"
+  Assets:Bargeld  100.00 EUR
+  Assets:Bank:Musterbank:Giro
+2022-08-28 * "Musterbank" "Kontoführung"
+  Expenses:Bankspesen  6.90 EUR
+  Assets:Bank:Musterbank:Giro
+2022-08-15 * "Anna Beispiel" "Geburtstag Anna, IBAN AT61 1904 3002 3457 3201" #anna-beispiel ^geschenk-6
+  Expenses:Geschenke:Anna  50.00 EUR
+  Assets:Bank:Musterbank:Giro
+2022-08-16 * "Weltfonds Sparplan Karl Beispielmann"
+  Assets:Depot:Wertpapiere  3 FONDS {104.31 EUR}
+  Assets:Bank:Musterbank:Giro
+2022-09-01 * "Beispiel Werke GmbH" "Gehalt 09/2022 Max Muster" #gehalt
+  iban: "AT483200000012345864"
+  Assets:Bank:Musterbank:Giro  2814.37 EUR
+  Income:Gehalt:BeispielWerke
+2022-09-03 * "Hausverwaltung Muster" "Miete Musterstraße 5 Top 7" ^miete-2022-09
+  Assets:Bank:Musterbank:Giro  -812.40 EUR
+  Expenses:Wohnen:Miete
+2022-09-06 * "BILLA DANKT" "POS 1234 K1 Einkauf"
+  ; comment inside a transaction
+  Expenses:Lebensmittel  87.33 EUR
+    receipt: "beleg-7.pdf"
+  Assets:Bank:Musterbank:Giro
+2022-09-10 * "Apotheke zum Hirschen" ""
+  Expenses:Lebensmittel  12.95 EUR
+  Assets:Bargeld  -12.95 EUR
+2022-09-10 * "Bankomat" "Abhebung Max Muster"
+  Assets:Bargeld  100.00 EUR
+  Assets:Bank:Musterbank:Giro
+2022-09-28 * "Musterbank" "Kontoführung"
+  Expenses:Bankspesen  6.90 EUR
+  Assets:Bank:Musterbank:Giro
+2022-10-01 * "Beispiel Werke GmbH" "Gehalt 10/2022 Max Muster" #gehalt
+  iban: "AT483200000012345864"
+  Assets:Bank:Musterbank:Giro  2814.37 EUR
+  Income:Gehalt:BeispielWerke
+2022-10-03 * "Hausverwaltung Muster" "Miete Musterstraße 5 Top 7" ^miete-2022-10
+  Assets:Bank:Musterbank:Giro  -812.40 EUR
+  Expenses:Wohnen:Miete
+2022-10-06 * "BILLA DANKT" "POS 1234 K1 Einkauf"
+  ; comment inside a transaction
+  Expenses:Lebensmittel  87.33 EUR
+    receipt: "beleg-8.pdf"
+  Assets:Bank:Musterbank:Giro
+2022-10-10 * "Apotheke zum Hirschen" ""
+  Expenses:Lebensmittel  12.95 EUR
+  Assets:Bargeld  -12.95 EUR
+2022-10-10 * "Bankomat" "Abhebung Max Muster"
+  Assets:Bargeld  100.00 EUR
+  Assets:Bank:Musterbank:Giro
+2022-10-28 * "Musterbank" "Kontoführung"
+  Expenses:Bankspesen  6.90 EUR
+  Assets:Bank:Musterbank:Giro
+2022-11-01 * "Beispiel Werke GmbH" "Gehalt 11/2022 Max Muster" #gehalt
+  iban: "AT483200000012345864"
+  Assets:Bank:Musterbank:Giro  2814.37 EUR
+  Income:Gehalt:BeispielWerke
+2022-11-03 * "Hausverwaltung Muster" "Miete Musterstraße 5 Top 7" ^miete-2022-11
+  Assets:Bank:Musterbank:Giro  -812.40 EUR
+  Expenses:Wohnen:Miete
+2022-11-06 * "BILLA DANKT" "POS 1234 K1 Einkauf"
+  ; comment inside a transaction
+  Expenses:Lebensmittel  87.33 EUR
+    receipt: "beleg-9.pdf"
+  Assets:Bank:Musterbank:Giro
+2022-11-10 * "Apotheke zum Hirschen" ""
+  Expenses:Lebensmittel  12.95 EUR
+  Assets:Bargeld  -12.95 EUR
+2022-11-10 * "Bankomat" "Abhebung Max Muster"
+  Assets:Bargeld  100.00 EUR
+  Assets:Bank:Musterbank:Giro
+2022-11-28 * "Musterbank" "Kontoführung"
+  Expenses:Bankspesen  6.90 EUR
+  Assets:Bank:Musterbank:Giro
+2022-12-01 * "Beispiel Werke GmbH" "Gehalt 12/2022 Max Muster" #gehalt
+  iban: "AT483200000012345864"
+  Assets:Bank:Musterbank:Giro  2814.37 EUR
+  Income:Gehalt:BeispielWerke
+2022-12-03 * "Hausverwaltung Muster" "Miete Musterstraße 5 Top 7" ^miete-2022-12
+  Assets:Bank:Musterbank:Giro  -812.40 EUR
+  Expenses:Wohnen:Miete
+2022-12-06 * "BILLA DANKT" "POS 1234 K1 Einkauf"
+  ; comment inside a transaction
+  Expenses:Lebensmittel  87.33 EUR
+    receipt: "beleg-10.pdf"
+  Assets:Bank:Musterbank:Giro
+2022-12-10 * "Apotheke zum Hirschen" ""
+  Expenses:Lebensmittel  12.95 EUR
+  Assets:Bargeld  -12.95 EUR
+2022-12-10 * "Bankomat" "Abhebung Max Muster"
+  Assets:Bargeld  100.00 EUR
+  Assets:Bank:Musterbank:Giro
+2022-12-28 * "Musterbank" "Kontoführung"
+  Expenses:Bankspesen  6.90 EUR
+  Assets:Bank:Musterbank:Giro
+2023-01-01 * "Beispiel Werke GmbH" "Gehalt 01/2023 Max Muster" #gehalt
+  iban: "AT483200000012345864"
+  Assets:Bank:Musterbank:Giro  2814.37 EUR
+  Income:Gehalt:BeispielWerke
+2023-01-03 * "Hausverwaltung Muster" "Miete Musterstraße 5 Top 7" ^miete-2023-01
+  Assets:Bank:Musterbank:Giro  -812.40 EUR
+  Expenses:Wohnen:Miete
+2023-01-06 * "BILLA DANKT" "POS 1234 K1 Einkauf"
+  ; comment inside a transaction
+  Expenses:Lebensmittel  87.33 EUR
+    receipt: "beleg-11.pdf"
+  Assets:Bank:Musterbank:Giro
+2023-01-10 * "Apotheke zum Hirschen" ""
+  Expenses:Lebensmittel  12.95 EUR
+  Assets:Bargeld  -12.95 EUR
+2023-01-10 * "Bankomat" "Abhebung Max Muster"
+  Assets:Bargeld  100.00 EUR
+  Assets:Bank:Musterbank:Giro
+2023-01-28 * "Musterbank" "Kontoführung"
+  Expenses:Bankspesen  6.90 EUR
+  Assets:Bank:Musterbank:Giro
+2023-02-01 * "Beispiel Werke GmbH" "Gehalt 02/2023 Max Muster" #gehalt
+  iban: "AT483200000012345864"
+  Assets:Bank:Musterbank:Giro  2814.37 EUR
+  Income:Gehalt:BeispielWerke
+2023-02-03 * "Hausverwaltung Muster" "Miete Musterstraße 5 Top 7" ^miete-2023-02
+  Assets:Bank:Musterbank:Giro  -812.40 EUR
+  Expenses:Wohnen:Miete
+2023-02-06 * "BILLA DANKT" "POS 1234 K1 Einkauf"
+  ; comment inside a transaction
+  Expenses:Lebensmittel  87.33 EUR
+    receipt: "beleg-12.pdf"
+  Assets:Bank:Musterbank:Giro
+2023-02-10 * "Apotheke zum Hirschen" ""
+  Expenses:Lebensmittel  12.95 EUR
+  Assets:Bargeld  -12.95 EUR
+2023-02-10 * "Bankomat" "Abhebung Max Muster"
+  Assets:Bargeld  100.00 EUR
+  Assets:Bank:Musterbank:Giro
+2023-02-28 * "Musterbank" "Kontoführung"
+  Expenses:Bankspesen  6.90 EUR
+  Assets:Bank:Musterbank:Giro
+2023-02-15 * "Anna Beispiel" "Geburtstag Anna, IBAN AT61 1904 3002 3457 3201" #anna-beispiel ^geschenk-12
+  Expenses:Geschenke:Anna  50.00 EUR
+  Assets:Bank:Musterbank:Giro
+2023-02-16 * "Weltfonds Sparplan Karl Beispielmann"
+  Assets:Depot:Wertpapiere  3 FONDS {104.31 EUR}
+  Assets:Bank:Musterbank:Giro
+2023-03-01 * "Beispiel Werke GmbH" "Gehalt 03/2023 Max Muster" #gehalt
+  iban: "AT483200000012345864"
+  Assets:Bank:Musterbank:Giro  2814.37 EUR
+  Income:Gehalt:BeispielWerke
+2023-03-03 * "Hausverwaltung Muster" "Miete Musterstraße 5 Top 7" ^miete-2023-03
+  Assets:Bank:Musterbank:Giro  -812.40 EUR
+  Expenses:Wohnen:Miete
+2023-03-06 * "BILLA DANKT" "POS 1234 K1 Einkauf"
+  ; comment inside a transaction
+  Expenses:Lebensmittel  87.33 EUR
+    receipt: "beleg-13.pdf"
+  Assets:Bank:Musterbank:Giro
+2023-03-10 * "Apotheke zum Hirschen" ""
+  Expenses:Lebensmittel  12.95 EUR
+  Assets:Bargeld  -12.95 EUR
+2023-03-10 * "Bankomat" "Abhebung Max Muster"
+  Assets:Bargeld  100.00 EUR
+  Assets:Bank:Musterbank:Giro
+2023-03-28 * "Musterbank" "Kontoführung"
+  Expenses:Bankspesen  6.90 EUR
+  Assets:Bank:Musterbank:Giro
+2023-04-01 * "Beispiel Werke GmbH" "Gehalt 04/2023 Max Muster" #gehalt
+  iban: "AT483200000012345864"
+  Assets:Bank:Musterbank:Giro  2814.37 EUR
+  Income:Gehalt:BeispielWerke
+2023-04-03 * "Hausverwaltung Muster" "Miete Musterstraße 5 Top 7" ^miete-2023-04
+  Assets:Bank:Musterbank:Giro  -812.40 EUR
+  Expenses:Wohnen:Miete
+2023-04-06 * "BILLA DANKT" "POS 1234 K1 Einkauf"
+  ; comment inside a transaction
+  Expenses:Lebensmittel  87.33 EUR
+    receipt: "beleg-14.pdf"
+  Assets:Bank:Musterbank:Giro
+2023-04-10 * "Apotheke zum Hirschen" ""
+  Expenses:Lebensmittel  12.95 EUR
+  Assets:Bargeld  -12.95 EUR
+2023-04-10 * "Bankomat" "Abhebung Max Muster"
+  Assets:Bargeld  100.00 EUR
+  Assets:Bank:Musterbank:Giro
+2023-04-28 * "Musterbank" "Kontoführung"
+  Expenses:Bankspesen  6.90 EUR
+  Assets:Bank:Musterbank:Giro
+2023-05-01 * "Beispiel Werke GmbH" "Gehalt 05/2023 Max Muster" #gehalt
+  iban: "AT483200000012345864"
+  Assets:Bank:Musterbank:Giro  2814.37 EUR
+  Income:Gehalt:BeispielWerke
+2023-05-03 * "Hausverwaltung Muster" "Miete Musterstraße 5 Top 7" ^miete-2023-05
+  Assets:Bank:Musterbank:Giro  -812.40 EUR
+  Expenses:Wohnen:Miete
+2023-05-06 * "BILLA DANKT" "POS 1234 K1 Einkauf"
+  ; comment inside a transaction
+  Expenses:Lebensmittel  87.33 EUR
+    receipt: "beleg-15.pdf"
+  Assets:Bank:Musterbank:Giro
+2023-05-10 * "Apotheke zum Hirschen" ""
+  Expenses:Lebensmittel  12.95 EUR
+  Assets:Bargeld  -12.95 EUR
+2023-05-10 * "Bankomat" "Abhebung Max Muster"
+  Assets:Bargeld  100.00 EUR
+  Assets:Bank:Musterbank:Giro
+2023-05-28 * "Musterbank" "Kontoführung"
+  Expenses:Bankspesen  6.90 EUR
+  Assets:Bank:Musterbank:Giro
+2023-06-01 * "Beispiel Werke GmbH" "Gehalt 06/2023 Max Muster" #gehalt
+  iban: "AT483200000012345864"
+  Assets:Bank:Musterbank:Giro  2814.37 EUR
+  Income:Gehalt:BeispielWerke
+2023-06-03 * "Hausverwaltung Muster" "Miete Musterstraße 5 Top 7" ^miete-2023-06
+  Assets:Bank:Musterbank:Giro  -812.40 EUR
+  Expenses:Wohnen:Miete
+2023-06-06 * "BILLA DANKT" "POS 1234 K1 Einkauf"
+  ; comment inside a transaction
+  Expenses:Lebensmittel  87.33 EUR
+    receipt: "beleg-16.pdf"
+  Assets:Bank:Musterbank:Giro
+2023-06-10 * "Apotheke zum Hirschen" ""
+  Expenses:Lebensmittel  12.95 EUR
+  Assets:Bargeld  -12.95 EUR
+2023-06-10 * "Bankomat" "Abhebung Max Muster"
+  Assets:Bargeld  100.00 EUR
+  Assets:Bank:Musterbank:Giro
+2023-06-28 * "Musterbank" "Kontoführung"
+  Expenses:Bankspesen  6.90 EUR
+  Assets:Bank:Musterbank:Giro
+2023-07-01 * "Beispiel Werke GmbH" "Gehalt 07/2023 Max Muster" #gehalt
+  iban: "AT483200000012345864"
+  Assets:Bank:Musterbank:Giro  2814.37 EUR
+  Income:Gehalt:BeispielWerke
+2023-07-03 * "Hausverwaltung Muster" "Miete Musterstraße 5 Top 7" ^miete-2023-07
+  Assets:Bank:Musterbank:Giro  -812.40 EUR
+  Expenses:Wohnen:Miete
+2023-07-06 * "BILLA DANKT" "POS 1234 K1 Einkauf"
+  ; comment inside a transaction
+  Expenses:Lebensmittel  87.33 EUR
+    receipt: "beleg-17.pdf"
+  Assets:Bank:Musterbank:Giro
+2023-07-10 * "Apotheke zum Hirschen" ""
+  Expenses:Lebensmittel  12.95 EUR
+  Assets:Bargeld  -12.95 EUR
+2023-07-10 * "Bankomat" "Abhebung Max Muster"
+  Assets:Bargeld  100.00 EUR
+  Assets:Bank:Musterbank:Giro
+2023-07-28 * "Musterbank" "Kontoführung"
+  Expenses:Bankspesen  6.90 EUR
+  Assets:Bank:Musterbank:Giro
+2023-08-01 * "Beispiel Werke GmbH" "Gehalt 08/2023 Max Muster" #gehalt
+  iban: "AT483200000012345864"
+  Assets:Bank:Musterbank:Giro  2814.37 EUR
+  Income:Gehalt:BeispielWerke
+2023-08-03 * "Hausverwaltung Muster" "Miete Musterstraße 5 Top 7" ^miete-2023-08
+  Assets:Bank:Musterbank:Giro  -812.40 EUR
+  Expenses:Wohnen:Miete
+2023-08-06 * "BILLA DANKT" "POS 1234 K1 Einkauf"
+  ; comment inside a transaction
+  Expenses:Lebensmittel  87.33 EUR
+    receipt: "beleg-18.pdf"
+  Assets:Bank:Musterbank:Giro
+2023-08-10 * "Apotheke zum Hirschen" ""
+  Expenses:Lebensmittel  12.95 EUR
+  Assets:Bargeld  -12.95 EUR
+2023-08-10 * "Bankomat" "Abhebung Max Muster"
+  Assets:Bargeld  100.00 EUR
+  Assets:Bank:Musterbank:Giro
+2023-08-28 * "Musterbank" "Kontoführung"
+  Expenses:Bankspesen  6.90 EUR
+  Assets:Bank:Musterbank:Giro
+2023-08-15 * "Anna Beispiel" "Geburtstag Anna, IBAN AT61 1904 3002 3457 3201" #anna-beispiel ^geschenk-18
+  Expenses:Geschenke:Anna  50.00 EUR
+  Assets:Bank:Musterbank:Giro
+2023-08-16 * "Weltfonds Sparplan Karl Beispielmann"
+  Assets:Depot:Wertpapiere  3 FONDS {104.31 EUR}
+  Assets:Bank:Musterbank:Giro
+2023-09-01 * "Beispiel Werke GmbH" "Gehalt 09/2023 Max Muster" #gehalt
+  iban: "AT483200000012345864"
+  Assets:Bank:Musterbank:Giro  2814.37 EUR
+  Income:Gehalt:BeispielWerke
+2023-09-03 * "Hausverwaltung Muster" "Miete Musterstraße 5 Top 7" ^miete-2023-09
+  Assets:Bank:Musterbank:Giro  -812.40 EUR
+  Expenses:Wohnen:Miete
+2023-09-06 * "BILLA DANKT" "POS 1234 K1 Einkauf"
+  ; comment inside a transaction
+  Expenses:Lebensmittel  87.33 EUR
+    receipt: "beleg-19.pdf"
+  Assets:Bank:Musterbank:Giro
+2023-09-10 * "Apotheke zum Hirschen" ""
+  Expenses:Lebensmittel  12.95 EUR
+  Assets:Bargeld  -12.95 EUR
+2023-09-10 * "Bankomat" "Abhebung Max Muster"
+  Assets:Bargeld  100.00 EUR
+  Assets:Bank:Musterbank:Giro
+2023-09-28 * "Musterbank" "Kontoführung"
+  Expenses:Bankspesen  6.90 EUR
+  Assets:Bank:Musterbank:Giro
+2023-10-01 * "Beispiel Werke GmbH" "Gehalt 10/2023 Max Muster" #gehalt
+  iban: "AT483200000012345864"
+  Assets:Bank:Musterbank:Giro  2814.37 EUR
+  Income:Gehalt:BeispielWerke
+2023-10-03 * "Hausverwaltung Muster" "Miete Musterstraße 5 Top 7" ^miete-2023-10
+  Assets:Bank:Musterbank:Giro  -812.40 EUR
+  Expenses:Wohnen:Miete
+2023-10-06 * "BILLA DANKT" "POS 1234 K1 Einkauf"
+  ; comment inside a transaction
+  Expenses:Lebensmittel  87.33 EUR
+    receipt: "beleg-20.pdf"
+  Assets:Bank:Musterbank:Giro
+2023-10-10 * "Apotheke zum Hirschen" ""
+  Expenses:Lebensmittel  12.95 EUR
+  Assets:Bargeld  -12.95 EUR
+2023-10-10 * "Bankomat" "Abhebung Max Muster"
+  Assets:Bargeld  100.00 EUR
+  Assets:Bank:Musterbank:Giro
+2023-10-28 * "Musterbank" "Kontoführung"
+  Expenses:Bankspesen  6.90 EUR
+  Assets:Bank:Musterbank:Giro
+2023-11-01 * "Beispiel Werke GmbH" "Gehalt 11/2023 Max Muster" #gehalt
+  iban: "AT483200000012345864"
+  Assets:Bank:Musterbank:Giro  2814.37 EUR
+  Income:Gehalt:BeispielWerke
+2023-11-03 * "Hausverwaltung Muster" "Miete Musterstraße 5 Top 7" ^miete-2023-11
+  Assets:Bank:Musterbank:Giro  -812.40 EUR
+  Expenses:Wohnen:Miete
+2023-11-06 * "BILLA DANKT" "POS 1234 K1 Einkauf"
+  ; comment inside a transaction
+  Expenses:Lebensmittel  87.33 EUR
+    receipt: "beleg-21.pdf"
+  Assets:Bank:Musterbank:Giro
+2023-11-10 * "Apotheke zum Hirschen" ""
+  Expenses:Lebensmittel  12.95 EUR
+  Assets:Bargeld  -12.95 EUR
+2023-11-10 * "Bankomat" "Abhebung Max Muster"
+  Assets:Bargeld  100.00 EUR
+  Assets:Bank:Musterbank:Giro
+2023-11-28 * "Musterbank" "Kontoführung"
+  Expenses:Bankspesen  6.90 EUR
+  Assets:Bank:Musterbank:Giro
+2023-12-01 * "Beispiel Werke GmbH" "Gehalt 12/2023 Max Muster" #gehalt
+  iban: "AT483200000012345864"
+  Assets:Bank:Musterbank:Giro  2814.37 EUR
+  Income:Gehalt:BeispielWerke
+2023-12-03 * "Hausverwaltung Muster" "Miete Musterstraße 5 Top 7" ^miete-2023-12
+  Assets:Bank:Musterbank:Giro  -812.40 EUR
+  Expenses:Wohnen:Miete
+2023-12-06 * "BILLA DANKT" "POS 1234 K1 Einkauf"
+  ; comment inside a transaction
+  Expenses:Lebensmittel  87.33 EUR
+    receipt: "beleg-22.pdf"
+  Assets:Bank:Musterbank:Giro
+2023-12-10 * "Apotheke zum Hirschen" ""
+  Expenses:Lebensmittel  12.95 EUR
+  Assets:Bargeld  -12.95 EUR
+2023-12-10 * "Bankomat" "Abhebung Max Muster"
+  Assets:Bargeld  100.00 EUR
+  Assets:Bank:Musterbank:Giro
+2023-12-28 * "Musterbank" "Kontoführung"
+  Expenses:Bankspesen  6.90 EUR
+  Assets:Bank:Musterbank:Giro
+2024-01-01 * "Beispiel Werke GmbH" "Gehalt 01/2024 Max Muster" #gehalt
+  iban: "AT483200000012345864"
+  Assets:Bank:Musterbank:Giro  2814.37 EUR
+  Income:Gehalt:BeispielWerke
+2024-01-03 * "Hausverwaltung Muster" "Miete Musterstraße 5 Top 7" ^miete-2024-01
+  Assets:Bank:Musterbank:Giro  -812.40 EUR
+  Expenses:Wohnen:Miete
+2024-01-06 * "BILLA DANKT" "POS 1234 K1 Einkauf"
+  ; comment inside a transaction
+  Expenses:Lebensmittel  87.33 EUR
+    receipt: "beleg-23.pdf"
+  Assets:Bank:Musterbank:Giro
+2024-01-10 * "Apotheke zum Hirschen" ""
+  Expenses:Lebensmittel  12.95 EUR
+  Assets:Bargeld  -12.95 EUR
+2024-01-10 * "Bankomat" "Abhebung Max Muster"
+  Assets:Bargeld  100.00 EUR
+  Assets:Bank:Musterbank:Giro
+2024-01-28 * "Musterbank" "Kontoführung"
+  Expenses:Bankspesen  6.90 EUR
+  Assets:Bank:Musterbank:Giro
+2024-02-01 * "Beispiel Werke GmbH" "Gehalt 02/2024 Max Muster" #gehalt
+  iban: "AT483200000012345864"
+  Assets:Bank:Musterbank:Giro  2814.37 EUR
+  Income:Gehalt:BeispielWerke
+2024-02-03 * "Hausverwaltung Muster" "Miete Musterstraße 5 Top 7" ^miete-2024-02
+  Assets:Bank:Musterbank:Giro  -812.40 EUR
+  Expenses:Wohnen:Miete
+2024-02-06 * "BILLA DANKT" "POS 1234 K1 Einkauf"
+  ; comment inside a transaction
+  Expenses:Lebensmittel  87.33 EUR
+    receipt: "beleg-24.pdf"
+  Assets:Bank:Musterbank:Giro
+2024-02-10 * "Apotheke zum Hirschen" ""
+  Expenses:Lebensmittel  12.95 EUR
+  Assets:Bargeld  -12.95 EUR
+2024-02-10 * "Bankomat" "Abhebung Max Muster"
+  Assets:Bargeld  100.00 EUR
+  Assets:Bank:Musterbank:Giro
+2024-02-28 * "Musterbank" "Kontoführung"
+  Expenses:Bankspesen  6.90 EUR
+  Assets:Bank:Musterbank:Giro
+2024-02-15 * "Anna Beispiel" "Geburtstag Anna, IBAN AT61 1904 3002 3457 3201" #anna-beispiel ^geschenk-24
+  Expenses:Geschenke:Anna  50.00 EUR
+  Assets:Bank:Musterbank:Giro
+2024-02-16 * "Weltfonds Sparplan Karl Beispielmann"
+  Assets:Depot:Wertpapiere  3 FONDS {104.31 EUR}
+  Assets:Bank:Musterbank:Giro
+2024-03-01 * "Beispiel Werke GmbH" "Gehalt 03/2024 Max Muster" #gehalt
+  iban: "AT483200000012345864"
+  Assets:Bank:Musterbank:Giro  2814.37 EUR
+  Income:Gehalt:BeispielWerke
+2024-03-03 * "Hausverwaltung Muster" "Miete Musterstraße 5 Top 7" ^miete-2024-03
+  Assets:Bank:Musterbank:Giro  -812.40 EUR
+  Expenses:Wohnen:Miete
+2024-03-06 * "BILLA DANKT" "POS 1234 K1 Einkauf"
+  ; comment inside a transaction
+  Expenses:Lebensmittel  87.33 EUR
+    receipt: "beleg-25.pdf"
+  Assets:Bank:Musterbank:Giro
+2024-03-10 * "Apotheke zum Hirschen" ""
+  Expenses:Lebensmittel  12.95 EUR
+  Assets:Bargeld  -12.95 EUR
+2024-03-10 * "Bankomat" "Abhebung Max Muster"
+  Assets:Bargeld  100.00 EUR
+  Assets:Bank:Musterbank:Giro
+2024-03-28 * "Musterbank" "Kontoführung"
+  Expenses:Bankspesen  6.90 EUR
+  Assets:Bank:Musterbank:Giro
+2024-04-01 * "Beispiel Werke GmbH" "Gehalt 04/2024 Max Muster" #gehalt
+  iban: "AT483200000012345864"
+  Assets:Bank:Musterbank:Giro  2814.37 EUR
+  Income:Gehalt:BeispielWerke
+2024-04-03 * "Hausverwaltung Muster" "Miete Musterstraße 5 Top 7" ^miete-2024-04
+  Assets:Bank:Musterbank:Giro  -812.40 EUR
+  Expenses:Wohnen:Miete
+2024-04-06 * "BILLA DANKT" "POS 1234 K1 Einkauf"
+  ; comment inside a transaction
+  Expenses:Lebensmittel  87.33 EUR
+    receipt: "beleg-26.pdf"
+  Assets:Bank:Musterbank:Giro
+2024-04-10 * "Apotheke zum Hirschen" ""
+  Expenses:Lebensmittel  12.95 EUR
+  Assets:Bargeld  -12.95 EUR
+2024-04-10 * "Bankomat" "Abhebung Max Muster"
+  Assets:Bargeld  100.00 EUR
+  Assets:Bank:Musterbank:Giro
+2024-04-28 * "Musterbank" "Kontoführung"
+  Expenses:Bankspesen  6.90 EUR
+  Assets:Bank:Musterbank:Giro
+2024-05-01 * "Beispiel Werke GmbH" "Gehalt 05/2024 Max Muster" #gehalt
+  iban: "AT483200000012345864"
+  Assets:Bank:Musterbank:Giro  2814.37 EUR
+  Income:Gehalt:BeispielWerke
+2024-05-03 * "Hausverwaltung Muster" "Miete Musterstraße 5 Top 7" ^miete-2024-05
+  Assets:Bank:Musterbank:Giro  -812.40 EUR
+  Expenses:Wohnen:Miete
+2024-05-06 * "BILLA DANKT" "POS 1234 K1 Einkauf"
+  ; comment inside a transaction
+  Expenses:Lebensmittel  87.33 EUR
+    receipt: "beleg-27.pdf"
+  Assets:Bank:Musterbank:Giro
+2024-05-10 * "Apotheke zum Hirschen" ""
+  Expenses:Lebensmittel  12.95 EUR
+  Assets:Bargeld  -12.95 EUR
+2024-05-10 * "Bankomat" "Abhebung Max Muster"
+  Assets:Bargeld  100.00 EUR
+  Assets:Bank:Musterbank:Giro
+2024-05-28 * "Musterbank" "Kontoführung"
+  Expenses:Bankspesen  6.90 EUR
+  Assets:Bank:Musterbank:Giro
+2024-06-01 * "Beispiel Werke GmbH" "Gehalt 06/2024 Max Muster" #gehalt
+  iban: "AT483200000012345864"
+  Assets:Bank:Musterbank:Giro  2814.37 EUR
+  Income:Gehalt:BeispielWerke
+2024-06-03 * "Hausverwaltung Muster" "Miete Musterstraße 5 Top 7" ^miete-2024-06
+  Assets:Bank:Musterbank:Giro  -812.40 EUR
+  Expenses:Wohnen:Miete
+2024-06-06 * "BILLA DANKT" "POS 1234 K1 Einkauf"
+  ; comment inside a transaction
+  Expenses:Lebensmittel  87.33 EUR
+    receipt: "beleg-28.pdf"
+  Assets:Bank:Musterbank:Giro
+2024-06-10 * "Apotheke zum Hirschen" ""
+  Expenses:Lebensmittel  12.95 EUR
+  Assets:Bargeld  -12.95 EUR
+2024-06-10 * "Bankomat" "Abhebung Max Muster"
+  Assets:Bargeld  100.00 EUR
+  Assets:Bank:Musterbank:Giro
+2024-06-28 * "Musterbank" "Kontoführung"
+  Expenses:Bankspesen  6.90 EUR
+  Assets:Bank:Musterbank:Giro
+2024-07-01 * "Beispiel Werke GmbH" "Gehalt 07/2024 Max Muster" #gehalt
+  iban: "AT483200000012345864"
+  Assets:Bank:Musterbank:Giro  2814.37 EUR
+  Income:Gehalt:BeispielWerke
+2024-07-03 * "Hausverwaltung Muster" "Miete Musterstraße 5 Top 7" ^miete-2024-07
+  Assets:Bank:Musterbank:Giro  -812.40 EUR
+  Expenses:Wohnen:Miete
+2024-07-06 * "BILLA DANKT" "POS 1234 K1 Einkauf"
+  ; comment inside a transaction
+  Expenses:Lebensmittel  87.33 EUR
+    receipt: "beleg-29.pdf"
+  Assets:Bank:Musterbank:Giro
+2024-07-10 * "Apotheke zum Hirschen" ""
+  Expenses:Lebensmittel  12.95 EUR
+  Assets:Bargeld  -12.95 EUR
+2024-07-10 * "Bankomat" "Abhebung Max Muster"
+  Assets:Bargeld  100.00 EUR
+  Assets:Bank:Musterbank:Giro
+2024-07-28 * "Musterbank" "Kontoführung"
+  Expenses:Bankspesen  6.90 EUR
+  Assets:Bank:Musterbank:Giro
+2024-08-01 * "Beispiel Werke GmbH" "Gehalt 08/2024 Max Muster" #gehalt
+  iban: "AT483200000012345864"
+  Assets:Bank:Musterbank:Giro  2814.37 EUR
+  Income:Gehalt:BeispielWerke
+2024-08-03 * "Hausverwaltung Muster" "Miete Musterstraße 5 Top 7" ^miete-2024-08
+  Assets:Bank:Musterbank:Giro  -812.40 EUR
+  Expenses:Wohnen:Miete
+2024-08-06 * "BILLA DANKT" "POS 1234 K1 Einkauf"
+  ; comment inside a transaction
+  Expenses:Lebensmittel  87.33 EUR
+    receipt: "beleg-30.pdf"
+  Assets:Bank:Musterbank:Giro
+2024-08-10 * "Apotheke zum Hirschen" ""
+  Expenses:Lebensmittel  12.95 EUR
+  Assets:Bargeld  -12.95 EUR
+2024-08-10 * "Bankomat" "Abhebung Max Muster"
+  Assets:Bargeld  100.00 EUR
+  Assets:Bank:Musterbank:Giro
+2024-08-28 * "Musterbank" "Kontoführung"
+  Expenses:Bankspesen  6.90 EUR
+  Assets:Bank:Musterbank:Giro
+2024-08-15 * "Anna Beispiel" "Geburtstag Anna, IBAN AT61 1904 3002 3457 3201" #anna-beispiel ^geschenk-30
+  Expenses:Geschenke:Anna  50.00 EUR
+  Assets:Bank:Musterbank:Giro
+2024-08-16 * "Weltfonds Sparplan Karl Beispielmann"
+  Assets:Depot:Wertpapiere  3 FONDS {104.31 EUR}
+  Assets:Bank:Musterbank:Giro
+2024-09-01 * "Beispiel Werke GmbH" "Gehalt 09/2024 Max Muster" #gehalt
+  iban: "AT483200000012345864"
+  Assets:Bank:Musterbank:Giro  2814.37 EUR
+  Income:Gehalt:BeispielWerke
+2024-09-03 * "Hausverwaltung Muster" "Miete Musterstraße 5 Top 7" ^miete-2024-09
+  Assets:Bank:Musterbank:Giro  -812.40 EUR
+  Expenses:Wohnen:Miete
+2024-09-06 * "BILLA DANKT" "POS 1234 K1 Einkauf"
+  ; comment inside a transaction
+  Expenses:Lebensmittel  87.33 EUR
+    receipt: "beleg-31.pdf"
+  Assets:Bank:Musterbank:Giro
+2024-09-10 * "Apotheke zum Hirschen" ""
+  Expenses:Lebensmittel  12.95 EUR
+  Assets:Bargeld  -12.95 EUR
+2024-09-10 * "Bankomat" "Abhebung Max Muster"
+  Assets:Bargeld  100.00 EUR
+  Assets:Bank:Musterbank:Giro
+2024-09-28 * "Musterbank" "Kontoführung"
+  Expenses:Bankspesen  6.90 EUR
+  Assets:Bank:Musterbank:Giro
+2024-10-01 * "Beispiel Werke GmbH" "Gehalt 10/2024 Max Muster" #gehalt
+  iban: "AT483200000012345864"
+  Assets:Bank:Musterbank:Giro  2814.37 EUR
+  Income:Gehalt:BeispielWerke
+2024-10-03 * "Hausverwaltung Muster" "Miete Musterstraße 5 Top 7" ^miete-2024-10
+  Assets:Bank:Musterbank:Giro  -812.40 EUR
+  Expenses:Wohnen:Miete
+2024-10-06 * "BILLA DANKT" "POS 1234 K1 Einkauf"
+  ; comment inside a transaction
+  Expenses:Lebensmittel  87.33 EUR
+    receipt: "beleg-32.pdf"
+  Assets:Bank:Musterbank:Giro
+2024-10-10 * "Apotheke zum Hirschen" ""
+  Expenses:Lebensmittel  12.95 EUR
+  Assets:Bargeld  -12.95 EUR
+2024-10-10 * "Bankomat" "Abhebung Max Muster"
+  Assets:Bargeld  100.00 EUR
+  Assets:Bank:Musterbank:Giro
+2024-10-28 * "Musterbank" "Kontoführung"
+  Expenses:Bankspesen  6.90 EUR
+  Assets:Bank:Musterbank:Giro
+2024-11-01 * "Beispiel Werke GmbH" "Gehalt 11/2024 Max Muster" #gehalt
+  iban: "AT483200000012345864"
+  Assets:Bank:Musterbank:Giro  2814.37 EUR
+  Income:Gehalt:BeispielWerke
+2024-11-03 * "Hausverwaltung Muster" "Miete Musterstraße 5 Top 7" ^miete-2024-11
+  Assets:Bank:Musterbank:Giro  -812.40 EUR
+  Expenses:Wohnen:Miete
+2024-11-06 * "BILLA DANKT" "POS 1234 K1 Einkauf"
+  ; comment inside a transaction
+  Expenses:Lebensmittel  87.33 EUR
+    receipt: "beleg-33.pdf"
+  Assets:Bank:Musterbank:Giro
+2024-11-10 * "Apotheke zum Hirschen" ""
+  Expenses:Lebensmittel  12.95 EUR
+  Assets:Bargeld  -12.95 EUR
+2024-11-10 * "Bankomat" "Abhebung Max Muster"
+  Assets:Bargeld  100.00 EUR
+  Assets:Bank:Musterbank:Giro
+2024-11-28 * "Musterbank" "Kontoführung"
+  Expenses:Bankspesen  6.90 EUR
+  Assets:Bank:Musterbank:Giro
+2024-12-01 * "Beispiel Werke GmbH" "Gehalt 12/2024 Max Muster" #gehalt
+  iban: "AT483200000012345864"
+  Assets:Bank:Musterbank:Giro  2814.37 EUR
+  Income:Gehalt:BeispielWerke
+2024-12-03 * "Hausverwaltung Muster" "Miete Musterstraße 5 Top 7" ^miete-2024-12
+  Assets:Bank:Musterbank:Giro  -812.40 EUR
+  Expenses:Wohnen:Miete
+2024-12-06 * "BILLA DANKT" "POS 1234 K1 Einkauf"
+  ; comment inside a transaction
+  Expenses:Lebensmittel  87.33 EUR
+    receipt: "beleg-34.pdf"
+  Assets:Bank:Musterbank:Giro
+2024-12-10 * "Apotheke zum Hirschen" ""
+  Expenses:Lebensmittel  12.95 EUR
+  Assets:Bargeld  -12.95 EUR
+2024-12-10 * "Bankomat" "Abhebung Max Muster"
+  Assets:Bargeld  100.00 EUR
+  Assets:Bank:Musterbank:Giro
+2024-12-28 * "Musterbank" "Kontoführung"
+  Expenses:Bankspesen  6.90 EUR
+  Assets:Bank:Musterbank:Giro
+2025-01-01 * "Beispiel Werke GmbH" "Gehalt 01/2025 Max Muster" #gehalt
+  iban: "AT483200000012345864"
+  Assets:Bank:Musterbank:Giro  2814.37 EUR
+  Income:Gehalt:BeispielWerke
+2025-01-03 * "Hausverwaltung Muster" "Miete Musterstraße 5 Top 7" ^miete-2025-01
+  Assets:Bank:Musterbank:Giro  -812.40 EUR
+  Expenses:Wohnen:Miete
+2025-01-06 * "BILLA DANKT" "POS 1234 K1 Einkauf"
+  ; comment inside a transaction
+  Expenses:Lebensmittel  87.33 EUR
+    receipt: "beleg-35.pdf"
+  Assets:Bank:Musterbank:Giro
+2025-01-10 * "Apotheke zum Hirschen" ""
+  Expenses:Lebensmittel  12.95 EUR
+  Assets:Bargeld  -12.95 EUR
+2025-01-10 * "Bankomat" "Abhebung Max Muster"
+  Assets:Bargeld  100.00 EUR
+  Assets:Bank:Musterbank:Giro
+2025-01-28 * "Musterbank" "Kontoführung"
+  Expenses:Bankspesen  6.90 EUR
+  Assets:Bank:Musterbank:Giro
+2025-02-01 * "Beispiel Werke GmbH" "Gehalt 02/2025 Max Muster" #gehalt
+  iban: "AT483200000012345864"
+  Assets:Bank:Musterbank:Giro  2814.37 EUR
+  Income:Gehalt:BeispielWerke
+2025-02-03 * "Hausverwaltung Muster" "Miete Musterstraße 5 Top 7" ^miete-2025-02
+  Assets:Bank:Musterbank:Giro  -812.40 EUR
+  Expenses:Wohnen:Miete
+2025-02-06 * "BILLA DANKT" "POS 1234 K1 Einkauf"
+  ; comment inside a transaction
+  Expenses:Lebensmittel  87.33 EUR
+    receipt: "beleg-36.pdf"
+  Assets:Bank:Musterbank:Giro
+2025-02-10 * "Apotheke zum Hirschen" ""
+  Expenses:Lebensmittel  12.95 EUR
+  Assets:Bargeld  -12.95 EUR
+2025-02-10 * "Bankomat" "Abhebung Max Muster"
+  Assets:Bargeld  100.00 EUR
+  Assets:Bank:Musterbank:Giro
+2025-02-28 * "Musterbank" "Kontoführung"
+  Expenses:Bankspesen  6.90 EUR
+  Assets:Bank:Musterbank:Giro
+2025-02-15 * "Anna Beispiel" "Geburtstag Anna, IBAN AT61 1904 3002 3457 3201" #anna-beispiel ^geschenk-36
+  Expenses:Geschenke:Anna  50.00 EUR
+  Assets:Bank:Musterbank:Giro
+2025-02-16 * "Weltfonds Sparplan Karl Beispielmann"
+  Assets:Depot:Wertpapiere  3 FONDS {104.31 EUR}
+  Assets:Bank:Musterbank:Giro
+2024-07-02 * "Hotel Seeblick" "Urlaub USA Karl Beispielmann" #urlaub
+  Expenses:Urlaub  450.00 USD @ 0.9312 EUR
+  Assets:Bank:Musterbank:Giro  -419.04 EUR
+2024-08-01 * "Anna Beispiel" "Darlehen Anna"
+  Assets:Bank:Musterbank:Giro  3000.00 EUR
+  Liabilities:Darlehen:AnnaBeispiel
+2025-01-15 * "Anna Beispiel" "Rückzahlung Darlehen"
+  Liabilities:Darlehen:AnnaBeispiel  1000.00 EUR
+  Assets:Bank:Musterbank:Giro
+2025-02-20 * "Weltfonds Verkauf"
+  Assets:Depot:Wertpapiere  -6 FONDS {} @ 118.40 EUR
+  Assets:Bank:Musterbank:Giro  710.40 EUR
+  Income:Kursgewinne
+2025-02-25 * "Umbuchung Sparbuch"
+  Assets:Bank:Musterbank:Sparbuch  -4000.00 EUR
+  Assets:Bank:Musterbank:Giro
+2024-03-01 document Assets:Bank:Musterbank:Giro "documents/2024-03-01.rechnung-anna.txt"
+2024-03-02 note Assets:Bank:Musterbank:Giro "Anruf von Anna Beispiel"
+2024-04-01 event "location" "Musterstraße 5, Wien"
+2025-02-26 balance Assets:Bank:Musterbank:Giro  73144.13 EUR
