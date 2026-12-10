@@ -3,8 +3,9 @@
 These tests fail when a rule identifier is defined twice or referenced but not defined, when a
 relative link breaks, when the router files grow past their size limit, when the skill develop
 loses its trigger words, when a load matrix and the module files differ, when the diagram of the
-workflow misses a step of the skill develop, when the skill write-docs loses a file, a trigger
-word or its connection to develop, or when CLAUDE.md no longer points to the workflow.
+workflow misses a step of the skill develop, when dev/README.md misses the slash command of a
+skill, when the skill write-docs loses a file, a trigger word or its connection to develop, or when
+CLAUDE.md no longer points to the workflow.
 Each assertion message says what to repair.
 """
 
@@ -207,6 +208,16 @@ def test_claude_md_points_to_the_workflow() -> None:
     for needle in ("develop", "write-docs", "dev/design-standard.md", "dev/language-standard.md",
                    "tools/check_ui_standard.py", "tools/check.sh"):
         assert needle in text, f"CLAUDE.md must mention {needle}, so that each session finds it."
+
+
+def test_dev_readme_names_the_slash_command_of_each_skill() -> None:
+    text = (ROOT / "dev" / "README.md").read_text(encoding="utf-8")
+    section = re.search(r"^### Skills and standards\n.+?(?=^##)", text, re.M | re.S)
+    assert section, "dev/README.md lost the section \"Skills and standards\"."
+    for skill in sorted(p.parent.name for p in SKILLS.glob("*/SKILL.md")):
+        assert f"`/{skill}" in section.group(0), (
+            f"dev/README.md, section \"Skills and standards\", must name the slash command "
+            f"/{skill}, so that a developer knows how to call the skill.")
 
 
 def test_develop_steps_are_numbered_in_order() -> None:

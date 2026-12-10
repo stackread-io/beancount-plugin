@@ -25,6 +25,21 @@ The source of the diagram is [`workflow.html`](workflow.html).
 | [`language-standard.md`](language-standard.md) | Rules for all text, with the language for each audience. |
 | [`CLAUDE.md`](../CLAUDE.md) | Working rules for agents in this repository. |
 
+To call a skill, type its slash command in the chat: `/develop`, `/feature-design` or
+`/write-docs`. Write the request after the command. The steps of each phase are in
+[`develop`](../.claude/skills/develop/SKILL.md).
+
+| Situation | Call |
+| --- | --- |
+| Start a new change (phase A) | `/develop <request>`, for example `/develop Demobuch als Testdaten` |
+| Start the design phase directly when the class K1 to K3 is known | `/feature-design <request>` |
+| Build a released ticket (phase B) | `/develop setze Ticket <n> um`, for example `/develop setze Ticket 12 um` |
+| Work in the review comments (phase C) | `/develop Arbeite die Review-Kommentare von PR #<n> ein` |
+| Write, change or review docs | `/write-docs <task>`, for example `/write-docs prüfe docs/learn.md` |
+
+Claude also starts each skill without the slash command when the request matches the
+`description` of the skill. Usually, `feature-design` starts from step 2 of `develop`.
+
 ## Start the server
 
 Use these commands in the `plugin` directory.
