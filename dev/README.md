@@ -208,6 +208,41 @@ Checks:
 Deployment: on each push to `main`, `.github/workflows/pages.yml` deploys the site to GitHub
 Pages. The Pages source of the repository must be "GitHub Actions" (Settings, Pages).
 
+## Testbücher
+
+A Testbuch is a book with test data for one target group (spec #48). The Testbücher are package
+data of the MCP server, one directory for each target group in
+`plugin/mcp/beancount_mcp/demo/<target group>/`. Each directory has the file layout of a new book
+(`main.beancount`, `accounts.beancount`, `transactions.beancount`, `prices.beancount`,
+`rules.beancount`).
+
+| Target group | Directory | Source |
+| --- | --- | --- |
+| Kleinunternehmen | `small-business` | `tools/generate_demo_book.py`, fixed seed |
+
+To make the Testbuch again after a change of the generator, use this command in the root
+directory of the repository:
+
+```bash
+uv run --project plugin python tools/generate_demo_book.py small-business
+```
+
+Commit the generator and the new files together. Do not edit the generated files.
+
+Rules:
+
+- The tests use the Testbücher. Do not make a second set of test books.
+- `tests/test_demo_books.py` checks each directory in `demo/`: `bean-check` passes, the period is
+  Jänner 2025 to November 2026, the account names are German, the wheel contains the files. It also
+  checks that the output of the generator is equal to the committed files.
+- A Testbuch has only fictional names. Never put real book data in a Testbuch.
+
+To read a Testbuch in Fava, use this command:
+
+```bash
+uvx fava plugin/mcp/beancount_mcp/demo/small-business/main.beancount
+```
+
 ## Test data from real exports
 
 `tools/anonymize_bank_austria.py` makes test data from real Bank Austria exports. Run it on your
@@ -250,13 +285,14 @@ plugin/.claude-plugin/plugin.json plugin manifest
 plugin/.mcp.json                  starts the server with `uv run`
 plugin/pyproject.toml             Python package (beancount-mcp)
 plugin/mcp/beancount_mcp/         the MCP server
+plugin/mcp/beancount_mcp/demo/    Testbücher, one directory for each target group
 plugin/mcp/beancount_importers/   bank importers (Bank Austria), also as beangulp importers
 plugin/commands/                  slash commands
 plugin/skills/                    the beancount-accounting skill
 plugin/ui/                        reusable EUI components and their catalog page (plugin/ui/README.md)
 tests/                            tests and anonymized test data (tests/fixtures/)
-tools/                            anonymizer, acceptance test for real exports, UI standard checks,
-                                  check.sh (all checks of the CI), mkdocs_hooks.py (docs site)
+tools/                            anonymizer, Testbuch generator, acceptance test for real exports,
+                                  UI standard checks, check.sh (all checks of the CI), mkdocs_hooks.py (docs site)
 mkdocs.yml                        configuration of the docs site (docs/ on GitHub Pages)
 .github/workflows/                CI: tests.yml (tools/check.sh), pages.yml (docs site)
 .github/ISSUE_TEMPLATE/           issue forms: bug.yml, feature.yml, config.yml

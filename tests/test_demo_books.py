@@ -1,0 +1,117 @@
+"""The Testbücher in plugin/mcp/beancount_mcp/demo/ (spec #48, ticket #51).
+
+The tests loop over each directory of demo/. A new Testbuch is checked without
+a change of this file.
+"""
+from __future__ import annotations
+
+import fnmatch
+import functools
+import importlib.util
+import os
+import subprocess
+import sys
+import tomllib
+from datetime import date
+from pathlib import Path
+from unittest import mock
+
+import pytest
+from beancount import loader
+from beancount.core import data
+
+from beancount_mcp import charts
+
+ROOT = Path(__file__).resolve().parents[1]
+PACKAGE = ROOT / "plugin" / "mcp" / "beancount_mcp"
+DEMO = PACKAGE / "demo"
+BOOKS = sorted(p.name for p in DEMO.iterdir() if p.is_dir() and p.name != "__pycache__")
+NO_CACHE = {"BEANCOUNT_DISABLE_LOAD_CACHE": "1"}  # no pickle next to the package data
+
+_TOOL = ROOT / "tools" / "generate_demo_book.py"
+_spec = importlib.util.spec_from_file_location("generate_demo_book", _TOOL)
+gen = importlib.util.module_from_spec(_spec)
+sys.modules[_spec.name] = gen  # the dataclass of the tool needs its module
+_spec.loader.exec_module(gen)
+
+
+@functools.cache
+def load(book: str):
+    with mock.patch.dict(os.environ, NO_CACHE):
+        return loader.load_file(str(DEMO / book / "main.beancount"))
+
+
+def test_there_is_a_testbuch():
+    assert "small-business" in BOOKS
+
+
+@pytest.mark.parametrize("book", BOOKS)
+def test_bean_check_passes(book):
+    proc = subprocess.run(
+        ["bean-check", str(DEMO / book / "main.beancount")],
+        capture_output=True, text=True, env={**os.environ, **NO_CACHE},
+    )
+    assert proc.returncode == 0, proc.stderr or proc.stdout
+
+
+@pytest.mark.parametrize("book", BOOKS)
+def test_the_period_is_jaenner_2025_to_november_2026(book):
+    entries, _, _ = load(book)
+    days = [e.date for e in entries if isinstance(e, data.Transaction)]
+    assert min(days) >= date(2025, 1, 1)
+    assert max(days) <= date(2026, 11, 30)
+    months = {(d.year, d.month) for d in days}
+    assert (2025, 1) in months and (2026, 11) in months
+    assert len(months) == 23  # each month has transactions
+
+
+@pytest.mark.parametrize("book", BOOKS)
+def test_the_accounts_are_german(book):
+    entries, _, _ = load(book)
+    opened = [e.account for e in entries if isinstance(e, data.Open)]
+    assert any(a.startswith("Income:") for a in opened)
+    assert any(a.startswith("Expenses:") for a in opened)
+    # The words of the English chart that the German chart does not use.
+    english = {c for a, _ in charts._EN for c in a.split(":")[1:]}
+    german = {c for a, _ in charts._DE_AT + charts.SMALL_BUSINESS for c in a.split(":")[1:]}
+    for account in opened:
+        words = set(account.split(":")[1:]) & (english - german)
+        assert not words, f"{account}: English {sorted(words)}"
+
+
+@pytest.mark.parametrize("book", BOOKS)
+def test_the_file_layout_is_the_layout_of_ledger_init(book):
+    files = sorted(p.name for p in (DEMO / book).iterdir())
+    assert files == sorted([
+        "main.beancount", "accounts.beancount", "transactions.beancount",
+        "prices.beancount", "rules.beancount",
+    ])
+
+
+@pytest.mark.parametrize("book", BOOKS)
+def test_the_wheel_contains_the_testbuch(book):
+    pyproject = tomllib.loads((ROOT / "plugin" / "pyproject.toml").read_text(encoding="utf-8"))
+    globs = pyproject["tool"]["setuptools"]["package-data"]["beancount_mcp"]
+    for path in (DEMO / book).iterdir():
+        relative = path.relative_to(PACKAGE).as_posix()
+        assert any(fnmatch.fnmatch(relative, g) for g in globs), relative
+
+
+def test_the_small_business_book_opens_the_small_business_chart():
+    entries, _, _ = load("small-business")
+    opened = {e.account for e in entries if isinstance(e, data.Open)}
+    assert opened == {a for a, _ in charts.SMALL_BUSINESS} | {"Equity:Opening-Balances"}
+
+
+@pytest.mark.parametrize("target_group", sorted(gen.GENERATORS))
+def test_the_generator_output_equals_the_committed_files(target_group, tmp_path):
+    out = tmp_path / "out"
+    gen.write(target_group, out)
+    made = {p.name: p.read_bytes() for p in out.iterdir()}
+    committed = {p.name: p.read_bytes() for p in (DEMO / target_group).iterdir()}
+    assert made.keys() == committed.keys()
+    for name in made:
+        assert made[name] == committed[name], (
+            f"{name} differs. Run: uv run --project plugin python "
+            f"tools/generate_demo_book.py {target_group}"
+        )

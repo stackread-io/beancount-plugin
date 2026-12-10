@@ -76,8 +76,10 @@ version = { attr = "beancount_mcp.__version__" }
 # the same with no network; reporting.py falls back to system faces when they
 # are absent. `*.md` is the bookkeeping instruction pack (bookkeeping.md), read
 # at IMPORT by instructions.py — a wheel without it does not start.
+# `demo/*/*.beancount` are the Testbücher, one directory for each target group
+# (tools/generate_demo_book.py).
 [tool.setuptools.package-data]
-beancount_mcp = ["fonts/*.woff2", "fonts/*.txt", "*.md"]
+beancount_mcp = ["fonts/*.woff2", "fonts/*.txt", "*.md", "demo/*/*.beancount"]
 
 [tool.setuptools.packages.find]
 where = ["mcp"]

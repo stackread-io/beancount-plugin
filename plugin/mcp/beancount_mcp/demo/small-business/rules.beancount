@@ -1,0 +1,5 @@
+; Categorisation rules. One per line:
+;   2026-12-01 custom "rule" "iban"  "<IBAN>"    Expenses:Category
+;   2026-12-01 custom "rule" "payee" "<pattern>" Expenses:Category
+;   2026-12-01 custom "rule" "text"  "<pattern>" Expenses:Category
+; text beats iban beats payee; within a kind the newer rule wins.

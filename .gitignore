@@ -3,3 +3,4 @@ tmp/
 .pytest_cache/
 __pycache__/
 site/
+*.picklecache
