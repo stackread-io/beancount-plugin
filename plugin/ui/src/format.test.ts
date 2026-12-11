@@ -4,6 +4,8 @@ import {
   NBSP,
   formatAmount,
   formatChange,
+  formatChangeOrNew,
+  formatMonthRange,
   formatCount,
   formatCountRange,
   formatDate,
@@ -117,5 +119,21 @@ describe('formatLongDate (F-8, F-9)', () => {
   it('writes the day without a leading zero and the Austrian month name', () => {
     expect(formatLongDate('2026-11-18')).toBe('18. November 2026');
     expect(formatLongDate('2026-01-07')).toBe('7. Jänner 2026');
+  });
+});
+
+describe('formatChangeOrNew (F-4, F-7, L-3)', () => {
+  it('shows a change with sign and a no-break space, or "Neu"', () => {
+    expect(formatChangeOrNew(105)).toBe(`+105${NBSP}%`);
+    expect(formatChangeOrNew(-12)).toBe(`${MINUS}12${NBSP}%`);
+    expect(formatChangeOrNew(0)).toBe(`±0${NBSP}%`);
+    expect(formatChangeOrNew(null)).toBe('Neu');
+  });
+});
+
+describe('formatMonthRange (F-9, F-10)', () => {
+  it('writes a range of months with an en dash without spaces', () => {
+    expect(formatMonthRange('2026-01', '2026-12')).toBe('Jänner–Dezember 2026');
+    expect(formatMonthRange('2025-11', '2026-02')).toBe('November 2025–Februar 2026');
   });
 });

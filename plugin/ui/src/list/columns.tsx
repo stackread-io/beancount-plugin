@@ -3,9 +3,12 @@
 // components/tables/layout-guidelines/, components/display/health/, components/display/badge/.
 // Rules: PG-4 (numbers and amounts right, text left), PG-5 (no wrap of amounts, numbers, dates),
 // PG-6 (width in em), PG-7 (tabular numerals), PG-11 and CR-4 (status with a text), HS-7 (severity
-// colors of the theme), CR-6 and F-13 (values only through src/format.ts).
+// colors of the theme), CR-6 and F-13 (values only through src/format.ts), C-18 to C-20
+// (sparkline), F-4 and CR-4 (change with an icon and a text).
 import { EuiBadge, EuiFlexGroup, EuiFlexItem, EuiHealth, type EuiBasicTableColumn } from '@elastic/eui';
 import { formatAmount, formatCount, formatDate } from '../format';
+import { ChangeIndicator } from '../trend/ChangeIndicator';
+import { Sparkline } from '../trend/Sparkline';
 import type { ColumnType, ListColumn, Severity, StatusConfig } from './types';
 
 // Digits of equal width, so that the decimal places line up (PG-7).
@@ -35,6 +38,8 @@ export const COLUMN_LAYOUT: Record<ColumnType, { align: 'left' | 'right'; widthE
   number: { align: 'right', widthEm: 6 },
   date: { align: 'left', widthEm: 7 },
   status: { align: 'left', widthEm: 10 },
+  sparkline: { align: 'left', widthEm: 9 },
+  change: { align: 'right', widthEm: 7 },
 };
 
 const DEFAULT_TEXT_WIDTH_EM = 12;
@@ -106,6 +111,22 @@ export function toEuiColumn<T extends object>(
           </EuiFlexGroup>
         ),
       };
+    case 'sparkline': {
+      const { ariaLabel, ariaDescription } = column;
+      // D-31, D-33: each sparkline has its own name and description.
+      if (!ariaLabel || !ariaDescription) {
+        throw new Error(`The sparkline column "${column.name}" needs ariaLabel and ariaDescription (D-31, D-33).`);
+      }
+      return {
+        ...base,
+        sortable: false,
+        render: (value: number[], item: T) => (
+          <Sparkline values={value ?? []} ariaLabel={ariaLabel(item)} ariaDescription={ariaDescription(item)} />
+        ),
+      };
+    }
+    case 'change':
+      return { ...base, sortable: false, render: (value: number | null) => <ChangeIndicator percent={value} /> };
     case 'text':
     default:
       return { ...base, textOnly: true };

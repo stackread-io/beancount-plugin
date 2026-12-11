@@ -18,7 +18,7 @@ The workflow that uses this catalog: `.claude/skills/feature-design/SKILL.md`.
 | PT-4 | Planned items with status | Recurring payments, forecast | `src/report/ForecastTab.tsx` | REF-A4, REF-Y5 |
 | PT-5 | Rule editor with matches | Categorisation rules | `plugin/mcp/beancount_mcp/rules.py` | REF-A6 |
 | PT-6 | Check result and reconciliation | Data checks, balance against the bank | `assess_book`, `bean-check`, `balance` entries | REF-A5, REF-Y4 |
-| PT-7 | Grouped table with trend | Spending by payee or category, with a trend and examples | `GroupedTrendTable` in `plugin/ui/` (planned, spec #41) | REF-E3 |
+| PT-7 | Grouped table with trend | Spending by payee or category, with a trend and examples | `plugin/ui/src/trend/GroupedTrendTable.tsx` | REF-E3 |
 | PT-8 | Detail flyout from a list | Details of one transaction, rule or finding | `DetailFlyout` in `plugin/ui/` (planned, spec #41) | REF-E4 |
 | PT-9 | Event detail page with a threshold chart | A budget overrun, a balance under a limit | `plugin/ui/src/event/EventDetailPage.tsx`, `plugin/ui/src/event/ThresholdChart.tsx` | REF-E5 |
 | PT-10 | List page | Each list: transactions, rules, proposals, findings | `plugin/ui/src/list/ListTable.tsx`, `plugin/ui/src/list/ListPage.tsx` | REF-E6, REF-E7 |
@@ -26,9 +26,8 @@ The workflow that uses this catalog: `.claude/skills/feature-design/SKILL.md`.
 
 `src/…` paths are in `plugin/report-ui-prototype/` on branch `claude/wonderful-feynman-036dsc`.
 PT-7 to PT-11 are reusable components in the package [`plugin/ui/`](../../plugin/ui/README.md)
-(spec #41, [ADR 0005](../adr/0005-eui-component-library.md)). PT-9, PT-10 and PT-11 are built. PT-7
-and PT-8 are planned. The lists of PT-2, PT-4, PT-5 and PT-6 use
-PT-10.
+(spec #41, [ADR 0005](../adr/0005-eui-component-library.md)). PT-7, PT-9, PT-10 and PT-11 are built.
+PT-8 is planned. The lists of PT-2, PT-4, PT-5 and PT-6 use PT-10.
 The reference IDs are in [`references.md`](references.md). They show where an earlier run saw the
 pattern. They are examples, not a model to copy.
 
@@ -113,12 +112,16 @@ pattern. They are examples, not a model to copy.
 
 ## PT-7: Grouped table with trend
 
-- **Structure:** one row for each group (payee, category). Columns: the count or the amount
-  (right-aligned, PG-4), a sparkline with 12 values or fewer (C-19, BU-3), the change with a sign
-  and a text ("+105 %", "−12 %", "Neu"), the group name, the status, an expand button. An expanded
+- **Structure:** one row for each group (payee, category). Columns: the group name, the count or
+  the amount (right-aligned, PG-4), a sparkline with 12 values or fewer (C-19, BU-3), the change
+  with a sign and a text ("+105 %", "−12 %", "Neu"), the optional status, an expand button. An expanded
   row shows the newest 5 entries of the group. The count line and the pagination come from PT-10
   (CR-9, TB-2, TB-7).
-- **Base:** `GroupedTrendTable` in `plugin/ui/` (planned, spec #41). Model: REF-E3.
+- **Base:** `GroupedTrendTable` in `plugin/ui/src/trend/`. Use it as
+  [`plugin/ui/README.md`](../../plugin/ui/README.md#use-groupedtrendtable) tells. Model: REF-E3.
+  Demo: `#trend` on the catalog page.
+- **Change indicator:** an arrow icon and a text, without color: "+105 %", "−12 %", "±0 %",
+  "Neu". The change indicator has no rule yet (spec #41, Q10).
 - **Rules:** `charts` (C-18 to C-20), `pages` (TB, PG-4, PG-7), `numbers` (F-2, F-4, F-7), `flows`
   (ST-1 to ST-4).
 - **Typical decisions:** Which period does the sparkline show? Does the change compare with the

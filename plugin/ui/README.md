@@ -16,7 +16,7 @@ Run these commands in `plugin/ui/`:
 | Command | Result |
 | --- | --- |
 | `npm ci` | Installs the dependencies from `package-lock.json`. |
-| `npm run dev` | Starts the catalog page on <http://localhost:5173/#rahmen>. The lists are on `#buchungen` and `#regeln`. |
+| `npm run dev` | Starts the catalog page on <http://localhost:5173/#rahmen>. The lists are on `#buchungen` and `#regeln`, the grouped table with trend on `#trend`. |
 | `npm test` | Runs the unit tests (Vitest, Testing Library). |
 | `npm run build` | Runs the type check, then builds the catalog page into `dist/`. |
 
@@ -30,20 +30,24 @@ Run these commands in `plugin/ui/`:
 | --- | --- |
 | `src/frame/AppFrame.tsx` | `AppFrame` (PT-11): two header rows, breadcrumbs, side menu. |
 | `src/frame/menu.ts` | Types of the menu configuration (`MenuConfig`, `MenuGroup`, `MenuLink`, `Crumb`, `PageLink`) and `menuLinks()`. |
-| `src/list/ListTable.tsx` | `ListTable` (PT-10): toolbar, count line, table, pagination, empty states, row and bulk actions. A tab uses it without a page header. |
+| `src/list/ListTable.tsx` | `ListTable` (PT-10): toolbar, count line, table, pagination, empty states, row and bulk actions, expandable rows. A tab uses it without a page header. |
 | `src/list/ListPage.tsx` | `ListPage` (PT-10): page header with the buttons in the order of S-9, optional metric row, `ListTable`. |
 | `src/list/types.ts` | Types of the list configuration (`ListConfig`, `ListColumn`, `ItemAction`, `BulkAction`, `HeaderActions`, `ActionResult`, `Confirmation`). |
-| `src/list/columns.tsx` | The EUI column for each column type: alignment, width in `em`, tabular numerals, format function, status. |
+| `src/list/columns.tsx` | The EUI column for each column type: alignment, width in `em`, tabular numerals, format function, status, sparkline, change. |
 | `src/list/pageSize.ts` | 25 rows, the options 10, 25, 50, 100 and the number of rows in `localStorage` (TB-7 to TB-10). |
 | `src/list/useResultToast.tsx` | The toast after an action, with "Rückgängig machen" (ST-6, FL-1). |
+| `src/trend/GroupedTrendTable.tsx` | `GroupedTrendTable` (PT-7): a configuration of `ListTable` with one row for each group, a sparkline, the change and an expanded row with the newest 5 entries. |
+| `src/trend/Sparkline.tsx` | `Sparkline` (PT-7): one series of 12 values or fewer, without axes, labels, tooltips and legend (C-18 to C-20). |
+| `src/trend/ChangeIndicator.tsx` | `ChangeIndicator` (PT-7): the change with an arrow icon and the text of `formatChangeOrNew()`. |
 | `src/event/EventDetailPage.tsx` | `EventDetailPage` (PT-9): title sentence, status badge, one primary action, tabs, facts, chart panel, history panel. |
 | `src/event/ThresholdChart.tsx` | `ThresholdChart` (PT-9): actual and plan over time, a band above the threshold and a marker. |
-| `src/format.ts` | Shared format functions for amounts, whole amounts, counts, count ranges, changes, dates, long dates and months (F-13), and `dayTimestamp()` for the x values of a time chart. |
+| `src/format.ts` | Shared format functions for amounts, whole amounts, counts, count ranges, changes, changes or "Neu", dates, long dates, months and ranges of months (F-13), and `dayTimestamp()` for the x values of a time chart. |
 | `src/i18n.ts` | German texts for the English defaults of EUI (CR-1). |
 | `src/catalog/` | The catalog page. It follows `location.hash`. `catalogPages` in `Catalog.tsx` maps each hash to its page. The part of the hash after `/` goes to the page as `subPath`, for example the tab in `#ereignis/plan`. |
-| `src/demo/` | Demo data, the demo menu and the list configurations "Buchungen" and "Regeln" of the catalog page. |
+| `src/demo/` | Demo data, the demo menu, the list configurations "Buchungen" and "Regeln" and the grouped table "Ausgaben nach Empfänger" of the catalog page. |
 | `src/test/setup.ts` | Setup of the unit tests: DOM matchers, cleanup, `matchMedia` and `ResizeObserver` for jsdom. |
 | `src/test/renderWithEui.tsx` | Renders a component with `EuiProvider` and the German texts of `src/i18n.ts`. |
+| `src/test/chartSize.ts` | `stubChartSize()`: gives a chart a size in jsdom, so that it renders its accessible elements. |
 
 ## Use AppFrame
 
@@ -66,7 +70,8 @@ component. Examples: `src/demo/buchungen.ts` and `src/demo/regeln.ts`.
       the two empty states (ST-1, ST-2). The plural also names the skeleton:
       "Buchungen werden geladen" (ST-4).
    3. `columns`: one entry for each field with a column type. Give `widthEm` to `text` and
-      `tags` columns. Set `visible: false` for a column that "Spalten auswählen" shows on request.
+      `tags` columns. Give `ariaLabel` and `ariaDescription` to a `sparkline` column (D-31, D-33). Set `visible: false` for a
+      column that "Spalten auswählen" shows on request.
    4. `searchFields`, `filters` and `status` (each status value with a text and a severity, HS-0 to
       HS-5).
    5. `defaultSort`: transactions by date, the newest first (PG-9).
@@ -75,6 +80,8 @@ component. Examples: `src/demo/buchungen.ts` and `src/demo/regeln.ts`.
    7. `bulkActions` for the selected rows (TB-4). Without bulk actions, the table has no check
       boxes.
    8. `headerActions`: `empty`, `secondary` and one `primary` (CR-8, S-9, BU-4).
+   9. `expandedRow`: optional. It gives each row the button "Zeile aufklappen" and returns the
+      content of the expanded row.
 3. For a change that the book can undo, return `{ message, undo }` from the action: the toast shows
    "Rückgängig machen" (FL-1, ST-6). For an action that cannot be undone, add `confirm` with a
    question as title, one sentence with the consequence and the label of the danger button
@@ -84,6 +91,27 @@ component. Examples: `src/demo/buchungen.ts` and `src/demo/regeln.ts`.
 5. Put `ListPage` into `AppFrame`. Inside a tab, use `ListTable`.
 6. Do not set the number of rows. `ListTable` shows 25 rows and saves the choice of the user
    (CR-9, TB-7 to TB-10).
+
+## Use GroupedTrendTable
+
+`GroupedTrendTable` (PT-7) shows one row for each group, for example the expenses of each payee.
+Example: `src/demo/empfaenger.ts` and `src/catalog/TrendPage.tsx`.
+
+1. Import the CSS file of `@elastic/charts` for the color mode, as step 1 of
+   [Use EventDetailPage and ThresholdChart](#use-eventdetailpage-and-thresholdchart) tells.
+2. Compute the groups outside the component: a `TrendGroup` for each group with `value`, `trend`
+   (12 values or fewer, the oldest first), `change` in percent and `entries`. Give `change: null`
+   for a group without a value in the last period: the table shows "Neu".
+3. Write a `GroupedTrendConfig`: the column titles, the column titles of the expanded row, the
+   texts of `ListTable`, `trendLabel` and `trendDescription`. `trendLabel` gives the accessible
+   name of each sparkline with the group and the period (D-31). `trendDescription` gives its main
+   values in one sentence (D-33).
+4. Tell the period of the values in the page description (D-7).
+5. Do not sort the groups. The table sorts by value, the largest first (PG-9, C-7). It drops each
+   group without entries and shows the empty state when no group is left (ST-1).
+
+`Sparkline` throws an error for more than 12 values (C-19, BU-3). A `sparkline` column throws an
+error without `ariaLabel` or `ariaDescription`.
 
 ## Use EventDetailPage and ThresholdChart
 

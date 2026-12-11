@@ -9,6 +9,7 @@ import { EventPage } from './EventPage';
 import { FramePage } from './FramePage';
 import { BuchungenPage, RegelnPage } from './ListDemoPage';
 import { NotAvailablePage } from './NotAvailablePage';
+import { TREND_HASH, TrendPage } from './TrendPage';
 
 // The page of each built component, by hash. Add the page of a new component here and its link
 // to src/demo/menu.ts. A link of the menu without a page shows "Komponente noch nicht verfügbar".
@@ -18,6 +19,7 @@ const catalogPages: Record<string, ComponentType<{ subPath?: string }>> = {
   '#buchungen': BuchungenPage,
   '#regeln': RegelnPage,
   '#ereignis': EventPage,
+  [TREND_HASH]: TrendPage,
 };
 
 function currentHash(): string {

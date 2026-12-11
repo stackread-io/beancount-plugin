@@ -10,5 +10,7 @@ export default defineConfig({
     environment: 'jsdom',
     globals: true,
     setupFiles: ['./src/test/setup.ts'],
+    // EUI pages render slowly in jsdom. On the macOS runner one page test took 5.1 s, so 5 s is too short.
+    testTimeout: 20000,
   },
 });

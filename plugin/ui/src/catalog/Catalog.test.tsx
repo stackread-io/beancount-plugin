@@ -21,10 +21,10 @@ describe('Catalog', () => {
   });
 
   it('shows an empty state for a component of a later ticket', () => {
-    renderCatalog('#verlauf');
+    renderCatalog('#details');
     expect(screen.getByRole('heading', { name: 'Komponente noch nicht verfügbar' })).toBeInTheDocument();
     expect(screen.getByRole('link', { name: 'Rahmen öffnen' })).toHaveAttribute('href', '#rahmen');
-    expect(screen.getByRole('link', { name: 'Verlauf nach Gruppe' })).toHaveAttribute('aria-current', 'page');
+    expect(screen.getByRole('link', { name: 'Details' })).toHaveAttribute('aria-current', 'page');
   });
 
   it('shows "Seite nicht gefunden" for a hash that the menu does not have', () => {
@@ -37,6 +37,12 @@ describe('Catalog', () => {
     renderCatalog('#ereignis/plan');
     expect(screen.getByRole('link', { name: 'Ereignis' })).toHaveAttribute('aria-current', 'page');
     expect(screen.getByRole('tab', { name: 'Plan' })).toHaveAttribute('aria-selected', 'true');
+  });
+
+  it('shows the grouped table with trend at #trend', () => {
+    renderCatalog('#trend');
+    expect(screen.getByRole('link', { name: 'Verlauf nach Gruppe' })).toHaveAttribute('aria-current', 'page');
+    expect(screen.getByRole('heading', { name: 'Ausgaben nach Empfänger', level: 1 })).toBeInTheDocument();
   });
 
   it('follows a change of the hash', () => {

@@ -72,6 +72,14 @@ export function formatChange(percent: number): string {
   return `${sign}${countFormat.format(Math.abs(rounded))}${NBSP}%`;
 }
 
+/**
+ * Change of a group against the last period, or "Neu" for a group without a value in the last
+ * period: "+105 %", "−12 %", "±0 %", "Neu" (F-4, F-7, L-3). `null` means new.
+ */
+export function formatChangeOrNew(percent: number | null): string {
+  return percent === null ? 'Neu' : formatChange(percent);
+}
+
 /** Split an ISO date "2026-12-07" into numbers. A Date object uses its local date. */
 function dateParts(value: string | Date): { year: number; month: number; day: number } {
   if (value instanceof Date) {
@@ -103,6 +111,17 @@ export function formatLongDate(value: string | Date): string {
 export function formatMonth(value: string | Date): string {
   const { year, month } = dateParts(value);
   return `${MONTHS[month - 1]} ${year}`;
+}
+
+/**
+ * Range of months with an en dash without spaces (F-10): "Jänner–Dezember 2026" in one year,
+ * "November 2025–Februar 2026" across two years. Accepts "2026-01" or a full date.
+ */
+export function formatMonthRange(from: string | Date, to: string | Date): string {
+  const start = dateParts(from);
+  const end = dateParts(to);
+  if (start.year === end.year) return `${MONTHS[start.month - 1]}–${formatMonth(to)}`;
+  return `${formatMonth(from)}–${formatMonth(to)}`;
 }
 
 /** Midnight UTC of an ISO date "2026-11-18", in milliseconds: the x value of a time chart. */

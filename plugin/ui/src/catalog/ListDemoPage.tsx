@@ -12,7 +12,7 @@ import { buchungenConfig, demoBuchungen, type Buchung } from '../demo/buchungen'
 import { regelnConfig, demoRegeln, type Regel } from '../demo/regeln';
 import type { DemoStore } from '../demo/store';
 
-type DemoState = 'data' | 'empty' | 'loading';
+export type DemoState = 'data' | 'empty' | 'loading';
 
 const STATE_OPTIONS: Array<{ id: DemoState; label: string }> = [
   { id: 'data', label: 'Mit Demodaten' },
@@ -20,7 +20,7 @@ const STATE_OPTIONS: Array<{ id: DemoState; label: string }> = [
   { id: 'loading', label: 'Wird geladen' },
 ];
 
-function DemoStateControl({ state, onChange }: { state: DemoState; onChange: (state: DemoState) => void }) {
+export function DemoStateControl({ state, onChange }: { state: DemoState; onChange: (state: DemoState) => void }) {
   return (
     <EuiPageTemplate.Section color="subdued">
       <EuiTitle size="xxs">

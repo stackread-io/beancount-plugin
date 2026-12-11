@@ -14,7 +14,7 @@ export const catalogMenu: MenuConfig = {
         { label: 'Buchungen', hash: '#buchungen' },
         { label: 'Regeln', hash: '#regeln' },
         { label: 'Details', hash: '#details' },
-        { label: 'Verlauf nach Gruppe', hash: '#verlauf' },
+        { label: 'Verlauf nach Gruppe', hash: '#trend' },
         { label: 'Ereignis', hash: '#ereignis' },
       ],
     },

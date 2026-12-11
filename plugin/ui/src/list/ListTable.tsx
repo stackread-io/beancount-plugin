@@ -9,7 +9,9 @@
 //   components/forms/search-and-filter/search-bar/ (EuiFieldSearch for a generic search)
 //   components/navigation/buttons/filter-group/ (EuiFilterButton with numFilters)
 //   components/display/empty-prompt/, components/display/skeleton/, components/display/toast/,
-//   containers/modal/ (EuiConfirmModal), components/navigation/context-menu/
+//   containers/modal/ (EuiConfirmModal), components/navigation/context-menu/,
+//   components/tables/basic/ "Expanding rows" (itemIdToExpandedRowMap, isExpander column with a
+//   hidden column name and an icon button), components/display/tooltip/
 // Rules: CR-9, TB-1 to TB-10, PG-4 to PG-10, BU-7, FL-1 to FL-3, FL-9, ST-1, ST-2, ST-4, ST-6,
 // BU-8, F-13.
 //
@@ -17,11 +19,12 @@
 // count line need the state of the selection outside the table. EuiBasicTable keeps only the
 // selection of the current page, so ListTable keeps the ids of all selected rows. EuiBasicTable
 // clears the selection on a change of the page, of the page size and of the sort order.
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useState, type ReactNode } from 'react';
 import {
   EuiBasicTable,
   EuiButton,
   EuiButtonEmpty,
+  EuiButtonIcon,
   EuiConfirmModal,
   EuiContextMenuItem,
   EuiContextMenuPanel,
@@ -33,11 +36,13 @@ import {
   EuiFlexItem,
   EuiLink,
   EuiPopover,
+  EuiScreenReaderOnly,
   EuiSelectable,
   EuiSkeletonLoading,
   EuiSkeletonText,
   EuiSpacer,
   EuiText,
+  EuiToolTip,
   useEuiTheme,
   type Criteria,
   type EuiBasicTableColumn,
@@ -54,6 +59,8 @@ import type { EuiIconType } from '@elastic/eui/src/components/icon/icon';
 // Icons, checked by the type of the EUI icon names. EUI 124 has no "arrowDown".
 const ICON_MENU: EuiIconType = 'chevronSingleDown';
 const ICON_COLUMNS: EuiIconType = 'eye';
+const ICON_EXPAND: EuiIconType = 'chevronSingleRight';
+const ICON_COLLAPSE: EuiIconType = 'chevronSingleDown';
 
 export interface ListTableProps<T extends object> {
   config: ListConfig<T>;
@@ -119,6 +126,7 @@ export function ListTable<T extends object>({
     () => new Set(config.columns.filter((column) => column.visible === false).map((column) => column.field)),
   );
   const hasSelection = selectedIds.size > 0;
+  const [expandedIds, setExpandedIds] = useState<Set<string>>(() => new Set());
   const [isColumnsOpen, setIsColumnsOpen] = useState(false);
   const [isBulkOpen, setIsBulkOpen] = useState(false);
   const [ownShowResult, ownToastList] = useResultToast();
@@ -201,13 +209,63 @@ export function ListTable<T extends object>({
     }
   };
 
+  const toggleExpanded = (id: string) =>
+    setExpandedIds((current) => {
+      const next = new Set(current);
+      if (next.has(id)) next.delete(id);
+      else next.add(id);
+      return next;
+    });
+
+  // The content of each expanded row on the current page (components/tables/basic/).
+  const expandedRow = config.expandedRow;
+  const itemIdToExpandedRowMap = useMemo(() => {
+    if (!expandedRow) return undefined;
+    const map: Record<string, ReactNode> = {};
+    pageItems.forEach((item) => {
+      if (expandedIds.has(idOf(item))) map[idOf(item)] = expandedRow(item);
+    });
+    return map;
+  }, [expandedRow, pageItems, expandedIds]);
+
   // Columns. The first 2 row actions are primary; EUI puts more actions into the "…" menu (PG-10).
   const columns: Array<EuiBasicTableColumn<T>> = useMemo(() => {
     const dataColumns = config.columns
       .filter((column) => !hiddenColumns.has(column.field))
       .map((column) => toEuiColumn(column, config.status, euiTheme.colors.severity));
+    // The expand button is the last column, after the actions, as in the example of
+    // components/tables/basic/ ("Expanding rows").
+    const expanderColumns: Array<EuiBasicTableColumn<T>> = config.expandedRow
+      ? [
+          {
+            align: 'right',
+            width: '3em',
+            isExpander: true,
+            name: (
+              <EuiScreenReaderOnly>
+                <span>Zeile aufklappen</span>
+              </EuiScreenReaderOnly>
+            ),
+            mobileOptions: { header: false },
+            render: (item: T) => {
+              const isExpanded = expandedIds.has(idOf(item));
+              const label = isExpanded ? 'Zeile zuklappen' : 'Zeile aufklappen';
+              return (
+                <EuiToolTip content={label} disableScreenReaderOutput>
+                  <EuiButtonIcon
+                    onClick={() => toggleExpanded(idOf(item))}
+                    aria-label={label}
+                    aria-expanded={isExpanded}
+                    iconType={isExpanded ? ICON_COLLAPSE : ICON_EXPAND}
+                  />
+                </EuiToolTip>
+              );
+            },
+          },
+        ]
+      : [];
     const actions = config.rowActions ?? [];
-    if (actions.length === 0) return dataColumns;
+    if (actions.length === 0) return [...dataColumns, ...expanderColumns];
     return [
       ...dataColumns,
       {
@@ -229,8 +287,9 @@ export function ListTable<T extends object>({
           onClick: (item: T) => runAction(action.confirm, () => action.onClick(item)),
         })),
       },
+      ...expanderColumns,
     ];
-  }, [config, hiddenColumns, euiTheme, hasSelection]);
+  }, [config, hiddenColumns, euiTheme, hasSelection, expandedIds]);
 
   const onTableChange = ({ page, sort: newSort }: Criteria<T>) => {
     if (page) {
@@ -483,6 +542,7 @@ export function ListTable<T extends object>({
           tableCaption={config.title}
           items={pageItems}
           itemId={config.itemId}
+          itemIdToExpandedRowMap={itemIdToExpandedRowMap}
           columns={columns}
           selection={selection}
           sorting={sorting}
