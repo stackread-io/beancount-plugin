@@ -127,10 +127,18 @@ def test_the_generator_output_equals_the_committed_files(target_group, tmp_path)
 
 # A month, a quarter or a month with a year (Q40). create_demo_book shifts the
 # dates by whole months, so such a text would name another month than the date.
+MONTHS = (
+    "Jänner", "Januar", "Februar", "März", "April", "Mai", "Juni",
+    "Juli", "August", "September", "Oktober", "November", "Dezember",
+)  # L-1: write "Jänner". The test also finds "Januar".
+MONTH_ABBREVIATIONS = (
+    "Jän", "Jan", "Feb", "Mär", "Apr", "Jun", "Jul", "Aug", "Sep", "Sept", "Okt", "Nov", "Dez",
+)
 _PERIOD_RE = re.compile(
-    r"\b(?:" + "|".join(gen.MONTHS + ("Januar",)) + r")\b"  # month names (L-1)
+    r"\b(?:" + "|".join(MONTHS) + r")(?=\d|\b)"  # month names, also "Jänner2025"
+    r"|\b(?:" + "|".join(MONTH_ABBREVIATIONS) + r")\b"  # "Jän", "Okt."
     r"|\bQuartal|\bQ[1-4]\b"  # quarters
-    r"|\b(?:0?[1-9]|1[0-2])[./](?:19|20)\d{2}\b"  # 01/2025, 1.2025
+    r"|\b(?:0?[1-9]|1[0-2])[-./](?:19|20)?\d{2}\b"  # 01/2025, 1.2025, 01-2025, 01/25
     r"|\b(?:19|20)\d{2}[-/](?:0[1-9]|1[0-2])\b",  # 2025-01
     re.IGNORECASE,
 )
@@ -138,7 +146,8 @@ _PERIOD_RE = re.compile(
 
 @pytest.mark.parametrize("text", [
     "Büromiete Jänner 2025", "Miete januar", "Beiträge 2. Quartal 2025", "Abrechnung Q3",
-    "Handy 01/2025", "Handy 1.2025", "Internet 2025-01", "Kontoführung März",
+    "Handy 01/2025", "Handy 1.2025", "Handy 01-2025", "Handy 01/25", "Internet 2025-01",
+    "Kontoführung März", "Miete Jänner2025", "Kartenpreis Okt. 2025", "Abo Jän",
 ])
 def test_the_period_pattern_finds_a_month_or_a_quarter(text):
     assert _PERIOD_RE.search(text)
@@ -146,7 +155,7 @@ def test_the_period_pattern_finds_a_month_or_a_quarter(text):
 
 @pytest.mark.parametrize("text", [
     "Büromiete", "Rechnung 2025-001 Projektarbeit", "Grundumlage 2025", "Beratung 12 Stunden",
-    "Maibaum", "Nächtigung Dienstreise, 2 Nächte",
+    "Maibaum", "Märzmiete", "Junior-Beratung", "Nächtigung Dienstreise, 2 Nächte",
 ])
 def test_the_period_pattern_keeps_other_texts(text):
     assert not _PERIOD_RE.search(text)

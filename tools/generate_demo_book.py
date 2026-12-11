@@ -42,12 +42,6 @@ START = date(2025, 1, 1)
 END = date(2026, 11, 30)
 CURRENCY = "EUR"
 
-MONTHS = (
-    "Jänner", "Februar", "März", "April", "Mai", "Juni",
-    "Juli", "August", "September", "Oktober", "November", "Dezember",
-)  # L-1: "Jänner", not "Januar". No text of a Testbuch names one (Q40).
-
-
 @dataclass
 class Txn:
     day: date
@@ -280,7 +274,7 @@ def small_business(rng: random.Random) -> list[Txn]:
             # prepayments fit the low profit of the book.
             svs = Decimal("1286.40") if year == 2025 else Decimal("1238.75")
             pay(workday(year, month, last), "SVS",
-                "SVS-Beiträge",
+                "Beiträge",
                 "Expenses:Sozialversicherung:SVS", svs)
             tax = Decimal("150.00") if year == 2025 else Decimal("180.00")
             pay(workday(year, month, 15), "Finanzamt Österreich",
