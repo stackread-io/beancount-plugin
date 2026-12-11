@@ -1,0 +1,124 @@
+// ListPage: page header, optional metric row and ListTable (pattern PT-10).
+// Put it into AppFrame (PT-11) as a child.
+// EUI pages (read December 2026, CR-15, IM-1): components/layout/page-header/,
+// components/templates/page-template/, components/navigation/buttons/button/,
+// components/display/stat/, components/containers/panel/.
+// Rules: PG-1 (title, description of one sentence, actions on the right), CR-8, S-9 and BU-4
+// (empty buttons, then secondary buttons, then one primary button at the right end), B-1, B-6 and
+// BU-5 (optional metric row, each metric in its own panel, 4 at maximum), AP-1 (accepted
+// conflict, ADR 0005).
+//
+// EuiPageHeader renders `rightSideItems` from right to left. ListPage gives it one flex group in
+// the order of S-9, so the order on the screen and the order of the keyboard are the same.
+import {
+  EuiButton,
+  EuiButtonEmpty,
+  EuiFlexGrid,
+  EuiFlexGroup,
+  EuiFlexItem,
+  EuiPageTemplate,
+  EuiPanel,
+  EuiSpacer,
+  EuiStat,
+} from '@elastic/eui';
+import { ListTable } from './ListTable';
+import type { ActionResult, HeaderActions, ListConfig, ListMetric } from './types';
+import { useResultToast } from './useResultToast';
+
+/** The maximum of metrics in one row (BU-5). */
+export const MAX_METRICS = 4;
+
+export interface ListPageProps<T extends object> {
+  config: ListConfig<T>;
+  items: T[];
+  isLoading?: boolean;
+}
+
+/** The buttons of the page header in the order of S-9. Throws for more than one primary action. */
+export function HeaderButtons({
+  actions,
+  onResult,
+}: {
+  actions: HeaderActions;
+  onResult: (result: ActionResult | void) => void;
+}) {
+  // A list of primary actions is a type error. This check also stops it in JavaScript (BU-4).
+  if (Array.isArray(actions.primary)) {
+    throw new Error('A page header has one primary action at maximum (CR-8, BU-4).');
+  }
+  const { empty = [], secondary = [], primary } = actions;
+  return (
+    <EuiFlexGroup gutterSize="s" alignItems="center" responsive={false} wrap>
+      {empty.map((action) => (
+        <EuiFlexItem grow={false} key={action.label}>
+          <EuiButtonEmpty iconType={action.iconType} onClick={() => onResult(action.onClick())}>
+            {action.label}
+          </EuiButtonEmpty>
+        </EuiFlexItem>
+      ))}
+      {secondary.map((action) => (
+        <EuiFlexItem grow={false} key={action.label}>
+          <EuiButton iconType={action.iconType} onClick={() => onResult(action.onClick())}>
+            {action.label}
+          </EuiButton>
+        </EuiFlexItem>
+      ))}
+      {primary && (
+        <EuiFlexItem grow={false}>
+          <EuiButton fill iconType={primary.iconType} onClick={() => onResult(primary.onClick())}>
+            {primary.label}
+          </EuiButton>
+        </EuiFlexItem>
+      )}
+    </EuiFlexGroup>
+  );
+}
+
+/** The optional metric row: each metric in its own panel (B-6), 4 at maximum (BU-5). */
+export function MetricRow({ metrics }: { metrics: ListMetric[] }) {
+  if (metrics.length > MAX_METRICS) {
+    throw new Error(`A metric row has ${MAX_METRICS} metrics at maximum (BU-5).`);
+  }
+  return (
+    <EuiFlexGrid columns={MAX_METRICS} gutterSize="m">
+      {metrics.map((metric) => (
+        <EuiFlexItem key={metric.label}>
+          <EuiPanel hasBorder hasShadow>
+            <EuiStat title={metric.value} description={metric.label} titleSize="s" />
+          </EuiPanel>
+        </EuiFlexItem>
+      ))}
+    </EuiFlexGrid>
+  );
+}
+
+export function ListPage<T extends object>({ config, items, isLoading = false }: ListPageProps<T>) {
+  const metrics = config.metrics && !isLoading ? config.metrics(items) : [];
+  // One toast list for the header actions and the table (ST-6).
+  const [showResult, toastList] = useResultToast();
+  return (
+    <>
+      <EuiPageTemplate.Header
+        pageTitle={config.title}
+        description={config.description}
+        rightSideItems={config.headerActions ? [<HeaderButtons key="actions" actions={config.headerActions} onResult={showResult} />] : undefined}
+      />
+      <EuiPageTemplate.Section>
+        {metrics.length > 0 && (
+          <>
+            <MetricRow metrics={metrics} />
+            <EuiSpacer size="l" />
+          </>
+        )}
+        <ListTable
+          config={config}
+          items={items}
+          isLoading={isLoading}
+          onResult={showResult}
+          hasPagePrimary={Boolean(config.headerActions?.primary)}
+        />
+      </EuiPageTemplate.Section>
+      {toastList}
+    </>
+  );
+}

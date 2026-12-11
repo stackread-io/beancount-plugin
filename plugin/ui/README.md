@@ -16,7 +16,7 @@ Run these commands in `plugin/ui/`:
 | Command | Result |
 | --- | --- |
 | `npm ci` | Installs the dependencies from `package-lock.json`. |
-| `npm run dev` | Starts the catalog page on <http://localhost:5173/#rahmen>. |
+| `npm run dev` | Starts the catalog page on <http://localhost:5173/#rahmen>. The lists are on `#buchungen` and `#regeln`. |
 | `npm test` | Runs the unit tests (Vitest, Testing Library). |
 | `npm run build` | Runs the type check, then builds the catalog page into `dist/`. |
 
@@ -30,13 +30,20 @@ Run these commands in `plugin/ui/`:
 | --- | --- |
 | `src/frame/AppFrame.tsx` | `AppFrame` (PT-11): two header rows, breadcrumbs, side menu. |
 | `src/frame/menu.ts` | Types of the menu configuration (`MenuConfig`, `MenuGroup`, `MenuLink`, `Crumb`, `PageLink`) and `menuLinks()`. |
+| `src/list/ListTable.tsx` | `ListTable` (PT-10): toolbar, count line, table, pagination, empty states, row and bulk actions. A tab uses it without a page header. |
+| `src/list/ListPage.tsx` | `ListPage` (PT-10): page header with the buttons in the order of S-9, optional metric row, `ListTable`. |
+| `src/list/types.ts` | Types of the list configuration (`ListConfig`, `ListColumn`, `ItemAction`, `BulkAction`, `HeaderActions`, `ActionResult`, `Confirmation`). |
+| `src/list/columns.tsx` | The EUI column for each column type: alignment, width in `em`, tabular numerals, format function, status. |
+| `src/list/pageSize.ts` | 25 rows, the options 10, 25, 50, 100 and the number of rows in `localStorage` (TB-7 to TB-10). |
+| `src/list/useResultToast.tsx` | The toast after an action, with "Rückgängig machen" (ST-6, FL-1). |
 | `src/event/EventDetailPage.tsx` | `EventDetailPage` (PT-9): title sentence, status badge, one primary action, tabs, facts, chart panel, history panel. |
 | `src/event/ThresholdChart.tsx` | `ThresholdChart` (PT-9): actual and plan over time, a band above the threshold and a marker. |
-| `src/format.ts` | Shared format functions for amounts, whole amounts, counts, changes, dates, long dates and months (F-13), and `dayTimestamp()` for the x values of a time chart. |
+| `src/format.ts` | Shared format functions for amounts, whole amounts, counts, count ranges, changes, dates, long dates and months (F-13), and `dayTimestamp()` for the x values of a time chart. |
 | `src/i18n.ts` | German texts for the English defaults of EUI (CR-1). |
 | `src/catalog/` | The catalog page. It follows `location.hash`. `catalogPages` in `Catalog.tsx` maps each hash to its page. The part of the hash after `/` goes to the page as `subPath`, for example the tab in `#ereignis/plan`. |
-| `src/demo/` | Demo data and the demo menu of the catalog page. |
+| `src/demo/` | Demo data, the demo menu and the list configurations "Buchungen" and "Regeln" of the catalog page. |
 | `src/test/setup.ts` | Setup of the unit tests: DOM matchers, cleanup, `matchMedia` and `ResizeObserver` for jsdom. |
+| `src/test/renderWithEui.tsx` | Renders a component with `EuiProvider` and the German texts of `src/i18n.ts`. |
 
 ## Use AppFrame
 
@@ -46,6 +53,37 @@ Run these commands in `plugin/ui/`:
 3. Give `AppFrame` the menu, the hash of the current page, the home hash and the breadcrumbs. The
    last breadcrumb is the current page. `AppFrame` removes its link (PG-2).
 4. Put `EuiPageTemplate.Header` and `EuiPageTemplate.Section` elements into `AppFrame` as children.
+
+## Add a list for a new data type
+
+A list is a configuration of `ListPage` or `ListTable` (PT-10). Do not write a new table
+component. Examples: `src/demo/buchungen.ts` and `src/demo/regeln.ts`.
+
+1. Write the type of one item. Give it a field with a unique id.
+2. Write a `ListConfig` object for the type (`src/list/types.ts`):
+   1. `title`, an optional `description` of one sentence (PG-1), and `itemId`.
+   2. `texts`: singular and plural for the count line, the placeholder of the search field, and
+      the two empty states (ST-1, ST-2). The plural also names the skeleton:
+      "Buchungen werden geladen" (ST-4).
+   3. `columns`: one entry for each field with a column type. Give `widthEm` to `text` and
+      `tags` columns. Set `visible: false` for a column that "Spalten auswählen" shows on request.
+   4. `searchFields`, `filters` and `status` (each status value with a text and a severity, HS-0 to
+      HS-5).
+   5. `defaultSort`: transactions by date, the newest first (PG-9).
+   6. `rowActions`: verb and noun for each label (CR-2). The first 2 actions show in the row; more
+      go into "…" (PG-10).
+   7. `bulkActions` for the selected rows (TB-4). Without bulk actions, the table has no check
+      boxes.
+   8. `headerActions`: `empty`, `secondary` and one `primary` (CR-8, S-9, BU-4).
+3. For a change that the book can undo, return `{ message, undo }` from the action: the toast shows
+   "Rückgängig machen" (FL-1, ST-6). For an action that cannot be undone, add `confirm` with a
+   question as title, one sentence with the consequence and the label of the danger button
+   (FL-2, FL-3).
+4. Add `metrics` only if a metric answers the primary goal of the page (B-1). Give 4 metrics at
+   maximum (BU-5). Write the reason in the plan.
+5. Put `ListPage` into `AppFrame`. Inside a tab, use `ListTable`.
+6. Do not set the number of rows. `ListTable` shows 25 rows and saves the choice of the user
+   (CR-9, TB-7 to TB-10).
 
 ## Use EventDetailPage and ThresholdChart
 

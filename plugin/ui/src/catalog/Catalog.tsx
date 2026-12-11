@@ -7,6 +7,7 @@ import { menuLinks } from '../frame/menu';
 import { CATALOG_HOME, catalogMenu } from '../demo/menu';
 import { EventPage } from './EventPage';
 import { FramePage } from './FramePage';
+import { BuchungenPage, RegelnPage } from './ListDemoPage';
 import { NotAvailablePage } from './NotAvailablePage';
 
 // The page of each built component, by hash. Add the page of a new component here and its link
@@ -14,6 +15,8 @@ import { NotAvailablePage } from './NotAvailablePage';
 // A page gets the rest of the hash after "/" as subPath, for example the selected tab (PG-3).
 const catalogPages: Record<string, ComponentType<{ subPath?: string }>> = {
   '#rahmen': FramePage,
+  '#buchungen': BuchungenPage,
+  '#regeln': RegelnPage,
   '#ereignis': EventPage,
 };
 

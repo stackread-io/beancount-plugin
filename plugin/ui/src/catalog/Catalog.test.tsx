@@ -21,10 +21,10 @@ describe('Catalog', () => {
   });
 
   it('shows an empty state for a component of a later ticket', () => {
-    renderCatalog('#listen');
+    renderCatalog('#verlauf');
     expect(screen.getByRole('heading', { name: 'Komponente noch nicht verfügbar' })).toBeInTheDocument();
     expect(screen.getByRole('link', { name: 'Rahmen öffnen' })).toHaveAttribute('href', '#rahmen');
-    expect(screen.getByRole('link', { name: 'Listen' })).toHaveAttribute('aria-current', 'page');
+    expect(screen.getByRole('link', { name: 'Verlauf nach Gruppe' })).toHaveAttribute('aria-current', 'page');
   });
 
   it('shows "Seite nicht gefunden" for a hash that the menu does not have', () => {

@@ -1,0 +1,345 @@
+import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { act, fireEvent, screen, waitFor, within } from '@testing-library/react';
+import { renderWithEui } from '../test/renderWithEui';
+import { ListTable } from './ListTable';
+import { PAGE_SIZE_STORAGE_KEY } from './pageSize';
+import type { ItemAction, ListConfig } from './types';
+
+interface Item {
+  id: string;
+  name: string;
+  date: string;
+  amount: number;
+  count: number;
+  status: 'ok' | 'check';
+  tags: string[];
+}
+
+const items: Item[] = Array.from({ length: 45 }, (_, index) => ({
+  id: `i-${index + 1}`,
+  name: `Eintrag ${String(index + 1).padStart(2, '0')}`,
+  date: `2026-11-${String((index % 28) + 1).padStart(2, '0')}`,
+  amount: index === 0 ? -1234.5 : index * 10,
+  count: index * 100,
+  status: index % 3 === 0 ? 'check' : 'ok',
+  tags: index === 0 ? ['Dauerauftrag'] : [],
+}));
+
+function makeConfig(overrides: Partial<ListConfig<Item>> = {}): ListConfig<Item> {
+  return {
+    title: 'Einträge',
+    itemId: 'id',
+    texts: {
+      singular: 'Eintrag',
+      plural: 'Einträge',
+      searchPlaceholder: 'Einträge durchsuchen',
+      firstUse: {
+        title: 'Noch keine Einträge',
+        body: 'Nach dem Import stehen die Einträge hier.',
+        action: { label: 'Einträge importieren', onClick: () => undefined },
+      },
+      noResults: { title: 'Keine Einträge gefunden', body: 'Kein Eintrag passt zur Suche oder zum Filter.' },
+    },
+    columns: [
+      { field: 'name', name: 'Name', type: 'text' },
+      { field: 'date', name: 'Datum', type: 'date' },
+      { field: 'status', name: 'Status', type: 'status' },
+      { field: 'tags', name: 'Schlagwörter', type: 'tags' },
+      { field: 'count', name: 'Anzahl', type: 'number' },
+      { field: 'amount', name: 'Betrag', type: 'amount' },
+    ],
+    searchFields: ['name'],
+    filters: [{ field: 'status', label: 'Status' }],
+    status: {
+      field: 'status',
+      display: 'health',
+      values: { ok: { label: 'Gebucht', severity: 'good' }, check: { label: 'Offen', severity: 'warning' } },
+    },
+    defaultSort: { field: 'name', direction: 'asc' },
+    bulkActions: [{ label: 'Einträge löschen', onClick: () => undefined }],
+    ...overrides,
+  };
+}
+
+const bodyRows = () => screen.getAllByRole('row').filter((row) => within(row).queryAllByRole('columnheader').length === 0);
+
+beforeEach(() => {
+  window.localStorage.clear();
+});
+
+describe('ListTable pagination (CR-9, TB-7 to TB-10)', () => {
+  it('shows 25 rows and the count line by default', () => {
+    renderWithEui(<ListTable config={makeConfig()} items={items} />);
+    expect(bodyRows()).toHaveLength(25);
+    expect(screen.getByText('1–25 von 45 Einträge')).toBeInTheDocument();
+  });
+
+  it('offers 10, 25, 50 and 100 rows and saves the selected number', async () => {
+    renderWithEui(<ListTable config={makeConfig()} items={items} />);
+    fireEvent.click(screen.getByRole('button', { name: /Zeilen pro Seite/ }));
+    const options = await screen.findAllByRole('menuitem');
+    expect(options.map((option) => option.textContent)).toEqual(['10 Zeilen', '25 Zeilen', '50 Zeilen', '100 Zeilen']);
+    fireEvent.click(screen.getByRole('menuitem', { name: '10 Zeilen' }));
+    expect(bodyRows()).toHaveLength(10);
+    expect(screen.getByText('1–10 von 45 Einträge')).toBeInTheDocument();
+    expect(window.localStorage.getItem(PAGE_SIZE_STORAGE_KEY)).toBe('10');
+  });
+
+  it('uses the saved number of rows again', () => {
+    window.localStorage.setItem(PAGE_SIZE_STORAGE_KEY, '50');
+    renderWithEui(<ListTable config={makeConfig()} items={items} />);
+    expect(bodyRows()).toHaveLength(45);
+  });
+
+  it('ignores a saved number that is not an option', () => {
+    window.localStorage.setItem(PAGE_SIZE_STORAGE_KEY, '7');
+    renderWithEui(<ListTable config={makeConfig()} items={items} />);
+    expect(bodyRows()).toHaveLength(25);
+  });
+});
+
+describe('ListTable count line and selection (TB-2 to TB-6)', () => {
+  it('shows only the count when no row is selected, and the column control in the toolbar', () => {
+    renderWithEui(<ListTable config={makeConfig()} items={items} />);
+    const count = screen.getByText('1–25 von 45 Einträge');
+    expect(count.closest('p')?.parentElement?.textContent).toBe('1–25 von 45 Einträge');
+    expect(screen.queryByRole('button', { name: /ausgewählt/ })).not.toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Spalten auswählen' })).toBeInTheDocument();
+  });
+
+  it('replaces the count with "2 ausgewählt" and opens the bulk actions', async () => {
+    renderWithEui(<ListTable config={makeConfig()} items={items} />);
+    fireEvent.click(screen.getByRole('checkbox', { name: 'Zeile 1 auswählen' }));
+    fireEvent.click(screen.getByRole('checkbox', { name: 'Zeile 2 auswählen' }));
+    expect(screen.queryByText('1–25 von 45 Einträge')).not.toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: '2 ausgewählt' }));
+    expect(await screen.findByRole('menuitem', { name: 'Einträge löschen' })).toBeInTheDocument();
+  });
+
+  it('offers "Alle 45 auswählen", then "Alle 45 ausgewählt" and "Auswahl aufheben"', () => {
+    renderWithEui(<ListTable config={makeConfig()} items={items} />);
+    fireEvent.click(screen.getByRole('checkbox', { name: 'Alle Zeilen dieser Seite auswählen' }));
+    expect(screen.getByRole('button', { name: '25 ausgewählt' })).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: 'Alle 45 auswählen' }));
+    expect(screen.getByRole('button', { name: '45 ausgewählt' })).toBeInTheDocument();
+    expect(screen.getByText('Alle 45 ausgewählt')).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: 'Auswahl aufheben' }));
+    expect(screen.getByText('1–25 von 45 Einträge')).toBeInTheDocument();
+  });
+
+  it('gives the bulk action the rows of all pages', async () => {
+    const onClick = vi.fn((chosen: Item[]) => ({ message: `${chosen.length} Einträge gelöscht` }));
+    renderWithEui(<ListTable config={makeConfig({ bulkActions: [{ label: 'Einträge löschen', onClick }] })} items={items} />);
+    fireEvent.click(screen.getByRole('checkbox', { name: 'Alle Zeilen dieser Seite auswählen' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Alle 45 auswählen' }));
+    fireEvent.click(screen.getByRole('button', { name: '45 ausgewählt' }));
+    fireEvent.click(await screen.findByRole('menuitem', { name: 'Einträge löschen' }));
+    expect(onClick).toHaveBeenCalledTimes(1);
+    expect(onClick.mock.calls[0][0]).toHaveLength(45);
+    expect(await screen.findByText('45 Einträge gelöscht')).toBeInTheDocument();
+  });
+});
+
+describe('ListTable columns (PG-4 to PG-7, PG-11, CR-6)', () => {
+  it('formats amounts, numbers and dates with src/format.ts and aligns numbers right', () => {
+    renderWithEui(<ListTable config={makeConfig()} items={items} />);
+    const amount = screen.getByText('−1.234,50 €');
+    expect(screen.getByText('01.11.2026', { selector: 'span' })).toBeInTheDocument();
+    expect(screen.getAllByText('1.000').length).toBeGreaterThan(0);
+    const amountCell = amount.closest('td')!;
+    const nameCell = screen.getByText('Eintrag 01').closest('td')!;
+    expect(amountCell.innerHTML).toContain('right');
+    expect(nameCell.innerHTML).not.toContain('right');
+  });
+
+  it('sets the width of each column in em', () => {
+    renderWithEui(<ListTable config={makeConfig()} items={items} />);
+    const header = screen.getByRole('columnheader', { name: /Betrag/ });
+    expect(header.getAttribute('style')).toContain('9em');
+  });
+
+  it('shows the status as a dot with a text', () => {
+    renderWithEui(<ListTable config={makeConfig()} items={items} />);
+    expect(screen.getAllByText('Offen').length).toBeGreaterThan(0);
+    expect(screen.getAllByText('Gebucht').length).toBeGreaterThan(0);
+  });
+
+  it('hides and shows columns with "Spalten auswählen"', async () => {
+    renderWithEui(<ListTable config={makeConfig()} items={items} />);
+    fireEvent.click(screen.getByRole('button', { name: 'Spalten auswählen' }));
+    fireEvent.click(await screen.findByRole('option', { name: /Anzahl/ }));
+    expect(screen.queryByRole('columnheader', { name: /Anzahl/ })).not.toBeInTheDocument();
+  });
+});
+
+describe('ListTable row actions (PG-10, BU-7)', () => {
+  const action = (label: string): ItemAction<Item> => ({ label, icon: 'pencil', onClick: () => undefined });
+
+  it('shows 2 actions in the row', () => {
+    renderWithEui(
+      <ListTable config={makeConfig({ rowActions: [action('A bearbeiten'), action('B löschen')] })} items={items.slice(0, 1)} />,
+    );
+    const row = bodyRows()[0];
+    expect(within(row).getByRole('button', { name: 'A bearbeiten' })).toBeInTheDocument();
+    expect(within(row).getByRole('button', { name: 'B löschen' })).toBeInTheDocument();
+    expect(within(row).queryByRole('button', { name: /Weitere Aktionen/ })).not.toBeInTheDocument();
+  });
+
+  it('puts more than 2 actions into the "…" menu and shows 2 at maximum', async () => {
+    renderWithEui(
+      <ListTable
+        config={makeConfig({ rowActions: [action('A bearbeiten'), action('B kopieren'), action('C löschen')] })}
+        items={items.slice(0, 1)}
+      />,
+    );
+    const row = bodyRows()[0];
+    const inline = within(row)
+      .getAllByRole('button')
+      .filter((button) => /bearbeiten|kopieren|löschen/.test(button.getAttribute('aria-label') ?? ''));
+    expect(inline.length).toBeLessThanOrEqual(2);
+    expect(within(row).queryByRole('button', { name: 'C löschen' })).not.toBeInTheDocument();
+    fireEvent.click(within(row).getByRole('button', { name: /Weitere Aktionen/ }));
+    expect(await screen.findByRole('menuitem', { name: /C löschen/ })).toBeInTheDocument();
+  });
+});
+
+describe('ListTable row actions while rows are selected (PG-10)', () => {
+  it('turns off the row actions while a row is selected', () => {
+    const remove = vi.fn();
+    renderWithEui(
+      <ListTable
+        config={makeConfig({ rowActions: [{ label: 'Eintrag löschen', icon: 'trash', onClick: remove }] })}
+        items={items}
+      />,
+    );
+    fireEvent.click(screen.getByRole('checkbox', { name: 'Zeile 1 auswählen' }));
+    const action = within(bodyRows()[1]).getByRole('button', { name: 'Eintrag löschen' });
+    expect(action).toHaveAttribute('aria-disabled', 'true');
+    fireEvent.click(action);
+    expect(remove).not.toHaveBeenCalled();
+  });
+
+  it('clears the selection on a change of the page, as EuiBasicTable does', () => {
+    renderWithEui(<ListTable config={makeConfig()} items={items} />);
+    fireEvent.click(screen.getByRole('checkbox', { name: 'Zeile 1 auswählen' }));
+    expect(screen.getByRole('button', { name: '1 ausgewählt' })).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('link', { name: 'Nächste Seite' }));
+    expect(screen.getByText('26–45 von 45 Einträge')).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: /ausgewählt/ })).not.toBeInTheDocument();
+  });
+});
+
+describe('ListTable filters (FL-9)', () => {
+  it('shows the count of options and "Filter zurücksetzen" for an active filter', async () => {
+    renderWithEui(<ListTable config={makeConfig()} items={items} />);
+    const button = screen.getByRole('button', { name: /^Status.*Filter verfügbar/ });
+    expect(within(button).getByText('2')).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Filter zurücksetzen' })).not.toBeInTheDocument();
+    fireEvent.click(button);
+    fireEvent.click(await screen.findByRole('option', { name: /Offen/ }));
+    expect(screen.getByText('1–15 von 15 Einträge')).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: 'Filter zurücksetzen' }));
+    expect(screen.getByText('1–25 von 45 Einträge')).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Filter zurücksetzen' })).not.toBeInTheDocument();
+  });
+});
+
+describe('ListTable empty states and loading (ST-1, ST-2, ST-4)', () => {
+  it('shows the empty state of the first use with its action', () => {
+    const onClick = vi.fn();
+    const config = makeConfig();
+    config.texts.firstUse.action = { label: 'Einträge importieren', onClick };
+    renderWithEui(<ListTable config={config} items={[]} />);
+    expect(screen.getByRole('heading', { name: 'Noch keine Einträge' })).toBeInTheDocument();
+    expect(screen.getByText('Nach dem Import stehen die Einträge hier.')).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: 'Einträge importieren' }));
+    expect(onClick).toHaveBeenCalled();
+  });
+
+  it('does not fill the action of the empty state when the page header has a primary button', () => {
+    renderWithEui(<ListTable config={makeConfig()} items={[]} hasPagePrimary />);
+    expect(screen.getByRole('button', { name: 'Einträge importieren' }).className).not.toMatch(/fill/);
+  });
+
+  it('shows the empty state "no results" with "Filter zurücksetzen"', () => {
+    renderWithEui(<ListTable config={makeConfig()} items={items} />);
+    fireEvent.change(screen.getByRole('searchbox', { name: 'Einträge durchsuchen' }), { target: { value: 'xyz' } });
+    expect(screen.getByRole('heading', { name: 'Keine Einträge gefunden' })).toBeInTheDocument();
+    expect(screen.getByText('Kein Eintrag passt zur Suche oder zum Filter.')).toBeInTheDocument();
+    const reset = screen.getAllByRole('button', { name: 'Filter zurücksetzen' });
+    fireEvent.click(reset[reset.length - 1]);
+    expect(screen.getByText('1–25 von 45 Einträge')).toBeInTheDocument();
+  });
+
+  it('shows a skeleton with an accessible label while loading', () => {
+    renderWithEui(<ListTable config={makeConfig()} items={[]} isLoading />);
+    expect(screen.getByRole('progressbar', { name: 'Einträge werden geladen' })).toBeInTheDocument();
+    expect(screen.queryByRole('table')).not.toBeInTheDocument();
+  });
+});
+
+describe('ListTable actions with toast or confirmation (FL-1 to FL-3, ST-6)', () => {
+  it('runs an action that the book can undo at once and gives "Rückgängig machen"', async () => {
+    const undo = vi.fn();
+    const remove = vi.fn(() => ({ message: 'Eintrag gelöscht', undo }));
+    renderWithEui(
+      <ListTable
+        config={makeConfig({ rowActions: [{ label: 'Eintrag löschen', icon: 'trash', onClick: remove }] })}
+        items={items.slice(0, 3)}
+      />,
+    );
+    fireEvent.click(within(bodyRows()[0]).getByRole('button', { name: 'Eintrag löschen' }));
+    expect(remove).toHaveBeenCalledTimes(1);
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+    expect(await screen.findByText('Eintrag gelöscht')).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: 'Rückgängig machen' }));
+    expect(undo).toHaveBeenCalledTimes(1);
+    await waitFor(() => expect(screen.queryByText('Eintrag gelöscht')).not.toBeInTheDocument());
+  });
+
+  it('asks before an action that cannot be undone', async () => {
+    const remove = vi.fn(() => ({ message: 'Eintrag endgültig gelöscht' }));
+    renderWithEui(
+      <ListTable
+        config={makeConfig({
+          rowActions: [
+            {
+              label: 'Eintrag endgültig löschen',
+              icon: 'trash',
+              isDanger: true,
+              confirm: {
+                title: 'Diesen Eintrag endgültig löschen?',
+                body: 'Das Buch hat danach keine Kopie dieses Eintrags.',
+                confirmLabel: 'Eintrag löschen',
+              },
+              onClick: remove,
+            },
+          ],
+        })}
+        items={items.slice(0, 3)}
+      />,
+    );
+    fireEvent.click(within(bodyRows()[0]).getByRole('button', { name: 'Eintrag endgültig löschen' }));
+    const dialog = await screen.findByRole('alertdialog');
+    expect(within(dialog).getByText('Diesen Eintrag endgültig löschen?')).toBeInTheDocument();
+    expect(within(dialog).getByText('Das Buch hat danach keine Kopie dieses Eintrags.')).toBeInTheDocument();
+    fireEvent.click(within(dialog).getByRole('button', { name: 'Abbrechen' }));
+    expect(remove).not.toHaveBeenCalled();
+
+    fireEvent.click(within(bodyRows()[0]).getByRole('button', { name: 'Eintrag endgültig löschen' }));
+    const again = await screen.findByRole('alertdialog');
+    await act(async () => {
+      fireEvent.click(within(again).getByRole('button', { name: 'Eintrag löschen' }));
+    });
+    expect(remove).toHaveBeenCalledTimes(1);
+    expect(await screen.findByText('Eintrag endgültig gelöscht')).toBeInTheDocument();
+  });
+});
+
+describe('ListTable inside a tab (spec #41 R3-Q10)', () => {
+  it('renders without a page header', () => {
+    renderWithEui(<ListTable config={makeConfig()} items={items} />);
+    expect(screen.queryByRole('heading', { level: 1 })).not.toBeInTheDocument();
+    expect(screen.getByRole('table')).toBeInTheDocument();
+  });
+});

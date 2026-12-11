@@ -58,6 +58,11 @@ export function formatCount(value: number): string {
   return withMinusSign(countFormat.format(noNegativeZero(value, 0)));
 }
 
+/** Range of counts with an en dash without spaces: "1–25", "1.001–1.025" (F-10, F-13). */
+export function formatCountRange(from: number, to: number): string {
+  return `${formatCount(from)}–${formatCount(to)}`;
+}
+
 /** Change in percent, always with a sign: "+105 %", "−12 %", "±0 %" (F-4, F-7). */
 export function formatChange(percent: number): string {
   // Round half away from zero, the same as Intl, so the sign does not depend on the direction.

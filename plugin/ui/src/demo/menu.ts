@@ -11,7 +11,8 @@ export const catalogMenu: MenuConfig = {
       title: 'Komponenten',
       links: [
         { label: 'Rahmen', hash: '#rahmen' },
-        { label: 'Listen', hash: '#listen' },
+        { label: 'Buchungen', hash: '#buchungen' },
+        { label: 'Regeln', hash: '#regeln' },
         { label: 'Details', hash: '#details' },
         { label: 'Verlauf nach Gruppe', hash: '#verlauf' },
         { label: 'Ereignis', hash: '#ereignis' },

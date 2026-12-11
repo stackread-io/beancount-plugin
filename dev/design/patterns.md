@@ -21,13 +21,13 @@ The workflow that uses this catalog: `.claude/skills/feature-design/SKILL.md`.
 | PT-7 | Grouped table with trend | Spending by payee or category, with a trend and examples | `GroupedTrendTable` in `plugin/ui/` (planned, spec #41) | REF-E3 |
 | PT-8 | Detail flyout from a list | Details of one transaction, rule or finding | `DetailFlyout` in `plugin/ui/` (planned, spec #41) | REF-E4 |
 | PT-9 | Event detail page with a threshold chart | A budget overrun, a balance under a limit | `plugin/ui/src/event/EventDetailPage.tsx`, `plugin/ui/src/event/ThresholdChart.tsx` | REF-E5 |
-| PT-10 | List page | Each list: transactions, rules, proposals, findings | `ListTable`, `ListPage` in `plugin/ui/` (planned, spec #41) | REF-E6, REF-E7 |
+| PT-10 | List page | Each list: transactions, rules, proposals, findings | `plugin/ui/src/list/ListTable.tsx`, `plugin/ui/src/list/ListPage.tsx` | REF-E6, REF-E7 |
 | PT-11 | App frame | The frame of each page: header rows, side menu, breadcrumbs | `plugin/ui/src/frame/AppFrame.tsx` | REF-E5, REF-E8 |
 
 `src/…` paths are in `plugin/report-ui-prototype/` on branch `claude/wonderful-feynman-036dsc`.
 PT-7 to PT-11 are reusable components in the package [`plugin/ui/`](../../plugin/ui/README.md)
-(spec #41, [ADR 0005](../adr/0005-eui-component-library.md)). PT-9 and PT-11 are built. PT-7, PT-8
-and PT-10 are planned. The lists of PT-2, PT-4, PT-5 and PT-6 use
+(spec #41, [ADR 0005](../adr/0005-eui-component-library.md)). PT-9, PT-10 and PT-11 are built. PT-7
+and PT-8 are planned. The lists of PT-2, PT-4, PT-5 and PT-6 use
 PT-10.
 The reference IDs are in [`references.md`](references.md). They show where an earlier run saw the
 pattern. They are examples, not a model to copy.
@@ -174,8 +174,10 @@ filters, statuses and actions.
   5. Empty state in place of the table (ST-1, ST-2).
 
   A tab of a page uses `ListTable` without the page header.
-- **Base:** `ListTable`, `ListPage` in `plugin/ui/` (planned, spec #41). Model: the structure of
-  REF-E6 and REF-E7, not their code.
+- **Base:** `ListTable` and `ListPage` in `plugin/ui/src/list/`, with one configuration object
+  (`ListConfig`) for each data type. The steps are in
+  [`plugin/ui/README.md`](../../plugin/ui/README.md#add-a-list-for-a-new-data-type). Model: the
+  structure of REF-E6 and REF-E7, not their code.
 - **Rules:** `pages` (TB-1 to TB-12, PG-4 to PG-11, S-9), `flows` (FL-1 to FL-3, FL-9, ST-1 to
   ST-6), `status` (HS-0 to HS-5), `numbers` (F-13).
 - **Typical decisions:** Which columns and which filters? Which bulk actions? Does the data type

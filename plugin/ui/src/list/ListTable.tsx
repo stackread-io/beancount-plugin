@@ -1,0 +1,532 @@
+// ListTable: toolbar, count line, table, pagination and empty state of a list (pattern PT-10).
+// A tab of a page uses it without a page header; ListPage adds the page header.
+// EUI pages (read December 2026, CR-15, IM-1):
+//   components/tables/basic/ (selection, row actions, pagination, sorting, table layout)
+//   components/tables/in-memory/ (in-memory search, sort and pagination; not used, see below)
+//   components/tables/layout-guidelines/ (scrollableInline, tableLayout="auto",
+//     responsiveBreakpoint={false}, widths in em, sticky actions column as the last column)
+//   patterns/tables/table-pagination/ and patterns/tables/table-selection/
+//   components/forms/search-and-filter/search-bar/ (EuiFieldSearch for a generic search)
+//   components/navigation/buttons/filter-group/ (EuiFilterButton with numFilters)
+//   components/display/empty-prompt/, components/display/skeleton/, components/display/toast/,
+//   containers/modal/ (EuiConfirmModal), components/navigation/context-menu/
+// Rules: CR-9, TB-1 to TB-10, PG-4 to PG-10, BU-7, FL-1 to FL-3, FL-9, ST-1, ST-2, ST-4, ST-6,
+// BU-8, F-13.
+//
+// EuiBasicTable, not EuiInMemoryTable: the selection of all rows of all pages (TB-5, TB-6) and the
+// count line need the state of the selection outside the table. EuiBasicTable keeps only the
+// selection of the current page, so ListTable keeps the ids of all selected rows. EuiBasicTable
+// clears the selection on a change of the page, of the page size and of the sort order.
+import { useEffect, useMemo, useState } from 'react';
+import {
+  EuiBasicTable,
+  EuiButton,
+  EuiButtonEmpty,
+  EuiConfirmModal,
+  EuiContextMenuItem,
+  EuiContextMenuPanel,
+  EuiEmptyPrompt,
+  EuiFieldSearch,
+  EuiFilterButton,
+  EuiFilterGroup,
+  EuiFlexGroup,
+  EuiFlexItem,
+  EuiLink,
+  EuiPopover,
+  EuiSelectable,
+  EuiSkeletonLoading,
+  EuiSkeletonText,
+  EuiSpacer,
+  EuiText,
+  useEuiTheme,
+  type Criteria,
+  type EuiBasicTableColumn,
+  type EuiSelectableOption,
+  type EuiTableSortingType,
+} from '@elastic/eui';
+import { formatCount, formatCountRange } from '../format';
+import { toEuiColumn } from './columns';
+import { PAGE_SIZE_OPTIONS, loadPageSize, savePageSize } from './pageSize';
+import type { ActionResult, Confirmation, ListConfig, ListFilter } from './types';
+import { useResultToast } from './useResultToast';
+import type { EuiIconType } from '@elastic/eui/src/components/icon/icon';
+
+// Icons, checked by the type of the EUI icon names. EUI 124 has no "arrowDown".
+const ICON_MENU: EuiIconType = 'chevronSingleDown';
+const ICON_COLUMNS: EuiIconType = 'eye';
+
+export interface ListTableProps<T extends object> {
+  config: ListConfig<T>;
+  items: T[];
+  /** Shows a skeleton in place of the table (ST-4). */
+  isLoading?: boolean;
+  /**
+   * Shows the result of an action. ListPage gives its own function, so that the page has one
+   * toast list. Without it, ListTable renders its own toast list.
+   */
+  onResult?: (result: ActionResult | void) => void;
+  /**
+   * The page header has a primary button. Then the action of the empty state is not filled, so
+   * that the page has one primary action (ST-3, BU-4). ListPage sets it.
+   */
+  hasPagePrimary?: boolean;
+}
+
+type SortState<T> = { field: keyof T & string; direction: 'asc' | 'desc' };
+
+/** Width of the actions column: 2.5em for each icon button in the row. */
+function actionsWidthEm(count: number): number {
+  const buttons = count > 2 ? 3 : count;
+  return Math.max(buttons * 2.5, 6);
+}
+
+function compareValues(a: unknown, b: unknown): number {
+  if (typeof a === 'number' && typeof b === 'number') return a - b;
+  return String(a ?? '').localeCompare(String(b ?? ''), 'de');
+}
+
+/** The options of a filter: the status values in their order, or the distinct values of the field. */
+function filterValues<T>(config: ListConfig<T>, filter: ListFilter<T>, items: T[]): Array<{ value: string; label: string }> {
+  if (config.status && config.status.field === filter.field) {
+    return Object.entries(config.status.values).map(([value, entry]) => ({ value, label: entry.label }));
+  }
+  const values = new Set(items.map((item) => String(item[filter.field] ?? '')));
+  return [...values]
+    .filter((value) => value !== '')
+    .sort((a, b) => a.localeCompare(b, 'de'))
+    .map((value) => ({ value, label: value }));
+}
+
+export function ListTable<T extends object>({
+  config,
+  items,
+  isLoading = false,
+  onResult,
+  hasPagePrimary = false,
+}: ListTableProps<T>) {
+  const { euiTheme } = useEuiTheme();
+  const { texts } = config;
+  const idOf = (item: T) => String(item[config.itemId]);
+
+  const [search, setSearch] = useState('');
+  const [activeFilters, setActiveFilters] = useState<Record<string, string[]>>({});
+  const [openFilter, setOpenFilter] = useState<string | null>(null);
+  const [pageIndex, setPageIndex] = useState(0);
+  const [pageSize, setPageSize] = useState(loadPageSize);
+  const [sort, setSort] = useState<SortState<T> | undefined>(config.defaultSort);
+  const [selectedIds, setSelectedIds] = useState<Set<string>>(() => new Set());
+  const [hiddenColumns, setHiddenColumns] = useState<Set<string>>(
+    () => new Set(config.columns.filter((column) => column.visible === false).map((column) => column.field)),
+  );
+  const hasSelection = selectedIds.size > 0;
+  const [isColumnsOpen, setIsColumnsOpen] = useState(false);
+  const [isBulkOpen, setIsBulkOpen] = useState(false);
+  const [ownShowResult, ownToastList] = useResultToast();
+  const showResult = onResult ?? ownShowResult;
+  const [pending, setPending] = useState<{ confirmation: Confirmation; run: () => ActionResult | void } | null>(null);
+
+  const hasFilter = search.trim() !== '' || Object.values(activeFilters).some((values) => values.length > 0);
+
+  // Search, filter and sort in memory. The order of the filters does not change the result.
+  const visibleItems = useMemo(() => {
+    const query = search.trim().toLocaleLowerCase('de');
+    const result = items.filter((item) => {
+      const matchesSearch =
+        query === '' ||
+        config.searchFields.some((field) => String(item[field] ?? '').toLocaleLowerCase('de').includes(query));
+      const matchesFilters = Object.entries(activeFilters).every(
+        ([field, values]) => values.length === 0 || values.includes(String(item[field as keyof T] ?? '')),
+      );
+      return matchesSearch && matchesFilters;
+    });
+    if (sort) {
+      const sign = sort.direction === 'asc' ? 1 : -1;
+      result.sort((a, b) => sign * compareValues(a[sort.field], b[sort.field]));
+    }
+    return result;
+  }, [items, search, activeFilters, sort, config.searchFields]);
+
+  const total = visibleItems.length;
+  const pageCount = Math.max(1, Math.ceil(total / pageSize));
+  const safePageIndex = Math.min(pageIndex, pageCount - 1);
+  const pageItems = visibleItems.slice(safePageIndex * pageSize, (safePageIndex + 1) * pageSize);
+
+  // Ids of rows that are no longer in the list (deleted, filtered) are not selected.
+  const visibleIds = useMemo(() => new Set(visibleItems.map(idOf)), [visibleItems]);
+  const selectedVisible = [...selectedIds].filter((id) => visibleIds.has(id));
+  const selectedCount = selectedVisible.length;
+  const selectedItems = visibleItems.filter((item) => selectedIds.has(idOf(item)));
+  const pageAllSelected = pageItems.length > 0 && pageItems.every((item) => selectedIds.has(idOf(item)));
+
+  const clearSelection = () => setSelectedIds(new Set());
+
+  // A removed row leaves the selection, so that an undo does not select it again.
+  useEffect(() => {
+    const ids = new Set(items.map(idOf));
+    setSelectedIds((current) => {
+      const kept = [...current].filter((id) => ids.has(id));
+      return kept.length === current.size ? current : new Set(kept);
+    });
+  }, [items]);
+
+  // After a deletion on the last page, stay on the page that the user sees.
+  useEffect(() => {
+    if (pageIndex !== safePageIndex) setPageIndex(safePageIndex);
+  }, [pageIndex, safePageIndex]);
+
+  // A change of search or filter starts at page 1 and clears the selection, so that a bulk
+  // action never changes a row that the user does not see.
+  const changeSearch = (value: string) => {
+    setSearch(value);
+    setPageIndex(0);
+    clearSelection();
+  };
+  const changeFilter = (field: string, values: string[]) => {
+    setActiveFilters((current) => ({ ...current, [field]: values }));
+    setPageIndex(0);
+    clearSelection();
+  };
+  const resetFilters = () => {
+    setSearch('');
+    setActiveFilters({});
+    setPageIndex(0);
+    clearSelection();
+  };
+
+  const runAction = (confirmation: Confirmation | undefined, run: () => ActionResult | void) => {
+    if (confirmation) {
+      setPending({ confirmation, run });
+    } else {
+      showResult(run());
+    }
+  };
+
+  // Columns. The first 2 row actions are primary; EUI puts more actions into the "…" menu (PG-10).
+  const columns: Array<EuiBasicTableColumn<T>> = useMemo(() => {
+    const dataColumns = config.columns
+      .filter((column) => !hiddenColumns.has(column.field))
+      .map((column) => toEuiColumn(column, config.status, euiTheme.colors.severity));
+    const actions = config.rowActions ?? [];
+    if (actions.length === 0) return dataColumns;
+    return [
+      ...dataColumns,
+      {
+        name: 'Aktionen',
+        sticky: true,
+        // Room for the visible icon buttons on one line: 2 actions, or 2 actions and "…".
+        width: `${actionsWidthEm(actions.length)}em`,
+        minWidth: `${actionsWidthEm(actions.length)}em`,
+        actions: actions.map((action, index) => ({
+          name: action.label,
+          description: action.label,
+          icon: action.icon,
+          type: 'icon' as const,
+          color: action.isDanger ? ('danger' as const) : ('primary' as const),
+          isPrimary: index < 2,
+          // PG-10: the row actions are not available while rows are selected. EUI disables them
+          // for a selection on the current page; this also covers "Alle 45 auswählen".
+          enabled: () => !hasSelection,
+          onClick: (item: T) => runAction(action.confirm, () => action.onClick(item)),
+        })),
+      },
+    ];
+  }, [config, hiddenColumns, euiTheme, hasSelection]);
+
+  const onTableChange = ({ page, sort: newSort }: Criteria<T>) => {
+    if (page) {
+      if (page.size !== pageSize) {
+        savePageSize(page.size);
+        setPageSize(page.size);
+        setPageIndex(0);
+      } else {
+        setPageIndex(page.index);
+      }
+    }
+    if (newSort) {
+      setSort({ field: newSort.field as keyof T & string, direction: newSort.direction });
+    }
+  };
+
+  const sorting: EuiTableSortingType<T> | undefined = sort
+    ? { sort: { field: sort.field as keyof T, direction: sort.direction } }
+    : undefined;
+
+  const bulkActions = config.bulkActions ?? [];
+  const selection =
+    bulkActions.length > 0
+      ? {
+          selected: pageItems.filter((item) => selectedIds.has(idOf(item))),
+          onSelectionChange: (pageSelection: T[]) => {
+            const next = new Set(selectedIds);
+            pageItems.forEach((item) => next.delete(idOf(item)));
+            pageSelection.forEach((item) => next.add(idOf(item)));
+            setSelectedIds(next);
+          },
+        }
+      : undefined;
+
+  // ---- Toolbar: search, filters, "Filter zurücksetzen", "Spalten auswählen" (FL-9, TB-2) ----
+  const toolbar = (
+    <EuiFlexGroup gutterSize="s" alignItems="center" wrap>
+      <EuiFlexItem grow style={{ minWidth: '16em' }}>
+        <EuiFieldSearch
+          fullWidth
+          value={search}
+          placeholder={texts.searchPlaceholder}
+          aria-label={texts.searchPlaceholder}
+          onChange={(event) => changeSearch(event.target.value)}
+          isClearable
+        />
+      </EuiFlexItem>
+      {(config.filters ?? []).length > 0 && (
+        <EuiFlexItem grow={false}>
+          <EuiFilterGroup>
+            {(config.filters ?? []).map((filter) => {
+              const values = filterValues(config, filter, items);
+              const active = activeFilters[filter.field] ?? [];
+              const options: EuiSelectableOption[] = values.map(({ value, label }) => ({
+                key: value,
+                label,
+                checked: active.includes(value) ? 'on' : undefined,
+              }));
+              return (
+                <EuiPopover
+                  key={filter.field}
+                  isOpen={openFilter === filter.field}
+                  closePopover={() => setOpenFilter(null)}
+                  panelPaddingSize="none"
+                  button={
+                    <EuiFilterButton
+                      iconType={ICON_MENU}
+                      iconSide="right"
+                      onClick={() => setOpenFilter(openFilter === filter.field ? null : filter.field)}
+                      isSelected={openFilter === filter.field}
+                      numFilters={values.length}
+                      hasActiveFilters={active.length > 0}
+                      numActiveFilters={active.length}
+                    >
+                      {filter.label}
+                    </EuiFilterButton>
+                  }
+                >
+                  <EuiSelectable
+                    aria-label={filter.label}
+                    listProps={{ isVirtualized: false }}
+                    searchable
+                    searchProps={{ placeholder: `${filter.label} durchsuchen`, compressed: true }}
+                    options={options}
+                    onChange={(next) =>
+                      changeFilter(
+                        filter.field,
+                        next.filter((option) => option.checked === 'on').map((option) => String(option.key)),
+                      )
+                    }
+                  >
+                    {(list, search) => (
+                      <div style={{ minWidth: '14em' }}>
+                        {search}
+                        {list}
+                      </div>
+                    )}
+                  </EuiSelectable>
+                </EuiPopover>
+              );
+            })}
+          </EuiFilterGroup>
+        </EuiFlexItem>
+      )}
+      {hasFilter && (
+        <EuiFlexItem grow={false}>
+          <EuiButtonEmpty size="s" onClick={resetFilters}>
+            Filter zurücksetzen
+          </EuiButtonEmpty>
+        </EuiFlexItem>
+      )}
+      <EuiFlexItem grow={false}>
+        <EuiPopover
+          isOpen={isColumnsOpen}
+          closePopover={() => setIsColumnsOpen(false)}
+          panelPaddingSize="none"
+          anchorPosition="downRight"
+          button={
+            <EuiButtonEmpty size="s" iconType={ICON_COLUMNS} onClick={() => setIsColumnsOpen((open) => !open)}>
+              Spalten auswählen
+            </EuiButtonEmpty>
+          }
+        >
+          <EuiSelectable
+            aria-label="Spalten auswählen"
+            listProps={{ isVirtualized: false }}
+            options={config.columns.map((column) => ({
+              key: column.field,
+              label: column.name,
+              checked: hiddenColumns.has(column.field) ? undefined : 'on',
+            }))}
+            onChange={(next) => {
+              const hidden = new Set(next.filter((option) => option.checked !== 'on').map((option) => String(option.key)));
+              // At least one column stays visible.
+              if (hidden.size < config.columns.length) setHiddenColumns(hidden);
+            }}
+          >
+            {(list) => <div style={{ minWidth: '14em' }}>{list}</div>}
+          </EuiSelectable>
+        </EuiPopover>
+      </EuiFlexItem>
+    </EuiFlexGroup>
+  );
+
+  // ---- Count line: only the count, or the selection with the bulk actions (TB-2 to TB-6) ----
+  const noun = total === 1 ? texts.singular : texts.plural;
+  const first = safePageIndex * pageSize + 1;
+  const last = first + pageItems.length - 1;
+  const countText =
+    first === last ? `${formatCount(first)} von ${formatCount(total)} ${noun}` : `${formatCountRange(first, last)} von ${formatCount(total)} ${noun}`;
+
+  const countLine =
+    selectedCount === 0 ? (
+      <EuiText size="s" color="subdued">
+        <p>{countText}</p>
+      </EuiText>
+    ) : (
+      <EuiFlexGroup gutterSize="m" alignItems="center" responsive={false} wrap>
+        <EuiFlexItem grow={false}>
+          <EuiPopover
+            isOpen={isBulkOpen}
+            closePopover={() => setIsBulkOpen(false)}
+            panelPaddingSize="none"
+            anchorPosition="downLeft"
+            button={
+              <EuiButton size="s" iconType={ICON_MENU} iconSide="right" onClick={() => setIsBulkOpen((open) => !open)}>
+                {`${formatCount(selectedCount)} ausgewählt`}
+              </EuiButton>
+            }
+          >
+            <EuiContextMenuPanel
+              items={bulkActions.map((action) => (
+                <EuiContextMenuItem
+                  key={action.label}
+                  onClick={() => {
+                    setIsBulkOpen(false);
+                    const chosen = selectedItems;
+                    runAction(action.confirm?.(chosen), () => {
+                      const result = action.onClick(chosen);
+                      clearSelection();
+                      return result;
+                    });
+                  }}
+                >
+                  {action.label}
+                </EuiContextMenuItem>
+              ))}
+            />
+          </EuiPopover>
+        </EuiFlexItem>
+        {selectedCount === total ? (
+          <>
+            <EuiFlexItem grow={false}>
+              <EuiText size="s">
+                <p>{`Alle ${formatCount(total)} ausgewählt`}</p>
+              </EuiText>
+            </EuiFlexItem>
+            <EuiFlexItem grow={false}>
+              <EuiLink onClick={clearSelection}>Auswahl aufheben</EuiLink>
+            </EuiFlexItem>
+          </>
+        ) : (
+          pageAllSelected && (
+            <EuiFlexItem grow={false}>
+              <EuiLink onClick={() => setSelectedIds(new Set(visibleItems.map(idOf)))}>
+                {`Alle ${formatCount(total)} auswählen`}
+              </EuiLink>
+            </EuiFlexItem>
+          )
+        )}
+      </EuiFlexGroup>
+    );
+
+  // ---- Content: empty state (ST-1, ST-2) or table ----
+  let content;
+  if (items.length === 0) {
+    const action = texts.firstUse.action;
+    content = (
+      <EuiEmptyPrompt
+        title={<h2>{texts.firstUse.title}</h2>}
+        body={<p>{texts.firstUse.body}</p>}
+        actions={
+          action ? (
+            <EuiButton fill={!hasPagePrimary} iconType={action.iconType} onClick={() => showResult(action.onClick())}>
+              {action.label}
+            </EuiButton>
+          ) : undefined
+        }
+      />
+    );
+  } else if (total === 0) {
+    content = (
+      <>
+        {toolbar}
+        <EuiEmptyPrompt
+          title={<h2>{texts.noResults.title}</h2>}
+          body={<p>{texts.noResults.body}</p>}
+          actions={<EuiButton onClick={resetFilters}>Filter zurücksetzen</EuiButton>}
+        />
+      </>
+    );
+  } else {
+    content = (
+      <>
+        {toolbar}
+        <EuiSpacer size="m" />
+        {countLine}
+        <EuiSpacer size="s" />
+        <EuiBasicTable<T>
+          tableCaption={config.title}
+          items={pageItems}
+          itemId={config.itemId}
+          columns={columns}
+          selection={selection}
+          sorting={sorting}
+          onChange={onTableChange}
+          pagination={{
+            pageIndex: safePageIndex,
+            pageSize,
+            totalItemCount: total,
+            pageSizeOptions: [...PAGE_SIZE_OPTIONS],
+          }}
+          tableLayout="auto"
+          scrollableInline
+          responsiveBreakpoint={false}
+        />
+      </>
+    );
+  }
+
+  return (
+    <>
+      <EuiSkeletonLoading
+        isLoading={isLoading}
+        contentAriaLabel={texts.plural}
+        loadingContent={<EuiSkeletonText lines={8} contentAriaLabel={texts.plural} />}
+        loadedContent={content}
+      />
+      {pending && (
+        <EuiConfirmModal
+          title={pending.confirmation.title}
+          onCancel={() => setPending(null)}
+          onConfirm={() => {
+            const { run } = pending;
+            setPending(null);
+            showResult(run());
+          }}
+          cancelButtonText="Abbrechen"
+          confirmButtonText={pending.confirmation.confirmLabel}
+          buttonColor="danger"
+          defaultFocusedButton="cancel"
+        >
+          <p>{pending.confirmation.body}</p>
+        </EuiConfirmModal>
+      )}
+      {!onResult && ownToastList}
+    </>
+  );
+}

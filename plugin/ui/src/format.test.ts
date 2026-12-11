@@ -5,6 +5,7 @@ import {
   formatAmount,
   formatChange,
   formatCount,
+  formatCountRange,
   formatDate,
   formatWholeAmount,
   formatLongDate,
@@ -82,6 +83,13 @@ describe('formatMonth (F-9, F-10)', () => {
   });
   it('writes the other months in full', () => {
     expect(formatMonth('2026-12-07')).toBe('Dezember 2026');
+  });
+});
+
+describe('formatCountRange (F-10, F-13)', () => {
+  it('joins two counts with an en dash without spaces', () => {
+    expect(formatCountRange(1, 25)).toBe('1–25');
+    expect(formatCountRange(1001, 1025)).toBe('1.001–1.025');
   });
 });
 
