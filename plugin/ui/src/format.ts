@@ -17,6 +17,13 @@ const amountFormat = new Intl.NumberFormat('de-DE', {
   minimumFractionDigits: 2,
   maximumFractionDigits: 2,
 });
+// F-5: charts, metrics and summaries show whole euros.
+const wholeAmountFormat = new Intl.NumberFormat('de-DE', {
+  style: 'currency',
+  currency: 'EUR',
+  minimumFractionDigits: 0,
+  maximumFractionDigits: 0,
+});
 const countFormat = new Intl.NumberFormat('de-DE', { maximumFractionDigits: 0 });
 
 // F-9: the Austrian month names. A fixed list gives the same text in each browser.
@@ -39,6 +46,11 @@ function noNegativeZero(value: number, digits: number): number {
 /** Amount in euro: "1.234,56 €", "−1.234,56 €" (F-1, F-2, F-7). */
 export function formatAmount(value: number): string {
   return withMinusSign(amountFormat.format(noNegativeZero(value, 2)));
+}
+
+/** Amount in whole euros for charts, metrics and summaries: "1.012 €", "−412 €" (F-1, F-5). */
+export function formatWholeAmount(value: number): string {
+  return withMinusSign(wholeAmountFormat.format(noNegativeZero(value, 0)));
 }
 
 /** Count or whole number: "1.234", "−12" (F-1, F-2). */
@@ -76,8 +88,20 @@ export function formatDate(value: string | Date): string {
   return `${pad(day)}.${pad(month)}.${year}`;
 }
 
+/** Date in running text and titles: "18. November 2026" (F-8, F-9). */
+export function formatLongDate(value: string | Date): string {
+  const { year, month, day } = dateParts(value);
+  return `${day}. ${MONTHS[month - 1]} ${year}`;
+}
+
 /** Month and year: "Jänner 2026" (F-9, F-10). Accepts "2026-01" or a full date. */
 export function formatMonth(value: string | Date): string {
   const { year, month } = dateParts(value);
   return `${MONTHS[month - 1]} ${year}`;
+}
+
+/** Midnight UTC of an ISO date "2026-11-18", in milliseconds: the x value of a time chart. */
+export function dayTimestamp(value: string): number {
+  const { year, month, day } = dateParts(value);
+  return Date.UTC(year, month - 1, day);
 }

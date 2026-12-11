@@ -18,3 +18,13 @@ if (!window.matchMedia) {
       dispatchEvent: () => false,
     }) as MediaQueryList;
 }
+
+// @elastic/charts measures its container with ResizeObserver. jsdom has no layout, so the stub
+// never reports a size, and the chart renders its accessible elements without a canvas drawing.
+if (typeof window.ResizeObserver === 'undefined') {
+  window.ResizeObserver = class {
+    observe() {}
+    unobserve() {}
+    disconnect() {}
+  } as unknown as typeof ResizeObserver;
+}

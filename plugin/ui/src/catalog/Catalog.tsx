@@ -5,17 +5,26 @@ import { useEffect, useState, type ComponentType } from 'react';
 import { AppFrame } from '../frame/AppFrame';
 import { menuLinks } from '../frame/menu';
 import { CATALOG_HOME, catalogMenu } from '../demo/menu';
+import { EventPage } from './EventPage';
 import { FramePage } from './FramePage';
 import { NotAvailablePage } from './NotAvailablePage';
 
 // The page of each built component, by hash. Add the page of a new component here and its link
 // to src/demo/menu.ts. A link of the menu without a page shows "Komponente noch nicht verfügbar".
-const catalogPages: Record<string, ComponentType> = {
+// A page gets the rest of the hash after "/" as subPath, for example the selected tab (PG-3).
+const catalogPages: Record<string, ComponentType<{ subPath?: string }>> = {
   '#rahmen': FramePage,
+  '#ereignis': EventPage,
 };
 
 function currentHash(): string {
   return window.location.hash || CATALOG_HOME;
+}
+
+/** "#ereignis/plan" → the page "#ereignis" and the sub path "plan". */
+function splitHash(hash: string): { page: string; subPath?: string } {
+  const [page, ...rest] = hash.split('/');
+  return { page, subPath: rest.length > 0 ? rest.join('/') : undefined };
 }
 
 export function Catalog() {
@@ -27,14 +36,15 @@ export function Catalog() {
     return () => window.removeEventListener('hashchange', onHashChange);
   }, []);
 
-  const link = menuLinks(catalogMenu).find((item) => item.hash === hash);
+  const { page, subPath } = splitHash(hash);
+  const link = menuLinks(catalogMenu).find((item) => item.hash === page);
   const title = link?.label ?? 'Seite nicht gefunden';
-  const Page = catalogPages[hash];
+  const Page = catalogPages[page];
 
   return (
     <AppFrame
       menu={catalogMenu}
-      currentHash={hash}
+      currentHash={page}
       homeHash={CATALOG_HOME}
       breadcrumbs={[{ label: 'Katalog', hash: CATALOG_HOME }, { label: title }]}
       pageLink={{
@@ -42,7 +52,7 @@ export function Catalog() {
         href: 'https://eui.elastic.co/docs/components/templates/page-template/',
       }}
     >
-      {Page ? <Page /> : <NotAvailablePage homeHash={CATALOG_HOME} reason={link ? 'planned' : 'unknown'} />}
+      {Page ? <Page subPath={subPath} /> : <NotAvailablePage homeHash={CATALOG_HOME} reason={link ? 'planned' : 'unknown'} />}
     </AppFrame>
   );
 }

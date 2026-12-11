@@ -33,6 +33,12 @@ describe('Catalog', () => {
     expect(screen.getByRole('link', { name: 'Rahmen öffnen' })).toHaveAttribute('href', '#rahmen');
   });
 
+  it('shows the event page at #ereignis and keeps the tab in the hash (PG-3)', () => {
+    renderCatalog('#ereignis/plan');
+    expect(screen.getByRole('link', { name: 'Ereignis' })).toHaveAttribute('aria-current', 'page');
+    expect(screen.getByRole('tab', { name: 'Plan' })).toHaveAttribute('aria-selected', 'true');
+  });
+
   it('follows a change of the hash', () => {
     renderCatalog('#rahmen');
     act(() => {

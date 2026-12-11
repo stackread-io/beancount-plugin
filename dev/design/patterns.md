@@ -20,14 +20,14 @@ The workflow that uses this catalog: `.claude/skills/feature-design/SKILL.md`.
 | PT-6 | Check result and reconciliation | Data checks, balance against the bank | `assess_book`, `bean-check`, `balance` entries | REF-A5, REF-Y4 |
 | PT-7 | Grouped table with trend | Spending by payee or category, with a trend and examples | `GroupedTrendTable` in `plugin/ui/` (planned, spec #41) | REF-E3 |
 | PT-8 | Detail flyout from a list | Details of one transaction, rule or finding | `DetailFlyout` in `plugin/ui/` (planned, spec #41) | REF-E4 |
-| PT-9 | Event detail page with a threshold chart | A budget overrun, a balance under a limit | `EventDetailPage`, `ThresholdChart` in `plugin/ui/` (planned, spec #41) | REF-E5 |
+| PT-9 | Event detail page with a threshold chart | A budget overrun, a balance under a limit | `plugin/ui/src/event/EventDetailPage.tsx`, `plugin/ui/src/event/ThresholdChart.tsx` | REF-E5 |
 | PT-10 | List page | Each list: transactions, rules, proposals, findings | `ListTable`, `ListPage` in `plugin/ui/` (planned, spec #41) | REF-E6, REF-E7 |
 | PT-11 | App frame | The frame of each page: header rows, side menu, breadcrumbs | `plugin/ui/src/frame/AppFrame.tsx` | REF-E5, REF-E8 |
 
 `src/…` paths are in `plugin/report-ui-prototype/` on branch `claude/wonderful-feynman-036dsc`.
 PT-7 to PT-11 are reusable components in the package [`plugin/ui/`](../../plugin/ui/README.md)
-(spec #41, [ADR 0005](../adr/0005-eui-component-library.md)). PT-11 is built. PT-7 to PT-10 are
-planned. The lists of PT-2, PT-4, PT-5 and PT-6 use
+(spec #41, [ADR 0005](../adr/0005-eui-component-library.md)). PT-9 and PT-11 are built. PT-7, PT-8
+and PT-10 are planned. The lists of PT-2, PT-4, PT-5 and PT-6 use
 PT-10.
 The reference IDs are in [`references.md`](references.md). They show where an earlier run saw the
 pattern. They are examples, not a model to copy.
@@ -143,8 +143,13 @@ pattern. They are examples, not a model to copy.
   badge and one primary action in the page header (PG-1, BU-4). Tabs (PG-3). A grid of facts:
   actual, expected, period, status. A panel with the threshold chart at full width (D-27). Then the
   history panel. The threshold band and the marker have a text label (D-36, CR-4).
-- **Base:** `EventDetailPage`, `ThresholdChart` in `plugin/ui/` (planned, spec #41). Model:
-  REF-E5.
+- **Base:** `EventDetailPage` and `ThresholdChart` in `plugin/ui/src/event/`. Use them as
+  [`plugin/ui/README.md`](../../plugin/ui/README.md#use-eventdetailpage-and-thresholdchart) tells.
+  Model: REF-E5. Demo: `#ereignis` on the catalog page.
+- **Threshold band:** the band starts at the threshold and ends at the top of the value axis. The
+  plan is a dark dashed series at the threshold. The marker is a vertical line with a flag and a
+  label above the plot. A text line under the chart explains the band and the marker (CR-4, D-36).
+  The band has no rule yet (spec #41, Q10).
 - **Rules:** `charts` (D-2, D-7, D-31, D-33, D-36), `pages` (PG-1, PG-3), `status` (HS),
   `numbers`.
 - **Typical decisions:** Which event opens the page (budget, balance, check)? Which period does the
