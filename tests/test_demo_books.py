@@ -125,8 +125,8 @@ def test_the_generator_output_equals_the_committed_files(target_group, tmp_path)
         )
 
 
-# A month, a quarter or a month with a year (Q40). create_demo_book shifts the
-# dates by whole months, so such a text would name another month than the date.
+# A month, a quarter or a year (Q40, Q41). create_demo_book shifts the dates by
+# whole months, so such a text would name another month or year than the date.
 MONTHS = (
     "Jänner", "Januar", "Februar", "März", "April", "Mai", "Juni",
     "Juli", "August", "September", "Oktober", "November", "Dezember",
@@ -139,7 +139,7 @@ _PERIOD_RE = re.compile(
     r"|\b(?:" + "|".join(MONTH_ABBREVIATIONS) + r")\b"  # "Jän", "Okt."
     r"|\bQuartal|\bQ[1-4]\b"  # quarters
     r"|\b(?:0?[1-9]|1[0-2])[-./](?:19|20)?\d{2}\b"  # 01/2025, 1.2025, 01-2025, 01/25
-    r"|\b(?:19|20)\d{2}[-/](?:0[1-9]|1[0-2])\b",  # 2025-01
+    r"|(?<!\d)(?:19|20)\d{2}(?!\d)",  # a year: "2025", "2026-042", "Rechnung2025" (Q41)
     re.IGNORECASE,
 )
 
@@ -147,6 +147,7 @@ _PERIOD_RE = re.compile(
 @pytest.mark.parametrize("text", [
     "Büromiete Jänner 2025", "Miete januar", "Beiträge 2. Quartal 2025", "Abrechnung Q3",
     "Handy 01/2025", "Handy 1.2025", "Handy 01-2025", "Handy 01/25", "Internet 2025-01",
+    "Grundumlage 2025", "Rechnung 2026-042 Projektarbeit", "Steuererklärung 2024",
     "Kontoführung März", "Miete Jänner2025", "Kartenpreis Okt. 2025", "Abo Jän",
 ])
 def test_the_period_pattern_finds_a_month_or_a_quarter(text):
@@ -154,7 +155,8 @@ def test_the_period_pattern_finds_a_month_or_a_quarter(text):
 
 
 @pytest.mark.parametrize("text", [
-    "Büromiete", "Rechnung 2025-001 Projektarbeit", "Grundumlage 2025", "Beratung 12 Stunden",
+    "Büromiete", "Rechnung 042 Projektarbeit", "Grundumlage", "Beratung 12 Stunden",
+    "Rechnung 12025", "1800 Kilometer",
     "Maibaum", "Märzmiete", "Junior-Beratung", "Nächtigung Dienstreise, 2 Nächte",
 ])
 def test_the_period_pattern_keeps_other_texts(text):
@@ -162,7 +164,7 @@ def test_the_period_pattern_keeps_other_texts(text):
 
 
 @pytest.mark.parametrize("book", BOOKS)
-def test_no_payee_and_no_narration_names_a_month(book):
+def test_no_payee_and_no_narration_names_a_month_or_a_year(book):
     entries, _, _ = load(book)
     found = [
         f"{e.date} {text!r}"
@@ -170,4 +172,4 @@ def test_no_payee_and_no_narration_names_a_month(book):
         for text in (e.payee or "", e.narration or "")
         if _PERIOD_RE.search(text)
     ]
-    assert not found, f"{len(found)} texts name a month or a quarter: {found[:5]}"
+    assert not found, f"{len(found)} texts name a month, a quarter or a year: {found[:5]}"

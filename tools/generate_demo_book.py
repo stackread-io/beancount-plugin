@@ -12,9 +12,9 @@ Usage (in the root directory of the repository):
 The generator uses a fixed seed. Run it again and git shows no change. Change
 the generator, run it, and commit the generator and the new files together.
 
-A payee or a narration names no month, no month with a year and no quarter:
+A payee or a narration names no month, no quarter and no year:
 create_demo_book shifts the dates by whole months, so the text would name
-another month than the date (Q40).
+another month or year than the date (Q40, Q41).
 
 One function for each target group. Each function returns the transactions;
 write() makes the files. Only fictional names: no real company, no real person.
@@ -136,7 +136,7 @@ def small_business(rng: random.Random) -> list[Txn]:
     def pay(day, payee, narration, account, amount, source=BANK):
         txns.append(Txn(day, payee, narration, [(account, amount), (source, -amount)]))
 
-    invoice_no = {2025: 0, 2026: 0}
+    invoice_no = 0  # running over the whole period, without a year (Q41)
     revenue = {2025: Decimal(0), 2026: Decimal(0)}
     bank = Decimal("6500.00")
     count_months = len(list(months()))
@@ -168,10 +168,10 @@ def small_business(rng: random.Random) -> list[Txn]:
             else:
                 amount = Decimal(rng.randint(8, 18) * 50)
                 text = SERVICE_TEXT[kind]
-            invoice_no[year] += 1
+            invoice_no += 1
             revenue[year] += amount
             txns.append(Txn(paid, customer,
-                            f"Rechnung {year}-{invoice_no[year]:03d} {text}",
+                            f"Rechnung {invoice_no:03d} {text}",
                             [(BANK, amount), ("Income:Leistungen", -amount)]))
 
         # Fixed costs from the business account.
@@ -259,11 +259,11 @@ def small_business(rng: random.Random) -> list[Txn]:
             pay(day(), "Akademie Beispiel", "Fortbildung",
                 "Expenses:Fortbildung-Fachliteratur", cents(rng, 290, 690))
         if month == 3:
-            pay(day(), "Wirtschaftskammer", f"Grundumlage {year}",
+            pay(day(), "Wirtschaftskammer", "Grundumlage",
                 "Expenses:Beitraege:WKO", Decimal("120.00") if year == 2025 else Decimal("124.00"))
         if month == 4:
             pay(day(), "Steuerberatung Muster",
-                f"Steuererklärung {year - 1}", "Expenses:Beratung:Steuerberatung",
+                "Steuererklärung", "Expenses:Beratung:Steuerberatung",
                 cents(rng, 600, 900))
 
         # Quarterly payments: SVS contributions, income tax prepayment, interest.

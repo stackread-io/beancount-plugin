@@ -234,11 +234,12 @@ Rules:
 - The tests use the Testbücher. Do not make a second set of test books.
 - `tests/test_demo_books.py` checks each directory in `demo/`: `bean-check` passes, the period is
   Jänner 2025 to November 2026, the account names are German, the package data of
-  `plugin/pyproject.toml` includes the files, no payee and no narration names a month (see below).
+  `plugin/pyproject.toml` includes the files, no payee and no narration names a month or a year (see below).
   It also checks that the output of the generator is equal to the committed files.
 - A Testbuch has only fictional names. Never put real book data in a Testbuch.
-- A payee or a narration of a Testbuch names no month, no month with a year and no quarter.
-  `create_demo_book` shifts the dates by whole months, so the text would name another month (Q40).
+- A payee or a narration of a Testbuch names no month, no quarter and no year. An invoice number
+  is a running number without a year. `create_demo_book` shifts the dates by whole months, so the
+  text would name another month or year (Q40, Q41).
 
 To read a Testbuch in Fava, use this command:
 
