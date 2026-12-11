@@ -135,7 +135,7 @@ export function GroupedTrendTable({ config, groups, isLoading = false }: Grouped
         status: config.status,
         // PG-9, C-7: groups by value, the largest first.
         defaultSort: { field: 'value', direction: 'desc' },
-        expandedRow: (group) => <EntryTable group={group} config={config} colors={euiTheme.colors.severity} />,
+        expandedRow: (group) => <EntryTable group={group} config={config} colors={euiTheme.colors} />,
       }}
       items={groupsWithData}
       isLoading={isLoading}

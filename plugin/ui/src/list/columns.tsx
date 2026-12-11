@@ -2,9 +2,10 @@
 // EUI pages (read December 2026, CR-15, IM-1): components/tables/basic/,
 // components/tables/layout-guidelines/, components/display/health/, components/display/badge/.
 // Rules: PG-4 (numbers and amounts right, text left), PG-5 (no wrap of amounts, numbers, dates),
-// PG-6 (width in em), PG-7 (tabular numerals), PG-11 and CR-4 (status with a text), HS-7 (severity
-// colors of the theme), CR-6 and F-13 (values only through src/format.ts), C-18 to C-20
-// (sparkline), F-4 and CR-4 (change with an icon and a text).
+// PG-6 (width in em), PG-7 (tabular numerals), PG-11 and CR-4 (status with a text), HS-7, HS-9 and
+// PG-12 (status colors of the theme: 3:1 for the dot, 4.5:1 for the badge text), CR-6 and F-13
+// (values only through src/format.ts), C-18 to C-20 (sparkline), F-4 and CR-4 (change with an icon
+// and a text).
 import { EuiBadge, EuiFlexGroup, EuiFlexItem, EuiHealth, EuiLink, type EuiBasicTableColumn } from '@elastic/eui';
 import { formatAmount, formatCount, formatDate } from '../format';
 import { ChangeIndicator } from '../trend/ChangeIndicator';
@@ -15,15 +16,36 @@ import type { ColumnType, ListColumn, Severity, StatusConfig } from './types';
 // An inline style, because a component imports only React and EUI (spec #41, Q2).
 const tabularNums = { fontVariantNumeric: 'tabular-nums', whiteSpace: 'nowrap' } as const;
 
-/** The severity tokens of the theme (HS-0 to HS-5, HS-7). */
+/**
+ * The theme tokens of the status dot for HS-0 to HS-5 (HS-9, PG-12). The text tokens of the
+ * levels reach 3:1 on the row background in the light and the dark mode. In the dark mode,
+ * `textSuccess`, `textWarning` and `textRisk` are the severity colors.
+ */
 export type SeverityColors = Record<
-  'unknown' | 'success' | 'neutral' | 'warning' | 'risk' | 'danger',
+  'textSubdued' | 'textSuccess' | 'textNeutral' | 'textWarning' | 'textRisk' | 'textDanger',
   string
 >;
 
-/** The severity token of the theme for each severity level (HS-7). */
+/** The theme token of the status dot for each severity level (HS-9, PG-12). */
 export const SEVERITY_TOKEN: Record<Severity, keyof SeverityColors> = {
-  unknown: 'unknown',
+  unknown: 'textSubdued',
+  good: 'textSuccess',
+  neutral: 'textNeutral',
+  warning: 'textWarning',
+  risk: 'textRisk',
+  danger: 'textDanger',
+};
+
+/**
+ * The named `EuiBadge` color for each severity level (HS-9, PG-12, CR-14). A named color gives a
+ * light background and a text token of the theme, with a contrast of 4.5:1 for the text, in the
+ * light and the dark mode. HS-0 has no named severity color: it uses the gray `default` badge.
+ */
+export const SEVERITY_BADGE_COLOR: Record<
+  Severity,
+  'default' | 'success' | 'neutral' | 'warning' | 'risk' | 'danger'
+> = {
+  unknown: 'default',
   good: 'success',
   neutral: 'neutral',
   warning: 'warning',
@@ -59,7 +81,7 @@ export function findItemLink(id: string): HTMLElement | null {
   return document.querySelector<HTMLElement>(`[${ITEM_LINK_ATTRIBUTE}="${CSS.escape(id)}"]`);
 }
 
-/** The status of one item as a dot or a badge with a text (PG-11, HS-7). */
+/** The status of one item as a dot or a badge with a text (PG-11, PG-12, HS-7). */
 export function StatusCell<T>({
   value,
   status,
@@ -71,11 +93,10 @@ export function StatusCell<T>({
 }) {
   const entry = status.values[String(value)];
   if (!entry) return <>{String(value ?? '')}</>;
-  const color = colors[SEVERITY_TOKEN[entry.severity]];
   return status.display === 'badge' ? (
-    <EuiBadge color={color}>{entry.label}</EuiBadge>
+    <EuiBadge color={SEVERITY_BADGE_COLOR[entry.severity]}>{entry.label}</EuiBadge>
   ) : (
-    <EuiHealth color={color} textSize="s">
+    <EuiHealth color={colors[SEVERITY_TOKEN[entry.severity]]} textSize="s">
       {entry.label}
     </EuiHealth>
   );

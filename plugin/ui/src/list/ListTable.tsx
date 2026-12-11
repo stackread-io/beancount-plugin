@@ -243,7 +243,7 @@ export function ListTable<T extends object>({
     const dataColumns = config.columns
       .filter((column) => !hiddenColumns.has(column.field))
       .map((column) =>
-        toEuiColumn(column, config.status, euiTheme.colors.severity, column.field === config.linkField ? link : undefined),
+        toEuiColumn(column, config.status, euiTheme.colors, column.field === config.linkField ? link : undefined),
       );
     // The expand button is the last column, after the actions, as in the example of
     // components/tables/basic/ ("Expanding rows").

@@ -7,7 +7,8 @@
 //   components/tabular-content/tables/basic-table/.
 // Rules: PG-1, CR-8 and BU-4 (one primary action at the right end of the page header), PG-3 and
 // BU-6 (tabs, 6 at maximum, the selected tab in the hash), BU-5 (4 facts at maximum in one row),
-// PG-11 and CR-4 (status as a badge with text), HS-0 to HS-5 (status colors from the theme),
+// PG-11 and CR-4 (status as a badge with text), HS-0 to HS-5 and PG-12 (status colors from the
+// theme, SEVERITY_BADGE_COLOR in list/columns.tsx),
 // D-27 (the chart at full width), ST-1 and CR-10 (empty state of the history), AP-1 (no row of
 // metric tiles at the top), F-13 (the caller formats each value with format.ts).
 import type { ReactNode } from 'react';
@@ -25,22 +26,13 @@ import {
   EuiTab,
   EuiTabs,
   EuiTitle,
-  useEuiTheme,
   type EuiBasicTableColumn,
 } from '@elastic/eui';
+import { SEVERITY_BADGE_COLOR } from '../list/columns';
+import type { Severity } from '../list/types';
 
 /** The severity levels of the status (HS-0 to HS-5). */
-export type EventSeverity = 'unknown' | 'good' | 'neutral' | 'warning' | 'risk' | 'danger';
-
-// HS-1 to HS-5 → the badge colors of the EUI theme (CR-13). HS-0 has no badge color: it uses
-// the token euiTheme.colors.severity.unknown (implementation.md).
-const BADGE_COLORS = {
-  good: 'success',
-  neutral: 'neutral',
-  warning: 'warning',
-  risk: 'risk',
-  danger: 'danger',
-} as const;
+export type EventSeverity = Severity;
 
 /** The status of the event: a text and a severity level. The badge always shows the text. */
 export interface EventStatus {
@@ -125,7 +117,6 @@ export function EventDetailPage({
   tabHref,
 }: EventDetailPageProps) {
   // BU-5 and BU-6 are limits of the pattern. A wrong configuration is a programming error.
-  const { euiTheme } = useEuiTheme();
   if (facts.length + 1 > MAX_FACTS) {
     throw new Error(
       `EventDetailPage shows ${MAX_FACTS - 1} facts and the status at maximum (BU-5), got ${facts.length} facts.`,
@@ -135,9 +126,8 @@ export function EventDetailPage({
     throw new Error(`EventDetailPage shows ${MAX_TABS} tabs at maximum (BU-6), got ${tabs.length + 1}.`);
   }
 
-  const badgeColor =
-    status.severity === 'unknown' ? euiTheme.colors.severity.unknown : BADGE_COLORS[status.severity];
-  const badge = <EuiBadge color={badgeColor}>{status.label}</EuiBadge>;
+  // One mapping for all status badges: 4.5:1 for the text in the light and the dark mode (PG-12).
+  const badge = <EuiBadge color={SEVERITY_BADGE_COLOR[status.severity]}>{status.label}</EuiBadge>;
   const allFacts: EventFact[] = [...facts, { title: statusTitle, description: badge }];
   const allTabs = [{ id: OVERVIEW_TAB_ID, label: overviewLabel }, ...tabs];
   const selected = allTabs.some((tab) => tab.id === selectedTabId) ? selectedTabId! : OVERVIEW_TAB_ID;

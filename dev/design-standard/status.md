@@ -37,6 +37,13 @@ Use the same six levels and colors for both, everywhere in the product.
   `.textSuccess`, `.textNeutral`, `.textWarning`, `.textRisk`, `.textDanger`. For a light status
   background, use `colors.backgroundBase*` (for example `backgroundBaseWarning`) or
   `colors.backgroundLight*`.
+- **HS-9** Do not use the severity colors of HS-0 to HS-5 for a status dot or a status badge. In
+  the light mode, 5 of the 6 colors have a contrast below 3:1 on a white table row (PG-12). Use
+  them only for large areas, for example a chart.
+  - Give the status dot the text token of the level (HS-8). It reaches 3:1 on the row in the light
+    and the dark mode. In the light mode, the dot is a darker shade of the color of the level.
+  - Give the status badge the named badge color of the level. HS-0 has no named color: use the
+    gray `default` badge. The text of the badge reaches 4.5:1.
 
 ## 15. Trees and nested drag and drop
 

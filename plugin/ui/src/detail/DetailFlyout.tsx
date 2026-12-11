@@ -172,7 +172,7 @@ function Overview({ overview }: { overview: DetailOverview }) {
     facts.push({
       title: status.title ?? 'Status',
       description: (
-        <EuiHealth color={euiTheme.colors.severity[SEVERITY_TOKEN[status.severity]]} textSize="s">
+        <EuiHealth color={euiTheme.colors[SEVERITY_TOKEN[status.severity]]} textSize="s">
           {status.label}
         </EuiHealth>
       ),

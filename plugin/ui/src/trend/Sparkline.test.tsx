@@ -49,7 +49,7 @@ describe('Sparkline', () => {
 describe('sparkline column of ListTable', () => {
   it('throws without an accessible name and description (D-31, D-33)', async () => {
     const { toEuiColumn } = await import('../list/columns');
-    const colors = { unknown: '', success: '', neutral: '', warning: '', risk: '', danger: '' };
+    const colors = { textSubdued: '', textSuccess: '', textNeutral: '', textWarning: '', textRisk: '', textDanger: '' };
     expect(() => toEuiColumn<{ trend: number[] }>({ field: 'trend', name: 'Verlauf', type: 'sparkline' }, undefined, colors)).toThrow(
       /ariaLabel and ariaDescription/,
     );
