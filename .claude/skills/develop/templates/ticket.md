@@ -40,7 +40,10 @@ ticket. Name the layers that it goes through: MCP tool, logic, report, text, tes
 
 ## Start prompt
 
+The coordinator fills in `<session-id>` when it starts the session (`coordinate.md`).
+
 ```
 Setze Ticket #<n> von b0r1sp/beancount-plugin mit dem Skill develop um, Phase B (afk.md).
-Arbeite ohne Rückfragen. Öffne am Ende einen Draft-PR auf main.
+Spec-Branch: spec/<spec-n>-<slug>. Koordinator-Session: <session-id>.
+Arbeite ohne Rückfragen. Merge den Ticket-PR in den Spec-Branch und melde dich beim Koordinator.
 ```

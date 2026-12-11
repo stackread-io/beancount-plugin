@@ -36,4 +36,7 @@ Labels: `spec`. Language: English. No personal data, no real book data.
 
 Filled in step 4. Tickets without an open blocker run in parallel.
 
+- Spec branch: `spec/<spec-n>-<slug>`
+- Coordinator session: <session ID, filled in step 5>
+
 - [ ] #<n> <title> — blocked by: <#m | none>

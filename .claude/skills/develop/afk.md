@@ -1,7 +1,11 @@
 # Phase B: Build a ticket away from keyboard
 
-You work alone. Nobody answers a question during this session. The developer reads your result
-in the draft PR. Read this file at the start of each AFK session.
+You work alone. Nobody answers a question during this session. You merge your ticket into the
+spec branch. The developer reads the result of all tickets later in the spec PR. Read this file
+at the start of each AFK session.
+
+The start prompt names the spec branch (`spec/<spec-n>-<slug>`) and the ID of the coordinator
+session.
 
 ## Start
 
@@ -11,8 +15,10 @@ in the draft PR. Read this file at the start of each AFK session.
    released." on the ticket and end the session.
 3. Check each "blocked by" issue: `gh api repos/b0r1sp/beancount-plugin/issues/<m> --jq .state`.
    If one is open, stop: comment on the ticket which blocker is open and end the session.
-4. Work on the branch that the session gives you. If the session gives no branch, create
-   `ticket/<n>-<slug>` from `origin/main`.
+4. Work on the branch that the session gives you. Start it from `origin/<spec branch>`:
+   `git fetch origin <spec branch> && git reset --hard origin/<spec branch>` on a new branch
+   without commits. If the session gives no branch, create `ticket/<n>-<slug>` from
+   `origin/<spec branch>`.
 5. Load the modules of the standards that the ticket names. Read `AGENTS.md`.
 6. Read each EUI page that the ticket names under "EUI pages" (CR-15, IM-1). Read the page of
    each other EUI component before you use it.
@@ -41,8 +47,10 @@ To stop:
 2. Comment on the ticket: the question, the options, your recommendation, in the language of the
    developer's message (the start prompt), in the format of `grilling.md`.
 3. Add the label `blocked`. Remove the label `ready-for-agent`.
-4. Open the draft PR (step 10) with the question in "Open problems", if you have code to show.
-   End the session.
+4. Open a draft PR to the spec branch with the question in "Open problems", if you have code to
+   show. Do not merge it.
+5. Send a message to the coordinator: the tool `send_message`, the ID of the coordinator,
+   "Ticket #<n> blocked: <question in one line>. PR: <URL or none>." End the session.
 
 ## Loop of the checks (step 7)
 
@@ -53,7 +61,8 @@ To stop:
 3. Do not skip, delete or weaken a test to get a pass. Do not add an entry to
    `tools/ui_standard_baseline.txt`.
 4. If the same failure comes back 3 times, stop the loop. Write the failure and the output into
-   the PR, section "Open problems". A red check in a draft PR is better than a hidden one.
+   the PR, section "Open problems". Do not merge. Follow the stop rules above. A red check in a
+   draft PR is better than a hidden one.
 
 Then run the path of the end user once: call the changed MCP tool or command with the demo data or
 a fixture, or open the changed page. Write what you did and what you saw into the PR, section
@@ -64,7 +73,7 @@ a fixture, or open the changed page. Write what you did and what you saw into th
 Send a sub-agent with a fresh context (step 9). Give it these inputs:
 
 - the ticket and the spec (number and text),
-- the diff: `git diff origin/main...HEAD`,
+- the diff: `git diff origin/<spec branch>...HEAD`,
 - the paths of `dev/design-standard.md`, `dev/language-standard.md`, the modules of the ticket,
   `AGENTS.md` and `.claude/skills/write-docs/review.md`,
 - this instruction:
@@ -82,12 +91,24 @@ Repair each finding for an acceptance criterion and for a "must" or "do not" rul
 the checks again. Write the other findings into the PR, section "Review findings", with "repaired"
 or the reason why not.
 
-## Draft PR (step 10)
+## Merge the ticket (step 10)
 
 1. Push the branch: `git push -u origin <branch>`.
 2. Write the body with [`templates/pr.md`](templates/pr.md). The body starts with
-   `Closes #<ticket>`. If all other tickets of the spec are closed, add `Closes #<spec>`.
-3. Open the PR as a draft:
-   `gh api repos/b0r1sp/beancount-plugin/pulls -f title='<title of the ticket>' -f head=<branch> -f base=main -F body=@<file> -F draft=true`.
-4. Remove the label `ready-for-agent` from the ticket. Comment the URL of the PR on the ticket.
-5. Do not merge. Do not mark the PR as ready.
+   `Closes #<ticket>`.
+3. Open the PR to the spec branch, not as a draft:
+   `gh api repos/b0r1sp/beancount-plugin/pulls -f title='<title of the ticket>' -f head=<branch> -f base=<spec branch> -F body=@<file>`.
+4. Merge only when both conditions are true: `tools/check.sh` passes, and no finding for an
+   acceptance criterion or for a "must" or "do not" rule is open. Otherwise follow the stop rules
+   above.
+5. Squash-merge:
+   `gh api -X PUT repos/b0r1sp/beancount-plugin/pulls/<pr>/merge -f merge_method=squash`.
+   If GitHub reports a conflict, merge `origin/<spec branch>` into your branch, run the loop of the
+   checks again and push. Then merge again.
+6. Close the ticket. GitHub closes an issue on a merge only into `main`:
+   `gh api -X PATCH repos/b0r1sp/beancount-plugin/issues/<n> -f state=closed -f state_reason=completed`.
+7. Remove the label `ready-for-agent` from the ticket. Comment the URL of the PR on the ticket.
+8. Send a message to the coordinator: the tool `send_message`, the ID of the coordinator,
+   "Ticket #<n> merged: PR <URL>." Then end the session. The coordinator archives it.
+
+Merge only into the spec branch. Do not merge into `main`. Do not push to `main`.
