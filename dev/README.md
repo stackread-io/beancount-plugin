@@ -276,10 +276,11 @@ Beancount.
 1. Read `tmp/anonymized/review.txt`. It lists each kept word and each replaced value.
 2. If a kept word is a name, add it to `"replace"` in `tmp/names.json`. Run the tool again with
    `--names tmp/names.json --seed <n>`. The first line of `review.txt` gives the seed.
-3. Copy only the four `.beancount` files into the folder of the Testbuch (ticket #54). Do not
-   commit `review.txt`: it contains real names.
+3. Copy only the four `.beancount` files into `plugin/mcp/beancount_mcp/demo/<target group>/`
+   (see [Testbücher](#testbücher)). Do not commit `review.txt`: it contains real names.
 
-`tests/fixtures/book_private/` is a synthetic book for the tests of the tool.
+`tests/fixtures/book_private/` is a synthetic input for the tests of the tool only. It has fake
+names, IBANs and metadata, which a Testbuch must not have. It is not a Testbuch.
 
 ## Acceptance test
 
