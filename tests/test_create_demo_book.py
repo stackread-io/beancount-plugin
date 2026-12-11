@@ -132,7 +132,7 @@ def test_refuses_a_target_group_without_a_testbuch(server, tmp_path, group):
 
 def test_refuses_a_path_inside_the_own_book(server, own_book):
     message = _refusal(server, "small-business", str(own_book / "demo"))
-    assert "inside your book" in message
+    assert f"the directory is inside your book at {own_book}" in message
     assert not (own_book / "demo").exists()
 
 
@@ -140,7 +140,7 @@ def test_refuses_a_path_that_holds_the_own_book(server, tmp_path):
     root = tmp_path / "parent" / "own"
     server.create_book("Eigenes Buch", "EUR", str(root))
     message = _refusal(server, "small-business", str(tmp_path / "parent"))
-    assert "your book is inside it" in message
+    assert f"your book at {root.resolve()} is inside the directory" in message
 
 
 def test_refuses_a_path_below_a_file(server, tmp_path):
@@ -189,6 +189,6 @@ def test_a_failed_check_leaves_nothing_behind(server, tmp_path, monkeypatch):
     def fail(self):
         raise LedgerError("bean-check failed: test")
     monkeypatch.setattr(demo_books.Ledger, "validate", fail)
-    target = tmp_path / "demo"
+    target = tmp_path / "new1" / "new2" / "demo"
     _refusal(server, "small-business", str(target))
-    assert not target.exists()
+    assert not (tmp_path / "new1").exists()

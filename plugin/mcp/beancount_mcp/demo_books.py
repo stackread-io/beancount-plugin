@@ -134,11 +134,13 @@ def create(target_group: str, target: Path, own_book: Path, today: date) -> Demo
         )
     own = own_book.expanduser().resolve()
     if Ledger(own).exists() and (_inside(target, own) or _inside(own, target)):
+        cause = (
+            f"the directory is inside your book at {own}" if _inside(target, own)
+            else f"your book at {own} is inside the directory"
+        )
         raise LedgerError(
-            f"Not creating the Testbuch at {target}: the directory is inside your "
-            f"book at {own}, or your book is inside it. Choose a directory outside "
-            "your book, for example the default "
-            f"{default_path(target_group)}."
+            f"Not creating the Testbuch at {target}: {cause}. Choose a directory "
+            f"outside your book, for example the default {default_path(target_group)}."
         )
     if not _writable(target):
         raise LedgerError(
@@ -162,15 +164,21 @@ def create(target_group: str, target: Path, own_book: Path, today: date) -> Demo
     shifted = {name: shift_text(text, months) for name, text in texts.items()}
     shifted[".gitignore"] = "".join(line + "\n" for line in GITIGNORE_LINES)
 
-    created = not target.exists()
+    # The highest directory that this call creates, if any: on a failure it
+    # goes again, with each new directory between it and the target.
+    created = None
+    if not target.exists():
+        created = target
+        while not created.parent.exists():
+            created = created.parent
     try:
         result = Ledger(target).create_from_files(
             shifted, f"Create the Testbuch {target_group}"
         )
     except BaseException:
         # The directory was new or empty, so everything in it is ours.
-        if created:
-            shutil.rmtree(target, ignore_errors=True)
+        if created is not None:
+            shutil.rmtree(created, ignore_errors=True)
         elif target.is_dir():
             for child in target.iterdir():
                 if child.is_dir() and not child.is_symlink():

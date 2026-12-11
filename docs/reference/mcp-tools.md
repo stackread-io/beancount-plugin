@@ -14,7 +14,7 @@ the book does not change. If it passes, git records the change as a commit. Conc
 | Book | [`book_location`](#book_location) | No |
 | Book | [`set_book_location`](#set_book_location) | No. It changes `~/.beancount/config.json`. |
 | Book | [`create_book`](#create_book) | Yes: it creates the book |
-| Book | [`create_demo_book`](#create_demo_book) | No. It creates a Testbuch in its own directory. |
+| Book | [`create_demo_book`](#create_demo_book) | No. It creates a Testbuch in its own directory and changes `~/.beancount/config.json`. |
 | Book | [`book_status`](#book_status) | No |
 | Book | [`starter_chart`](#starter_chart) | No |
 | Write | [`add_transactions`](#add_transactions) | Yes |
@@ -37,8 +37,8 @@ the book does not change. If it passes, git records the change as a commit. Conc
 | History | [`revert`](#revert) | Yes |
 
 Each tool except `book_location`, `set_book_location`, `create_book`, `create_demo_book`,
-`book_status` and `starter_chart` needs a book. Without a book, the tool stops with the message "No book at
-<directory>. Create one with `create_book` (or the /beancount:init command)."
+`book_status` and `starter_chart` needs a book. Without a book, the tool stops with the message
+"No book at <directory>. Create one with `create_book` (or the /beancount:init command)."
 
 ### Prompt and resource
 
@@ -119,6 +119,10 @@ Errors:
 - The directory is inside your book, or your book is inside the directory.
 - You cannot write to the directory.
 - The directory is not empty.
+- The path is not a full path, or the path is a file.
+
+If [`BEANCOUNT_BOOK`](environment.md#beancount_book) is set, the result warns that the variable
+overrides the location.
 
 Concept: [Location of your data](../learn.md#location-of-your-data)
 
