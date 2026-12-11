@@ -97,6 +97,8 @@ export function buchungenConfig(store: DemoStore<Buchung>, onImport: () => Actio
       { field: 'status', name: 'Status', type: 'status' },
       { field: 'amount', name: 'Betrag', type: 'amount' },
     ],
+    // The payee is the link that opens the details of the row (PT-8).
+    linkField: 'payee',
     searchFields: ['payee', 'category', 'memo'],
     filters: [
       { field: 'status', label: 'Status' },

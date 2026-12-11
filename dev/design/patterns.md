@@ -19,15 +19,15 @@ The workflow that uses this catalog: `.claude/skills/feature-design/SKILL.md`.
 | PT-5 | Rule editor with matches | Categorisation rules | `plugin/mcp/beancount_mcp/rules.py` | REF-A6 |
 | PT-6 | Check result and reconciliation | Data checks, balance against the bank | `assess_book`, `bean-check`, `balance` entries | REF-A5, REF-Y4 |
 | PT-7 | Grouped table with trend | Spending by payee or category, with a trend and examples | `plugin/ui/src/trend/GroupedTrendTable.tsx` | REF-E3 |
-| PT-8 | Detail flyout from a list | Details of one transaction, rule or finding | `DetailFlyout` in `plugin/ui/` (planned, spec #41) | REF-E4 |
+| PT-8 | Detail flyout from a list | Details of one transaction, rule or finding | `plugin/ui/src/detail/DetailFlyout.tsx` | REF-E4 |
 | PT-9 | Event detail page with a threshold chart | A budget overrun, a balance under a limit | `plugin/ui/src/event/EventDetailPage.tsx`, `plugin/ui/src/event/ThresholdChart.tsx` | REF-E5 |
 | PT-10 | List page | Each list: transactions, rules, proposals, findings | `plugin/ui/src/list/ListTable.tsx`, `plugin/ui/src/list/ListPage.tsx` | REF-E6, REF-E7 |
 | PT-11 | App frame | The frame of each page: header rows, side menu, breadcrumbs | `plugin/ui/src/frame/AppFrame.tsx` | REF-E5, REF-E8 |
 
 `src/…` paths are in `plugin/report-ui-prototype/` on branch `claude/wonderful-feynman-036dsc`.
 PT-7 to PT-11 are reusable components in the package [`plugin/ui/`](../../plugin/ui/README.md)
-(spec #41, [ADR 0005](../adr/0005-eui-component-library.md)). PT-7, PT-9, PT-10 and PT-11 are built.
-PT-8 is planned. The lists of PT-2, PT-4, PT-5 and PT-6 use PT-10.
+(spec #41, [ADR 0005](../adr/0005-eui-component-library.md)). PT-7 to PT-11 are built. The lists
+of PT-2, PT-4, PT-5 and PT-6 use PT-10.
 The reference IDs are in [`references.md`](references.md). They show where an earlier run saw the
 pattern. They are examples, not a model to copy.
 
@@ -133,7 +133,15 @@ pattern. They are examples, not a model to copy.
   date as subtitle, header actions. Tabs, 6 at maximum (BU-6). A row of up to 4 key facts (BU-5).
   A reason sentence with value tokens. A field table. Collapsible related sections. One primary
   action in the footer (S-9).
-- **Base:** `DetailFlyout` in `plugin/ui/` (planned, spec #41). Model: REF-E4.
+- **Base:** `DetailFlyout` in `plugin/ui/src/detail/`. A list opens it with `linkField` and
+  `onOpenItem` of `ListTable` or `ListPage`. Use it as
+  [`plugin/ui/README.md`](../../plugin/ui/README.md#use-detailflyout) tells. Model: REF-E4. Demo:
+  `#buchungen` and `#details` on the catalog page.
+- **Reason sentence:** plain text with value tokens. A value token is a hollow badge; a screen
+  reader reads it as plain text. The sentence has no rule yet (spec #41, Q10).
+- **Keyboard and focus:** a link in the row, Escape and the close button "Details schließen". The
+  focus goes back to the link of the row (PG-12). Details:
+  [`plugin/ui/README.md`](../../plugin/ui/README.md#use-detailflyout).
 - **Rules:** `pages` (PG-3, PG-11, S-9), `status` (HS-0 to HS-5), `flows` (FL-1, ST-6),
   `help` (H-11).
 - **Typical decisions:** Which key facts? Which tabs? Does the primary action change the book

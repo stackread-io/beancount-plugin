@@ -86,6 +86,14 @@ export const euiI18nMapping: Mapping = {
   // Skeleton (ListTable, ST-4). contentAriaLabel is the plural of the data type: "Buchungen".
   'euiSkeletonLoading.loadedAriaText': '{contentAriaLabel} geladen',
   'euiSkeletonLoading.loadingAriaText': '{contentAriaLabel} werden geladen',
+  // Flyout (DetailFlyout, PT-8). DetailFlyout gives the close button its own name "Details schließen".
+  'euiFlyoutCloseButton.ariaLabel': 'Dialog schließen',
+  'euiFlyout.screenReaderModalDialog':
+    'Du bist in einem Dialog. Escape oder ein Klick auf den abgedunkelten Bereich schließt ihn.',
+  'euiFlyout.screenReaderNoOverlayMaskDialog': 'Du bist in einem Dialog. Escape schließt ihn.',
+  'euiFlyout.screenReaderFocusTrapShards': 'Mit der Tabulatortaste erreichst du auch die anderen Bereiche der Seite.',
+  // Collapsible sections (DetailFlyout)
+  'euiAccordionChildrenLoading.message': 'Wird geladen',
   // Metric row (ListPage)
   'euiStat.loadingText': 'Kennzahl wird geladen',
 };

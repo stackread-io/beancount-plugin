@@ -16,7 +16,8 @@
 //     it. That container is the nearest ancestor with overflow `hidden` or `clip` on that axis.
 //     The script follows the containing block of absolute and fixed boxes. These do not count:
 //     a scroll container (`auto`, `scroll`), an ellipsis with a `title`, text for screen readers
-//     only, text with `visibility: hidden`. The script does not use `html` and `body` as
+//     only, text with `visibility: hidden`, text in an `inert` element (for example the content of
+//     a closed EuiAccordion). The script does not use `html` and `body` as
 //     containers. It does not check text in a `canvas` or an `svg`,
 //   - buttons and links without an accessible name.
 // Exit code 0: no problem found. 1: a problem found. 2: the page did not load.
@@ -122,7 +123,8 @@ const findings = await page.evaluate(() => {
   const clipped = [];
   for (const el of document.querySelectorAll('body *')) {
     if (el.children.length > 0 || !el.textContent.trim()) continue;
-    if (el.closest('canvas, svg, script, style, noscript, template')) continue;
+    // An inert element is not shown to the user and not reachable, for example a closed accordion.
+    if (el.closest('canvas, svg, script, style, noscript, template, [inert]')) continue;
     const style = getComputedStyle(el);
     if (style.visibility === 'hidden' || style.display === 'none') continue;
     const box = el.getBoundingClientRect();

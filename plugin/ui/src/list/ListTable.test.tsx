@@ -343,3 +343,28 @@ describe('ListTable inside a tab (spec #41 R3-Q10)', () => {
     expect(screen.getByRole('table')).toBeInTheDocument();
   });
 });
+
+describe('ListTable row link to the details (PT-8)', () => {
+  it('opens the details with a click on the row or on the link, not with the check box', () => {
+    const onOpenItem = vi.fn();
+    renderWithEui(
+      <ListTable config={makeConfig({ linkField: 'name' })} items={items} onOpenItem={onOpenItem} openItemId="i-2" />,
+    );
+    const rows = bodyRows();
+    const link = rows[0].querySelector<HTMLElement>('[data-item-link="i-1"]')!;
+    expect(link).toHaveTextContent('Eintrag 01');
+    fireEvent.click(link);
+    expect(onOpenItem).toHaveBeenLastCalledWith(items[0]);
+    fireEvent.click(within(rows[0]).getByText('Offen').closest('td')!);
+    expect(onOpenItem).toHaveBeenCalledTimes(2);
+    fireEvent.click(within(rows[0]).getByRole('checkbox'));
+    expect(onOpenItem).toHaveBeenCalledTimes(2);
+    expect(rows[1]).toHaveAttribute('aria-current', 'true');
+    expect(rows[0]).not.toHaveAttribute('aria-current');
+  });
+
+  it('shows plain text without onOpenItem', () => {
+    renderWithEui(<ListTable config={makeConfig({ linkField: 'name' })} items={items} />);
+    expect(document.querySelector('[data-item-link]')).toBeNull();
+  });
+});

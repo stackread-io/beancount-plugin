@@ -16,7 +16,7 @@ Run these commands in `plugin/ui/`:
 | Command | Result |
 | --- | --- |
 | `npm ci` | Installs the dependencies from `package-lock.json`. |
-| `npm run dev` | Starts the catalog page on <http://localhost:5173/#rahmen>. The lists are on `#buchungen` and `#regeln`, the grouped table with trend on `#trend`. |
+| `npm run dev` | Starts the catalog page on <http://localhost:5173/#rahmen>. The lists are on `#buchungen` and `#regeln`, the grouped table with trend on `#trend`. `#details` opens the details of the newest transaction. |
 | `npm test` | Runs the unit tests (Vitest, Testing Library). |
 | `npm run build` | Runs the type check, then builds the catalog page into `dist/`. |
 
@@ -33,18 +33,20 @@ Run these commands in `plugin/ui/`:
 | `src/list/ListTable.tsx` | `ListTable` (PT-10): toolbar, count line, table, pagination, empty states, row and bulk actions, expandable rows. A tab uses it without a page header. |
 | `src/list/ListPage.tsx` | `ListPage` (PT-10): page header with the buttons in the order of S-9, optional metric row, `ListTable`. |
 | `src/list/types.ts` | Types of the list configuration (`ListConfig`, `ListColumn`, `ItemAction`, `BulkAction`, `HeaderActions`, `ActionResult`, `Confirmation`). |
-| `src/list/columns.tsx` | The EUI column for each column type: alignment, width in `em`, tabular numerals, format function, status, sparkline, change. |
+| `src/list/columns.tsx` | The EUI column for each column type: alignment, width in `em`, tabular numerals, format function, status, sparkline, change, the link of a row that opens its details. |
 | `src/list/pageSize.ts` | 25 rows, the options 10, 25, 50, 100 and the number of rows in `localStorage` (TB-7 to TB-10). |
 | `src/list/useResultToast.tsx` | The toast after an action, with "Rückgängig machen" (ST-6, FL-1). |
 | `src/trend/GroupedTrendTable.tsx` | `GroupedTrendTable` (PT-7): a configuration of `ListTable` with one row for each group, a sparkline, the change and an expanded row with the newest 5 entries. |
 | `src/trend/Sparkline.tsx` | `Sparkline` (PT-7): one series of 12 values or fewer, without axes, labels, tooltips and legend (C-18 to C-20). |
 | `src/trend/ChangeIndicator.tsx` | `ChangeIndicator` (PT-7): the change with an arrow icon and the text of `formatChangeOrNew()`. |
+| `src/detail/DetailFlyout.tsx` | `DetailFlyout` (PT-8): push flyout with title, date, header actions, tabs, key facts, reason sentence with value tokens, field table, related sections, one primary action in the footer. |
 | `src/event/EventDetailPage.tsx` | `EventDetailPage` (PT-9): title sentence, status badge, one primary action, tabs, facts, chart panel, history panel. |
 | `src/event/ThresholdChart.tsx` | `ThresholdChart` (PT-9): actual and plan over time, a band above the threshold and a marker. |
 | `src/format.ts` | Shared format functions for amounts, whole amounts, counts, count ranges, changes, changes or "Neu", dates, long dates, months and ranges of months (F-13), and `dayTimestamp()` for the x values of a time chart. |
 | `src/i18n.ts` | German texts for the English defaults of EUI (CR-1). |
 | `src/catalog/` | The catalog page. It follows `location.hash`. `catalogPages` in `Catalog.tsx` maps each hash to its page. The part of the hash after `/` goes to the page as `subPath`, for example the tab in `#ereignis/plan`. |
 | `src/demo/` | Demo data, the demo menu, the list configurations "Buchungen" and "Regeln" and the grouped table "Ausgaben nach Empfänger" of the catalog page. |
+| `src/catalog/BuchungDetails.tsx` | The demo details of one transaction in `DetailFlyout`. The hash keeps the open row and its tab: `#buchungen/b-60/verlauf`. |
 | `src/test/setup.ts` | Setup of the unit tests: DOM matchers, cleanup, `matchMedia` and `ResizeObserver` for jsdom. |
 | `src/test/renderWithEui.tsx` | Renders a component with `EuiProvider` and the German texts of `src/i18n.ts`. |
 | `src/test/chartSize.ts` | `stubChartSize()`: gives a chart a size in jsdom, so that it renders its accessible elements. |
@@ -89,8 +91,35 @@ component. Examples: `src/demo/buchungen.ts` and `src/demo/regeln.ts`.
 4. Add `metrics` only if a metric answers the primary goal of the page (B-1). Give 4 metrics at
    maximum (BU-5). Write the reason in the plan.
 5. Put `ListPage` into `AppFrame`. Inside a tab, use `ListTable`.
-6. Do not set the number of rows. `ListTable` shows 25 rows and saves the choice of the user
+6. For details of a row, set `linkField` and see [Use DetailFlyout](#use-detailflyout).
+7. Do not set the number of rows. `ListTable` shows 25 rows and saves the choice of the user
    (CR-9, TB-7 to TB-10).
+
+## Use DetailFlyout
+
+`DetailFlyout` (PT-8) shows the details of one row next to the list. The list stays visible and
+usable (`type="push"`, H-11). Example: `BuchungenPage` in `src/catalog/ListDemoPage.tsx` and
+`src/catalog/BuchungDetails.tsx`.
+
+1. Set `linkField` in the `ListConfig`: the text column whose value is the link of the row, for
+   example the payee.
+2. Give `ListPage` (or `ListTable`) `onOpenItem`, `openItemId` and `renderDetails`. `renderDetails`
+   gets the function that shows a result in the toast of the page (ST-6).
+3. Render `DetailFlyout` in `renderDetails` for the open row. Give it `itemId`, `title`, the date
+   as `subtitle` and `onClose`.
+4. Give `returnFocusTo={() => findItemLink(id)}` (`src/list/columns.tsx`), so that the focus goes
+   back to the link of the row after the flyout closes (PG-12).
+5. Fill `overview`: `status`, at most 3 more `keyFacts` (BU-5), `reason` with value tokens
+   (`{ value }`), `fields` and `related` sections. Format each value with `src/format.ts` (F-13).
+6. Give more tabs in `tabs`: 6 tabs at maximum, "Übersicht" included (BU-6). Keep the selected tab
+   in the hash with `selectedTabId` and `onTabChange`, for example `#buchungen/b-60/verlauf`
+   (PG-3).
+7. Give one `primaryAction` with verb and noun (CR-2). It is at the right end of the footer (S-9).
+
+The focus goes to the title when the flyout opens. Escape closes the flyout when the focus is in
+the flyout or on no element. Escape in the list, for example in a filter popover, stays with the
+list. Below the breakpoint `l` of EUI, the flyout covers the list, and EUI closes it on each Escape.
+`DetailFlyout` calls `onClose` once for one Escape.
 
 ## Use GroupedTrendTable
 

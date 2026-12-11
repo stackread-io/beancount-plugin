@@ -7,7 +7,7 @@ import { menuLinks } from '../frame/menu';
 import { CATALOG_HOME, catalogMenu } from '../demo/menu';
 import { EventPage } from './EventPage';
 import { FramePage } from './FramePage';
-import { BuchungenPage, RegelnPage } from './ListDemoPage';
+import { BuchungenPage, DetailsPage, RegelnPage } from './ListDemoPage';
 import { NotAvailablePage } from './NotAvailablePage';
 import { TREND_HASH, TrendPage } from './TrendPage';
 
@@ -17,6 +17,7 @@ import { TREND_HASH, TrendPage } from './TrendPage';
 const catalogPages: Record<string, ComponentType<{ subPath?: string }>> = {
   '#rahmen': FramePage,
   '#buchungen': BuchungenPage,
+  '#details': DetailsPage,
   '#regeln': RegelnPage,
   '#ereignis': EventPage,
   [TREND_HASH]: TrendPage,

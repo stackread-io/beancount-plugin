@@ -10,6 +10,7 @@
 //
 // EuiPageHeader renders `rightSideItems` from right to left. ListPage gives it one flex group in
 // the order of S-9, so the order on the screen and the order of the keyboard are the same.
+import type { ReactNode } from 'react';
 import {
   EuiButton,
   EuiButtonEmpty,
@@ -32,6 +33,15 @@ export interface ListPageProps<T extends object> {
   config: ListConfig<T>;
   items: T[];
   isLoading?: boolean;
+  /** Opens the details of a row (PT-8). See `ListTableProps.onOpenItem`. */
+  onOpenItem?: (item: T) => void;
+  /** The id of the row whose details are open. */
+  openItemId?: string;
+  /**
+   * Renders the details of the open row, for example DetailFlyout (PT-8). It gets the function
+   * that shows a result in the toast of the page (ST-6).
+   */
+  renderDetails?: (onResult: (result: ActionResult | void) => void) => ReactNode;
 }
 
 /** The buttons of the page header in the order of S-9. Throws for more than one primary action. */
@@ -92,7 +102,14 @@ export function MetricRow({ metrics }: { metrics: ListMetric[] }) {
   );
 }
 
-export function ListPage<T extends object>({ config, items, isLoading = false }: ListPageProps<T>) {
+export function ListPage<T extends object>({
+  config,
+  items,
+  isLoading = false,
+  onOpenItem,
+  openItemId,
+  renderDetails,
+}: ListPageProps<T>) {
   const metrics = config.metrics && !isLoading ? config.metrics(items) : [];
   // One toast list for the header actions and the table (ST-6).
   const [showResult, toastList] = useResultToast();
@@ -116,8 +133,11 @@ export function ListPage<T extends object>({ config, items, isLoading = false }:
           isLoading={isLoading}
           onResult={showResult}
           hasPagePrimary={Boolean(config.headerActions?.primary)}
+          onOpenItem={onOpenItem}
+          openItemId={openItemId}
         />
       </EuiPageTemplate.Section>
+      {renderDetails?.(showResult)}
       {toastList}
     </>
   );

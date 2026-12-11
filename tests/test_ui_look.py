@@ -130,6 +130,20 @@ def test_containing_block_by_contain_is_followed(tmp_path: Path) -> None:
     assert any("Monatsbudget" in c for c in summary["clippedText"]), summary["clippedText"]
 
 
+INERT = """<!doctype html><html lang="de"><body>
+<div inert style="height:0;overflow:hidden"><p>Weitere Buchungen bei Supermarkt Nord</p></div>
+<div style="height:0;overflow:hidden"><p>Regel Supermarkt</p></div>
+</body></html>"""
+
+
+def test_text_in_an_inert_element_is_not_reported(tmp_path: Path) -> None:
+    """A closed EuiAccordion has height 0 and is inert: the user does not see its content."""
+    code, summary = _run(tmp_path, INERT)
+    assert code == 1
+    assert len(summary["clippedText"]) == 1, summary["clippedText"]
+    assert "Regel Supermarkt" in summary["clippedText"][0]
+
+
 def test_clean_and_broken_pages_have_no_clipped_text(tmp_path: Path) -> None:
     assert _run(tmp_path, CLEAN)[1]["clippedText"] == []
     assert _run(tmp_path, BROKEN)[1]["clippedText"] == []

@@ -174,6 +174,11 @@ export interface ListConfig<T> {
   searchFields: Array<keyof T & string>;
   filters?: Array<ListFilter<T>>;
   status?: StatusConfig<T>;
+  /**
+   * The text column whose value is the link that opens the details of a row (PT-8). ListTable
+   * uses it only together with `onOpenItem`.
+   */
+  linkField?: keyof T & string;
   /** The sort order when the list opens (PG-9): transactions by date, the newest first. */
   defaultSort?: { field: keyof T & string; direction: 'asc' | 'desc' };
   rowActions?: Array<ItemAction<T>>;
