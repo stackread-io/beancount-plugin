@@ -9,6 +9,7 @@ import fnmatch
 import functools
 import importlib.util
 import os
+import re
 import subprocess
 import sys
 import tomllib
@@ -122,3 +123,42 @@ def test_the_generator_output_equals_the_committed_files(target_group, tmp_path)
             f"{name} differs. Run: uv run --project plugin python "
             f"tools/generate_demo_book.py {target_group}"
         )
+
+
+# A month, a quarter or a month with a year (Q40). create_demo_book shifts the
+# dates by whole months, so such a text would name another month than the date.
+_PERIOD_RE = re.compile(
+    r"\b(?:" + "|".join(gen.MONTHS + ("Januar",)) + r")\b"  # month names (L-1)
+    r"|\bQuartal|\bQ[1-4]\b"  # quarters
+    r"|\b(?:0?[1-9]|1[0-2])[./](?:19|20)\d{2}\b"  # 01/2025, 1.2025
+    r"|\b(?:19|20)\d{2}[-/](?:0[1-9]|1[0-2])\b",  # 2025-01
+    re.IGNORECASE,
+)
+
+
+@pytest.mark.parametrize("text", [
+    "Büromiete Jänner 2025", "Miete januar", "Beiträge 2. Quartal 2025", "Abrechnung Q3",
+    "Handy 01/2025", "Handy 1.2025", "Internet 2025-01", "Kontoführung März",
+])
+def test_the_period_pattern_finds_a_month_or_a_quarter(text):
+    assert _PERIOD_RE.search(text)
+
+
+@pytest.mark.parametrize("text", [
+    "Büromiete", "Rechnung 2025-001 Projektarbeit", "Grundumlage 2025", "Beratung 12 Stunden",
+    "Maibaum", "Nächtigung Dienstreise, 2 Nächte",
+])
+def test_the_period_pattern_keeps_other_texts(text):
+    assert not _PERIOD_RE.search(text)
+
+
+@pytest.mark.parametrize("book", BOOKS)
+def test_no_payee_and_no_narration_names_a_month(book):
+    entries, _, _ = load(book)
+    found = [
+        f"{e.date} {text!r}"
+        for e in entries if isinstance(e, data.Transaction)
+        for text in (e.payee or "", e.narration or "")
+        if _PERIOD_RE.search(text)
+    ]
+    assert not found, f"{len(found)} texts name a month or a quarter: {found[:5]}"

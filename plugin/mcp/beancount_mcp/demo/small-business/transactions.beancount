@@ -8,11 +8,11 @@
   Assets:Kassa                                    120.00 EUR
   Equity:Opening-Balances                        -120.00 EUR
 
-2025-01-02 * "Bürogemeinschaft Beispielgasse" "Büromiete Jänner 2025"
+2025-01-02 * "Bürogemeinschaft Beispielgasse" "Büromiete"
   Expenses:Raum:Miete                             480.00 EUR
   Assets:Bank:Geschaeftskonto                    -480.00 EUR
 
-2025-01-02 * "Cloudbüro Beispiel" "Office-Paket Jänner 2025"
+2025-01-02 * "Cloudbüro Beispiel" "Office-Paket"
   Expenses:Buero:Software-Abos                     12.00 EUR
   Liabilities:Kreditkarte                         -12.00 EUR
 
@@ -24,23 +24,23 @@
   Expenses:Reisen:Fahrtkosten                      14.56 EUR
   Liabilities:Kreditkarte                         -14.56 EUR
 
-2025-01-03 * "Rechnungsprogramm Demo" "Rechnungsprogramm Jänner 2025"
+2025-01-03 * "Rechnungsprogramm Demo" "Rechnungsprogramm"
   Expenses:Buero:Software-Abos                     15.00 EUR
   Liabilities:Kreditkarte                         -15.00 EUR
 
-2025-01-07 * "Mobilfunk Beispiel" "Handy Jänner 2025"
+2025-01-07 * "Mobilfunk Beispiel" "Handy"
   Expenses:Buero:Telefon-Internet                  25.90 EUR
   Assets:Bank:Geschaeftskonto                     -25.90 EUR
 
-2025-01-07 * "Glasfaser Muster" "Internet Jänner 2025"
+2025-01-07 * "Glasfaser Muster" "Internet"
   Expenses:Buero:Telefon-Internet                  39.90 EUR
   Assets:Bank:Geschaeftskonto                     -39.90 EUR
 
-2025-01-07 * "Grafikstudio Fiktiv" "Grafikprogramm Jänner 2025"
+2025-01-07 * "Grafikstudio Fiktiv" "Grafikprogramm"
   Expenses:Buero:Software-Abos                     24.99 EUR
   Liabilities:Kreditkarte                         -24.99 EUR
 
-2025-01-07 * "Videokonferenz Muster" "Videokonferenzen Jänner 2025"
+2025-01-07 * "Videokonferenz Muster" "Videokonferenzen"
   Expenses:Buero:Software-Abos                     13.99 EUR
   Liabilities:Kreditkarte                         -13.99 EUR
 
@@ -64,7 +64,7 @@
   Expenses:Fahrzeug:Kosten                         46.33 EUR
   Liabilities:Kreditkarte                         -46.33 EUR
 
-2025-01-10 * "Versicherung Beispiel AG" "Betriebshaftpflicht Jänner 2025"
+2025-01-10 * "Versicherung Beispiel AG" "Betriebshaftpflicht"
   Expenses:Versicherungen:Betrieblich              18.40 EUR
   Assets:Bank:Geschaeftskonto                     -18.40 EUR
 
@@ -128,19 +128,19 @@
   Expenses:Fahrzeug:Kosten                          3.80 EUR
   Assets:Kassa                                     -3.80 EUR
 
-2025-01-31 * "Hausbank Beispiel" "Kontoführung Jänner 2025"
+2025-01-31 * "Hausbank Beispiel" "Kontoführung"
   Expenses:Finanzen:Bankspesen                      9.80 EUR
   Assets:Bank:Geschaeftskonto                      -9.80 EUR
 
-2025-02-03 * "Bürogemeinschaft Beispielgasse" "Büromiete Februar 2025"
+2025-02-03 * "Bürogemeinschaft Beispielgasse" "Büromiete"
   Expenses:Raum:Miete                             480.00 EUR
   Assets:Bank:Geschaeftskonto                    -480.00 EUR
 
-2025-02-03 * "Cloudbüro Beispiel" "Office-Paket Februar 2025"
+2025-02-03 * "Cloudbüro Beispiel" "Office-Paket"
   Expenses:Buero:Software-Abos                     12.00 EUR
   Liabilities:Kreditkarte                         -12.00 EUR
 
-2025-02-03 * "Rechnungsprogramm Demo" "Rechnungsprogramm Februar 2025"
+2025-02-03 * "Rechnungsprogramm Demo" "Rechnungsprogramm"
   Expenses:Buero:Software-Abos                     15.00 EUR
   Liabilities:Kreditkarte                         -15.00 EUR
 
@@ -156,7 +156,7 @@
   Assets:Bank:Geschaeftskonto                     800.00 EUR
   Income:Leistungen                              -800.00 EUR
 
-2025-02-04 * "Grafikstudio Fiktiv" "Grafikprogramm Februar 2025"
+2025-02-04 * "Grafikstudio Fiktiv" "Grafikprogramm"
   Expenses:Buero:Software-Abos                     24.99 EUR
   Liabilities:Kreditkarte                         -24.99 EUR
 
@@ -168,15 +168,15 @@
   Equity:Privat:Entnahmen                        1300.00 EUR
   Assets:Bank:Geschaeftskonto                   -1300.00 EUR
 
-2025-02-05 * "Mobilfunk Beispiel" "Handy Februar 2025"
+2025-02-05 * "Mobilfunk Beispiel" "Handy"
   Expenses:Buero:Telefon-Internet                  25.90 EUR
   Assets:Bank:Geschaeftskonto                     -25.90 EUR
 
-2025-02-05 * "Glasfaser Muster" "Internet Februar 2025"
+2025-02-05 * "Glasfaser Muster" "Internet"
   Expenses:Buero:Telefon-Internet                  39.90 EUR
   Assets:Bank:Geschaeftskonto                     -39.90 EUR
 
-2025-02-05 * "Videokonferenz Muster" "Videokonferenzen Februar 2025"
+2025-02-05 * "Videokonferenz Muster" "Videokonferenzen"
   Expenses:Buero:Software-Abos                     13.99 EUR
   Liabilities:Kreditkarte                         -13.99 EUR
 
@@ -188,7 +188,7 @@
   Expenses:Bewirtung                               90.63 EUR
   Assets:Kassa                                    -90.63 EUR
 
-2025-02-10 * "Versicherung Beispiel AG" "Betriebshaftpflicht Februar 2025"
+2025-02-10 * "Versicherung Beispiel AG" "Betriebshaftpflicht"
   Expenses:Versicherungen:Betrieblich              18.40 EUR
   Assets:Bank:Geschaeftskonto                     -18.40 EUR
 
@@ -216,7 +216,7 @@
   Expenses:Buero:Porto                              4.90 EUR
   Assets:Kassa                                     -4.90 EUR
 
-2025-02-17 * "Finanzamt Österreich" "Einkommensteuer-Vorauszahlung 1. Quartal 2025"
+2025-02-17 * "Finanzamt Österreich" "Einkommensteuer-Vorauszahlung"
   Equity:Privat:Entnahmen                         150.00 EUR
   Assets:Bank:Geschaeftskonto                    -150.00 EUR
 
@@ -248,7 +248,7 @@
   Equity:Privat:Entnahmen                        1300.00 EUR
   Assets:Bank:Geschaeftskonto                   -1300.00 EUR
 
-2025-02-20 * "Hausbank Beispiel" "Kreditkartenabrechnung Jänner 2025"
+2025-02-20 * "Hausbank Beispiel" "Kreditkartenabrechnung"
   Liabilities:Kreditkarte                         665.42 EUR
   Assets:Bank:Geschaeftskonto                    -665.42 EUR
 
@@ -288,7 +288,7 @@
   Assets:Bank:Geschaeftskonto                     900.00 EUR
   Income:Leistungen                              -900.00 EUR
 
-2025-02-28 * "Hausbank Beispiel" "Kontoführung Februar 2025"
+2025-02-28 * "Hausbank Beispiel" "Kontoführung"
   Expenses:Finanzen:Bankspesen                      9.80 EUR
   Assets:Bank:Geschaeftskonto                      -9.80 EUR
 
@@ -296,19 +296,19 @@
   Expenses:Fahrzeug:Kosten                          8.89 EUR
   Assets:Kassa                                     -8.89 EUR
 
-2025-02-28 * "SVS" "Beiträge 1. Quartal 2025"
+2025-02-28 * "SVS" "SVS-Beiträge"
   Expenses:Sozialversicherung:SVS                1286.40 EUR
   Assets:Bank:Geschaeftskonto                   -1286.40 EUR
 
-2025-03-03 * "Bürogemeinschaft Beispielgasse" "Büromiete März 2025"
+2025-03-03 * "Bürogemeinschaft Beispielgasse" "Büromiete"
   Expenses:Raum:Miete                             480.00 EUR
   Assets:Bank:Geschaeftskonto                    -480.00 EUR
 
-2025-03-03 * "Cloudbüro Beispiel" "Office-Paket März 2025"
+2025-03-03 * "Cloudbüro Beispiel" "Office-Paket"
   Expenses:Buero:Software-Abos                     12.00 EUR
   Liabilities:Kreditkarte                         -12.00 EUR
 
-2025-03-03 * "Rechnungsprogramm Demo" "Rechnungsprogramm März 2025"
+2025-03-03 * "Rechnungsprogramm Demo" "Rechnungsprogramm"
   Expenses:Buero:Software-Abos                     15.00 EUR
   Liabilities:Kreditkarte                         -15.00 EUR
 
@@ -324,7 +324,7 @@
   Expenses:Fortbildung-Fachliteratur              637.41 EUR
   Assets:Bank:Geschaeftskonto                    -637.41 EUR
 
-2025-03-04 * "Grafikstudio Fiktiv" "Grafikprogramm März 2025"
+2025-03-04 * "Grafikstudio Fiktiv" "Grafikprogramm"
   Expenses:Buero:Software-Abos                     24.99 EUR
   Liabilities:Kreditkarte                         -24.99 EUR
 
@@ -332,15 +332,15 @@
   Equity:Privat:Entnahmen                        1300.00 EUR
   Assets:Bank:Geschaeftskonto                   -1300.00 EUR
 
-2025-03-05 * "Mobilfunk Beispiel" "Handy März 2025"
+2025-03-05 * "Mobilfunk Beispiel" "Handy"
   Expenses:Buero:Telefon-Internet                  25.90 EUR
   Assets:Bank:Geschaeftskonto                     -25.90 EUR
 
-2025-03-05 * "Glasfaser Muster" "Internet März 2025"
+2025-03-05 * "Glasfaser Muster" "Internet"
   Expenses:Buero:Telefon-Internet                  39.90 EUR
   Assets:Bank:Geschaeftskonto                     -39.90 EUR
 
-2025-03-05 * "Videokonferenz Muster" "Videokonferenzen März 2025"
+2025-03-05 * "Videokonferenz Muster" "Videokonferenzen"
   Expenses:Buero:Software-Abos                     13.99 EUR
   Liabilities:Kreditkarte                         -13.99 EUR
 
@@ -352,7 +352,7 @@
   Assets:Kassa                                    200.00 EUR
   Assets:Bank:Geschaeftskonto                    -200.00 EUR
 
-2025-03-10 * "Versicherung Beispiel AG" "Betriebshaftpflicht März 2025"
+2025-03-10 * "Versicherung Beispiel AG" "Betriebshaftpflicht"
   Expenses:Versicherungen:Betrieblich              18.40 EUR
   Assets:Bank:Geschaeftskonto                     -18.40 EUR
 
@@ -396,7 +396,7 @@
   Expenses:Beitraege:WKO                          120.00 EUR
   Assets:Bank:Geschaeftskonto                    -120.00 EUR
 
-2025-03-20 * "Hausbank Beispiel" "Kreditkartenabrechnung Februar 2025"
+2025-03-20 * "Hausbank Beispiel" "Kreditkartenabrechnung"
   Liabilities:Kreditkarte                         267.04 EUR
   Assets:Bank:Geschaeftskonto                    -267.04 EUR
 
@@ -424,7 +424,7 @@
   Expenses:Fahrzeug:Kosten                         83.80 EUR
   Liabilities:Kreditkarte                         -83.80 EUR
 
-2025-03-31 * "Hausbank Beispiel" "Kontoführung März 2025"
+2025-03-31 * "Hausbank Beispiel" "Kontoführung"
   Expenses:Finanzen:Bankspesen                      9.80 EUR
   Assets:Bank:Geschaeftskonto                      -9.80 EUR
 
@@ -436,7 +436,7 @@
   Assets:Bank:Geschaeftskonto                       1.98 EUR
   Income:Zinsertraege                              -1.98 EUR
 
-2025-04-01 * "Bürogemeinschaft Beispielgasse" "Büromiete April 2025"
+2025-04-01 * "Bürogemeinschaft Beispielgasse" "Büromiete"
   Expenses:Raum:Miete                             480.00 EUR
   Assets:Bank:Geschaeftskonto                    -480.00 EUR
 
@@ -444,7 +444,7 @@
   Expenses:Buero:Material                          33.07 EUR
   Assets:Kassa                                    -33.07 EUR
 
-2025-04-02 * "Cloudbüro Beispiel" "Office-Paket April 2025"
+2025-04-02 * "Cloudbüro Beispiel" "Office-Paket"
   Expenses:Buero:Software-Abos                     12.00 EUR
   Liabilities:Kreditkarte                         -12.00 EUR
 
@@ -456,7 +456,7 @@
   Expenses:Fahrzeug:Kosten                          5.61 EUR
   Assets:Kassa                                     -5.61 EUR
 
-2025-04-03 * "Rechnungsprogramm Demo" "Rechnungsprogramm April 2025"
+2025-04-03 * "Rechnungsprogramm Demo" "Rechnungsprogramm"
   Expenses:Buero:Software-Abos                     15.00 EUR
   Liabilities:Kreditkarte                         -15.00 EUR
 
@@ -468,7 +468,7 @@
   Expenses:Reisen:Fahrtkosten                      51.61 EUR
   Liabilities:Kreditkarte                         -51.61 EUR
 
-2025-04-04 * "Grafikstudio Fiktiv" "Grafikprogramm April 2025"
+2025-04-04 * "Grafikstudio Fiktiv" "Grafikprogramm"
   Expenses:Buero:Software-Abos                     24.99 EUR
   Liabilities:Kreditkarte                         -24.99 EUR
 
@@ -480,15 +480,15 @@
   Equity:Privat:Entnahmen                        1300.00 EUR
   Assets:Bank:Geschaeftskonto                   -1300.00 EUR
 
-2025-04-07 * "Mobilfunk Beispiel" "Handy April 2025"
+2025-04-07 * "Mobilfunk Beispiel" "Handy"
   Expenses:Buero:Telefon-Internet                  25.90 EUR
   Assets:Bank:Geschaeftskonto                     -25.90 EUR
 
-2025-04-07 * "Glasfaser Muster" "Internet April 2025"
+2025-04-07 * "Glasfaser Muster" "Internet"
   Expenses:Buero:Telefon-Internet                  39.90 EUR
   Assets:Bank:Geschaeftskonto                     -39.90 EUR
 
-2025-04-07 * "Videokonferenz Muster" "Videokonferenzen April 2025"
+2025-04-07 * "Videokonferenz Muster" "Videokonferenzen"
   Expenses:Buero:Software-Abos                     13.99 EUR
   Liabilities:Kreditkarte                         -13.99 EUR
 
@@ -516,7 +516,7 @@
   Expenses:Bewirtung                               72.88 EUR
   Liabilities:Kreditkarte                         -72.88 EUR
 
-2025-04-10 * "Versicherung Beispiel AG" "Betriebshaftpflicht April 2025"
+2025-04-10 * "Versicherung Beispiel AG" "Betriebshaftpflicht"
   Expenses:Versicherungen:Betrieblich              18.40 EUR
   Assets:Bank:Geschaeftskonto                     -18.40 EUR
 
@@ -556,7 +556,7 @@
   Assets:Bank:Geschaeftskonto                    1900.00 EUR
   Income:Leistungen                             -1900.00 EUR
 
-2025-04-21 * "Hausbank Beispiel" "Kreditkartenabrechnung März 2025"
+2025-04-21 * "Hausbank Beispiel" "Kreditkartenabrechnung"
   Liabilities:Kreditkarte                         370.51 EUR
   Assets:Bank:Geschaeftskonto                    -370.51 EUR
 
@@ -576,15 +576,15 @@
   Expenses:Bewirtung                               61.17 EUR
   Liabilities:Kreditkarte                         -61.17 EUR
 
-2025-04-30 * "Hausbank Beispiel" "Kontoführung April 2025"
+2025-04-30 * "Hausbank Beispiel" "Kontoführung"
   Expenses:Finanzen:Bankspesen                      9.80 EUR
   Assets:Bank:Geschaeftskonto                      -9.80 EUR
 
-2025-05-02 * "Bürogemeinschaft Beispielgasse" "Büromiete Mai 2025"
+2025-05-02 * "Bürogemeinschaft Beispielgasse" "Büromiete"
   Expenses:Raum:Miete                             480.00 EUR
   Assets:Bank:Geschaeftskonto                    -480.00 EUR
 
-2025-05-02 * "Cloudbüro Beispiel" "Office-Paket Mai 2025"
+2025-05-02 * "Cloudbüro Beispiel" "Office-Paket"
   Expenses:Buero:Software-Abos                     12.00 EUR
   Liabilities:Kreditkarte                         -12.00 EUR
 
@@ -608,23 +608,23 @@
   Assets:Bank:Geschaeftskonto                    1440.00 EUR
   Income:Leistungen                             -1440.00 EUR
 
-2025-05-05 * "Mobilfunk Beispiel" "Handy Mai 2025"
+2025-05-05 * "Mobilfunk Beispiel" "Handy"
   Expenses:Buero:Telefon-Internet                  25.90 EUR
   Assets:Bank:Geschaeftskonto                     -25.90 EUR
 
-2025-05-05 * "Glasfaser Muster" "Internet Mai 2025"
+2025-05-05 * "Glasfaser Muster" "Internet"
   Expenses:Buero:Telefon-Internet                  39.90 EUR
   Assets:Bank:Geschaeftskonto                     -39.90 EUR
 
-2025-05-05 * "Rechnungsprogramm Demo" "Rechnungsprogramm Mai 2025"
+2025-05-05 * "Rechnungsprogramm Demo" "Rechnungsprogramm"
   Expenses:Buero:Software-Abos                     15.00 EUR
   Liabilities:Kreditkarte                         -15.00 EUR
 
-2025-05-05 * "Grafikstudio Fiktiv" "Grafikprogramm Mai 2025"
+2025-05-05 * "Grafikstudio Fiktiv" "Grafikprogramm"
   Expenses:Buero:Software-Abos                     24.99 EUR
   Liabilities:Kreditkarte                         -24.99 EUR
 
-2025-05-05 * "Videokonferenz Muster" "Videokonferenzen Mai 2025"
+2025-05-05 * "Videokonferenz Muster" "Videokonferenzen"
   Expenses:Buero:Software-Abos                     13.99 EUR
   Liabilities:Kreditkarte                         -13.99 EUR
 
@@ -636,7 +636,7 @@
   Assets:Kassa                                    150.00 EUR
   Assets:Bank:Geschaeftskonto                    -150.00 EUR
 
-2025-05-12 * "Versicherung Beispiel AG" "Betriebshaftpflicht Mai 2025"
+2025-05-12 * "Versicherung Beispiel AG" "Betriebshaftpflicht"
   Expenses:Versicherungen:Betrieblich              18.40 EUR
   Assets:Bank:Geschaeftskonto                     -18.40 EUR
 
@@ -660,7 +660,7 @@
   Expenses:Buero:Porto                              5.11 EUR
   Assets:Kassa                                     -5.11 EUR
 
-2025-05-15 * "Finanzamt Österreich" "Einkommensteuer-Vorauszahlung 2. Quartal 2025"
+2025-05-15 * "Finanzamt Österreich" "Einkommensteuer-Vorauszahlung"
   Equity:Privat:Entnahmen                         150.00 EUR
   Assets:Bank:Geschaeftskonto                    -150.00 EUR
 
@@ -684,7 +684,7 @@
   Equity:Privat:Entnahmen                        1300.00 EUR
   Assets:Bank:Geschaeftskonto                   -1300.00 EUR
 
-2025-05-20 * "Hausbank Beispiel" "Kreditkartenabrechnung April 2025"
+2025-05-20 * "Hausbank Beispiel" "Kreditkartenabrechnung"
   Liabilities:Kreditkarte                         326.15 EUR
   Assets:Bank:Geschaeftskonto                    -326.15 EUR
 
@@ -696,7 +696,7 @@
   Expenses:Buero:Material                          10.19 EUR
   Assets:Kassa                                    -10.19 EUR
 
-2025-05-30 * "Hausbank Beispiel" "Kontoführung Mai 2025"
+2025-05-30 * "Hausbank Beispiel" "Kontoführung"
   Expenses:Finanzen:Bankspesen                      9.80 EUR
   Assets:Bank:Geschaeftskonto                      -9.80 EUR
 
@@ -704,23 +704,23 @@
   Expenses:Bewirtung                               57.36 EUR
   Assets:Kassa                                    -57.36 EUR
 
-2025-05-30 * "SVS" "Beiträge 2. Quartal 2025"
+2025-05-30 * "SVS" "SVS-Beiträge"
   Expenses:Sozialversicherung:SVS                1286.40 EUR
   Assets:Bank:Geschaeftskonto                   -1286.40 EUR
 
-2025-06-02 * "Bürogemeinschaft Beispielgasse" "Büromiete Juni 2025"
+2025-06-02 * "Bürogemeinschaft Beispielgasse" "Büromiete"
   Expenses:Raum:Miete                             480.00 EUR
   Assets:Bank:Geschaeftskonto                    -480.00 EUR
 
-2025-06-02 * "Cloudbüro Beispiel" "Office-Paket Juni 2025"
+2025-06-02 * "Cloudbüro Beispiel" "Office-Paket"
   Expenses:Buero:Software-Abos                     12.00 EUR
   Liabilities:Kreditkarte                         -12.00 EUR
 
-2025-06-03 * "Rechnungsprogramm Demo" "Rechnungsprogramm Juni 2025"
+2025-06-03 * "Rechnungsprogramm Demo" "Rechnungsprogramm"
   Expenses:Buero:Software-Abos                     15.00 EUR
   Liabilities:Kreditkarte                         -15.00 EUR
 
-2025-06-04 * "Grafikstudio Fiktiv" "Grafikprogramm Juni 2025"
+2025-06-04 * "Grafikstudio Fiktiv" "Grafikprogramm"
   Expenses:Buero:Software-Abos                     24.99 EUR
   Liabilities:Kreditkarte                         -24.99 EUR
 
@@ -732,15 +732,15 @@
   Equity:Privat:Entnahmen                        1300.00 EUR
   Assets:Bank:Geschaeftskonto                   -1300.00 EUR
 
-2025-06-05 * "Mobilfunk Beispiel" "Handy Juni 2025"
+2025-06-05 * "Mobilfunk Beispiel" "Handy"
   Expenses:Buero:Telefon-Internet                  25.90 EUR
   Assets:Bank:Geschaeftskonto                     -25.90 EUR
 
-2025-06-05 * "Glasfaser Muster" "Internet Juni 2025"
+2025-06-05 * "Glasfaser Muster" "Internet"
   Expenses:Buero:Telefon-Internet                  39.90 EUR
   Assets:Bank:Geschaeftskonto                     -39.90 EUR
 
-2025-06-05 * "Videokonferenz Muster" "Videokonferenzen Juni 2025"
+2025-06-05 * "Videokonferenz Muster" "Videokonferenzen"
   Expenses:Buero:Software-Abos                     13.99 EUR
   Liabilities:Kreditkarte                         -13.99 EUR
 
@@ -764,7 +764,7 @@
   Expenses:Reisen:Fahrtkosten                      17.78 EUR
   Liabilities:Kreditkarte                         -17.78 EUR
 
-2025-06-10 * "Versicherung Beispiel AG" "Betriebshaftpflicht Juni 2025"
+2025-06-10 * "Versicherung Beispiel AG" "Betriebshaftpflicht"
   Expenses:Versicherungen:Betrieblich              18.40 EUR
   Assets:Bank:Geschaeftskonto                     -18.40 EUR
 
@@ -808,7 +808,7 @@
   Expenses:Abschreibung:GWG                       388.50 EUR
   Liabilities:Kreditkarte                        -388.50 EUR
 
-2025-06-20 * "Hausbank Beispiel" "Kreditkartenabrechnung Mai 2025"
+2025-06-20 * "Hausbank Beispiel" "Kreditkartenabrechnung"
   Liabilities:Kreditkarte                         254.58 EUR
   Assets:Bank:Geschaeftskonto                    -254.58 EUR
 
@@ -844,7 +844,7 @@
   Expenses:Bewirtung                               35.47 EUR
   Liabilities:Kreditkarte                         -35.47 EUR
 
-2025-06-30 * "Hausbank Beispiel" "Kontoführung Juni 2025"
+2025-06-30 * "Hausbank Beispiel" "Kontoführung"
   Expenses:Finanzen:Bankspesen                      9.80 EUR
   Assets:Bank:Geschaeftskonto                      -9.80 EUR
 
@@ -860,7 +860,7 @@
   Assets:Bank:Geschaeftskonto                       1.89 EUR
   Income:Zinsertraege                              -1.89 EUR
 
-2025-07-01 * "Bürogemeinschaft Beispielgasse" "Büromiete Juli 2025"
+2025-07-01 * "Bürogemeinschaft Beispielgasse" "Büromiete"
   Expenses:Raum:Miete                             480.00 EUR
   Assets:Bank:Geschaeftskonto                    -480.00 EUR
 
@@ -872,7 +872,7 @@
   Expenses:Fahrzeug:Kosten                          7.10 EUR
   Assets:Kassa                                     -7.10 EUR
 
-2025-07-02 * "Cloudbüro Beispiel" "Office-Paket Juli 2025"
+2025-07-02 * "Cloudbüro Beispiel" "Office-Paket"
   Expenses:Buero:Software-Abos                     12.00 EUR
   Liabilities:Kreditkarte                         -12.00 EUR
 
@@ -888,11 +888,11 @@
   Expenses:Buero:Material                           7.14 EUR
   Liabilities:Kreditkarte                          -7.14 EUR
 
-2025-07-03 * "Rechnungsprogramm Demo" "Rechnungsprogramm Juli 2025"
+2025-07-03 * "Rechnungsprogramm Demo" "Rechnungsprogramm"
   Expenses:Buero:Software-Abos                     15.00 EUR
   Liabilities:Kreditkarte                         -15.00 EUR
 
-2025-07-04 * "Grafikstudio Fiktiv" "Grafikprogramm Juli 2025"
+2025-07-04 * "Grafikstudio Fiktiv" "Grafikprogramm"
   Expenses:Buero:Software-Abos                     24.99 EUR
   Liabilities:Kreditkarte                         -24.99 EUR
 
@@ -904,19 +904,19 @@
   Equity:Privat:Entnahmen                         900.00 EUR
   Assets:Bank:Geschaeftskonto                    -900.00 EUR
 
-2025-07-07 * "Mobilfunk Beispiel" "Handy Juli 2025"
+2025-07-07 * "Mobilfunk Beispiel" "Handy"
   Expenses:Buero:Telefon-Internet                  25.90 EUR
   Assets:Bank:Geschaeftskonto                     -25.90 EUR
 
-2025-07-07 * "Glasfaser Muster" "Internet Juli 2025"
+2025-07-07 * "Glasfaser Muster" "Internet"
   Expenses:Buero:Telefon-Internet                  39.90 EUR
   Assets:Bank:Geschaeftskonto                     -39.90 EUR
 
-2025-07-07 * "Videokonferenz Muster" "Videokonferenzen Juli 2025"
+2025-07-07 * "Videokonferenz Muster" "Videokonferenzen"
   Expenses:Buero:Software-Abos                     13.99 EUR
   Liabilities:Kreditkarte                         -13.99 EUR
 
-2025-07-07 * "Speicherplatz Beispiel" "Online-Speicher Juli 2025"
+2025-07-07 * "Speicherplatz Beispiel" "Online-Speicher"
   Expenses:Buero:Software-Abos                      9.99 EUR
   Liabilities:Kreditkarte                          -9.99 EUR
 
@@ -948,7 +948,7 @@
   Assets:Bank:Geschaeftskonto                     550.00 EUR
   Income:Leistungen                              -550.00 EUR
 
-2025-07-10 * "Versicherung Beispiel AG" "Betriebshaftpflicht Juli 2025"
+2025-07-10 * "Versicherung Beispiel AG" "Betriebshaftpflicht"
   Expenses:Versicherungen:Betrieblich              18.40 EUR
   Assets:Bank:Geschaeftskonto                     -18.40 EUR
 
@@ -996,7 +996,7 @@
   Expenses:Bewirtung                               28.88 EUR
   Assets:Kassa                                    -28.88 EUR
 
-2025-07-21 * "Hausbank Beispiel" "Kreditkartenabrechnung Juni 2025"
+2025-07-21 * "Hausbank Beispiel" "Kreditkartenabrechnung"
   Liabilities:Kreditkarte                         944.76 EUR
   Assets:Bank:Geschaeftskonto                    -944.76 EUR
 
@@ -1012,23 +1012,23 @@
   Expenses:Reisen:Fahrtkosten                      42.05 EUR
   Liabilities:Kreditkarte                         -42.05 EUR
 
-2025-07-31 * "Hausbank Beispiel" "Kontoführung Juli 2025"
+2025-07-31 * "Hausbank Beispiel" "Kontoführung"
   Expenses:Finanzen:Bankspesen                      9.80 EUR
   Assets:Bank:Geschaeftskonto                      -9.80 EUR
 
-2025-08-01 * "Bürogemeinschaft Beispielgasse" "Büromiete August 2025"
+2025-08-01 * "Bürogemeinschaft Beispielgasse" "Büromiete"
   Expenses:Raum:Miete                             480.00 EUR
   Assets:Bank:Geschaeftskonto                    -480.00 EUR
 
-2025-08-04 * "Cloudbüro Beispiel" "Office-Paket August 2025"
+2025-08-04 * "Cloudbüro Beispiel" "Office-Paket"
   Expenses:Buero:Software-Abos                     12.00 EUR
   Liabilities:Kreditkarte                         -12.00 EUR
 
-2025-08-04 * "Rechnungsprogramm Demo" "Rechnungsprogramm August 2025"
+2025-08-04 * "Rechnungsprogramm Demo" "Rechnungsprogramm"
   Expenses:Buero:Software-Abos                     15.00 EUR
   Liabilities:Kreditkarte                         -15.00 EUR
 
-2025-08-04 * "Grafikstudio Fiktiv" "Grafikprogramm August 2025"
+2025-08-04 * "Grafikstudio Fiktiv" "Grafikprogramm"
   Expenses:Buero:Software-Abos                     24.99 EUR
   Liabilities:Kreditkarte                         -24.99 EUR
 
@@ -1040,19 +1040,19 @@
   Equity:Privat:Entnahmen                         400.00 EUR
   Assets:Bank:Geschaeftskonto                    -400.00 EUR
 
-2025-08-05 * "Mobilfunk Beispiel" "Handy August 2025"
+2025-08-05 * "Mobilfunk Beispiel" "Handy"
   Expenses:Buero:Telefon-Internet                  25.90 EUR
   Assets:Bank:Geschaeftskonto                     -25.90 EUR
 
-2025-08-05 * "Glasfaser Muster" "Internet August 2025"
+2025-08-05 * "Glasfaser Muster" "Internet"
   Expenses:Buero:Telefon-Internet                  39.90 EUR
   Assets:Bank:Geschaeftskonto                     -39.90 EUR
 
-2025-08-05 * "Videokonferenz Muster" "Videokonferenzen August 2025"
+2025-08-05 * "Videokonferenz Muster" "Videokonferenzen"
   Expenses:Buero:Software-Abos                     13.99 EUR
   Liabilities:Kreditkarte                         -13.99 EUR
 
-2025-08-06 * "Speicherplatz Beispiel" "Online-Speicher August 2025"
+2025-08-06 * "Speicherplatz Beispiel" "Online-Speicher"
   Expenses:Buero:Software-Abos                      9.99 EUR
   Liabilities:Kreditkarte                          -9.99 EUR
 
@@ -1068,7 +1068,7 @@
   Expenses:Buero:Material                          31.77 EUR
   Liabilities:Kreditkarte                         -31.77 EUR
 
-2025-08-11 * "Versicherung Beispiel AG" "Betriebshaftpflicht August 2025"
+2025-08-11 * "Versicherung Beispiel AG" "Betriebshaftpflicht"
   Expenses:Versicherungen:Betrieblich              18.40 EUR
   Assets:Bank:Geschaeftskonto                     -18.40 EUR
 
@@ -1100,7 +1100,7 @@
   Expenses:Abschreibung:GWG                       779.08 EUR
   Liabilities:Kreditkarte                        -779.08 EUR
 
-2025-08-18 * "Finanzamt Österreich" "Einkommensteuer-Vorauszahlung 3. Quartal 2025"
+2025-08-18 * "Finanzamt Österreich" "Einkommensteuer-Vorauszahlung"
   Equity:Privat:Entnahmen                         150.00 EUR
   Assets:Bank:Geschaeftskonto                    -150.00 EUR
 
@@ -1108,7 +1108,7 @@
   Equity:Privat:Entnahmen                         400.00 EUR
   Assets:Bank:Geschaeftskonto                    -400.00 EUR
 
-2025-08-20 * "Hausbank Beispiel" "Kreditkartenabrechnung Juli 2025"
+2025-08-20 * "Hausbank Beispiel" "Kreditkartenabrechnung"
   Liabilities:Kreditkarte                          44.12 EUR
   Assets:Bank:Geschaeftskonto                     -44.12 EUR
 
@@ -1144,7 +1144,7 @@
   Expenses:Reisen:Diaeten-Naechtigung             270.84 EUR
   Liabilities:Kreditkarte                        -270.84 EUR
 
-2025-08-29 * "Hausbank Beispiel" "Kontoführung August 2025"
+2025-08-29 * "Hausbank Beispiel" "Kontoführung"
   Expenses:Finanzen:Bankspesen                      9.80 EUR
   Assets:Bank:Geschaeftskonto                      -9.80 EUR
 
@@ -1160,11 +1160,11 @@
   Expenses:Fahrzeug:Kosten                         76.17 EUR
   Liabilities:Kreditkarte                         -76.17 EUR
 
-2025-08-29 * "SVS" "Beiträge 3. Quartal 2025"
+2025-08-29 * "SVS" "SVS-Beiträge"
   Expenses:Sozialversicherung:SVS                1286.40 EUR
   Assets:Bank:Geschaeftskonto                   -1286.40 EUR
 
-2025-09-01 * "Bürogemeinschaft Beispielgasse" "Büromiete September 2025"
+2025-09-01 * "Bürogemeinschaft Beispielgasse" "Büromiete"
   Expenses:Raum:Miete                             480.00 EUR
   Assets:Bank:Geschaeftskonto                    -480.00 EUR
 
@@ -1172,7 +1172,7 @@
   Expenses:Reisen:Fahrtkosten                      36.98 EUR
   Liabilities:Kreditkarte                         -36.98 EUR
 
-2025-09-02 * "Cloudbüro Beispiel" "Office-Paket September 2025"
+2025-09-02 * "Cloudbüro Beispiel" "Office-Paket"
   Expenses:Buero:Software-Abos                     12.00 EUR
   Liabilities:Kreditkarte                         -12.00 EUR
 
@@ -1180,11 +1180,11 @@
   Expenses:Buero:Material                          45.28 EUR
   Liabilities:Kreditkarte                         -45.28 EUR
 
-2025-09-03 * "Rechnungsprogramm Demo" "Rechnungsprogramm September 2025"
+2025-09-03 * "Rechnungsprogramm Demo" "Rechnungsprogramm"
   Expenses:Buero:Software-Abos                     15.00 EUR
   Liabilities:Kreditkarte                         -15.00 EUR
 
-2025-09-04 * "Grafikstudio Fiktiv" "Grafikprogramm September 2025"
+2025-09-04 * "Grafikstudio Fiktiv" "Grafikprogramm"
   Expenses:Buero:Software-Abos                     24.99 EUR
   Liabilities:Kreditkarte                         -24.99 EUR
 
@@ -1192,15 +1192,15 @@
   Equity:Privat:Entnahmen                         600.00 EUR
   Assets:Bank:Geschaeftskonto                    -600.00 EUR
 
-2025-09-05 * "Mobilfunk Beispiel" "Handy September 2025"
+2025-09-05 * "Mobilfunk Beispiel" "Handy"
   Expenses:Buero:Telefon-Internet                  25.90 EUR
   Assets:Bank:Geschaeftskonto                     -25.90 EUR
 
-2025-09-05 * "Glasfaser Muster" "Internet September 2025"
+2025-09-05 * "Glasfaser Muster" "Internet"
   Expenses:Buero:Telefon-Internet                  39.90 EUR
   Assets:Bank:Geschaeftskonto                     -39.90 EUR
 
-2025-09-05 * "Videokonferenz Muster" "Videokonferenzen September 2025"
+2025-09-05 * "Videokonferenz Muster" "Videokonferenzen"
   Expenses:Buero:Software-Abos                     13.99 EUR
   Liabilities:Kreditkarte                         -13.99 EUR
 
@@ -1212,7 +1212,7 @@
   Expenses:Fahrzeug:Kosten                         54.51 EUR
   Liabilities:Kreditkarte                         -54.51 EUR
 
-2025-09-08 * "Speicherplatz Beispiel" "Online-Speicher September 2025"
+2025-09-08 * "Speicherplatz Beispiel" "Online-Speicher"
   Expenses:Buero:Software-Abos                      9.99 EUR
   Liabilities:Kreditkarte                          -9.99 EUR
 
@@ -1228,7 +1228,7 @@
   Expenses:Buero:Porto                              1.25 EUR
   Assets:Kassa                                     -1.25 EUR
 
-2025-09-10 * "Versicherung Beispiel AG" "Betriebshaftpflicht September 2025"
+2025-09-10 * "Versicherung Beispiel AG" "Betriebshaftpflicht"
   Expenses:Versicherungen:Betrieblich              18.40 EUR
   Assets:Bank:Geschaeftskonto                     -18.40 EUR
 
@@ -1272,7 +1272,7 @@
   Expenses:Fahrzeug:Kosten                         12.63 EUR
   Assets:Kassa                                    -12.63 EUR
 
-2025-09-22 * "Hausbank Beispiel" "Kreditkartenabrechnung August 2025"
+2025-09-22 * "Hausbank Beispiel" "Kreditkartenabrechnung"
   Liabilities:Kreditkarte                        1641.41 EUR
   Assets:Bank:Geschaeftskonto                   -1641.41 EUR
 
@@ -1292,7 +1292,7 @@
   Expenses:Fahrzeug:Kosten                         10.25 EUR
   Assets:Kassa                                    -10.25 EUR
 
-2025-09-30 * "Hausbank Beispiel" "Kontoführung September 2025"
+2025-09-30 * "Hausbank Beispiel" "Kontoführung"
   Expenses:Finanzen:Bankspesen                      9.80 EUR
   Assets:Bank:Geschaeftskonto                      -9.80 EUR
 
@@ -1300,11 +1300,11 @@
   Assets:Bank:Geschaeftskonto                       1.94 EUR
   Income:Zinsertraege                              -1.94 EUR
 
-2025-10-01 * "Bürogemeinschaft Beispielgasse" "Büromiete Oktober 2025"
+2025-10-01 * "Bürogemeinschaft Beispielgasse" "Büromiete"
   Expenses:Raum:Miete                             480.00 EUR
   Assets:Bank:Geschaeftskonto                    -480.00 EUR
 
-2025-10-02 * "Cloudbüro Beispiel" "Office-Paket Oktober 2025"
+2025-10-02 * "Cloudbüro Beispiel" "Office-Paket"
   Expenses:Buero:Software-Abos                     12.00 EUR
   Liabilities:Kreditkarte                         -12.00 EUR
 
@@ -1316,7 +1316,7 @@
   Assets:Bank:Geschaeftskonto                    1750.00 EUR
   Income:Leistungen                             -1750.00 EUR
 
-2025-10-03 * "Rechnungsprogramm Demo" "Rechnungsprogramm Oktober 2025"
+2025-10-03 * "Rechnungsprogramm Demo" "Rechnungsprogramm"
   Expenses:Buero:Software-Abos                     15.00 EUR
   Liabilities:Kreditkarte                         -15.00 EUR
 
@@ -1332,23 +1332,23 @@
   Expenses:Buero:Material                          35.21 EUR
   Liabilities:Kreditkarte                         -35.21 EUR
 
-2025-10-06 * "Mobilfunk Beispiel" "Handy Oktober 2025"
+2025-10-06 * "Mobilfunk Beispiel" "Handy"
   Expenses:Buero:Telefon-Internet                  25.90 EUR
   Assets:Bank:Geschaeftskonto                     -25.90 EUR
 
-2025-10-06 * "Glasfaser Muster" "Internet Oktober 2025"
+2025-10-06 * "Glasfaser Muster" "Internet"
   Expenses:Buero:Telefon-Internet                  39.90 EUR
   Assets:Bank:Geschaeftskonto                     -39.90 EUR
 
-2025-10-06 * "Grafikstudio Fiktiv" "Grafikprogramm Oktober 2025"
+2025-10-06 * "Grafikstudio Fiktiv" "Grafikprogramm"
   Expenses:Buero:Software-Abos                     24.99 EUR
   Liabilities:Kreditkarte                         -24.99 EUR
 
-2025-10-06 * "Videokonferenz Muster" "Videokonferenzen Oktober 2025"
+2025-10-06 * "Videokonferenz Muster" "Videokonferenzen"
   Expenses:Buero:Software-Abos                     13.99 EUR
   Liabilities:Kreditkarte                         -13.99 EUR
 
-2025-10-06 * "Speicherplatz Beispiel" "Online-Speicher Oktober 2025"
+2025-10-06 * "Speicherplatz Beispiel" "Online-Speicher"
   Expenses:Buero:Software-Abos                      9.99 EUR
   Liabilities:Kreditkarte                          -9.99 EUR
 
@@ -1380,7 +1380,7 @@
   Assets:Bank:Geschaeftskonto                     850.00 EUR
   Income:Leistungen                              -850.00 EUR
 
-2025-10-10 * "Versicherung Beispiel AG" "Betriebshaftpflicht Oktober 2025"
+2025-10-10 * "Versicherung Beispiel AG" "Betriebshaftpflicht"
   Expenses:Versicherungen:Betrieblich              18.40 EUR
   Assets:Bank:Geschaeftskonto                     -18.40 EUR
 
@@ -1408,7 +1408,7 @@
   Expenses:Bewirtung                               70.05 EUR
   Liabilities:Kreditkarte                         -70.05 EUR
 
-2025-10-20 * "Hausbank Beispiel" "Kreditkartenabrechnung September 2025"
+2025-10-20 * "Hausbank Beispiel" "Kreditkartenabrechnung"
   Liabilities:Kreditkarte                       -1142.66 EUR
   Assets:Bank:Geschaeftskonto                    1142.66 EUR
 
@@ -1452,23 +1452,23 @@
   Expenses:Fahrzeug:Kosten                         10.94 EUR
   Assets:Kassa                                    -10.94 EUR
 
-2025-10-31 * "Hausbank Beispiel" "Kontoführung Oktober 2025"
+2025-10-31 * "Hausbank Beispiel" "Kontoführung"
   Expenses:Finanzen:Bankspesen                      9.80 EUR
   Assets:Bank:Geschaeftskonto                      -9.80 EUR
 
-2025-11-03 * "Bürogemeinschaft Beispielgasse" "Büromiete November 2025"
+2025-11-03 * "Bürogemeinschaft Beispielgasse" "Büromiete"
   Expenses:Raum:Miete                             480.00 EUR
   Assets:Bank:Geschaeftskonto                    -480.00 EUR
 
-2025-11-03 * "Cloudbüro Beispiel" "Office-Paket November 2025"
+2025-11-03 * "Cloudbüro Beispiel" "Office-Paket"
   Expenses:Buero:Software-Abos                     12.00 EUR
   Liabilities:Kreditkarte                         -12.00 EUR
 
-2025-11-03 * "Rechnungsprogramm Demo" "Rechnungsprogramm November 2025"
+2025-11-03 * "Rechnungsprogramm Demo" "Rechnungsprogramm"
   Expenses:Buero:Software-Abos                     15.00 EUR
   Liabilities:Kreditkarte                         -15.00 EUR
 
-2025-11-04 * "Grafikstudio Fiktiv" "Grafikprogramm November 2025"
+2025-11-04 * "Grafikstudio Fiktiv" "Grafikprogramm"
   Expenses:Buero:Software-Abos                     24.99 EUR
   Liabilities:Kreditkarte                         -24.99 EUR
 
@@ -1480,19 +1480,19 @@
   Equity:Privat:Entnahmen                        1300.00 EUR
   Assets:Bank:Geschaeftskonto                   -1300.00 EUR
 
-2025-11-05 * "Mobilfunk Beispiel" "Handy November 2025"
+2025-11-05 * "Mobilfunk Beispiel" "Handy"
   Expenses:Buero:Telefon-Internet                  25.90 EUR
   Assets:Bank:Geschaeftskonto                     -25.90 EUR
 
-2025-11-05 * "Glasfaser Muster" "Internet November 2025"
+2025-11-05 * "Glasfaser Muster" "Internet"
   Expenses:Buero:Telefon-Internet                  39.90 EUR
   Assets:Bank:Geschaeftskonto                     -39.90 EUR
 
-2025-11-05 * "Videokonferenz Muster" "Videokonferenzen November 2025"
+2025-11-05 * "Videokonferenz Muster" "Videokonferenzen"
   Expenses:Buero:Software-Abos                     13.99 EUR
   Liabilities:Kreditkarte                         -13.99 EUR
 
-2025-11-06 * "Speicherplatz Beispiel" "Online-Speicher November 2025"
+2025-11-06 * "Speicherplatz Beispiel" "Online-Speicher"
   Expenses:Buero:Software-Abos                      9.99 EUR
   Liabilities:Kreditkarte                          -9.99 EUR
 
@@ -1500,7 +1500,7 @@
   Assets:Bank:Geschaeftskonto                     990.00 EUR
   Income:Leistungen                              -990.00 EUR
 
-2025-11-10 * "Versicherung Beispiel AG" "Betriebshaftpflicht November 2025"
+2025-11-10 * "Versicherung Beispiel AG" "Betriebshaftpflicht"
   Expenses:Versicherungen:Betrieblich              18.40 EUR
   Assets:Bank:Geschaeftskonto                     -18.40 EUR
 
@@ -1548,7 +1548,7 @@
   Expenses:Reisen:Fahrtkosten                      43.29 EUR
   Liabilities:Kreditkarte                         -43.29 EUR
 
-2025-11-17 * "Finanzamt Österreich" "Einkommensteuer-Vorauszahlung 4. Quartal 2025"
+2025-11-17 * "Finanzamt Österreich" "Einkommensteuer-Vorauszahlung"
   Equity:Privat:Entnahmen                         150.00 EUR
   Assets:Bank:Geschaeftskonto                    -150.00 EUR
 
@@ -1560,7 +1560,7 @@
   Expenses:Fahrzeug:Kosten                          5.49 EUR
   Assets:Kassa                                     -5.49 EUR
 
-2025-11-20 * "Hausbank Beispiel" "Kreditkartenabrechnung Oktober 2025"
+2025-11-20 * "Hausbank Beispiel" "Kreditkartenabrechnung"
   Liabilities:Kreditkarte                        1926.51 EUR
   Assets:Bank:Geschaeftskonto                   -1926.51 EUR
 
@@ -1580,7 +1580,7 @@
   Expenses:Buero:Material                          14.99 EUR
   Assets:Kassa                                    -14.99 EUR
 
-2025-11-28 * "Hausbank Beispiel" "Kontoführung November 2025"
+2025-11-28 * "Hausbank Beispiel" "Kontoführung"
   Expenses:Finanzen:Bankspesen                      9.80 EUR
   Assets:Bank:Geschaeftskonto                      -9.80 EUR
 
@@ -1588,11 +1588,11 @@
   Expenses:Fahrzeug:Kosten                         60.42 EUR
   Liabilities:Kreditkarte                         -60.42 EUR
 
-2025-11-28 * "SVS" "Beiträge 4. Quartal 2025"
+2025-11-28 * "SVS" "SVS-Beiträge"
   Expenses:Sozialversicherung:SVS                1286.40 EUR
   Assets:Bank:Geschaeftskonto                   -1286.40 EUR
 
-2025-12-01 * "Bürogemeinschaft Beispielgasse" "Büromiete Dezember 2025"
+2025-12-01 * "Bürogemeinschaft Beispielgasse" "Büromiete"
   Expenses:Raum:Miete                             480.00 EUR
   Assets:Bank:Geschaeftskonto                    -480.00 EUR
 
@@ -1604,7 +1604,7 @@
   Expenses:Fahrzeug:Kosten                          6.06 EUR
   Assets:Kassa                                     -6.06 EUR
 
-2025-12-02 * "Cloudbüro Beispiel" "Office-Paket Dezember 2025"
+2025-12-02 * "Cloudbüro Beispiel" "Office-Paket"
   Expenses:Buero:Software-Abos                     12.00 EUR
   Liabilities:Kreditkarte                         -12.00 EUR
 
@@ -1612,11 +1612,11 @@
   Expenses:Bewirtung                               89.58 EUR
   Liabilities:Kreditkarte                         -89.58 EUR
 
-2025-12-03 * "Rechnungsprogramm Demo" "Rechnungsprogramm Dezember 2025"
+2025-12-03 * "Rechnungsprogramm Demo" "Rechnungsprogramm"
   Expenses:Buero:Software-Abos                     15.00 EUR
   Liabilities:Kreditkarte                         -15.00 EUR
 
-2025-12-04 * "Grafikstudio Fiktiv" "Grafikprogramm Dezember 2025"
+2025-12-04 * "Grafikstudio Fiktiv" "Grafikprogramm"
   Expenses:Buero:Software-Abos                     24.99 EUR
   Liabilities:Kreditkarte                         -24.99 EUR
 
@@ -1628,15 +1628,15 @@
   Assets:Bank:Geschaeftskonto                     990.00 EUR
   Income:Leistungen                              -990.00 EUR
 
-2025-12-05 * "Mobilfunk Beispiel" "Handy Dezember 2025"
+2025-12-05 * "Mobilfunk Beispiel" "Handy"
   Expenses:Buero:Telefon-Internet                  25.90 EUR
   Assets:Bank:Geschaeftskonto                     -25.90 EUR
 
-2025-12-05 * "Glasfaser Muster" "Internet Dezember 2025"
+2025-12-05 * "Glasfaser Muster" "Internet"
   Expenses:Buero:Telefon-Internet                  39.90 EUR
   Assets:Bank:Geschaeftskonto                     -39.90 EUR
 
-2025-12-05 * "Videokonferenz Muster" "Videokonferenzen Dezember 2025"
+2025-12-05 * "Videokonferenz Muster" "Videokonferenzen"
   Expenses:Buero:Software-Abos                     13.99 EUR
   Liabilities:Kreditkarte                         -13.99 EUR
 
@@ -1644,7 +1644,7 @@
   Expenses:Fahrzeug:Kosten                         65.52 EUR
   Liabilities:Kreditkarte                         -65.52 EUR
 
-2025-12-09 * "Speicherplatz Beispiel" "Online-Speicher Dezember 2025"
+2025-12-09 * "Speicherplatz Beispiel" "Online-Speicher"
   Expenses:Buero:Software-Abos                      9.99 EUR
   Liabilities:Kreditkarte                          -9.99 EUR
 
@@ -1652,7 +1652,7 @@
   Assets:Kassa                                    150.00 EUR
   Assets:Bank:Geschaeftskonto                    -150.00 EUR
 
-2025-12-10 * "Versicherung Beispiel AG" "Betriebshaftpflicht Dezember 2025"
+2025-12-10 * "Versicherung Beispiel AG" "Betriebshaftpflicht"
   Expenses:Versicherungen:Betrieblich              18.40 EUR
   Assets:Bank:Geschaeftskonto                     -18.40 EUR
 
@@ -1692,7 +1692,7 @@
   Expenses:Buero:Material                          40.25 EUR
   Liabilities:Kreditkarte                         -40.25 EUR
 
-2025-12-22 * "Hausbank Beispiel" "Kreditkartenabrechnung November 2025"
+2025-12-22 * "Hausbank Beispiel" "Kreditkartenabrechnung"
   Liabilities:Kreditkarte                       -1525.80 EUR
   Assets:Bank:Geschaeftskonto                    1525.80 EUR
 
@@ -1712,7 +1712,7 @@
   Expenses:Buero:Porto                              7.12 EUR
   Assets:Kassa                                     -7.12 EUR
 
-2025-12-31 * "Hausbank Beispiel" "Kontoführung Dezember 2025"
+2025-12-31 * "Hausbank Beispiel" "Kontoführung"
   Expenses:Finanzen:Bankspesen                      9.80 EUR
   Assets:Bank:Geschaeftskonto                      -9.80 EUR
 
@@ -1724,11 +1724,11 @@
   Assets:Bank:Geschaeftskonto                       1.64 EUR
   Income:Zinsertraege                              -1.64 EUR
 
-2026-01-02 * "Bürogemeinschaft Beispielgasse" "Büromiete Jänner 2026"
+2026-01-02 * "Bürogemeinschaft Beispielgasse" "Büromiete"
   Expenses:Raum:Miete                             495.00 EUR
   Assets:Bank:Geschaeftskonto                    -495.00 EUR
 
-2026-01-02 * "Cloudbüro Beispiel" "Office-Paket Jänner 2026"
+2026-01-02 * "Cloudbüro Beispiel" "Office-Paket"
   Expenses:Buero:Software-Abos                     12.00 EUR
   Liabilities:Kreditkarte                         -12.00 EUR
 
@@ -1748,23 +1748,23 @@
   Assets:Bank:Geschaeftskonto                     900.00 EUR
   Income:Leistungen                              -900.00 EUR
 
-2026-01-05 * "Mobilfunk Beispiel" "Handy Jänner 2026"
+2026-01-05 * "Mobilfunk Beispiel" "Handy"
   Expenses:Buero:Telefon-Internet                  25.90 EUR
   Assets:Bank:Geschaeftskonto                     -25.90 EUR
 
-2026-01-05 * "Glasfaser Muster" "Internet Jänner 2026"
+2026-01-05 * "Glasfaser Muster" "Internet"
   Expenses:Buero:Telefon-Internet                  39.90 EUR
   Assets:Bank:Geschaeftskonto                     -39.90 EUR
 
-2026-01-05 * "Rechnungsprogramm Demo" "Rechnungsprogramm Jänner 2026"
+2026-01-05 * "Rechnungsprogramm Demo" "Rechnungsprogramm"
   Expenses:Buero:Software-Abos                     15.00 EUR
   Liabilities:Kreditkarte                         -15.00 EUR
 
-2026-01-05 * "Grafikstudio Fiktiv" "Grafikprogramm Jänner 2026"
+2026-01-05 * "Grafikstudio Fiktiv" "Grafikprogramm"
   Expenses:Buero:Software-Abos                     24.99 EUR
   Liabilities:Kreditkarte                         -24.99 EUR
 
-2026-01-05 * "Videokonferenz Muster" "Videokonferenzen Jänner 2026"
+2026-01-05 * "Videokonferenz Muster" "Videokonferenzen"
   Expenses:Buero:Software-Abos                     13.99 EUR
   Liabilities:Kreditkarte                         -13.99 EUR
 
@@ -1780,7 +1780,7 @@
   Expenses:Fortbildung-Fachliteratur               29.47 EUR
   Liabilities:Kreditkarte                         -29.47 EUR
 
-2026-01-07 * "Speicherplatz Beispiel" "Online-Speicher Jänner 2026"
+2026-01-07 * "Speicherplatz Beispiel" "Online-Speicher"
   Expenses:Buero:Software-Abos                      9.99 EUR
   Liabilities:Kreditkarte                          -9.99 EUR
 
@@ -1796,7 +1796,7 @@
   Expenses:Fahrzeug:Kosten                         11.57 EUR
   Assets:Kassa                                    -11.57 EUR
 
-2026-01-12 * "Versicherung Beispiel AG" "Betriebshaftpflicht Jänner 2026"
+2026-01-12 * "Versicherung Beispiel AG" "Betriebshaftpflicht"
   Expenses:Versicherungen:Betrieblich              18.40 EUR
   Assets:Bank:Geschaeftskonto                     -18.40 EUR
 
@@ -1824,7 +1824,7 @@
   Equity:Privat:Entnahmen                        1300.00 EUR
   Assets:Bank:Geschaeftskonto                   -1300.00 EUR
 
-2026-01-20 * "Hausbank Beispiel" "Kreditkartenabrechnung Dezember 2025"
+2026-01-20 * "Hausbank Beispiel" "Kreditkartenabrechnung"
   Liabilities:Kreditkarte                        2284.56 EUR
   Assets:Bank:Geschaeftskonto                   -2284.56 EUR
 
@@ -1852,7 +1852,7 @@
   Assets:Bank:Geschaeftskonto                     600.00 EUR
   Income:Leistungen                              -600.00 EUR
 
-2026-01-30 * "Hausbank Beispiel" "Kontoführung Jänner 2026"
+2026-01-30 * "Hausbank Beispiel" "Kontoführung"
   Expenses:Finanzen:Bankspesen                      9.80 EUR
   Assets:Bank:Geschaeftskonto                      -9.80 EUR
 
@@ -1868,11 +1868,11 @@
   Expenses:Buero:Material                          19.76 EUR
   Liabilities:Kreditkarte                         -19.76 EUR
 
-2026-02-02 * "Bürogemeinschaft Beispielgasse" "Büromiete Februar 2026"
+2026-02-02 * "Bürogemeinschaft Beispielgasse" "Büromiete"
   Expenses:Raum:Miete                             495.00 EUR
   Assets:Bank:Geschaeftskonto                    -495.00 EUR
 
-2026-02-02 * "Cloudbüro Beispiel" "Office-Paket Februar 2026"
+2026-02-02 * "Cloudbüro Beispiel" "Office-Paket"
   Expenses:Buero:Software-Abos                     12.00 EUR
   Liabilities:Kreditkarte                         -12.00 EUR
 
@@ -1884,7 +1884,7 @@
   Expenses:Buero:Porto                              2.59 EUR
   Assets:Kassa                                     -2.59 EUR
 
-2026-02-03 * "Rechnungsprogramm Demo" "Rechnungsprogramm Februar 2026"
+2026-02-03 * "Rechnungsprogramm Demo" "Rechnungsprogramm"
   Expenses:Buero:Software-Abos                     15.00 EUR
   Liabilities:Kreditkarte                         -15.00 EUR
 
@@ -1892,7 +1892,7 @@
   Expenses:Bewirtung                               21.27 EUR
   Liabilities:Kreditkarte                         -21.27 EUR
 
-2026-02-04 * "Grafikstudio Fiktiv" "Grafikprogramm Februar 2026"
+2026-02-04 * "Grafikstudio Fiktiv" "Grafikprogramm"
   Expenses:Buero:Software-Abos                     24.99 EUR
   Liabilities:Kreditkarte                         -24.99 EUR
 
@@ -1900,19 +1900,19 @@
   Equity:Privat:Entnahmen                        1300.00 EUR
   Assets:Bank:Geschaeftskonto                   -1300.00 EUR
 
-2026-02-05 * "Mobilfunk Beispiel" "Handy Februar 2026"
+2026-02-05 * "Mobilfunk Beispiel" "Handy"
   Expenses:Buero:Telefon-Internet                  25.90 EUR
   Assets:Bank:Geschaeftskonto                     -25.90 EUR
 
-2026-02-05 * "Glasfaser Muster" "Internet Februar 2026"
+2026-02-05 * "Glasfaser Muster" "Internet"
   Expenses:Buero:Telefon-Internet                  39.90 EUR
   Assets:Bank:Geschaeftskonto                     -39.90 EUR
 
-2026-02-05 * "Videokonferenz Muster" "Videokonferenzen Februar 2026"
+2026-02-05 * "Videokonferenz Muster" "Videokonferenzen"
   Expenses:Buero:Software-Abos                     13.99 EUR
   Liabilities:Kreditkarte                         -13.99 EUR
 
-2026-02-06 * "Speicherplatz Beispiel" "Online-Speicher Februar 2026"
+2026-02-06 * "Speicherplatz Beispiel" "Online-Speicher"
   Expenses:Buero:Software-Abos                      9.99 EUR
   Liabilities:Kreditkarte                          -9.99 EUR
 
@@ -1932,7 +1932,7 @@
   Expenses:Reisen:Fahrtkosten                      50.74 EUR
   Liabilities:Kreditkarte                         -50.74 EUR
 
-2026-02-10 * "Versicherung Beispiel AG" "Betriebshaftpflicht Februar 2026"
+2026-02-10 * "Versicherung Beispiel AG" "Betriebshaftpflicht"
   Expenses:Versicherungen:Betrieblich              18.40 EUR
   Assets:Bank:Geschaeftskonto                     -18.40 EUR
 
@@ -1964,7 +1964,7 @@
   Expenses:Buero:Material                           9.37 EUR
   Assets:Kassa                                     -9.37 EUR
 
-2026-02-16 * "Finanzamt Österreich" "Einkommensteuer-Vorauszahlung 1. Quartal 2026"
+2026-02-16 * "Finanzamt Österreich" "Einkommensteuer-Vorauszahlung"
   Equity:Privat:Entnahmen                         180.00 EUR
   Assets:Bank:Geschaeftskonto                    -180.00 EUR
 
@@ -1992,7 +1992,7 @@
   Expenses:Fahrzeug:Kosten                         68.13 EUR
   Liabilities:Kreditkarte                         -68.13 EUR
 
-2026-02-20 * "Hausbank Beispiel" "Kreditkartenabrechnung Jänner 2026"
+2026-02-20 * "Hausbank Beispiel" "Kreditkartenabrechnung"
   Liabilities:Kreditkarte                       -1686.48 EUR
   Assets:Bank:Geschaeftskonto                    1686.48 EUR
 
@@ -2008,19 +2008,19 @@
   Expenses:Fahrzeug:Kosten                         52.22 EUR
   Liabilities:Kreditkarte                         -52.22 EUR
 
-2026-02-27 * "Hausbank Beispiel" "Kontoführung Februar 2026"
+2026-02-27 * "Hausbank Beispiel" "Kontoführung"
   Expenses:Finanzen:Bankspesen                      9.80 EUR
   Assets:Bank:Geschaeftskonto                      -9.80 EUR
 
-2026-02-27 * "SVS" "Beiträge 1. Quartal 2026"
+2026-02-27 * "SVS" "SVS-Beiträge"
   Expenses:Sozialversicherung:SVS                1238.75 EUR
   Assets:Bank:Geschaeftskonto                   -1238.75 EUR
 
-2026-03-02 * "Bürogemeinschaft Beispielgasse" "Büromiete März 2026"
+2026-03-02 * "Bürogemeinschaft Beispielgasse" "Büromiete"
   Expenses:Raum:Miete                             495.00 EUR
   Assets:Bank:Geschaeftskonto                    -495.00 EUR
 
-2026-03-02 * "Cloudbüro Beispiel" "Office-Paket März 2026"
+2026-03-02 * "Cloudbüro Beispiel" "Office-Paket"
   Expenses:Buero:Software-Abos                     12.00 EUR
   Liabilities:Kreditkarte                         -12.00 EUR
 
@@ -2036,11 +2036,11 @@
   Expenses:Bewirtung                               90.65 EUR
   Assets:Kassa                                    -90.65 EUR
 
-2026-03-03 * "Rechnungsprogramm Demo" "Rechnungsprogramm März 2026"
+2026-03-03 * "Rechnungsprogramm Demo" "Rechnungsprogramm"
   Expenses:Buero:Software-Abos                     15.00 EUR
   Liabilities:Kreditkarte                         -15.00 EUR
 
-2026-03-04 * "Grafikstudio Fiktiv" "Grafikprogramm März 2026"
+2026-03-04 * "Grafikstudio Fiktiv" "Grafikprogramm"
   Expenses:Buero:Software-Abos                     24.99 EUR
   Liabilities:Kreditkarte                         -24.99 EUR
 
@@ -2048,15 +2048,15 @@
   Equity:Privat:Entnahmen                        1300.00 EUR
   Assets:Bank:Geschaeftskonto                   -1300.00 EUR
 
-2026-03-05 * "Mobilfunk Beispiel" "Handy März 2026"
+2026-03-05 * "Mobilfunk Beispiel" "Handy"
   Expenses:Buero:Telefon-Internet                  25.90 EUR
   Assets:Bank:Geschaeftskonto                     -25.90 EUR
 
-2026-03-05 * "Glasfaser Muster" "Internet März 2026"
+2026-03-05 * "Glasfaser Muster" "Internet"
   Expenses:Buero:Telefon-Internet                  39.90 EUR
   Assets:Bank:Geschaeftskonto                     -39.90 EUR
 
-2026-03-05 * "Videokonferenz Muster" "Videokonferenzen März 2026"
+2026-03-05 * "Videokonferenz Muster" "Videokonferenzen"
   Expenses:Buero:Software-Abos                     13.99 EUR
   Liabilities:Kreditkarte                         -13.99 EUR
 
@@ -2064,7 +2064,7 @@
   Expenses:Fortbildung-Fachliteratur              620.24 EUR
   Assets:Bank:Geschaeftskonto                    -620.24 EUR
 
-2026-03-06 * "Speicherplatz Beispiel" "Online-Speicher März 2026"
+2026-03-06 * "Speicherplatz Beispiel" "Online-Speicher"
   Expenses:Buero:Software-Abos                      9.99 EUR
   Liabilities:Kreditkarte                          -9.99 EUR
 
@@ -2084,7 +2084,7 @@
   Expenses:Beitraege:WKO                          124.00 EUR
   Assets:Bank:Geschaeftskonto                    -124.00 EUR
 
-2026-03-10 * "Versicherung Beispiel AG" "Betriebshaftpflicht März 2026"
+2026-03-10 * "Versicherung Beispiel AG" "Betriebshaftpflicht"
   Expenses:Versicherungen:Betrieblich              18.40 EUR
   Assets:Bank:Geschaeftskonto                     -18.40 EUR
 
@@ -2124,7 +2124,7 @@
   Expenses:Werbung                                321.46 EUR
   Assets:Bank:Geschaeftskonto                    -321.46 EUR
 
-2026-03-20 * "Hausbank Beispiel" "Kreditkartenabrechnung Februar 2026"
+2026-03-20 * "Hausbank Beispiel" "Kreditkartenabrechnung"
   Liabilities:Kreditkarte                        2340.41 EUR
   Assets:Bank:Geschaeftskonto                   -2340.41 EUR
 
@@ -2152,7 +2152,7 @@
   Expenses:Fahrzeug:Kosten                          5.83 EUR
   Assets:Kassa                                     -5.83 EUR
 
-2026-03-31 * "Hausbank Beispiel" "Kontoführung März 2026"
+2026-03-31 * "Hausbank Beispiel" "Kontoführung"
   Expenses:Finanzen:Bankspesen                      9.80 EUR
   Assets:Bank:Geschaeftskonto                      -9.80 EUR
 
@@ -2164,15 +2164,15 @@
   Assets:Bank:Geschaeftskonto                       1.49 EUR
   Income:Zinsertraege                              -1.49 EUR
 
-2026-04-01 * "Bürogemeinschaft Beispielgasse" "Büromiete April 2026"
+2026-04-01 * "Bürogemeinschaft Beispielgasse" "Büromiete"
   Expenses:Raum:Miete                             495.00 EUR
   Assets:Bank:Geschaeftskonto                    -495.00 EUR
 
-2026-04-02 * "Cloudbüro Beispiel" "Office-Paket April 2026"
+2026-04-02 * "Cloudbüro Beispiel" "Office-Paket"
   Expenses:Buero:Software-Abos                     12.00 EUR
   Liabilities:Kreditkarte                         -12.00 EUR
 
-2026-04-03 * "Rechnungsprogramm Demo" "Rechnungsprogramm April 2026"
+2026-04-03 * "Rechnungsprogramm Demo" "Rechnungsprogramm"
   Expenses:Buero:Software-Abos                     15.00 EUR
   Liabilities:Kreditkarte                         -15.00 EUR
 
@@ -2180,23 +2180,23 @@
   Expenses:Buero:Material                          21.31 EUR
   Assets:Kassa                                    -21.31 EUR
 
-2026-04-06 * "Mobilfunk Beispiel" "Handy April 2026"
+2026-04-06 * "Mobilfunk Beispiel" "Handy"
   Expenses:Buero:Telefon-Internet                  25.90 EUR
   Assets:Bank:Geschaeftskonto                     -25.90 EUR
 
-2026-04-06 * "Glasfaser Muster" "Internet April 2026"
+2026-04-06 * "Glasfaser Muster" "Internet"
   Expenses:Buero:Telefon-Internet                  39.90 EUR
   Assets:Bank:Geschaeftskonto                     -39.90 EUR
 
-2026-04-06 * "Grafikstudio Fiktiv" "Grafikprogramm April 2026"
+2026-04-06 * "Grafikstudio Fiktiv" "Grafikprogramm"
   Expenses:Buero:Software-Abos                     24.99 EUR
   Liabilities:Kreditkarte                         -24.99 EUR
 
-2026-04-06 * "Videokonferenz Muster" "Videokonferenzen April 2026"
+2026-04-06 * "Videokonferenz Muster" "Videokonferenzen"
   Expenses:Buero:Software-Abos                     13.99 EUR
   Liabilities:Kreditkarte                         -13.99 EUR
 
-2026-04-06 * "Speicherplatz Beispiel" "Online-Speicher April 2026"
+2026-04-06 * "Speicherplatz Beispiel" "Online-Speicher"
   Expenses:Buero:Software-Abos                      9.99 EUR
   Liabilities:Kreditkarte                          -9.99 EUR
 
@@ -2228,7 +2228,7 @@
   Expenses:Reisen:Fahrtkosten                      15.98 EUR
   Liabilities:Kreditkarte                         -15.98 EUR
 
-2026-04-10 * "Versicherung Beispiel AG" "Betriebshaftpflicht April 2026"
+2026-04-10 * "Versicherung Beispiel AG" "Betriebshaftpflicht"
   Expenses:Versicherungen:Betrieblich              18.40 EUR
   Assets:Bank:Geschaeftskonto                     -18.40 EUR
 
@@ -2288,7 +2288,7 @@
   Expenses:Buero:Porto                              5.24 EUR
   Assets:Kassa                                     -5.24 EUR
 
-2026-04-20 * "Hausbank Beispiel" "Kreditkartenabrechnung März 2026"
+2026-04-20 * "Hausbank Beispiel" "Kreditkartenabrechnung"
   Liabilities:Kreditkarte                       -1764.35 EUR
   Assets:Bank:Geschaeftskonto                    1764.35 EUR
 
@@ -2300,23 +2300,23 @@
   Expenses:Fahrzeug:Kosten                         61.86 EUR
   Liabilities:Kreditkarte                         -61.86 EUR
 
-2026-04-30 * "Hausbank Beispiel" "Kontoführung April 2026"
+2026-04-30 * "Hausbank Beispiel" "Kontoführung"
   Expenses:Finanzen:Bankspesen                      9.80 EUR
   Assets:Bank:Geschaeftskonto                      -9.80 EUR
 
-2026-05-04 * "Bürogemeinschaft Beispielgasse" "Büromiete Mai 2026"
+2026-05-04 * "Bürogemeinschaft Beispielgasse" "Büromiete"
   Expenses:Raum:Miete                             495.00 EUR
   Assets:Bank:Geschaeftskonto                    -495.00 EUR
 
-2026-05-04 * "Cloudbüro Beispiel" "Office-Paket Mai 2026"
+2026-05-04 * "Cloudbüro Beispiel" "Office-Paket"
   Expenses:Buero:Software-Abos                     12.00 EUR
   Liabilities:Kreditkarte                         -12.00 EUR
 
-2026-05-04 * "Rechnungsprogramm Demo" "Rechnungsprogramm Mai 2026"
+2026-05-04 * "Rechnungsprogramm Demo" "Rechnungsprogramm"
   Expenses:Buero:Software-Abos                     15.00 EUR
   Liabilities:Kreditkarte                         -15.00 EUR
 
-2026-05-04 * "Grafikstudio Fiktiv" "Grafikprogramm Mai 2026"
+2026-05-04 * "Grafikstudio Fiktiv" "Grafikprogramm"
   Expenses:Buero:Software-Abos                     24.99 EUR
   Liabilities:Kreditkarte                         -24.99 EUR
 
@@ -2344,15 +2344,15 @@
   Equity:Privat:Entnahmen                         100.00 EUR
   Assets:Bank:Geschaeftskonto                    -100.00 EUR
 
-2026-05-05 * "Mobilfunk Beispiel" "Handy Mai 2026"
+2026-05-05 * "Mobilfunk Beispiel" "Handy"
   Expenses:Buero:Telefon-Internet                  25.90 EUR
   Assets:Bank:Geschaeftskonto                     -25.90 EUR
 
-2026-05-05 * "Glasfaser Muster" "Internet Mai 2026"
+2026-05-05 * "Glasfaser Muster" "Internet"
   Expenses:Buero:Telefon-Internet                  39.90 EUR
   Assets:Bank:Geschaeftskonto                     -39.90 EUR
 
-2026-05-05 * "Videokonferenz Muster" "Videokonferenzen Mai 2026"
+2026-05-05 * "Videokonferenz Muster" "Videokonferenzen"
   Expenses:Buero:Software-Abos                     13.99 EUR
   Liabilities:Kreditkarte                         -13.99 EUR
 
@@ -2364,7 +2364,7 @@
   Assets:Bank:Geschaeftskonto                     990.00 EUR
   Income:Leistungen                              -990.00 EUR
 
-2026-05-06 * "Speicherplatz Beispiel" "Online-Speicher Mai 2026"
+2026-05-06 * "Speicherplatz Beispiel" "Online-Speicher"
   Expenses:Buero:Software-Abos                      9.99 EUR
   Liabilities:Kreditkarte                          -9.99 EUR
 
@@ -2372,7 +2372,7 @@
   Assets:Kassa                                    150.00 EUR
   Assets:Bank:Geschaeftskonto                    -150.00 EUR
 
-2026-05-11 * "Versicherung Beispiel AG" "Betriebshaftpflicht Mai 2026"
+2026-05-11 * "Versicherung Beispiel AG" "Betriebshaftpflicht"
   Expenses:Versicherungen:Betrieblich              18.40 EUR
   Assets:Bank:Geschaeftskonto                     -18.40 EUR
 
@@ -2400,7 +2400,7 @@
   Expenses:Fahrzeug:Kosten                         55.41 EUR
   Liabilities:Kreditkarte                         -55.41 EUR
 
-2026-05-15 * "Finanzamt Österreich" "Einkommensteuer-Vorauszahlung 2. Quartal 2026"
+2026-05-15 * "Finanzamt Österreich" "Einkommensteuer-Vorauszahlung"
   Equity:Privat:Entnahmen                         180.00 EUR
   Assets:Bank:Geschaeftskonto                    -180.00 EUR
 
@@ -2424,7 +2424,7 @@
   Expenses:Reisen:Diaeten-Naechtigung             267.06 EUR
   Liabilities:Kreditkarte                        -267.06 EUR
 
-2026-05-20 * "Hausbank Beispiel" "Kreditkartenabrechnung April 2026"
+2026-05-20 * "Hausbank Beispiel" "Kreditkartenabrechnung"
   Liabilities:Kreditkarte                        2480.27 EUR
   Assets:Bank:Geschaeftskonto                   -2480.27 EUR
 
@@ -2448,7 +2448,7 @@
   Expenses:Fahrzeug:Kosten                          5.38 EUR
   Assets:Kassa                                     -5.38 EUR
 
-2026-05-29 * "Hausbank Beispiel" "Kontoführung Mai 2026"
+2026-05-29 * "Hausbank Beispiel" "Kontoführung"
   Expenses:Finanzen:Bankspesen                      9.80 EUR
   Assets:Bank:Geschaeftskonto                      -9.80 EUR
 
@@ -2456,19 +2456,19 @@
   Expenses:Bewirtung                               24.67 EUR
   Assets:Kassa                                    -24.67 EUR
 
-2026-05-29 * "SVS" "Beiträge 2. Quartal 2026"
+2026-05-29 * "SVS" "SVS-Beiträge"
   Expenses:Sozialversicherung:SVS                1238.75 EUR
   Assets:Bank:Geschaeftskonto                   -1238.75 EUR
 
-2026-06-01 * "Bürogemeinschaft Beispielgasse" "Büromiete Juni 2026"
+2026-06-01 * "Bürogemeinschaft Beispielgasse" "Büromiete"
   Expenses:Raum:Miete                             495.00 EUR
   Assets:Bank:Geschaeftskonto                    -495.00 EUR
 
-2026-06-02 * "Cloudbüro Beispiel" "Office-Paket Juni 2026"
+2026-06-02 * "Cloudbüro Beispiel" "Office-Paket"
   Expenses:Buero:Software-Abos                     12.00 EUR
   Liabilities:Kreditkarte                         -12.00 EUR
 
-2026-06-03 * "Rechnungsprogramm Demo" "Rechnungsprogramm Juni 2026"
+2026-06-03 * "Rechnungsprogramm Demo" "Rechnungsprogramm"
   Expenses:Buero:Software-Abos                     15.00 EUR
   Liabilities:Kreditkarte                         -15.00 EUR
 
@@ -2476,7 +2476,7 @@
   Assets:Kassa                                    150.00 EUR
   Assets:Bank:Geschaeftskonto                    -150.00 EUR
 
-2026-06-04 * "Grafikstudio Fiktiv" "Grafikprogramm Juni 2026"
+2026-06-04 * "Grafikstudio Fiktiv" "Grafikprogramm"
   Expenses:Buero:Software-Abos                     24.99 EUR
   Liabilities:Kreditkarte                         -24.99 EUR
 
@@ -2484,19 +2484,19 @@
   Equity:Privat:Entnahmen                         100.00 EUR
   Assets:Bank:Geschaeftskonto                    -100.00 EUR
 
-2026-06-05 * "Mobilfunk Beispiel" "Handy Juni 2026"
+2026-06-05 * "Mobilfunk Beispiel" "Handy"
   Expenses:Buero:Telefon-Internet                  25.90 EUR
   Assets:Bank:Geschaeftskonto                     -25.90 EUR
 
-2026-06-05 * "Glasfaser Muster" "Internet Juni 2026"
+2026-06-05 * "Glasfaser Muster" "Internet"
   Expenses:Buero:Telefon-Internet                  39.90 EUR
   Assets:Bank:Geschaeftskonto                     -39.90 EUR
 
-2026-06-05 * "Videokonferenz Muster" "Videokonferenzen Juni 2026"
+2026-06-05 * "Videokonferenz Muster" "Videokonferenzen"
   Expenses:Buero:Software-Abos                     13.99 EUR
   Liabilities:Kreditkarte                         -13.99 EUR
 
-2026-06-08 * "Speicherplatz Beispiel" "Online-Speicher Juni 2026"
+2026-06-08 * "Speicherplatz Beispiel" "Online-Speicher"
   Expenses:Buero:Software-Abos                      9.99 EUR
   Liabilities:Kreditkarte                          -9.99 EUR
 
@@ -2508,7 +2508,7 @@
   Expenses:Bewirtung                               48.86 EUR
   Liabilities:Kreditkarte                         -48.86 EUR
 
-2026-06-10 * "Versicherung Beispiel AG" "Betriebshaftpflicht Juni 2026"
+2026-06-10 * "Versicherung Beispiel AG" "Betriebshaftpflicht"
   Expenses:Versicherungen:Betrieblich              18.40 EUR
   Assets:Bank:Geschaeftskonto                     -18.40 EUR
 
@@ -2564,7 +2564,7 @@
   Expenses:Bewirtung                               51.99 EUR
   Assets:Kassa                                    -51.99 EUR
 
-2026-06-22 * "Hausbank Beispiel" "Kreditkartenabrechnung Mai 2026"
+2026-06-22 * "Hausbank Beispiel" "Kreditkartenabrechnung"
   Liabilities:Kreditkarte                        -957.04 EUR
   Assets:Bank:Geschaeftskonto                     957.04 EUR
 
@@ -2596,7 +2596,7 @@
   Expenses:Buero:Material                           6.64 EUR
   Liabilities:Kreditkarte                          -6.64 EUR
 
-2026-06-30 * "Hausbank Beispiel" "Kontoführung Juni 2026"
+2026-06-30 * "Hausbank Beispiel" "Kontoführung"
   Expenses:Finanzen:Bankspesen                      9.80 EUR
   Assets:Bank:Geschaeftskonto                      -9.80 EUR
 
@@ -2608,7 +2608,7 @@
   Assets:Bank:Geschaeftskonto                       1.44 EUR
   Income:Zinsertraege                              -1.44 EUR
 
-2026-07-01 * "Bürogemeinschaft Beispielgasse" "Büromiete Juli 2026"
+2026-07-01 * "Bürogemeinschaft Beispielgasse" "Büromiete"
   Expenses:Raum:Miete                             495.00 EUR
   Assets:Bank:Geschaeftskonto                    -495.00 EUR
 
@@ -2616,11 +2616,11 @@
   Expenses:Fahrzeug:Kosten                         83.21 EUR
   Liabilities:Kreditkarte                         -83.21 EUR
 
-2026-07-02 * "Cloudbüro Beispiel" "Office-Paket Juli 2026"
+2026-07-02 * "Cloudbüro Beispiel" "Office-Paket"
   Expenses:Buero:Software-Abos                     12.00 EUR
   Liabilities:Kreditkarte                         -12.00 EUR
 
-2026-07-03 * "Rechnungsprogramm Demo" "Rechnungsprogramm Juli 2026"
+2026-07-03 * "Rechnungsprogramm Demo" "Rechnungsprogramm"
   Expenses:Buero:Software-Abos                     15.00 EUR
   Liabilities:Kreditkarte                         -15.00 EUR
 
@@ -2640,23 +2640,23 @@
   Assets:Bank:Geschaeftskonto                     900.00 EUR
   Income:Leistungen                              -900.00 EUR
 
-2026-07-06 * "Mobilfunk Beispiel" "Handy Juli 2026"
+2026-07-06 * "Mobilfunk Beispiel" "Handy"
   Expenses:Buero:Telefon-Internet                  25.90 EUR
   Assets:Bank:Geschaeftskonto                     -25.90 EUR
 
-2026-07-06 * "Glasfaser Muster" "Internet Juli 2026"
+2026-07-06 * "Glasfaser Muster" "Internet"
   Expenses:Buero:Telefon-Internet                  39.90 EUR
   Assets:Bank:Geschaeftskonto                     -39.90 EUR
 
-2026-07-06 * "Grafikstudio Fiktiv" "Grafikprogramm Juli 2026"
+2026-07-06 * "Grafikstudio Fiktiv" "Grafikprogramm"
   Expenses:Buero:Software-Abos                     24.99 EUR
   Liabilities:Kreditkarte                         -24.99 EUR
 
-2026-07-06 * "Videokonferenz Muster" "Videokonferenzen Juli 2026"
+2026-07-06 * "Videokonferenz Muster" "Videokonferenzen"
   Expenses:Buero:Software-Abos                     13.99 EUR
   Liabilities:Kreditkarte                         -13.99 EUR
 
-2026-07-06 * "Speicherplatz Beispiel" "Online-Speicher Juli 2026"
+2026-07-06 * "Speicherplatz Beispiel" "Online-Speicher"
   Expenses:Buero:Software-Abos                      9.99 EUR
   Liabilities:Kreditkarte                          -9.99 EUR
 
@@ -2696,7 +2696,7 @@
   Assets:Bank:Geschaeftskonto                    1950.00 EUR
   Income:Leistungen                             -1950.00 EUR
 
-2026-07-10 * "Versicherung Beispiel AG" "Betriebshaftpflicht Juli 2026"
+2026-07-10 * "Versicherung Beispiel AG" "Betriebshaftpflicht"
   Expenses:Versicherungen:Betrieblich              18.40 EUR
   Assets:Bank:Geschaeftskonto                     -18.40 EUR
 
@@ -2728,7 +2728,7 @@
   Equity:Privat:Entnahmen                        1300.00 EUR
   Assets:Bank:Geschaeftskonto                   -1300.00 EUR
 
-2026-07-20 * "Hausbank Beispiel" "Kreditkartenabrechnung Juni 2026"
+2026-07-20 * "Hausbank Beispiel" "Kreditkartenabrechnung"
   Liabilities:Kreditkarte                        1949.60 EUR
   Assets:Bank:Geschaeftskonto                   -1949.60 EUR
 
@@ -2748,7 +2748,7 @@
   Expenses:Buero:Material                          51.71 EUR
   Assets:Kassa                                    -51.71 EUR
 
-2026-07-31 * "Hausbank Beispiel" "Kontoführung Juli 2026"
+2026-07-31 * "Hausbank Beispiel" "Kontoführung"
   Expenses:Finanzen:Bankspesen                      9.80 EUR
   Assets:Bank:Geschaeftskonto                      -9.80 EUR
 
@@ -2756,19 +2756,19 @@
   Assets:Bank:Geschaeftskonto                     540.00 EUR
   Income:Leistungen                              -540.00 EUR
 
-2026-08-03 * "Bürogemeinschaft Beispielgasse" "Büromiete August 2026"
+2026-08-03 * "Bürogemeinschaft Beispielgasse" "Büromiete"
   Expenses:Raum:Miete                             495.00 EUR
   Assets:Bank:Geschaeftskonto                    -495.00 EUR
 
-2026-08-03 * "Cloudbüro Beispiel" "Office-Paket August 2026"
+2026-08-03 * "Cloudbüro Beispiel" "Office-Paket"
   Expenses:Buero:Software-Abos                     12.00 EUR
   Liabilities:Kreditkarte                         -12.00 EUR
 
-2026-08-03 * "Rechnungsprogramm Demo" "Rechnungsprogramm August 2026"
+2026-08-03 * "Rechnungsprogramm Demo" "Rechnungsprogramm"
   Expenses:Buero:Software-Abos                     15.00 EUR
   Liabilities:Kreditkarte                         -15.00 EUR
 
-2026-08-04 * "Grafikstudio Fiktiv" "Grafikprogramm August 2026"
+2026-08-04 * "Grafikstudio Fiktiv" "Grafikprogramm"
   Expenses:Buero:Software-Abos                     24.99 EUR
   Liabilities:Kreditkarte                         -24.99 EUR
 
@@ -2776,19 +2776,19 @@
   Equity:Privat:Entnahmen                        1300.00 EUR
   Assets:Bank:Geschaeftskonto                   -1300.00 EUR
 
-2026-08-05 * "Mobilfunk Beispiel" "Handy August 2026"
+2026-08-05 * "Mobilfunk Beispiel" "Handy"
   Expenses:Buero:Telefon-Internet                  25.90 EUR
   Assets:Bank:Geschaeftskonto                     -25.90 EUR
 
-2026-08-05 * "Glasfaser Muster" "Internet August 2026"
+2026-08-05 * "Glasfaser Muster" "Internet"
   Expenses:Buero:Telefon-Internet                  39.90 EUR
   Assets:Bank:Geschaeftskonto                     -39.90 EUR
 
-2026-08-05 * "Videokonferenz Muster" "Videokonferenzen August 2026"
+2026-08-05 * "Videokonferenz Muster" "Videokonferenzen"
   Expenses:Buero:Software-Abos                     13.99 EUR
   Liabilities:Kreditkarte                         -13.99 EUR
 
-2026-08-06 * "Speicherplatz Beispiel" "Online-Speicher August 2026"
+2026-08-06 * "Speicherplatz Beispiel" "Online-Speicher"
   Expenses:Buero:Software-Abos                      9.99 EUR
   Liabilities:Kreditkarte                          -9.99 EUR
 
@@ -2800,7 +2800,7 @@
   Expenses:Fortbildung-Fachliteratur               31.08 EUR
   Liabilities:Kreditkarte                         -31.08 EUR
 
-2026-08-10 * "Versicherung Beispiel AG" "Betriebshaftpflicht August 2026"
+2026-08-10 * "Versicherung Beispiel AG" "Betriebshaftpflicht"
   Expenses:Versicherungen:Betrieblich              18.40 EUR
   Assets:Bank:Geschaeftskonto                     -18.40 EUR
 
@@ -2840,7 +2840,7 @@
   Expenses:Buero:Material                          35.72 EUR
   Liabilities:Kreditkarte                         -35.72 EUR
 
-2026-08-17 * "Finanzamt Österreich" "Einkommensteuer-Vorauszahlung 3. Quartal 2026"
+2026-08-17 * "Finanzamt Österreich" "Einkommensteuer-Vorauszahlung"
   Equity:Privat:Entnahmen                         180.00 EUR
   Assets:Bank:Geschaeftskonto                    -180.00 EUR
 
@@ -2860,7 +2860,7 @@
   Expenses:Bewirtung                               18.86 EUR
   Liabilities:Kreditkarte                         -18.86 EUR
 
-2026-08-20 * "Hausbank Beispiel" "Kreditkartenabrechnung Juli 2026"
+2026-08-20 * "Hausbank Beispiel" "Kreditkartenabrechnung"
   Liabilities:Kreditkarte                       -1284.67 EUR
   Assets:Bank:Geschaeftskonto                    1284.67 EUR
 
@@ -2888,27 +2888,27 @@
   Expenses:Reisen:Diaeten-Naechtigung             243.58 EUR
   Liabilities:Kreditkarte                        -243.58 EUR
 
-2026-08-31 * "Hausbank Beispiel" "Kontoführung August 2026"
+2026-08-31 * "Hausbank Beispiel" "Kontoführung"
   Expenses:Finanzen:Bankspesen                      9.80 EUR
   Assets:Bank:Geschaeftskonto                      -9.80 EUR
 
-2026-08-31 * "SVS" "Beiträge 3. Quartal 2026"
+2026-08-31 * "SVS" "SVS-Beiträge"
   Expenses:Sozialversicherung:SVS                1238.75 EUR
   Assets:Bank:Geschaeftskonto                   -1238.75 EUR
 
-2026-09-01 * "Bürogemeinschaft Beispielgasse" "Büromiete September 2026"
+2026-09-01 * "Bürogemeinschaft Beispielgasse" "Büromiete"
   Expenses:Raum:Miete                             495.00 EUR
   Assets:Bank:Geschaeftskonto                    -495.00 EUR
 
-2026-09-02 * "Cloudbüro Beispiel" "Office-Paket September 2026"
+2026-09-02 * "Cloudbüro Beispiel" "Office-Paket"
   Expenses:Buero:Software-Abos                     12.00 EUR
   Liabilities:Kreditkarte                         -12.00 EUR
 
-2026-09-03 * "Rechnungsprogramm Demo" "Rechnungsprogramm September 2026"
+2026-09-03 * "Rechnungsprogramm Demo" "Rechnungsprogramm"
   Expenses:Buero:Software-Abos                     15.00 EUR
   Liabilities:Kreditkarte                         -15.00 EUR
 
-2026-09-04 * "Grafikstudio Fiktiv" "Grafikprogramm September 2026"
+2026-09-04 * "Grafikstudio Fiktiv" "Grafikprogramm"
   Expenses:Buero:Software-Abos                     24.99 EUR
   Liabilities:Kreditkarte                         -24.99 EUR
 
@@ -2920,19 +2920,19 @@
   Equity:Privat:Entnahmen                         700.00 EUR
   Assets:Bank:Geschaeftskonto                    -700.00 EUR
 
-2026-09-07 * "Mobilfunk Beispiel" "Handy September 2026"
+2026-09-07 * "Mobilfunk Beispiel" "Handy"
   Expenses:Buero:Telefon-Internet                  25.90 EUR
   Assets:Bank:Geschaeftskonto                     -25.90 EUR
 
-2026-09-07 * "Glasfaser Muster" "Internet September 2026"
+2026-09-07 * "Glasfaser Muster" "Internet"
   Expenses:Buero:Telefon-Internet                  39.90 EUR
   Assets:Bank:Geschaeftskonto                     -39.90 EUR
 
-2026-09-07 * "Videokonferenz Muster" "Videokonferenzen September 2026"
+2026-09-07 * "Videokonferenz Muster" "Videokonferenzen"
   Expenses:Buero:Software-Abos                     13.99 EUR
   Liabilities:Kreditkarte                         -13.99 EUR
 
-2026-09-07 * "Speicherplatz Beispiel" "Online-Speicher September 2026"
+2026-09-07 * "Speicherplatz Beispiel" "Online-Speicher"
   Expenses:Buero:Software-Abos                      9.99 EUR
   Liabilities:Kreditkarte                          -9.99 EUR
 
@@ -2960,7 +2960,7 @@
   Assets:Bank:Geschaeftskonto                     600.00 EUR
   Income:Leistungen                              -600.00 EUR
 
-2026-09-10 * "Versicherung Beispiel AG" "Betriebshaftpflicht September 2026"
+2026-09-10 * "Versicherung Beispiel AG" "Betriebshaftpflicht"
   Expenses:Versicherungen:Betrieblich              18.40 EUR
   Assets:Bank:Geschaeftskonto                     -18.40 EUR
 
@@ -3008,7 +3008,7 @@
   Expenses:Reisen:Fahrtkosten                      17.14 EUR
   Liabilities:Kreditkarte                         -17.14 EUR
 
-2026-09-21 * "Hausbank Beispiel" "Kreditkartenabrechnung August 2026"
+2026-09-21 * "Hausbank Beispiel" "Kreditkartenabrechnung"
   Liabilities:Kreditkarte                        2074.17 EUR
   Assets:Bank:Geschaeftskonto                   -2074.17 EUR
 
@@ -3024,7 +3024,7 @@
   Expenses:Fahrzeug:Kosten                         80.95 EUR
   Liabilities:Kreditkarte                         -80.95 EUR
 
-2026-09-30 * "Hausbank Beispiel" "Kontoführung September 2026"
+2026-09-30 * "Hausbank Beispiel" "Kontoführung"
   Expenses:Finanzen:Bankspesen                      9.80 EUR
   Assets:Bank:Geschaeftskonto                      -9.80 EUR
 
@@ -3044,7 +3044,7 @@
   Assets:Bank:Geschaeftskonto                       1.88 EUR
   Income:Zinsertraege                              -1.88 EUR
 
-2026-10-01 * "Bürogemeinschaft Beispielgasse" "Büromiete Oktober 2026"
+2026-10-01 * "Bürogemeinschaft Beispielgasse" "Büromiete"
   Expenses:Raum:Miete                             495.00 EUR
   Assets:Bank:Geschaeftskonto                    -495.00 EUR
 
@@ -3060,27 +3060,27 @@
   Expenses:Buero:Porto                              7.26 EUR
   Assets:Kassa                                     -7.26 EUR
 
-2026-10-02 * "Cloudbüro Beispiel" "Office-Paket Oktober 2026"
+2026-10-02 * "Cloudbüro Beispiel" "Office-Paket"
   Expenses:Buero:Software-Abos                     12.00 EUR
   Liabilities:Kreditkarte                         -12.00 EUR
 
-2026-10-05 * "Mobilfunk Beispiel" "Handy Oktober 2026"
+2026-10-05 * "Mobilfunk Beispiel" "Handy"
   Expenses:Buero:Telefon-Internet                  25.90 EUR
   Assets:Bank:Geschaeftskonto                     -25.90 EUR
 
-2026-10-05 * "Glasfaser Muster" "Internet Oktober 2026"
+2026-10-05 * "Glasfaser Muster" "Internet"
   Expenses:Buero:Telefon-Internet                  39.90 EUR
   Assets:Bank:Geschaeftskonto                     -39.90 EUR
 
-2026-10-05 * "Rechnungsprogramm Demo" "Rechnungsprogramm Oktober 2026"
+2026-10-05 * "Rechnungsprogramm Demo" "Rechnungsprogramm"
   Expenses:Buero:Software-Abos                     15.00 EUR
   Liabilities:Kreditkarte                         -15.00 EUR
 
-2026-10-05 * "Grafikstudio Fiktiv" "Grafikprogramm Oktober 2026"
+2026-10-05 * "Grafikstudio Fiktiv" "Grafikprogramm"
   Expenses:Buero:Software-Abos                     24.99 EUR
   Liabilities:Kreditkarte                         -24.99 EUR
 
-2026-10-05 * "Videokonferenz Muster" "Videokonferenzen Oktober 2026"
+2026-10-05 * "Videokonferenz Muster" "Videokonferenzen"
   Expenses:Buero:Software-Abos                     13.99 EUR
   Liabilities:Kreditkarte                         -13.99 EUR
 
@@ -3092,7 +3092,7 @@
   Expenses:Fahrzeug:Kosten                         78.10 EUR
   Liabilities:Kreditkarte                         -78.10 EUR
 
-2026-10-06 * "Speicherplatz Beispiel" "Online-Speicher Oktober 2026"
+2026-10-06 * "Speicherplatz Beispiel" "Online-Speicher"
   Expenses:Buero:Software-Abos                      9.99 EUR
   Liabilities:Kreditkarte                          -9.99 EUR
 
@@ -3116,7 +3116,7 @@
   Assets:Bank:Geschaeftskonto                     720.00 EUR
   Income:Leistungen                              -720.00 EUR
 
-2026-10-12 * "Versicherung Beispiel AG" "Betriebshaftpflicht Oktober 2026"
+2026-10-12 * "Versicherung Beispiel AG" "Betriebshaftpflicht"
   Expenses:Versicherungen:Betrieblich              18.40 EUR
   Assets:Bank:Geschaeftskonto                     -18.40 EUR
 
@@ -3140,7 +3140,7 @@
   Expenses:Reisen:Fahrtkosten                      22.06 EUR
   Liabilities:Kreditkarte                         -22.06 EUR
 
-2026-10-20 * "Hausbank Beispiel" "Kreditkartenabrechnung September 2026"
+2026-10-20 * "Hausbank Beispiel" "Kreditkartenabrechnung"
   Liabilities:Kreditkarte                       -1533.27 EUR
   Assets:Bank:Geschaeftskonto                    1533.27 EUR
 
@@ -3160,7 +3160,7 @@
   Expenses:Reisen:Fahrtkosten                      24.22 EUR
   Liabilities:Kreditkarte                         -24.22 EUR
 
-2026-10-30 * "Hausbank Beispiel" "Kontoführung Oktober 2026"
+2026-10-30 * "Hausbank Beispiel" "Kontoführung"
   Expenses:Finanzen:Bankspesen                      9.80 EUR
   Assets:Bank:Geschaeftskonto                      -9.80 EUR
 
@@ -3168,11 +3168,11 @@
   Expenses:Bewirtung                               73.54 EUR
   Assets:Kassa                                    -73.54 EUR
 
-2026-11-02 * "Bürogemeinschaft Beispielgasse" "Büromiete November 2026"
+2026-11-02 * "Bürogemeinschaft Beispielgasse" "Büromiete"
   Expenses:Raum:Miete                             495.00 EUR
   Assets:Bank:Geschaeftskonto                    -495.00 EUR
 
-2026-11-02 * "Cloudbüro Beispiel" "Office-Paket November 2026"
+2026-11-02 * "Cloudbüro Beispiel" "Office-Paket"
   Expenses:Buero:Software-Abos                     12.00 EUR
   Liabilities:Kreditkarte                         -12.00 EUR
 
@@ -3180,11 +3180,11 @@
   Assets:Kassa                                    150.00 EUR
   Assets:Bank:Geschaeftskonto                    -150.00 EUR
 
-2026-11-03 * "Rechnungsprogramm Demo" "Rechnungsprogramm November 2026"
+2026-11-03 * "Rechnungsprogramm Demo" "Rechnungsprogramm"
   Expenses:Buero:Software-Abos                     15.00 EUR
   Liabilities:Kreditkarte                         -15.00 EUR
 
-2026-11-04 * "Grafikstudio Fiktiv" "Grafikprogramm November 2026"
+2026-11-04 * "Grafikstudio Fiktiv" "Grafikprogramm"
   Expenses:Buero:Software-Abos                     24.99 EUR
   Liabilities:Kreditkarte                         -24.99 EUR
 
@@ -3204,15 +3204,15 @@
   Assets:Bank:Geschaeftskonto                     650.00 EUR
   Income:Leistungen                              -650.00 EUR
 
-2026-11-05 * "Mobilfunk Beispiel" "Handy November 2026"
+2026-11-05 * "Mobilfunk Beispiel" "Handy"
   Expenses:Buero:Telefon-Internet                  25.90 EUR
   Assets:Bank:Geschaeftskonto                     -25.90 EUR
 
-2026-11-05 * "Glasfaser Muster" "Internet November 2026"
+2026-11-05 * "Glasfaser Muster" "Internet"
   Expenses:Buero:Telefon-Internet                  39.90 EUR
   Assets:Bank:Geschaeftskonto                     -39.90 EUR
 
-2026-11-05 * "Videokonferenz Muster" "Videokonferenzen November 2026"
+2026-11-05 * "Videokonferenz Muster" "Videokonferenzen"
   Expenses:Buero:Software-Abos                     13.99 EUR
   Liabilities:Kreditkarte                         -13.99 EUR
 
@@ -3220,7 +3220,7 @@
   Expenses:Bewirtung                               71.08 EUR
   Liabilities:Kreditkarte                         -71.08 EUR
 
-2026-11-06 * "Speicherplatz Beispiel" "Online-Speicher November 2026"
+2026-11-06 * "Speicherplatz Beispiel" "Online-Speicher"
   Expenses:Buero:Software-Abos                      9.99 EUR
   Liabilities:Kreditkarte                          -9.99 EUR
 
@@ -3232,7 +3232,7 @@
   Expenses:Fahrzeug:Kosten                          5.91 EUR
   Assets:Kassa                                     -5.91 EUR
 
-2026-11-10 * "Versicherung Beispiel AG" "Betriebshaftpflicht November 2026"
+2026-11-10 * "Versicherung Beispiel AG" "Betriebshaftpflicht"
   Expenses:Versicherungen:Betrieblich              18.40 EUR
   Assets:Bank:Geschaeftskonto                     -18.40 EUR
 
@@ -3244,7 +3244,7 @@
   Expenses:Buero:Porto                              1.29 EUR
   Assets:Kassa                                     -1.29 EUR
 
-2026-11-16 * "Finanzamt Österreich" "Einkommensteuer-Vorauszahlung 4. Quartal 2026"
+2026-11-16 * "Finanzamt Österreich" "Einkommensteuer-Vorauszahlung"
   Equity:Privat:Entnahmen                         180.00 EUR
   Assets:Bank:Geschaeftskonto                    -180.00 EUR
 
@@ -3268,7 +3268,7 @@
   Equity:Privat:Entnahmen                        1300.00 EUR
   Assets:Bank:Geschaeftskonto                   -1300.00 EUR
 
-2026-11-20 * "Hausbank Beispiel" "Kreditkartenabrechnung Oktober 2026"
+2026-11-20 * "Hausbank Beispiel" "Kreditkartenabrechnung"
   Liabilities:Kreditkarte                        2042.12 EUR
   Assets:Bank:Geschaeftskonto                   -2042.12 EUR
 
@@ -3300,7 +3300,7 @@
   Expenses:Reisen:Diaeten-Naechtigung             268.84 EUR
   Liabilities:Kreditkarte                        -268.84 EUR
 
-2026-11-30 * "Hausbank Beispiel" "Kontoführung November 2026"
+2026-11-30 * "Hausbank Beispiel" "Kontoführung"
   Expenses:Finanzen:Bankspesen                      9.80 EUR
   Assets:Bank:Geschaeftskonto                      -9.80 EUR
 
@@ -3308,7 +3308,7 @@
   Expenses:Fahrzeug:Kosten                         12.73 EUR
   Assets:Kassa                                    -12.73 EUR
 
-2026-11-30 * "SVS" "Beiträge 4. Quartal 2026"
+2026-11-30 * "SVS" "SVS-Beiträge"
   Expenses:Sozialversicherung:SVS                1238.75 EUR
   Assets:Bank:Geschaeftskonto                   -1238.75 EUR
 
