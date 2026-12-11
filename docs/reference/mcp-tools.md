@@ -1,6 +1,6 @@
 # MCP tools
 
-The MCP server of the plugin has 23 tools. Claude calls them for you. You select a command or
+The MCP server of the plugin has 24 tools. Claude calls them for you. You select a command or
 ask in your own words. You do not call a tool yourself.
 
 Each tool that changes the book first checks the result with `bean-check`. If the check fails,
@@ -14,6 +14,7 @@ the book does not change. If it passes, git records the change as a commit. Conc
 | Book | [`book_location`](#book_location) | No |
 | Book | [`set_book_location`](#set_book_location) | No. It changes `~/.beancount/config.json`. |
 | Book | [`create_book`](#create_book) | Yes: it creates the book |
+| Book | [`create_demo_book`](#create_demo_book) | No. It creates a Testbuch in its own directory. |
 | Book | [`book_status`](#book_status) | No |
 | Book | [`starter_chart`](#starter_chart) | No |
 | Write | [`add_transactions`](#add_transactions) | Yes |
@@ -35,8 +36,8 @@ the book does not change. If it passes, git records the change as a commit. Conc
 | History | [`history`](#history) | No |
 | History | [`revert`](#revert) | Yes |
 
-Each tool except `book_location`, `set_book_location`, `create_book`, `book_status` and
-`starter_chart` needs a book. Without a book, the tool stops with the message "No book at
+Each tool except `book_location`, `set_book_location`, `create_book`, `create_demo_book`,
+`book_status` and `starter_chart` needs a book. Without a book, the tool stops with the message "No book at
 <directory>. Create one with `create_book` (or the /beancount:init command)."
 
 ### Prompt and resource
@@ -90,6 +91,34 @@ Returns the name, the currency, the directory and the commit. Errors:
   overwrites nothing.
 - The currency is not a currency code.
 - git is not found.
+
+Concept: [Location of your data](../learn.md#location-of-your-data)
+
+## `create_demo_book`
+
+Creates a Testbuch: a book with realistic example data of a target group, in its own directory.
+It saves the directory as the location, as [`set_book_location`](#set_book_location) does. Your
+own book does not change.
+
+| Parameter | Meaning | Default |
+| --- | --- | --- |
+| `target_group` | The target group of the Testbuch. Today only `small-business` (Kleinunternehmen) has one. | Required |
+| `path` | The full path of a new or empty directory. It must not be inside your book, and your book must not be inside it. | `~/.beancount/demo-<target_group>` |
+
+The tool moves all dates by whole months. The last transaction is then in the last full month
+before today. A day that the month does not have becomes the last day of the month: 31 January
+becomes 28 February. The tool makes one commit.
+
+Returns the directory, the commit, the number of transactions and the first and the last month.
+Errors:
+
+- The target group has no Testbuch. The message names the target groups that have one.
+- git is not found.
+- A book already exists in the directory. The message names the command
+  [`/beancount:location`](commands/location.md) to open it.
+- The directory is inside your book, or your book is inside the directory.
+- You cannot write to the directory.
+- The directory is not empty.
 
 Concept: [Location of your data](../learn.md#location-of-your-data)
 

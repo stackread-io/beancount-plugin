@@ -932,6 +932,24 @@ class Ledger:
             ],
         )
 
+    def create_from_files(self, files: dict[str, str], message: str) -> CommitResult:
+        """Write a complete book from ``files`` (name -> text), check it and
+        commit it. The directory must hold no book; the caller makes sure that
+        it is new or empty. Used for a Testbuch (demo_books.py)."""
+        if self.exists():
+            raise LedgerError(f"A book already exists at {self.root}")
+        if "main.beancount" not in files:
+            raise LedgerError("A book needs a main.beancount.")
+        self.root.mkdir(parents=True, exist_ok=True)
+        for name, text in files.items():
+            (self.root / name).write_text(text, encoding="utf-8")
+        if not (self.root / ".git").exists():
+            self._git("init", "-q")
+            self._git("config", "user.name", "beancount-plugin")
+            self._git("config", "user.email", "beancount-plugin@localhost")
+        self.validate()
+        return self._commit(message, sorted(files))
+
     # ---- validation ------------------------------------------------------
     def validate(self) -> None:
         """Run bean-check, uncached; raise LedgerError with details on failure."""

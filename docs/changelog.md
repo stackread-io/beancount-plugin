@@ -19,6 +19,8 @@ The changes of the plugin that you can see, for each release. The newest release
 - A starter chart of accounts for a small business: an Einnahmen-Ausgaben-Rechnung with the
   Kleinunternehmerregelung. See the parameter `target_group` of
   [`starter_chart`](reference/mcp-tools.md#starter_chart).
+- A Testbuch for a small business: a book with example data in its own directory, with dates up
+  to the last full month. See [`create_demo_book`](reference/mcp-tools.md#create_demo_book).
 
 ### Changed
 

@@ -43,7 +43,7 @@ Commands:
 
 Other entries:
 
-- [MCP tools](reference/mcp-tools.md): the 23 tools that Claude calls for you.
+- [MCP tools](reference/mcp-tools.md): the 24 tools that Claude calls for you.
 - [Environment variables](reference/environment.md): `BEANCOUNT_BOOK` and
   `BEANCOUNT_DISABLE_LOAD_CACHE`.
 

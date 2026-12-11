@@ -15,13 +15,14 @@ from __future__ import annotations
 import json
 import os
 import sysconfig
+from datetime import date
 from pathlib import Path
 
 from mcp.server.fastmcp import FastMCP
 from mcp.types import ToolAnnotations
 
 from .ledger import Ledger, LedgerError
-from . import assessment, charts, instructions, proposals, receipts, reporting, rules
+from . import assessment, charts, demo_books, instructions, proposals, receipts, reporting, rules
 
 BOOK_ENV = "BEANCOUNT_BOOK"
 
@@ -214,6 +215,51 @@ def create_book(name: str = "My Books", currency: str = "USD", path: str = "") -
             note += (f"\n⚠️ {BOOK_ENV} is set and overrides the saved location. "
                      f"Remove it and restart to use this book.")
     return f"Created book '{name}' ({currency}) at {ledger.root} [commit {res.commit}]{note}"
+
+
+@mcp.tool(**_tool("Create a Testbuch", 'write', destructive=False, idempotent=False))
+def create_demo_book(target_group: str, path: str = "") -> str:
+    """Create a Testbuch: a book with realistic example data of a target group.
+
+    target_group: "small-business" (Kleinunternehmen). The error message names
+    each target group that has a Testbuch. path: the full path of an empty or
+    new directory; default ~/.beancount/demo-<target_group>. The directory must
+    not be inside the user's current book, and the book not inside it.
+
+    The dates move by whole months, so that the last transaction is in the last
+    full month before today. The tool makes one git commit and saves the
+    directory as the book location (as `set_book_location` does), so every
+    other tool uses the Testbuch next. It never changes the user's own book.
+    """
+    return _create_demo_book(target_group, path)
+
+
+def _create_demo_book(target_group: str, path: str = "", today: date | None = None) -> str:
+    """`create_demo_book` with a fixed `today` for the tests."""
+    target_group = target_group.strip()
+    target = (
+        _normalise_location(path) if path.strip()
+        else demo_books.default_path(target_group)
+    )
+    book = demo_books.create(
+        target_group, target, default_book_path(), today or date.today()
+    )
+    config = _read_config()
+    config[CONFIG_KEY] = str(book.root)
+    _write_config(config)
+    lines = [
+        f"Created the Testbuch {target_group} at {book.root} [commit {book.commit}].",
+        f"It has {book.transactions} transactions from {book.first:%Y-%m} to "
+        f"{book.last:%Y-%m}.",
+        f"Saved as the book location in {config_path()}. Every tool uses the "
+        "Testbuch now. Your own book did not change.",
+    ]
+    if os.environ.get(BOOK_ENV, "").strip():
+        lines.append(
+            f"⚠️ {BOOK_ENV} is set and overrides the saved location. Remove it "
+            "and restart to use the Testbuch."
+        )
+    return "\n".join(lines)
 
 
 @mcp.tool(**_tool("Book summary", 'read', destructive=False, idempotent=True))
