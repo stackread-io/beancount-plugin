@@ -24,19 +24,21 @@ Claude shows:
 - the number of accounts,
 - the net worth (assets and liabilities),
 - the net income from 1 January to today,
-- the last five commits. For a question, Claude runs a query on the book. Beancount calculates the numbers, not
-Claude.
+- the last five changes.
+
+For a question about the book, Beancount calculates the numbers, not Claude.
 
 ## It's working if
 
 - The summary shows the location that you selected.
-- The last import or entry is in the list of recent commits.
+- The last import or entry is in the list of recent changes.
 
 ## Where it fits
 
 A check that runs often, for example after each [`/beancount:ingest`](ingest.md).
 
-MCP tools: [`book_status`](../mcp-tools.md#book_status), [`run_query`](../mcp-tools.md#run_query),
+Details for the curious (MCP tools): [`book_status`](../mcp-tools.md#book_status),
+[`run_query`](../mcp-tools.md#run_query),
 [`balances`](../mcp-tools.md#balances).
 
 Concept: [Beancount does the bookkeeping, not the LLM](../../learn.md#beancount-does-the-bookkeeping-not-the-llm).
