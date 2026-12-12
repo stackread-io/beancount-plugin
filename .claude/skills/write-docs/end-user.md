@@ -30,6 +30,12 @@ is first in the index of `docs/`, before Learn. Do not write a quick start for C
 terminal: its install is for developers and lives in `dev/README.md`, section "Install for
 development". Docs for other MCP clients are a later spec.
 
+The index of `docs/` and the `nav` of `mkdocs.yml` have the same order: Quick start, Learn,
+Guides, Reference (the commands only), "Advanced (needs a terminal)", "Advanced: how the plugin
+works", Changelog. A guide that needs a terminal goes into "Advanced (needs a terminal)". The
+Reference pages for the MCP tools and the environment variables go into "Advanced: how the plugin
+works".
+
 The quick start, Learn and Reference are complete: the mode has a quick start, each concept has
 a home in Learn, and each command, MCP tool and `BEANCOUNT_*` variable has an entry. Guides are
 extra. A guide is never necessary for completeness.

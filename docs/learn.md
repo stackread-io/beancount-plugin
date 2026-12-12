@@ -195,7 +195,8 @@ BILLA" or "put each payment to PAYPAL Spotify on `Expenses:Communication:Subscri
 
 Next: each new rule is a change of the book, and [the history records it](#git-history-and-undo).
 
-Details for the curious: the kinds of rules and their priority are in the Reference, entry
+Details for the curious: the kinds of rules and their priority are in the section "Advanced:
+how the plugin works", entry
 [`add_rule`](reference/mcp-tools.md#add_rule).
 
 ## Git history and undo

@@ -10,9 +10,9 @@ Install the plugin in the Claude desktop app and create your first book:
 
 ## Learn
 
-[Learn](learn.md) explains the concepts of the plugin, in learning order: double-entry
-bookkeeping, the book, the checks of Beancount, the role of the LLM, proposal and preview,
-categorisation rules, the git history, and where the plugin and your data are.
+[Learn](learn.md) explains the ideas behind the plugin, in learning order: double-entry
+bookkeeping, the book, the checks of Beancount, the part that Claude does, proposal and preview,
+categorisation rules, the history of changes, and where the plugin and your data are.
 
 ## Guides
 
@@ -24,14 +24,11 @@ One task in each guide:
 - [Record a payment in your own words](guides/record-a-payment-in-your-own-words.md)
 - [Undo a change](guides/undo-a-change.md)
 - [Use a different directory for the book](guides/use-a-different-directory.md)
-- [Examine the book in Fava](guides/examine-the-book-in-fava.md)
 - [Use the plugin from your phone](guides/use-the-plugin-from-your-phone.md) (not tested)
 
 ## Reference
 
-One entry for each command, MCP tool and environment variable.
-
-Commands:
+One entry for each command that you type in the chat:
 
 - [`/beancount:init`](reference/commands/init.md): create the book and a starter chart of accounts.
 - [`/beancount:location`](reference/commands/location.md): show or set the directory of the book.
@@ -41,7 +38,15 @@ Commands:
 - [`/beancount:assess`](reference/commands/assess.md): examine the book for trends and gaps.
 - [`/beancount:undo`](reference/commands/undo.md): revert a change.
 
-Other entries:
+## Advanced (needs a terminal)
+
+These guides need a terminal on your computer:
+
+- [Examine the book in Fava](guides/examine-the-book-in-fava.md)
+
+## Advanced: how the plugin works
+
+These pages are for the curious. You do not need them to keep your book.
 
 - [MCP tools](reference/mcp-tools.md): the 24 tools that Claude calls for you.
 - [Environment variables](reference/environment.md): `BEANCOUNT_BOOK` and
