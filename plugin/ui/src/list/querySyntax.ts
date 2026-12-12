@@ -5,8 +5,9 @@
 // in single quotes).
 // Rules: CR-1 and E-12 to E-14 (German messages with the problem and the repair), V-1 ("du"), L-11
 // (a period at the end), P-2 (a word without a field searches as before), P-6 (any case, the form
-// with and without umlauts), F-3 (the sign of the column), FL-9 (a filter button is a clause of
-// the text), V-11 and H-28 to H-34 (field names from the column titles).
+// with and without umlauts, German and ISO values), P-8, F-1 and F-8 (the messages show the German
+// format of an amount and a date), F-3 (the sign of the column), FL-9 (a filter button is a clause
+// of the text), V-11 and H-28 to H-34 (field names from the column titles).
 //
 // The steps of a search:
 //   1. scanQuery reads the text of the end user into tokens and finds the first error.
@@ -18,6 +19,12 @@
 // number directly before ")". It reads "true" and "01" as a boolean and a number. So step 2 writes
 // each field name as a key ("f0"), each text value as a phrase in quotes and each date in single
 // quotes. The text in the search field stays as the end user typed it.
+//
+// The grammar also does not read a German amount ("1.234,56", "12,50 €", "−50") or a German date
+// ("01.11.2026", "11.2026"). Step 2 writes each number with a decimal point (numberValue) and each
+// date in the ISO form of its period: a day "2026-11-01", a month "2026-11", a year "2026"
+// (dateValue). The date values of EuiSearchBar have a granularity: ":" finds each day of the
+// month or the year, "<" and ">=" compare with its first day, ">" and "<=" with its last day.
 import { EuiSearchBar } from '@elastic/eui';
 import type { ListConfig } from './types';
 
@@ -71,8 +78,22 @@ export type QueryResult<T> =
 
 const OR_KEYWORDS = ['ODER', 'OR'];
 const CLAUSE = /^([\p{L}_][\p{L}\p{N}_]*)(>=|<=|:|=|>|<)(.*)$/su;
-const NUMBER = /^-?\d+(\.\d+)?$/;
-const ISO_DATE = /^(\d{4})-(\d{2})-(\d{2})$/;
+
+// A no-break space and a narrow no-break space: "1.234,56 €" has one before the "€" (F-1, F-7).
+const NO_BREAK_SPACES = /[\u00a0\u202f]/g;
+// The parts of an amount after a no-break space: digits with separators, or the "€".
+const AMOUNT_REST = /^(?:[\u00a0\u202f](?:\d[\d.,]*€?|€))+/;
+// "1.234,56", "1.234": a period between groups of three digits, a comma before the decimals (F-1).
+const GROUPED_NUMBER = /^-?\d{1,3}(\.\d{3})+(,\d+)?$/;
+// "12,50", "1234,5": a comma before the decimals.
+const COMMA_NUMBER = /^-?\d+,\d+$/;
+// "12.5", "-50": a decimal point.
+const POINT_NUMBER = /^-?\d+(\.\d+)?$/;
+const GERMAN_DAY = /^(\d{1,2})\.(\d{1,2})\.(\d{4})$/;
+const GERMAN_MONTH = /^(\d{1,2})\.(\d{4})$/;
+const ISO_DAY = /^(\d{4})-(\d{2})-(\d{2})$/;
+const ISO_MONTH = /^(\d{4})-(\d{2})$/;
+const YEAR = /^\d{4}$/;
 
 const lower = (text: string) => text.toLocaleLowerCase('de');
 
@@ -145,10 +166,10 @@ const quote = (text: string) => `„${text}“`;
 const messages = {
   unknownField: <T>(name: string, fields: Array<QueryField<T>>) =>
     `${quote(name)} ist kein Feld dieser Liste. Verwende eines dieser Felder: ${fields.map((field) => field.name).join(', ')}.`,
-  // Ticket #84 adds German amounts and dates. Until then, the examples use the forms that work.
-  notANumber: (value: string, field: string) => `${quote(value)} ist keine Zahl. Gib eine Zahl ein, zum Beispiel ${field}>12.5.`,
+  // The examples show the German format of an amount and a date (P-8, F-1, F-8).
+  notANumber: (value: string, field: string) => `${quote(value)} ist keine Zahl. Gib eine Zahl ein, zum Beispiel ${field}>12,50.`,
   notADate: (value: string, field: string) =>
-    `${quote(value)} ist kein Datum. Gib ein Datum ein, zum Beispiel ${field}>=2026-01-01.`,
+    `${quote(value)} ist kein Datum. Gib ein Datum ein, zum Beispiel ${field}>=01.01.2026.`,
   openQuote: () => 'Ein Anführungszeichen ist nicht geschlossen. Setz am Ende des Textes ein zweites Anführungszeichen.',
   openParenthesis: () => 'Eine Klammer ist nicht geschlossen. Ergänze die fehlende Klammer.',
   // The example always shows the German keyword (H-29).
@@ -159,12 +180,47 @@ const messages = {
   other: () => 'Die Suche passt nicht zur Suchsyntax. Sieh in der Suchsyntax nach.',
 };
 
-function isIsoDate(value: string): boolean {
-  const match = ISO_DATE.exec(value);
-  if (!match) return false;
-  const [year, month, day] = match.slice(1).map(Number);
+// ---- German values (spec #81 Q4; P-6: clean the input before the check) ----
+
+/**
+ * The number of a typed value with a decimal point, or null if the value is no number.
+ * "12,50", "1.234,56", "12.5", "−50" (U+2212), "12,50€" and "1.234,56 €" with a no-break space are
+ * numbers. A period before exactly three digits is a period between groups (F-1): "1.234" is 1234.
+ */
+export function numberValue(typed: string): string | null {
+  const value = typed.replace(NO_BREAK_SPACES, '').replace(/€$/, '').replace(/^\u2212/, '-');
+  if (GROUPED_NUMBER.test(value)) return value.replace(/\./g, '').replace(',', '.');
+  if (COMMA_NUMBER.test(value)) return value.replace(',', '.');
+  return POINT_NUMBER.test(value) ? value : null;
+}
+
+const pad = (digits: string) => digits.padStart(2, '0');
+
+function isDay(year: number, month: number, day: number): boolean {
   const date = new Date(Date.UTC(year, month - 1, day));
+  date.setUTCFullYear(year); // Date.UTC reads a year below 100 as 19xx.
   return date.getUTCFullYear() === year && date.getUTCMonth() === month - 1 && date.getUTCDate() === day;
+}
+
+const isMonth = (month: string) => Number(month) >= 1 && Number(month) <= 12;
+
+/**
+ * The period of a typed date in the ISO form, or null if the value is no date: a day
+ * ("01.11.2026", "1.11.2026", "2026-11-01") gives "2026-11-01", a month ("11.2026", "2026-11")
+ * gives "2026-11", a year gives "2026".
+ */
+export function dateValue(typed: string): string | null {
+  const day = GERMAN_DAY.exec(typed);
+  const isoDay = ISO_DAY.exec(typed);
+  const [year, month, dayOfMonth] = day ? [day[3], day[2], day[1]] : isoDay ? isoDay.slice(1) : [];
+  if (year !== undefined) {
+    return isDay(Number(year), Number(month), Number(dayOfMonth)) ? `${year}-${pad(month)}-${pad(dayOfMonth)}` : null;
+  }
+  const germanMonth = GERMAN_MONTH.exec(typed);
+  if (germanMonth) return isMonth(germanMonth[1]) ? `${germanMonth[2]}-${pad(germanMonth[1])}` : null;
+  const isoMonth = ISO_MONTH.exec(typed);
+  if (isoMonth) return isMonth(isoMonth[2]) ? typed : null;
+  return YEAR.test(typed) ? typed : null;
 }
 
 /** The message for a clause that the grammar cannot read, or null. */
@@ -173,8 +229,8 @@ function clauseError<T>(clause: Extract<QueryToken<T>, { type: 'clause' }>, fiel
   if (!field) return messages.unknownField(clause.name, fields);
   if (field.kind === 'string' && operator !== ':' && operator !== '=') return messages.unexpected(operator);
   for (const value of values) {
-    if (field.kind === 'number' && !NUMBER.test(value)) return messages.notANumber(value, field.name);
-    if (field.kind === 'date' && !isIsoDate(value)) return messages.notADate(value, field.name);
+    if (field.kind === 'number' && numberValue(value) === null) return messages.notANumber(value, field.name);
+    if (field.kind === 'date' && dateValue(value) === null) return messages.notADate(value, field.name);
   }
   return null;
 }
@@ -212,8 +268,17 @@ export function scanQuery<T>(text: string, fields: Array<QueryField<T>>): { toke
     while (i < text.length && !isSpace(i) && !'()"'.includes(text[i])) i += 1;
     return text.slice(from, i);
   };
+  /**
+   * Reads the parts of an amount that follow a no-break space at `i`: "1.234,56 €" is one value.
+   * Only for a number field: in other text, a no-break space separates two words as before.
+   */
+  const readAmountRest = (): string => {
+    const rest = AMOUNT_REST.exec(text.slice(i))?.[0] ?? '';
+    i += rest.length;
+    return rest;
+  };
   /** Reads the values of `feld:(a ODER b)` from the parenthesis at `i`. */
-  const readValueGroup = (): string[] => {
+  const readValueGroup = (isNumber: boolean): string[] => {
     const values: string[] = [];
     // True after a value: the next word must be "ODER".
     let afterValue = false;
@@ -241,7 +306,7 @@ export function scanQuery<T>(text: string, fields: Array<QueryField<T>>): { toke
       } else {
         const word = readWord();
         if (OR_KEYWORDS.includes(word)) afterValue = false;
-        else addValue(word);
+        else addValue(isNumber ? word + readAmountRest() : word);
       }
     }
   };
@@ -278,15 +343,17 @@ export function scanQuery<T>(text: string, fields: Array<QueryField<T>>): { toke
         tokens.push({ type: 'or', start, end: i });
       } else if (clause) {
         const [, name, operator, rest] = clause;
+        const field = findField(fields, name);
+        const isNumber = field?.kind === 'number';
         let values: string[] = [];
         let isGroup = false;
         if (rest !== '') {
-          values = [rest];
+          values = [isNumber ? rest + readAmountRest() : rest];
         } else if (text[i] === '"') {
           values = [readPhrase()];
         } else if (text[i] === '(' && (operator === ':' || operator === '=')) {
           isGroup = true;
-          values = readValueGroup();
+          values = readValueGroup(isNumber);
           if (values.length === 0) fail(messages.missingValue(`${name}${operator}`));
         } else {
           fail(messages.missingValue(`${name}${operator}`));
@@ -298,7 +365,7 @@ export function scanQuery<T>(text: string, fields: Array<QueryField<T>>): { toke
           negated,
           depth,
           name,
-          field: findField(fields, name),
+          field,
           operator: operator as QueryOperator,
           values,
           isGroup,
@@ -361,7 +428,10 @@ function toEuiSyntax<T>(tokens: Array<QueryToken<T>>): string {
       case 'clause': {
         const kind = token.field?.kind ?? 'string';
         const key = token.field?.key ?? token.name;
-        const values = token.values.map((value) => (kind === 'number' ? value : kind === 'date' ? `'${value}'` : phrase(value)));
+        // scanQuery found each value that is no number or no date: the "??" is for the types.
+        const values = token.values.map((value) =>
+          kind === 'number' ? (numberValue(value) ?? value) : kind === 'date' ? `'${dateValue(value) ?? value}'` : phrase(value),
+        );
         if (!token.isGroup) out += `${minus}${key}${token.operator}${values[0]}`;
         else if (kind === 'string') out += `${minus}${key}${token.operator}(${values.join(' OR ')})`;
         // The grammar reads the form "feld:(a OR b)" only for text. For a number or a date: one

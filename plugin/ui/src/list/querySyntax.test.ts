@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { executeQuery, fieldMatches, findField, parseQuery, queryFields, setFieldValues } from './querySyntax';
+import { dateValue, executeQuery, fieldMatches, findField, numberValue, parseQuery, queryFields, setFieldValues } from './querySyntax';
 import type { ListConfig } from './types';
 
 interface Item {
@@ -187,6 +187,140 @@ describe('search with a field (spec #81)', () => {
   });
 });
 
+describe('German amounts (spec #81 Q4; P-6, F-1)', () => {
+  const NBSP = '\u00a0';
+  const NARROW_NBSP = '\u202f';
+  const MINUS = '\u2212';
+
+  it('reads a comma before the decimals', () => {
+    expect(find('betrag>12,50')).toEqual(find('betrag>12.50'));
+    expect(find('betrag>12,50')).toEqual(['4']);
+    expect(find('betrag>=12,5')).toEqual(['4', '5']);
+    expect(find('betrag:12,50')).toEqual(['5']);
+    expect(find('betrag=-8,9')).toEqual(['2']);
+  });
+
+  it('reads a period between groups of three digits', () => {
+    expect(find('betrag>1.234,56')).toEqual(find('betrag>1234.56'));
+    expect(find('betrag>1.234,56')).toEqual(['4']);
+    expect(find('betrag>=2.840')).toEqual(['4']);
+    expect(find('betrag:2.840,00')).toEqual(['4']);
+    expect(find('betrag<1.000.000')).toEqual(['1', '2', '3', '4', '5']);
+  });
+
+  it('reads the hyphen and the minus sign U+2212 (F-2)', () => {
+    expect(find('betrag<-50')).toEqual(['1', '3']);
+    expect(find(`betrag<${MINUS}50`)).toEqual(['1', '3']);
+    expect(find(`betrag<=${MINUS}64,37`)).toEqual(['1', '3']);
+    expect(find(`-betrag<${MINUS}50`)).toEqual(['2', '4', '5']);
+  });
+
+  it('reads the euro sign and a no-break space, as the table shows an amount', () => {
+    expect(find('betrag>12,50€')).toEqual(['4']);
+    expect(find(`betrag>12,50${NBSP}€`)).toEqual(['4']);
+    expect(find(`betrag>12,50${NARROW_NBSP}€`)).toEqual(['4']);
+    expect(find(`betrag:${MINUS}64,37${NBSP}€`)).toEqual(['1']);
+    expect(find(`betrag>1.234,56${NBSP}€ status:neu`)).toEqual(['4']);
+    expect(find(`betrag>1${NBSP}234,56`)).toEqual(['4']);
+    expect(find(`betrag:(${MINUS}112,00${NBSP}€ ODER 12,50${NBSP}€)`)).toEqual(['3', '5']);
+  });
+
+  it('reads an amount as the last clause before ")" and in the form feld:(a ODER b)', () => {
+    expect(find('(status:offen ODER betrag>1.234,56)')).toEqual(['1', '4']);
+    expect(find('betrag:(-112 ODER 12,5)')).toEqual(['3', '5']);
+    expect(find(`-betrag:(${MINUS}112,00 ODER 12,50€)`)).toEqual(['1', '2', '4']);
+  });
+
+  it('keeps a no-break space as a space outside of an amount', () => {
+    expect(find(`supermarkt${NBSP}nord`)).toEqual(['1']);
+    expect(find(`betrag>12,50${NBSP}status:neu`)).toEqual(['4']);
+    expect(find(`empfänger:supermarkt${NBSP}betrag<0`)).toEqual(['1']);
+  });
+
+  it('gives the number with a decimal point', () => {
+    expect(numberValue('12,50')).toBe('12.50');
+    expect(numberValue('1.234,56')).toBe('1234.56');
+    expect(numberValue('1.234.567')).toBe('1234567');
+    expect(numberValue('1.234')).toBe('1234');
+    expect(numberValue('12.5')).toBe('12.5');
+    expect(numberValue('1234.56')).toBe('1234.56');
+    // The grammar of EuiSearchBar reads the hyphen as the sign of a number: the result is "-1234.56".
+    expect(numberValue(`${MINUS}1.234,56${NBSP}€`)).toBe(String(-1234.56));
+    expect(numberValue('12x')).toBeNull();
+    expect(numberValue('')).toBeNull();
+  });
+});
+
+describe('German dates (spec #81 Q4; P-6, F-8)', () => {
+  it('finds a day', () => {
+    expect(find('datum:01.12.2026')).toEqual(['3']);
+    expect(find('datum:1.12.2026')).toEqual(['3']);
+    expect(find('datum=20.11.2026')).toEqual(['2']);
+    expect(find('datum:20.11.2026')).toEqual(find('datum:2026-11-20'));
+  });
+
+  it('finds a month', () => {
+    expect(find('datum:11.2026')).toEqual(['1', '2']);
+    expect(find('datum=11.2026')).toEqual(['1', '2']);
+    expect(find('datum:2026-11')).toEqual(['1', '2']);
+    expect(find('datum:9.2026')).toEqual([]);
+  });
+
+  it('finds a year', () => {
+    expect(find('datum:2026')).toEqual(['1', '2', '3', '4', '5']);
+    expect(find('datum:2025')).toEqual([]);
+  });
+
+  it('compares with a day', () => {
+    expect(find('datum>=01.12.2026')).toEqual(['3', '4']);
+    expect(find('datum>01.12.2026')).toEqual(['4']);
+    expect(find('datum<03.11.2026')).toEqual(['5']);
+    expect(find('datum<=03.11.2026')).toEqual(['1', '5']);
+  });
+
+  it('compares with the first or the last day of a month or a year', () => {
+    expect(find('datum<11.2026')).toEqual(['5']);
+    expect(find('datum<=11.2026')).toEqual(['1', '2', '5']);
+    expect(find('datum>=11.2026')).toEqual(['1', '2', '3', '4']);
+    expect(find('datum>11.2026')).toEqual(['3', '4']);
+    expect(find('datum>=2026')).toEqual(['1', '2', '3', '4', '5']);
+    expect(find('datum>2026')).toEqual([]);
+    expect(find('datum<2026')).toEqual([]);
+    expect(find('datum<=2026')).toEqual(['1', '2', '3', '4', '5']);
+    expect(find('datum>=11.2026 datum<12.2026')).toEqual(['1', '2']);
+  });
+
+  it('finds the rows outside of a day, a month or a year with a minus', () => {
+    expect(find('-datum:11.2026')).toEqual(['3', '4', '5']);
+    expect(find('-datum:01.12.2026')).toEqual(['1', '2', '4', '5']);
+    expect(find('-datum:2026')).toEqual([]);
+  });
+
+  it('reads a German date inside parentheses and in the form feld:(a ODER b)', () => {
+    expect(find('(datum:10.2026 ODER datum:01.12.2026)')).toEqual(['3', '5']);
+    expect(find('datum:(10.2026 ODER 05.12.2026)')).toEqual(['4', '5']);
+    expect(find('-datum:(10.2026 ODER 11.2026)')).toEqual(['3', '4']);
+    expect(find('(status:offen ODER datum>11.2026)')).toEqual(['1', '3', '4']);
+  });
+
+  it('combines a German amount and a German date', () => {
+    expect(find('betrag<-20,50 datum:11.2026')).toEqual(['1']);
+  });
+
+  it('gives the period in the ISO form', () => {
+    expect(dateValue('01.11.2026')).toBe('2026-11-01');
+    expect(dateValue('1.3.2026')).toBe('2026-03-01');
+    expect(dateValue('29.02.2028')).toBe('2028-02-29');
+    expect(dateValue('2026-11-01')).toBe('2026-11-01');
+    expect(dateValue('11.2026')).toBe('2026-11');
+    expect(dateValue('3.2026')).toBe('2026-03');
+    expect(dateValue('2026-11')).toBe('2026-11');
+    expect(dateValue('2026')).toBe('2026');
+    expect(dateValue('32.01.2026')).toBeNull();
+    expect(dateValue('')).toBeNull();
+  });
+});
+
 describe('search without a field (P-2)', () => {
   it('searches a word in the search fields of the list, as before', () => {
     expect(find('supermarkt')).toEqual(['1', '5']);
@@ -220,14 +354,23 @@ describe('error messages (CR-1, E-12 to E-14)', () => {
   });
 
   it('names a wrong number', () => {
-    expect(errorOf('betrag>12x')).toBe('„12x“ ist keine Zahl. Gib eine Zahl ein, zum Beispiel betrag>12.5.');
-    // Ticket #84 adds German amounts.
-    expect(errorOf('betrag>12,50')).toBe('„12,50“ ist keine Zahl. Gib eine Zahl ein, zum Beispiel betrag>12.5.');
+    expect(errorOf('betrag>12x')).toBe('„12x“ ist keine Zahl. Gib eine Zahl ein, zum Beispiel betrag>12,50.');
     expect(errorOf('betrag:(1 ODER x)')).toMatch(/^„x“ ist keine Zahl\./);
+    // No German amount: two commas, a group of two digits, a sign at a wrong position, only "€".
+    ['12,5,0', '1.23,5', '1.234,5.6', '12,', ',5', '12-', '--5', '€', '12,50€€', '€12'].forEach((value) => {
+      expect(errorOf(`betrag>${value}`)).toBe(`„${value}“ ist keine Zahl. Gib eine Zahl ein, zum Beispiel betrag>12,50.`);
+    });
   });
 
   it('names a wrong date', () => {
-    expect(errorOf('datum>=2026-13-45')).toBe('„2026-13-45“ ist kein Datum. Gib ein Datum ein, zum Beispiel datum>=2026-01-01.');
+    expect(errorOf('datum>=2026-13-45')).toBe('„2026-13-45“ ist kein Datum. Gib ein Datum ein, zum Beispiel datum>=01.01.2026.');
+    expect(errorOf('datum:32.01.2026')).toBe('„32.01.2026“ ist kein Datum. Gib ein Datum ein, zum Beispiel datum>=01.01.2026.');
+    ['30.02.2026', '29.02.2026', '01.13.2026', '13.2026', '0.2026', '2026-13', '01.11.26', '11.26', '26', '01.11.', '1.11.2026.', '01/11/2026'].forEach(
+      (value) => {
+        expect(errorOf(`datum:${value}`)).toBe(`„${value}“ ist kein Datum. Gib ein Datum ein, zum Beispiel datum>=01.01.2026.`);
+      },
+    );
+    expect(errorOf('datum:(11.2026 ODER 32.01.2026)')).toMatch(/^„32.01.2026“ ist kein Datum\./);
     expect(errorOf('datum:2026-02-30')).toMatch(/^„2026-02-30“ ist kein Datum\./);
     expect(errorOf('datum:gestern')).toMatch(/^„gestern“ ist kein Datum\./);
   });
