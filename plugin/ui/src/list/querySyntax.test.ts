@@ -223,6 +223,22 @@ describe('German amounts (spec #81 Q4; P-6, F-1)', () => {
     expect(find(`betrag>1.234,56${NBSP}€ status:neu`)).toEqual(['4']);
     expect(find(`betrag>1${NBSP}234,56`)).toEqual(['4']);
     expect(find(`betrag:(${MINUS}112,00${NBSP}€ ODER 12,50${NBSP}€)`)).toEqual(['3', '5']);
+    expect(find(`betrag:12,50${NBSP}${NBSP}€`)).toEqual(['5']);
+  });
+
+  it('reads the euro sign after a space', () => {
+    expect(find('betrag>12,50 €')).toEqual(['4']);
+    expect(find('betrag>12,50 € status:neu')).toEqual(['4']);
+    expect(find('betrag:(12,50 € ODER 2.840,00 €)')).toEqual(['4', '5']);
+    expect(find('betrag:"12,50 €"')).toEqual(['5']);
+    // A word that starts with the euro sign is a word.
+    expect(find('betrag>12,50 €x')).toEqual([]);
+  });
+
+  it('reads a decimal point before three decimals of a number that starts with 0', () => {
+    expect(numberValue('0.500')).toBe('0.500');
+    expect(numberValue('0.125')).toBe('0.125');
+    expect(find('betrag>0.500 betrag<13')).toEqual(['5']);
   });
 
   it('reads an amount as the last clause before ")" and in the form feld:(a ODER b)', () => {
@@ -234,6 +250,13 @@ describe('German amounts (spec #81 Q4; P-6, F-1)', () => {
   it('keeps a no-break space as a space outside of an amount', () => {
     expect(find(`supermarkt${NBSP}nord`)).toEqual(['1']);
     expect(find(`betrag>12,50${NBSP}status:neu`)).toEqual(['4']);
+    // "2026" and "5abc" are words: no row has them in a search field.
+    expect(find(`betrag>12,50${NBSP}2026`)).toEqual([]);
+    expect(find(`betrag>12${NBSP}5abc`)).toEqual([]);
+    expect(find(`betrag>12${NBSP}arbeitgeber`)).toEqual(['4']);
+    expect(errorOf(`betrag:(12${NBSP}13)`)).toBe('In einer Klammer steht ODER zwischen den Bedingungen. Schreib zum Beispiel ( … ODER … ).');
+    expect(numberValue(`12${NBSP}5`)).toBeNull();
+    expect(numberValue(`12,50${NBSP}234`)).toBeNull();
     expect(find(`empfänger:supermarkt${NBSP}betrag<0`)).toEqual(['1']);
   });
 
@@ -317,6 +340,7 @@ describe('German dates (spec #81 Q4; P-6, F-8)', () => {
     expect(dateValue('2026-11')).toBe('2026-11');
     expect(dateValue('2026')).toBe('2026');
     expect(dateValue('32.01.2026')).toBeNull();
+    expect(dateValue('29.02.0000')).toBe('0000-02-29');
     expect(dateValue('')).toBeNull();
   });
 });
@@ -370,7 +394,7 @@ describe('error messages (CR-1, E-12 to E-14)', () => {
         expect(errorOf(`datum:${value}`)).toBe(`„${value}“ ist kein Datum. Gib ein Datum ein, zum Beispiel datum>=01.01.2026.`);
       },
     );
-    expect(errorOf('datum:(11.2026 ODER 32.01.2026)')).toMatch(/^„32.01.2026“ ist kein Datum\./);
+    expect(errorOf('datum:(11.2026 ODER 32.01.2026)')).toMatch(/^„32\.01\.2026“ ist kein Datum\./);
     expect(errorOf('datum:2026-02-30')).toMatch(/^„2026-02-30“ ist kein Datum\./);
     expect(errorOf('datum:gestern')).toMatch(/^„gestern“ ist kein Datum\./);
   });

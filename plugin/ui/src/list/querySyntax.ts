@@ -81,13 +81,19 @@ const CLAUSE = /^([\p{L}_][\p{L}\p{N}_]*)(>=|<=|:|=|>|<)(.*)$/su;
 
 // A no-break space and a narrow no-break space: "1.234,56 €" has one before the "€" (F-1, F-7).
 const NO_BREAK_SPACES = /[\u00a0\u202f]/g;
-// The parts of an amount after a no-break space: digits with separators, or the "€".
-const AMOUNT_REST = /^(?:[\u00a0\u202f](?:\d[\d.,]*€?|€))+/;
+// The parts of an amount after its first digits: groups of three digits after a no-break space
+// ("1 234,56"), and a "€" after spaces ("12,50 €"). The next sign is the end of the word.
+const AMOUNT_REST = /^(?:[\u00a0\u202f]\d{3})*(?:,\d+)?(?:[ \u00a0\u202f]+€)?(?=$|[\s()"])/;
+// The "€" at the end of an amount, with or without spaces before it.
+const EURO = /[ \u00a0\u202f]*€$/;
+// "1 234,56": a no-break space between groups of three digits.
+const SPACED_NUMBER = /^-?[1-9]\d{0,2}([\u00a0\u202f]\d{3})+(,\d+)?$/;
 // "1.234,56", "1.234": a period between groups of three digits, a comma before the decimals (F-1).
-const GROUPED_NUMBER = /^-?\d{1,3}(\.\d{3})+(,\d+)?$/;
+// "0.500" is no such number: it has a decimal point.
+const GROUPED_NUMBER = /^-?[1-9]\d{0,2}(\.\d{3})+(,\d+)?$/;
 // "12,50", "1234,5": a comma before the decimals.
 const COMMA_NUMBER = /^-?\d+,\d+$/;
-// "12.5", "-50": a decimal point.
+// "12.5", "1234.56": a decimal point.
 const POINT_NUMBER = /^-?\d+(\.\d+)?$/;
 const GERMAN_DAY = /^(\d{1,2})\.(\d{1,2})\.(\d{4})$/;
 const GERMAN_MONTH = /^(\d{1,2})\.(\d{4})$/;
@@ -184,11 +190,12 @@ const messages = {
 
 /**
  * The number of a typed value with a decimal point, or null if the value is no number.
- * "12,50", "1.234,56", "12.5", "−50" (U+2212), "12,50€" and "1.234,56 €" with a no-break space are
- * numbers. A period before exactly three digits is a period between groups (F-1): "1.234" is 1234.
+ * "12,50", "1.234,56", "12.5", "−50" (U+2212), "12,50€" and "1.234,56 €" with a space or a no-break
+ * space are numbers. A period before exactly three digits is a period between groups (F-1): "1.234" is 1234.
  */
 export function numberValue(typed: string): string | null {
-  const value = typed.replace(NO_BREAK_SPACES, '').replace(/€$/, '').replace(/^\u2212/, '-');
+  let value = typed.replace(EURO, '').replace(/^\u2212/, '-');
+  if (SPACED_NUMBER.test(value)) value = value.replace(NO_BREAK_SPACES, '');
   if (GROUPED_NUMBER.test(value)) return value.replace(/\./g, '').replace(',', '.');
   if (COMMA_NUMBER.test(value)) return value.replace(',', '.');
   return POINT_NUMBER.test(value) ? value : null;
@@ -197,8 +204,8 @@ export function numberValue(typed: string): string | null {
 const pad = (digits: string) => digits.padStart(2, '0');
 
 function isDay(year: number, month: number, day: number): boolean {
-  const date = new Date(Date.UTC(year, month - 1, day));
-  date.setUTCFullYear(year); // Date.UTC reads a year below 100 as 19xx.
+  const date = new Date(0);
+  date.setUTCFullYear(year, month - 1, day); // Date.UTC reads a year below 100 as 19xx.
   return date.getUTCFullYear() === year && date.getUTCMonth() === month - 1 && date.getUTCDate() === day;
 }
 
@@ -269,8 +276,8 @@ export function scanQuery<T>(text: string, fields: Array<QueryField<T>>): { toke
     return text.slice(from, i);
   };
   /**
-   * Reads the parts of an amount that follow a no-break space at `i`: "1.234,56 €" is one value.
-   * Only for a number field: in other text, a no-break space separates two words as before.
+   * Reads the parts of an amount that follow a space at `i`: "1.234,56 €" is one value.
+   * Only for a number field: in other text, a space separates two words as before.
    */
   const readAmountRest = (): string => {
     const rest = AMOUNT_REST.exec(text.slice(i))?.[0] ?? '';
