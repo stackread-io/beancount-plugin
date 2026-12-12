@@ -71,29 +71,6 @@ The workflow has 14 steps now. Phase B has steps 6 to 10 (ticket session) and st
 - The repository deletes the head branch after a merge (`delete_branch_on_merge`). This deletes
   the ticket branches and, after step 14, the spec branch.
 
-## Additions, 2026-12-12
-
-Spec #110 closes four gaps of the coordinator. They came up in the run of spec #48. The rules
-are in [`coordinate.md`](../../.claude/skills/develop/coordinate.md).
-
-- **W1. Stop at a limit.** A ticket session that stops at a usage or spend limit gets one message
-  "Setze fort" after the reset time. Only a second stop at a limit goes to the developer.
-- **W2. No idle check-ins.** When no ticket session runs and each open ticket waits for the
-  developer, the coordinator schedules no check-in. The next message of the developer starts
-  step 11 again.
-- **W3. Spec from before ADR 0006.** The coordinator creates the spec branch for the open tickets
-  and starts their sessions with the start prompt of `templates/ticket.md`. The merged tickets
-  stay on `main`.
-- **W4. Shared facts.** The coordinator sends a running ticket session the facts of a merged
-  ticket of the same spec: names, interfaces, file paths.
-
-Decisions of spec #110:
-
-- **Q42. Spec #48 under ADR 0006.** The open tickets of spec #48 (#54, #55, and the work for the target group
-  project manager, without a ticket number yet) run
-  with the spec branch and a coordinator. The merged tickets stay on `main`.
-- **Q43. Gaps W1 to W4.** One K0 change repairs them: `coordinate.md` and this ADR.
-
 ## Sources
 
 - The tools `create_session`, `send_message`, `send_later`, `get_session` and `archive_session`

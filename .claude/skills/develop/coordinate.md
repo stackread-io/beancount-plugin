@@ -2,7 +2,9 @@
 
 The coordinator is the session of phase A. After the release (step 5), it does not build code. It
 keeps the ticket sessions moving, archives each finished session, opens the spec PR and merges it
-into `main` after the approval of the developer.
+into `main` after the approval of the developer. The decisions are in
+[ADR 0006](../../../dev/adr/0006-spec-branch-and-coordinator.md) and
+[ADR 0008](../../../dev/adr/0008-coordinator-limits-idle-waits-old-specs.md).
 
 `OWNER/REPO` is `b0r1sp/beancount-plugin`. `<spec branch>` is `spec/<spec-n>-<slug>`.
 
