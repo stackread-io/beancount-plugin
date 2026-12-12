@@ -23,7 +23,7 @@ Run these commands in `plugin/ui/`:
 | Command | Result |
 | --- | --- |
 | `npm ci` | Installs the dependencies from `package-lock.json`. |
-| `npm run dev` | Starts both pages. The app is on <http://localhost:5173/>: the page "Bericht" on `#bericht/ausgaben` and `#bericht/einnahmen`, a view of its year grid on `#bericht/ausgaben/unterschied`, the lists on `#buchungen` and `#regeln`. The catalog page is on <http://localhost:5173/katalog.html#rahmen>: the lists on `#buchungen` and `#regeln`, the grouped table with trend on `#trend`, the four time charts on `#zeitverlauf`, the two year grids on `#monatsraster`. `#details` opens the details of the newest transaction. |
+| `npm run dev` | Starts both pages. The app is on <http://localhost:5173/>: the page "Bericht" on `#bericht/ausgaben`, `#bericht/einnahmen` and `#bericht/unterschiede`, a view of its year grid on `#bericht/ausgaben/unterschied`, the lists on `#buchungen` and `#regeln`. The catalog page is on <http://localhost:5173/katalog.html#rahmen>: the lists on `#buchungen` and `#regeln`, the grouped table with trend on `#trend`, the four time charts on `#zeitverlauf`, the two year grids on `#monatsraster`. `#details` opens the details of the newest transaction. |
 | `npm test` | Runs the unit tests (Vitest, Testing Library). |
 | `npm run build` | Runs the type check, then builds `index.html` and `katalog.html` into `dist/`. |
 
@@ -47,7 +47,7 @@ Run these commands in `plugin/ui/`:
 | `src/trend/Sparkline.tsx` | `Sparkline` (PT-7): one series of 12 values or fewer, without axes, labels, tooltips and legend (C-18 to C-20). |
 | `src/trend/ChangeIndicator.tsx` | `ChangeIndicator` (PT-7): the change with an arrow icon and the text of `formatChangeOrNew()`. |
 | `src/detail/DetailFlyout.tsx` | `DetailFlyout` (PT-8): push flyout with title, date, header actions, tabs, key facts, reason sentence with value tokens, field table, related sections, one primary action in the footer. |
-| `src/event/EventDetailPage.tsx` | `EventDetailPage` (PT-9): title sentence, status badge, one primary action, tabs, facts, chart panel, history panel. |
+| `src/event/EventDetailPage.tsx` | `EventDetailPage` (PT-9): title sentence, status badge, one optional primary action, tabs, facts, chart panel, history panel. |
 | `src/event/ThresholdChart.tsx` | `ThresholdChart` (PT-9): actual and plan over time, a band above the threshold and a marker. A configuration of `TimeChart`. |
 | `src/chart/TimeChart.tsx` | `TimeChart` (PT-12): a panel with a header, one chart over time, a legend from 2 entries and a text line. One configuration object sets the series, the bands, the reference lines and the markers. |
 | `src/grid/MonthGrid.tsx` | `MonthGrid` (PT-13): a grid of rows × the 12 months of one year on a custom `EuiTable`, with year columns, group rows with sums, a footer row, a count line and an optional popover with terms. `sumRows()` gives the sums of some rows. |
@@ -78,14 +78,30 @@ year.
 | `monthChart.ts` | `monthChartConfig()`: the `TimeChart` configuration of the tabs "Ausgaben" and "Einnahmen", with the title (D-7) and the description (D-33). |
 | `monthGrid.ts` | `monthGridConfig()`: the `MonthGrid` configuration of the tabs "Ausgaben" and "Einnahmen" for one view. `gridViews()`, `parseGridView()` and `gridViewPath()` give the views and their part of the hash. The comment of `monthGridConfig()` tells when a month has no value, an arrow or a note. |
 | `YearGridTab.tsx` | `YearGridTab`: the button group "Werte der Tabelle" and `MonthGrid`. It is the content of the tabs "Ausgaben" and "Einnahmen". |
-| `ReportPage.tsx` | `ReportPage`: page header, chart panel, tab panel and the states of the page. |
+| `differences.ts` | `differences()`: the differences to the budget of the complete months, the largest first. The comment at the top of the file defines which month is in the list. `monthTransactions()` gives the transactions of one category in one month. |
+| `differenceText.ts` | The UI texts of one difference: the titles, the sentence about the difference and the note, the statuses "Notiz fehlt" and "Mit Notiz". |
+| `differenceChart.ts` | `differenceChartConfig()`: the `TimeChart` configuration of the event page of one difference, with the sum of the expenses up to each day, the budget, the band and the marker. |
+| `DifferencesTab.tsx` | `DifferencesTab`: the list "Unterschiede zum Budget" in `ListTable` and the details of one difference in `DetailFlyout` (PT-8). |
+| `DifferenceEventPage.tsx` | `DifferenceEventPage`: the event page of one difference in `EventDetailPage` (PT-9). |
+| `ReportPage.tsx` | `ReportPage`: page header, chart panel, tab panel and the states of the page. `reportCrumbs()` gives the app the breadcrumbs of the page. |
 
-The page keeps its state in the hash (PG-3): `#bericht/<tab>` with the tabs `ausgaben` and
-`einnahmen`. The view of the year grid follows the tab: `#bericht/ausgaben/budget` and
+The page keeps its state in the hash (PG-3): `#bericht/<tab>` with the tabs `ausgaben`,
+`einnahmen` and `unterschiede`. The view of the year grid follows the tab: `#bericht/ausgaben/budget` and
 `#bericht/ausgaben/unterschied`. The view "Ausgegeben" or "Eingenommen" is the default and has no
 part in the hash. If the data has more than one year, the page header shows the select "Jahr", and the
 hash holds a year that is not the newest year: `#bericht/einnahmen?jahr=2025`. The year comes
 after the view: `#bericht/einnahmen/budget?jahr=2025`.
+
+The tab `unterschiede` shows the chart of the last selected tab `ausgaben` or `einnahmen`. Its
+hash holds the open row and the event page:
+
+| Hash | The page shows |
+| --- | --- |
+| `#bericht/unterschiede` | The list "Unterschiede zum Budget". |
+| `#bericht/unterschiede/<id>` | The list and the details of the difference `<id>`, for example `Expenses:Auto-04`. |
+| `#bericht/unterschiede/<id>/verlauf` | The event page of the difference `<id>` in place of the report. The breadcrumb "Bericht" goes back to the open row. |
+
+For an `<id>` that the book does not have, the page goes to `#bericht/unterschiede`.
 
 The page has these states:
 
@@ -98,6 +114,7 @@ The page has these states:
 | The year has no running month | The chart and its title have no expected amount. |
 | The tab has no booked amount | The empty state "Noch keine Ausgaben" or "Noch keine Einnahmen" replaces the chart. |
 | The tab has no category with a budget or a booked amount | The empty state "Noch keine Kategorien" replaces the year grid. |
+| The book has no difference to the budget | The tab label is "Unterschiede (0)". The empty state "Keine Unterschiede zum Budget" replaces the list (ST-1). |
 | The data is the demo household | The badge "Testbuch" in the page header. |
 | `local.json` exists and cannot be read | The error banner "Das Buch kann nicht gelesen werden" under the page header, with the line of the error or the name of the entry. The page shows the demo household (E-2, E-16). |
 
@@ -157,11 +174,13 @@ component. Examples: `src/demo/buchungen.ts` and `src/demo/regeln.ts`.
    2. `texts`: singular and plural for the count line, the placeholder of the search field, and
       the two empty states (ST-1, ST-2). The plural also names the skeleton:
       "Buchungen werden geladen" (ST-4).
-   3. `columns`: one entry for each field with a column type. Give `widthEm` to `text` and
+   3. `columns`: one entry for each field with a column type. The comment of `ColumnType` in
+      `src/list/types.ts` lists the types and their formats. Give `widthEm` to `text` and
       `tags` columns. Give `ariaLabel` and `ariaDescription` to a `sparkline` column (D-31, D-33). Set `visible: false` for a
       column that "Spalten auswählen" shows on request.
    4. `searchFields`, `filters` and `status` (each status value with a text and a severity, HS-0 to
-      HS-5).
+      HS-5). Give a warning status a `tooltip` that tells where the user repairs the object (HS-3).
+      A value of the status field without a status value shows as plain text.
    5. `defaultSort`: transactions by date, the newest first (PG-9).
    6. `rowActions`: verb and noun for each label (CR-2). The first 2 actions show in the row; more
       go into "…" (PG-10).
@@ -236,6 +255,7 @@ error without `ariaLabel` or `ariaDescription`.
 2. Format each value with `src/format.ts` before you give it to the page (F-13). Use
    `formatWholeAmount()` in the title, the facts and the chart (F-5).
 3. Give `EventDetailPage` 3 facts at maximum. The page adds the status as the fourth fact (BU-5).
+   Leave out `primaryAction` when the user can do the action only in the chat (BU-4).
 4. Give `tabHref` a function that puts the tab into the hash, so a reload shows the same tab
    (PG-3).
 5. Give `ThresholdChart` a title with the measure, the unit and the period (D-7), a description

@@ -49,6 +49,13 @@ describe('EventDetailPage with the demo data', () => {
     expect(buttons[0].className).toMatch(/fill/);
   });
 
+  it('has no button in the page header without a primary action (BU-4)', () => {
+    const { primaryAction: _primaryAction, ...withoutAction } = BASE;
+    renderInTemplate(<EventDetailPage {...withoutAction} />);
+    expect(screen.getByRole('heading', { level: 1 })).toBeInTheDocument();
+    expect(document.querySelector('.euiPageHeader .euiButton')).toBeNull();
+  });
+
   it('shows 4 facts in a description list, the status as a badge with text (BU-5, PG-11, CR-4)', () => {
     const { container } = renderInTemplate(<EventPage />);
     const titles = Array.from(container.querySelectorAll('.euiDescriptionList__title')).map((el) => el.textContent);

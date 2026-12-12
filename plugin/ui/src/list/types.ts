@@ -16,8 +16,14 @@ export type Severity = 'unknown' | 'good' | 'neutral' | 'warning' | 'risk' | 'da
  * format function (PG-4 to PG-7, CR-6):
  * - `text`: left, the width of the column configuration.
  * - `amount`: right, `formatAmount`, tabular numerals.
+ * - `wholeAmount`: right, `formatWholeAmount`, tabular numerals: the sum of a category in a period
+ *   (F-5).
+ * - `signedAmount`: right, `formatSignedAmount` in whole euros, tabular numerals: a difference
+ *   (F-4, F-5).
  * - `number`: right, `formatCount`, tabular numerals.
  * - `date`: left, `formatDate`, tabular numerals.
+ * - `month`: left, `formatMonth`: "Oktober 2026" (F-9, F-10). The field holds an ISO month
+ *   ("2026-10"), so the column sorts by time.
  * - `status`: `EuiHealth` or `EuiBadge` with the text and the severity color (PG-11, HS-7).
  * - `tags`: one hollow `EuiBadge` for each tag.
  * - `sparkline`: a line of 12 values or fewer, without axes, labels and tooltips (C-18 to C-20).
@@ -26,16 +32,33 @@ export type Severity = 'unknown' | 'good' | 'neutral' | 'warning' | 'risk' | 'da
  * - `change`: right, a change in percent with an arrow icon and a text, `formatChangeOrNew`
  *   (F-4, CR-4). The field holds the percent, or `null` for "Neu". Not sortable.
  */
-export type ColumnType = 'text' | 'amount' | 'number' | 'date' | 'status' | 'tags' | 'sparkline' | 'change';
+export type ColumnType =
+  | 'text'
+  | 'amount'
+  | 'wholeAmount'
+  | 'signedAmount'
+  | 'number'
+  | 'date'
+  | 'month'
+  | 'status'
+  | 'tags'
+  | 'sparkline'
+  | 'change';
 
 /** One column of the table. */
 export interface ListColumn<T> {
-  /** The field of the item. An `amount` or `number` column needs a number, a `date` column an ISO date. */
+  /**
+   * The field of the item. An `amount`, `wholeAmount`, `signedAmount` or `number` column needs a
+   * number, a `date` column an ISO date, a `month` column an ISO month.
+   */
   field: keyof T & string;
   /** The column title. Keep it short (PG-5). */
   name: string;
   type: ColumnType;
-  /** Only for `text` and `tags`: the width in `em`. The default is 12. */
+  /**
+   * Only for `text`, `tags` and `status`: the width in `em`. The default is 12, for `status` 10.
+   * Give a `status` column more width when a value without a status entry shows as a long text.
+   */
   widthEm?: number;
   /** The column can be sorted. The default is true. */
   sortable?: boolean;
@@ -57,9 +80,17 @@ export interface ListColumn<T> {
 export interface StatusValue {
   label: string;
   severity: Severity;
+  /**
+   * A tooltip on the status. A warning status tells here where the user repairs the object (HS-3),
+   * for example "Schreib die Notiz im Chat." Fewer than 40 words (H-5).
+   */
+  tooltip?: string;
 }
 
-/** The status of the items (PG-11). The `status` column and the status filter use it. */
+/**
+ * The status of the items (PG-11). The `status` column and the status filter use it. A value of
+ * the field without an entry in `values` shows as plain text.
+ */
 export interface StatusConfig<T> {
   field: keyof T & string;
   /** `health`: a colored dot and a text. `badge`: a colored badge with a text. */
@@ -152,6 +183,11 @@ export interface ListTexts {
    */
   singular: string;
   plural: string;
+  /**
+   * The plural after "von" in the count line, when it differs from `plural`:
+   * "1–12 von 12 Unterschieden".
+   */
+  pluralDative?: string;
   /** Placeholder and accessible name of the search field: "Buchungen durchsuchen". */
   searchPlaceholder: string;
   /** Empty state when the data type has no items yet (ST-1, ST-2). */

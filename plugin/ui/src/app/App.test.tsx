@@ -60,6 +60,24 @@ describe('App "Haushaltsbuch"', () => {
     expect(screen.getByRole('tab', { name: 'Einnahmen' })).toHaveAttribute('aria-selected', 'true');
   });
 
+  it('shows the event page of a difference with a breadcrumb back to the open row (PT-9, PG-2)', async () => {
+    renderApp('#bericht/unterschiede/Expenses:Auto-04/verlauf');
+    expect(await screen.findByRole('heading', { name: /^Auto: 108\s€ unter Budget im April 2026$/, level: 1 })).toBeInTheDocument();
+    expect(breadcrumbs()).toEqual(['Haushaltsbuch', 'Bericht', 'Verlauf']);
+    const path = screen.getByRole('navigation', { name: 'Seitenpfad' });
+    expect(within(path).getByRole('link', { name: 'Bericht' })).toHaveAttribute(
+      'href',
+      '#bericht/unterschiede/Expenses:Auto-04',
+    );
+    // Back to the report: the tab "Unterschiede" with the details of the row.
+    act(() => {
+      window.location.hash = '#bericht/unterschiede/Expenses:Auto-04';
+      window.dispatchEvent(new HashChangeEvent('hashchange'));
+    });
+    expect(screen.getByRole('heading', { name: 'Auto im April 2026', level: 2 })).toBeInTheDocument();
+    expect(breadcrumbs()).toEqual(['Haushaltsbuch', 'Bericht']);
+  });
+
   it('shows the lists "Buchungen" and "Regeln" without the control of the catalog', () => {
     renderApp('#buchungen');
     expect(screen.getByRole('heading', { name: 'Buchungen', level: 1 })).toBeInTheDocument();

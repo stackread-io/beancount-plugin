@@ -152,6 +152,70 @@ describe('ListTable columns (PG-4 to PG-7, PG-11, CR-6)', () => {
     expect(nameCell.innerHTML).not.toContain('right');
   });
 
+  it('formats whole amounts, differences and months with src/format.ts (F-4, F-5, F-10)', () => {
+    interface Row {
+      id: string;
+      month: string;
+      budget: number;
+      difference: number;
+    }
+    const config: ListConfig<Row> = {
+      ...(makeConfig() as unknown as ListConfig<Row>),
+      columns: [
+        { field: 'month', name: 'Monat', type: 'month' },
+        { field: 'budget', name: 'Budget', type: 'wholeAmount' },
+        { field: 'difference', name: 'Unterschied', type: 'signedAmount' },
+      ],
+      searchFields: [],
+      filters: [],
+      status: undefined,
+      defaultSort: { field: 'month', direction: 'asc' },
+    };
+    const rows: Row[] = [
+      { id: 'b', month: '2026-10', budget: 1620.4, difference: 371.6 },
+      { id: 'a', month: '2026-04', budget: 180, difference: -108 },
+    ];
+    renderWithEui(<ListTable config={config} items={rows} />);
+    // The column sorts by time, not by the name of the month.
+    const months = screen.getAllByText(/ 2026$/).map((cell) => cell.textContent);
+    expect(months).toEqual(['April 2026', 'Oktober 2026']);
+    expect(screen.getByText('1.620 €').closest('td')!.innerHTML).toContain('right');
+    expect(screen.getByText('+372 €')).toBeInTheDocument();
+    expect(screen.getByText('−108 €')).toBeInTheDocument();
+  });
+
+  it('shows a status with a tooltip on an element that the keyboard reaches (HS-3, PG-12)', async () => {
+    const config = makeConfig({
+      status: {
+        field: 'status',
+        display: 'badge',
+        values: {
+          ok: { label: 'Gebucht', severity: 'good' },
+          check: { label: 'Offen', severity: 'warning', tooltip: 'Buch die Zahlung im Chat.' },
+        },
+      },
+    });
+    renderWithEui(<ListTable config={config} items={items.slice(0, 2)} />);
+    const anchor = screen.getByText('Offen').closest('[tabindex="0"]') as HTMLElement;
+    expect(anchor).toBeInTheDocument();
+    expect(screen.getByText('Gebucht').closest('[tabindex="0"]')).toBeNull();
+    fireEvent.mouseOver(anchor);
+    expect(await screen.findByText('Buch die Zahlung im Chat.')).toBeInTheDocument();
+  });
+
+  it('shows a value without a status entry as plain text, in the width of the column', () => {
+    const config = makeConfig({
+      columns: [
+        { field: 'name', name: 'Name', type: 'status', widthEm: 18 },
+        { field: 'status', name: 'Status', type: 'status' },
+      ],
+    });
+    renderWithEui(<ListTable config={config} items={items.slice(0, 2)} />);
+    expect(screen.getByText('Eintrag 01').closest('.euiBadge, .euiHealth')).toBeNull();
+    expect(screen.getByRole('columnheader', { name: /Name/ }).getAttribute('style')).toContain('18em');
+    expect(screen.getByRole('columnheader', { name: /Status/ }).getAttribute('style')).toContain('10em');
+  });
+
   it('sets the width of each column in em', () => {
     renderWithEui(<ListTable config={makeConfig()} items={items} />);
     const header = screen.getByRole('columnheader', { name: /Betrag/ });

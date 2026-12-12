@@ -5,7 +5,7 @@ import { demoHousehold } from '../demo/haushalt';
 import { NBSP } from '../format';
 import { stubChartSize } from '../test/chartSize';
 import { renderWithEui } from '../test/renderWithEui';
-import { parseReportPath, reportHash, ReportPage } from './ReportPage';
+import { differenceHash, parseReportPath, reportCrumbs, reportHash, reportSegments, ReportPage } from './ReportPage';
 import type { Book, ReportData } from './types';
 
 stubChartSize();
@@ -52,7 +52,7 @@ describe('ReportPage', () => {
     expect(screen.getByRole('heading', { name: 'Bericht', level: 1 })).toBeInTheDocument();
   });
 
-  it('shows the header, the badge "Testbuch", the chart of the expenses and two tabs', async () => {
+  it('shows the header, the badge "Testbuch", the chart of the expenses and the tabs', async () => {
     await renderReport(demo(), 'ausgaben');
     expect(screen.getByRole('heading', { name: 'Bericht 2026', level: 1 })).toBeInTheDocument();
     expect(screen.getByText('Buchungen bis 7. Dezember 2026.')).toBeInTheDocument();
@@ -61,7 +61,11 @@ describe('ReportPage', () => {
     expect(screen.getByText(/^Ausgaben je Monat 2026 gegen das Budget\. \d+ von 11 Monaten/)).toBeInTheDocument();
     // The legend: the booked amount, the expected amount of the running month and the budget.
     expect(legend()).toEqual(['Ausgegeben', 'Erwartet bis Monatsende', 'Budget']);
-    expect(screen.getAllByRole('tab').map((tab) => tab.textContent)).toEqual(['Ausgaben', 'Einnahmen']);
+    expect(screen.getAllByRole('tab').map((tab) => tab.textContent)).toEqual([
+      'Ausgaben',
+      'Einnahmen',
+      'Unterschiede (10)',
+    ]);
     expect(screen.getByRole('tab', { name: 'Ausgaben' })).toHaveAttribute('aria-selected', 'true');
     expect(screen.getByRole('tab', { name: 'Einnahmen' })).toHaveAttribute('href', '#bericht/einnahmen');
     // One book: no year select. With a budget: no callout.
@@ -192,9 +196,32 @@ describe('parseReportPath and reportHash', () => {
     expect(parseReportPath('abc?jahr=x')).toEqual({ tab: 'ausgaben', year: undefined });
   });
 
+  it('reads the open difference and the event page (PG-3)', () => {
+    expect(reportSegments(undefined)).toEqual([]);
+    expect(reportSegments('unterschiede')).toEqual([]);
+    expect(reportSegments('unterschiede/Expenses:Auto-04')).toEqual(['Expenses:Auto-04']);
+    expect(reportSegments('unterschiede/Expenses:B%C3%BCcher-04/verlauf?jahr=2025')).toEqual([
+      'Expenses:Bücher-04',
+      'verlauf',
+    ]);
+  });
+
   it('writes the tab and the year', () => {
     expect(reportHash('ausgaben')).toBe('#bericht/ausgaben');
     expect(reportHash('einnahmen', 2025)).toBe('#bericht/einnahmen?jahr=2025');
+    expect(differenceHash(undefined)).toBe('#bericht/unterschiede');
+    expect(differenceHash(undefined, 'Expenses:Auto-04')).toBe('#bericht/unterschiede/Expenses:Auto-04');
+    expect(differenceHash(2025, 'Expenses:Auto-04', true)).toBe(
+      '#bericht/unterschiede/Expenses:Auto-04/verlauf?jahr=2025',
+    );
+  });
+
+  it('gives the breadcrumbs of the event page a link back to the open row (PG-2)', () => {
+    expect(reportCrumbs('Bericht', 'unterschiede/Expenses:Auto-04')).toEqual([{ label: 'Bericht' }]);
+    expect(reportCrumbs('Bericht', 'unterschiede/Expenses:Auto-04/verlauf?jahr=2025')).toEqual([
+      { label: 'Bericht', hash: '#bericht/unterschiede/Expenses:Auto-04?jahr=2025' },
+      { label: 'Verlauf' },
+    ]);
   });
 
   it('reads the view of a tab and writes it before the year (PG-3)', () => {

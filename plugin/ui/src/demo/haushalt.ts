@@ -60,13 +60,20 @@ const VARIABLE: VariableSpending[] = [
   { account: 'Expenses:Urlaub', label: 'Urlaub', budget: 0, budgetIn: { 7: 1800 }, payees: ['Reisebüro', 'Pension am See'], bookings: 3 },
 ];
 
-/** Months in which a category differs from its budget for a reason. Each one has a note. */
-const DIFFERENCES: Array<{ account: string; month: number; factor: number; note: string }> = [
+/**
+ * Months in which a category differs from its budget. An entry with a note has a reason. An entry
+ * without a note shows the status "Notiz fehlt" in the tab "Unterschiede".
+ */
+const DIFFERENCES: Array<{ account: string; month: number; factor: number; note?: string }> = [
   { account: 'Expenses:Lebensmittel', month: 10, factor: 1.6, note: 'Familienfeier mit 20 Gästen' },
   { account: 'Expenses:Kleidung', month: 9, factor: 2.3, note: 'Schulbeginn: Schuhe und Jacke' },
   { account: 'Expenses:Auto', month: 4, factor: 0.4, note: 'Auto 3 Wochen in der Werkstatt' },
   { account: 'Expenses:Freizeit', month: 6, factor: 1.9, note: 'Geburtstagsfeier' },
   { account: 'Expenses:Urlaub', month: 7, factor: 1.15, note: 'Unterkunft teurer als gedacht' },
+  { account: 'Expenses:Gesundheit', month: 3, factor: 2.4 },
+  { account: 'Expenses:Kleidung', month: 5, factor: 0.3 },
+  { account: 'Expenses:Auto', month: 8, factor: 1.5 },
+  { account: 'Expenses:Freizeit', month: 11, factor: 1.55 },
 ];
 // A second payment for energy in Februar, with a note.
 const ENERGY_EXTRA = { account: 'Expenses:Wohnen:Energie', month: 2, day: 14, amount: 280, note: 'Nachzahlung aus der Jahresabrechnung' };
@@ -147,7 +154,9 @@ export function demoHousehold(): Book {
   transactions.sort((a, b) => a.date.localeCompare(b.date));
 
   const notes: Note[] = [
-    ...DIFFERENCES.map((entry) => ({ account: entry.account, month: entry.month, text: entry.note })),
+    ...DIFFERENCES.flatMap((entry) =>
+      entry.note ? [{ account: entry.account, month: entry.month, text: entry.note }] : [],
+    ),
     { account: ENERGY_EXTRA.account, month: ENERGY_EXTRA.month, text: ENERGY_EXTRA.note },
   ];
 

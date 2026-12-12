@@ -155,7 +155,8 @@ pattern. They are examples, not a model to copy.
 ## PT-9: Event detail page with a threshold chart
 
 - **Structure:** the title is a sentence with the value ("Lebensmittel 18 % über Plan"). A status
-  badge and one primary action in the page header (PG-1, BU-4). Tabs (PG-3). A grid of facts:
+  badge and one primary action at maximum in the page header (PG-1, BU-4): none when the user can
+  do the action only in the chat. Tabs (PG-3). A grid of facts:
   actual, expected, period, status. A panel with the threshold chart at full width (D-27). Then the
   history panel. The threshold band and the marker have a text label (D-36, CR-4).
 - **Base:** `EventDetailPage` and `ThresholdChart` in `plugin/ui/src/event/`. `ThresholdChart` is a
