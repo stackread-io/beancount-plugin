@@ -248,7 +248,7 @@ describe('ListTable search syntax feld:wert (spec #81, ADR 0006)', () => {
   const searchBox = () => screen.getByRole('searchbox', { name: 'Einträge durchsuchen' }) as HTMLInputElement;
   const type = (value: string) => fireEvent.change(searchBox(), { target: { value } });
   const statusFilter = () => screen.getByRole('button', { name: /^Status.*Filter/ });
-  const numberError = '„12x“ ist keine Zahl. Gib eine Zahl ein, zum Beispiel betrag>12.5.';
+  const numberError = '„12x“ ist keine Zahl. Gib eine Zahl ein, zum Beispiel betrag>12,50.';
 
   afterEach(() => {
     vi.useRealTimers();
