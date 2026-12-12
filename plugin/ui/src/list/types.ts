@@ -32,7 +32,10 @@ export type ColumnType = 'text' | 'amount' | 'number' | 'date' | 'status' | 'tag
 export interface ListColumn<T> {
   /** The field of the item. An `amount` or `number` column needs a number, a `date` column an ISO date. */
   field: keyof T & string;
-  /** The column title. Keep it short (PG-5). */
+  /**
+   * The column title. Keep it short (PG-5). In lowercase, it is also the name of the field in the
+   * search syntax: "Empfänger" gives `empfänger` (H-28). Give each column its own title.
+   */
   name: string;
   type: ColumnType;
   /** Only for `text` and `tags`: the width in `em`. The default is 12. */
@@ -68,7 +71,11 @@ export interface StatusConfig<T> {
   values: Record<string, StatusValue>;
 }
 
-/** One filter button of the toolbar. The options come from the values of the field. */
+/**
+ * One filter button of the toolbar. The options come from the values of the field. The button
+ * writes the clause of its field into the search text. Without a column for the field, the label
+ * in lowercase is the name of the field in the search syntax.
+ */
 export interface ListFilter<T> {
   field: keyof T & string;
   label: string;

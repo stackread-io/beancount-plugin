@@ -1,7 +1,7 @@
-import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { act, fireEvent, screen, waitFor, within } from '@testing-library/react';
 import { renderWithEui } from '../test/renderWithEui';
-import { ListTable } from './ListTable';
+import { ListTable, QUERY_ERROR_DELAY_MS } from './ListTable';
 import { PAGE_SIZE_STORAGE_KEY } from './pageSize';
 import type { ItemAction, ListConfig } from './types';
 
@@ -241,6 +241,186 @@ describe('ListTable filters (FL-9)', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Filter zurücksetzen' }));
     expect(screen.getByText('1–25 von 45 Einträge')).toBeInTheDocument();
     expect(screen.queryByRole('button', { name: 'Filter zurücksetzen' })).not.toBeInTheDocument();
+  });
+});
+
+describe('ListTable search syntax feld:wert (spec #81, ADR 0006)', () => {
+  const searchBox = () => screen.getByRole('searchbox', { name: 'Einträge durchsuchen' }) as HTMLInputElement;
+  const type = (value: string) => fireEvent.change(searchBox(), { target: { value } });
+  const statusFilter = () => screen.getByRole('button', { name: /^Status.*Filter/ });
+  const numberError = '„12x“ ist keine Zahl. Gib eine Zahl ein, zum Beispiel betrag>12.5.';
+
+  afterEach(() => {
+    vi.useRealTimers();
+  });
+
+  it('shows only the rows that match the clauses, and their count', () => {
+    renderWithEui(<ListTable config={makeConfig()} items={items} />);
+    type('name:eintrag betrag>400');
+    expect(bodyRows()).toHaveLength(4);
+    expect(screen.getByText('1–4 von 4 Einträge')).toBeInTheDocument();
+    type('NAME:"eintrag 07"');
+    expect(bodyRows()).toHaveLength(1);
+    expect(screen.getByText('1 von 1 Eintrag')).toBeInTheDocument();
+    type('schlagwoerter:dauer');
+    expect(screen.getByText('1 von 1 Eintrag')).toBeInTheDocument();
+    type('-status:gebucht datum>=2026-11-20');
+    expect(screen.getByText('1–3 von 3 Einträge')).toBeInTheDocument();
+  });
+
+  it('searches a word without a field in the search fields, as before', () => {
+    renderWithEui(<ListTable config={makeConfig()} items={items} />);
+    type('eintrag 1');
+    expect(screen.getByText('1–14 von 14 Einträge')).toBeInTheDocument();
+    // "Offen" is the text of a status, not a text of the search field "name".
+    type('offen');
+    expect(screen.getByRole('heading', { name: 'Keine Einträge gefunden' })).toBeInTheDocument();
+  });
+
+  it('shows an error under the field after a pause, keeps the last valid result and announces the error', () => {
+    vi.useFakeTimers();
+    renderWithEui(<ListTable config={makeConfig()} items={items} />);
+    // The live region is there from the first render. EuiScreenReaderLive has two regions and
+    // writes each new text into the other one.
+    const live = screen.getAllByRole('status')[0].parentElement!;
+    expect(live).toHaveTextContent('');
+    type('betrag>400');
+    expect(screen.getByText('1–4 von 4 Einträge')).toBeInTheDocument();
+
+    type('betrag>12x');
+    act(() => {
+      vi.advanceTimersByTime(QUERY_ERROR_DELAY_MS - 1);
+    });
+    expect(screen.queryByText(numberError)).not.toBeInTheDocument();
+    expect(searchBox()).not.toHaveAttribute('aria-invalid', 'true');
+    act(() => {
+      vi.advanceTimersByTime(1);
+    });
+
+    const error = screen.getByText(numberError, { selector: '.euiFormErrorText' });
+    expect(searchBox()).toHaveAttribute('aria-invalid', 'true');
+    expect(searchBox().getAttribute('aria-describedby')?.split(' ')).toContain(error.id);
+    expect(live).toHaveTextContent(numberError);
+    expect(within(live).getByText(numberError)).toHaveAttribute('aria-live', 'polite');
+    // The table keeps the result of "betrag>400", and the count line says so.
+    expect(bodyRows()).toHaveLength(4);
+    expect(screen.getByText('1–4 von 4 Einträge, Ergebnis der letzten gültigen Suche')).toBeInTheDocument();
+
+    type('betrag>420');
+    expect(screen.queryByText(numberError, { selector: '.euiFormErrorText' })).not.toBeInTheDocument();
+    expect(live).toHaveTextContent('');
+    expect(searchBox()).not.toHaveAttribute('aria-invalid', 'true');
+    expect(screen.getByText('1–2 von 2 Einträge')).toBeInTheDocument();
+  });
+
+  it('changes a message that shows at once when the text gets a different error', () => {
+    vi.useFakeTimers();
+    renderWithEui(<ListTable config={makeConfig()} items={items} />);
+    type('betrag>12x');
+    act(() => {
+      vi.advanceTimersByTime(QUERY_ERROR_DELAY_MS);
+    });
+    expect(screen.getByText(numberError, { selector: '.euiFormErrorText' })).toBeInTheDocument();
+    type('foo:1');
+    expect(screen.queryByText(numberError, { selector: '.euiFormErrorText' })).not.toBeInTheDocument();
+    expect(screen.getByText(/^„foo“ ist kein Feld dieser Liste\./, { selector: '.euiFormErrorText' })).toBeInTheDocument();
+  });
+
+  it('keeps the filter button and the table in agreement when an option is a part of a different option', async () => {
+    const config = makeConfig({
+      status: {
+        field: 'status',
+        display: 'health',
+        values: { ok: { label: 'Nicht offen', severity: 'good' }, check: { label: 'Offen', severity: 'warning' } },
+      },
+    });
+    renderWithEui(<ListTable config={config} items={items} />);
+    fireEvent.click(statusFilter());
+    fireEvent.click(await screen.findByRole('option', { name: /^Offen/ }));
+    expect(searchBox().value).toBe('status=offen');
+    expect(screen.getByText('1–15 von 15 Einträge')).toBeInTheDocument();
+    expect(statusFilter()).toHaveAccessibleName(/1 aktive Filter/);
+    // A typed "contains" clause finds both texts, and the button marks both options.
+    type('status:offen');
+    expect(screen.getByText('1–25 von 45 Einträge')).toBeInTheDocument();
+    expect(statusFilter()).toHaveAccessibleName(/2 aktive Filter/);
+  });
+
+  it('does not show an error that the user repairs during the pause', () => {
+    vi.useFakeTimers();
+    renderWithEui(<ListTable config={makeConfig()} items={items} />);
+    type('status:');
+    act(() => {
+      vi.advanceTimersByTime(QUERY_ERROR_DELAY_MS - 100);
+    });
+    type('status:offen');
+    act(() => {
+      vi.advanceTimersByTime(QUERY_ERROR_DELAY_MS);
+    });
+    expect(screen.queryByText(/fehlt ein Wert/)).not.toBeInTheDocument();
+    expect(screen.getByText('1–15 von 15 Einträge')).toBeInTheDocument();
+  });
+
+  it('shows the note of the last valid search also while rows are selected', () => {
+    vi.useFakeTimers();
+    renderWithEui(<ListTable config={makeConfig()} items={items} />);
+    type('foo:bar');
+    act(() => {
+      vi.advanceTimersByTime(QUERY_ERROR_DELAY_MS);
+    });
+    expect(screen.getByText('1–25 von 45 Einträge, Ergebnis der letzten gültigen Suche')).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('checkbox', { name: 'Zeile 1 auswählen' }));
+    expect(screen.getByRole('button', { name: '1 ausgewählt' })).toBeInTheDocument();
+    expect(screen.getByText('Ergebnis der letzten gültigen Suche')).toBeInTheDocument();
+  });
+
+  it('writes the clause of a filter button into the text and keeps the other text as typed', async () => {
+    renderWithEui(<ListTable config={makeConfig()} items={items} />);
+    type('Eintrag  betrag>100');
+    fireEvent.click(statusFilter());
+    fireEvent.click(await screen.findByRole('option', { name: /Offen/ }));
+    expect(searchBox().value).toBe('Eintrag  betrag>100 status:offen');
+    expect(screen.getByText('1–11 von 11 Einträge')).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('option', { name: /Gebucht/ }));
+    expect(searchBox().value).toBe('Eintrag  betrag>100 status:(gebucht ODER offen)');
+    expect(screen.getByText('1–25 von 34 Einträge')).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('option', { name: /Gebucht/ }));
+    fireEvent.click(screen.getByRole('option', { name: /Offen/ }));
+    expect(searchBox().value).toBe('Eintrag  betrag>100');
+  });
+
+  it('marks the filter button and its count for a typed clause, and keeps the count of options', async () => {
+    renderWithEui(<ListTable config={makeConfig()} items={items} />);
+    type('Status:(Offen ODER gebucht) betrag>100');
+    const button = statusFilter();
+    expect(button).toHaveAccessibleName(/2 aktive Filter/);
+    type('status:offen');
+    expect(button).toHaveAccessibleName(/1 aktive Filter/);
+    fireEvent.click(button);
+    expect(await screen.findByRole('option', { name: /Offen/ })).toHaveAttribute('aria-checked', 'true');
+    expect(screen.getByRole('option', { name: /Gebucht/ })).toHaveAttribute('aria-checked', 'false');
+    type('betrag>100');
+    expect(button).toHaveAccessibleName(/2 Filter verfügbar/);
+    expect(within(button).getByText('2')).toBeInTheDocument();
+  });
+
+  it('empties the query with "Filter zurücksetzen"', () => {
+    renderWithEui(<ListTable config={makeConfig()} items={items} />);
+    type('status:offen betrag>100');
+    fireEvent.click(screen.getByRole('button', { name: 'Filter zurücksetzen' }));
+    expect(searchBox().value).toBe('');
+    expect(screen.getByText('1–25 von 45 Einträge')).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Filter zurücksetzen' })).not.toBeInTheDocument();
+  });
+
+  it('aligns the toolbar at the top, so that the buttons stay in line with the field (P6)', () => {
+    renderWithEui(<ListTable config={makeConfig()} items={items} />);
+    type('status:offen');
+    const toolbar = searchBox().closest('.euiFlexGroup')!;
+    expect(toolbar.className).toMatch(/flexStart-flexStart/);
+    const height = screen.getByRole('button', { name: 'Spalten auswählen' }).closest<HTMLElement>('.euiFlexItem')!.style.minHeight;
+    expect(height).not.toBe('');
+    expect(screen.getByRole('button', { name: 'Filter zurücksetzen' }).closest<HTMLElement>('.euiFlexItem')!.style.minHeight).toBe(height);
   });
 });
 

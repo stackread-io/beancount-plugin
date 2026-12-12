@@ -115,3 +115,33 @@ All mechanisms in this section are optional.
   (LCP)" in bold text and the definition under it.
 - **H-27** Put all related definitions of a chart or a table in one location. Do not distribute
   them over many tooltips.
+
+### Search syntax in a search field
+
+These rules apply to a search field that reads conditions in the form `feld:wert`, for example
+`empfänger:supermarkt betrag<-50`. The base is the search field of `ListTable`
+([PT-10](../design/patterns.md#pt-10-list-page), [ADR 0006](../adr/0006-list-query-syntax.md)).
+
+- **H-28** Take the name of each field from the title of its column, in lowercase, without spaces:
+  "Empfänger" gives `empfänger`. Do not invent a second name for a column (V-11). Accept any case
+  and the form without umlauts: `Empfänger`, `empfaenger` (P-6).
+- **H-29** Use German keywords. Show `ODER`, and also accept `OR` (CR-1). The operators are signs:
+  `:` contains, `=` is exactly, `>`, `>=`, `<`, `<=`, `-` before a condition for "not", `( )` for
+  a group.
+- **H-30** Accept a value as the view shows it: an amount as "1.234,56" or "12,50", a date as
+  "07.12.2026", a month as "11.2026", a year as "2026" (F-1, F-8). Also accept a decimal point and
+  an ISO date (P-6). An amount has the sign of its column: `betrag<-50` finds the expenses below
+  −50 € (F-3).
+- **H-31** Keep the simple search. A word without a field searches as before the syntax (P-2).
+- **H-32** Show an error of the syntax directly under the field, in the error style of E-17, steps
+  3 and 4. One field needs no summary callout. Do not use a tooltip or a toast (AP-8). The text
+  tells the problem and the repair with an example for this list (E-12 to E-14). Show the error
+  after a pause of 700 ms, not at each key. Connect the text to the field with `aria-describedby`,
+  and announce it with a live region.
+- **H-33** During an error, keep the result of the last search without an error. Tell it in the
+  count line: "1–3 von 3 Buchungen, Ergebnis der letzten gültigen Suche" (FL-9, TB-2).
+- **H-34** Keep the text as the user typed it. A control that changes the search, for example a
+  filter button, changes only the condition of its field: `status:offen`,
+  `status:(offen ODER neu)`. A typed condition marks the control (FL-9). Give the link
+  "Suchsyntax anzeigen" under the field (H-21). Its reference lists the fields of this list with
+  type and format, the operators and examples from the data of the list (H-22).

@@ -34,6 +34,7 @@ Run these commands in `plugin/ui/`:
 | `src/list/ListPage.tsx` | `ListPage` (PT-10): page header with the buttons in the order of S-9, optional metric row, `ListTable`. |
 | `src/list/types.ts` | Types of the list configuration (`ListConfig`, `ListColumn`, `ItemAction`, `BulkAction`, `HeaderActions`, `ActionResult`, `Confirmation`). |
 | `src/list/columns.tsx` | The EUI column for each column type: alignment, width in `em`, tabular numerals, format function, status (one mapping of the status colors: `SEVERITY_TOKEN` for the dot, `SEVERITY_BADGE_COLOR` for the badge), sparkline, change, the link of a row that opens its details. |
+| `src/list/querySyntax.ts` | The search syntax `feld:wert` of `ListTable` ([ADR 0006](../../dev/adr/0006-list-query-syntax.md)): the fields from the columns, the parse with `EuiSearchBar.Query`, the German error messages, the evaluation, and the clause of a filter button. |
 | `src/list/pageSize.ts` | 25 rows, the options 10, 25, 50, 100 and the number of rows in `localStorage` (TB-7 to TB-10). |
 | `src/list/useResultToast.tsx` | The toast after an action, with "Rückgängig machen" (ST-6, FL-1). |
 | `src/trend/GroupedTrendTable.tsx` | `GroupedTrendTable` (PT-7): a configuration of `ListTable` with one row for each group, a sparkline, the change and an expanded row with the newest 5 entries. |
@@ -73,9 +74,15 @@ component. Examples: `src/demo/buchungen.ts` and `src/demo/regeln.ts`.
       "Buchungen werden geladen" (ST-4).
    3. `columns`: one entry for each field with a column type. Give `widthEm` to `text` and
       `tags` columns. Give `ariaLabel` and `ariaDescription` to a `sparkline` column (D-31, D-33). Set `visible: false` for a
-      column that "Spalten auswählen" shows on request.
+      column that "Spalten auswählen" shows on request. The search syntax takes its field names
+      from the columns: the title "Empfänger" gives the field `empfänger` (H-28). A `text`,
+      `status`, `tags`, `number`, `amount` or `date` column is a field, also when it is hidden. A
+      list needs no other configuration for the search syntax. Give each column its own title:
+      of two columns with the same title, only the first is a field.
    4. `searchFields`, `filters` and `status` (each status value with a text and a severity, HS-0 to
-      HS-5).
+      HS-5). A word without a field searches the `searchFields`. A filter button writes the clause
+      of its field into the search text. A filter without a column is a field with the name of its
+      `label`. The search reads the text of a status, not its value.
    5. `defaultSort`: transactions by date, the newest first (PG-9).
    6. `rowActions`: verb and noun for each label (CR-2). The first 2 actions show in the row; more
       go into "…" (PG-10).

@@ -6,20 +6,31 @@
 //   components/tables/layout-guidelines/ (scrollableInline, tableLayout="auto",
 //     responsiveBreakpoint={false}, widths in em, sticky actions column as the last column)
 //   patterns/tables/table-pagination/ and patterns/tables/table-selection/
-//   components/forms/search-and-filter/search-bar/ (EuiFieldSearch for a generic search)
-//   components/navigation/buttons/filter-group/ (EuiFilterButton with numFilters)
+//   components/forms/search-and-filter/search-bar/ (the query syntax of EuiSearchBar.Query; the
+//     EuiSearchBar component is not used, ADR 0006; with an own error display, connect the error
+//     with aria-describedby)
+//   components/forms/search-and-filter/search/ (EuiFieldSearch inside EuiFormRow, fullWidth,
+//     isInvalid, isClearable)
+//   components/forms/layouts/row/ (EuiFormRow: without a label, the control has an aria-label;
+//     fullWidth for a search field), components/forms/layouts/validation/ (isInvalid and error:
+//     tell what happened and how to fix it)
+//   utilities/accessibility/ (EuiScreenReaderLive: present from the first render, not in a
+//     conditional wrapper)
+//   components/navigation/buttons/filter-group/ (EuiFilterButton with numFilters,
+//     hasActiveFilters and numActiveFilters)
 //   components/display/empty-prompt/, components/display/skeleton/, components/display/toast/,
 //   containers/modal/ (EuiConfirmModal), components/navigation/context-menu/,
 //   components/tables/basic/ "Expanding rows" (itemIdToExpandedRowMap, isExpander column with a
 //   hidden column name and an icon button), components/display/tooltip/
 // Rules: CR-9, TB-1 to TB-10, PG-4 to PG-10, BU-7, FL-1 to FL-3, FL-9, ST-1, ST-2, ST-4, ST-6,
-// BU-8, F-13.
+// BU-8, F-13. Search syntax (ADR 0006, spec #81): CR-1, CR-5, E-12 to E-17, P-2, P-6, AP-8, AP-15,
+// H-28 to H-34.
 //
 // EuiBasicTable, not EuiInMemoryTable: the selection of all rows of all pages (TB-5, TB-6) and the
 // count line need the state of the selection outside the table. EuiBasicTable keeps only the
 // selection of the current page, so ListTable keeps the ids of all selected rows. EuiBasicTable
 // clears the selection on a change of the page, of the page size and of the sort order.
-import { useEffect, useMemo, useState, type MouseEvent, type ReactNode } from 'react';
+import { useEffect, useMemo, useRef, useState, type MouseEvent, type ReactNode } from 'react';
 import {
   EuiBasicTable,
   EuiButton,
@@ -34,8 +45,10 @@ import {
   EuiFilterGroup,
   EuiFlexGroup,
   EuiFlexItem,
+  EuiFormRow,
   EuiLink,
   EuiPopover,
+  EuiScreenReaderLive,
   EuiScreenReaderOnly,
   EuiSelectable,
   EuiSkeletonLoading,
@@ -52,6 +65,7 @@ import {
 import { formatCount, formatCountRange } from '../format';
 import { toEuiColumn, type ItemLink } from './columns';
 import { PAGE_SIZE_OPTIONS, loadPageSize, savePageSize } from './pageSize';
+import { executeQuery, fieldMatches, parseQuery, queryFields, setFieldValues, type ParsedQuery } from './querySyntax';
 import type { ActionResult, Confirmation, ListConfig, ListFilter } from './types';
 import { useResultToast } from './useResultToast';
 import type { EuiIconType } from '@elastic/eui/src/components/icon/icon';
@@ -88,6 +102,11 @@ export interface ListTableProps<T extends object> {
 
 type SortState<T> = { field: keyof T & string; direction: 'asc' | 'desc' };
 
+/** The pause after the last key before an error of the search shows, in milliseconds. */
+export const QUERY_ERROR_DELAY_MS = 700;
+/** The note in the count line while the search has an error (FL-9). */
+const LAST_VALID_NOTE = 'Ergebnis der letzten gültigen Suche';
+
 /** Width of the actions column: 2.5em for each icon button in the row. */
 function actionsWidthEm(count: number): number {
   const buttons = count > 2 ? 3 : count;
@@ -99,7 +118,10 @@ function compareValues(a: unknown, b: unknown): number {
   return String(a ?? '').localeCompare(String(b ?? ''), 'de');
 }
 
-/** The options of a filter: the status values in their order, or the distinct values of the field. */
+/**
+ * The options of a filter: the status values in their order, or the distinct values of the field.
+ * The label is also the value of the option in the search text, in lowercase.
+ */
 function filterValues<T>(config: ListConfig<T>, filter: ListFilter<T>, items: T[]): Array<{ value: string; label: string }> {
   if (config.status && config.status.field === filter.field) {
     return Object.entries(config.status.values).map(([value, entry]) => ({ value, label: entry.label }));
@@ -124,8 +146,17 @@ export function ListTable<T extends object>({
   const { texts } = config;
   const idOf = (item: T) => String(item[config.itemId]);
 
+  // The search text is the one state of the search field and of the filter buttons (FL-9).
+  const fields = useMemo(() => queryFields(config), [config]);
   const [search, setSearch] = useState('');
-  const [activeFilters, setActiveFilters] = useState<Record<string, string[]>>({});
+  const parsed = useMemo(() => parseQuery(search, fields), [search, fields]);
+  // The table shows the result of the last search without an error. A ref, not a state: the
+  // value follows `parsed` in the same render.
+  const lastValid = useRef<ParsedQuery | null>(null);
+  if (parsed.ok) lastValid.current = parsed.query;
+  const validQuery = lastValid.current;
+  // The error shows after a pause, so that it does not show while the user types a clause.
+  const [queryError, setQueryError] = useState<string | null>(null);
   const [openFilter, setOpenFilter] = useState<string | null>(null);
   const [pageIndex, setPageIndex] = useState(0);
   const [pageSize, setPageSize] = useState(loadPageSize);
@@ -142,26 +173,29 @@ export function ListTable<T extends object>({
   const showResult = onResult ?? ownShowResult;
   const [pending, setPending] = useState<{ confirmation: Confirmation; run: () => ActionResult | void } | null>(null);
 
-  const hasFilter = search.trim() !== '' || Object.values(activeFilters).some((values) => values.length > 0);
+  const hasFilter = search.trim() !== '';
 
-  // Search, filter and sort in memory. The order of the filters does not change the result.
+  const parseError = parsed.ok ? null : parsed.message;
+  useEffect(() => {
+    if (parseError === null) {
+      setQueryError(null);
+      return undefined;
+    }
+    // A message that shows already follows the text at once, so that it names no old text (E-8).
+    setQueryError((shown) => (shown === null ? shown : parseError));
+    const timer = window.setTimeout(() => setQueryError(parseError), QUERY_ERROR_DELAY_MS);
+    return () => window.clearTimeout(timer);
+  }, [parseError]);
+
+  // Search and sort in memory.
   const visibleItems = useMemo(() => {
-    const query = search.trim().toLocaleLowerCase('de');
-    const result = items.filter((item) => {
-      const matchesSearch =
-        query === '' ||
-        config.searchFields.some((field) => String(item[field] ?? '').toLocaleLowerCase('de').includes(query));
-      const matchesFilters = Object.entries(activeFilters).every(
-        ([field, values]) => values.length === 0 || values.includes(String(item[field as keyof T] ?? '')),
-      );
-      return matchesSearch && matchesFilters;
-    });
+    const result = validQuery ? executeQuery(validQuery, items, fields, config.searchFields) : [...items];
     if (sort) {
       const sign = sort.direction === 'asc' ? 1 : -1;
       result.sort((a, b) => sign * compareValues(a[sort.field], b[sort.field]));
     }
     return result;
-  }, [items, search, activeFilters, sort, config.searchFields]);
+  }, [items, validQuery, fields, sort, config.searchFields]);
 
   const total = visibleItems.length;
   const pageCount = Math.max(1, Math.ceil(total / pageSize));
@@ -198,17 +232,7 @@ export function ListTable<T extends object>({
     setPageIndex(0);
     clearSelection();
   };
-  const changeFilter = (field: string, values: string[]) => {
-    setActiveFilters((current) => ({ ...current, [field]: values }));
-    setPageIndex(0);
-    clearSelection();
-  };
-  const resetFilters = () => {
-    setSearch('');
-    setActiveFilters({});
-    setPageIndex(0);
-    clearSelection();
-  };
+  const resetFilters = () => changeSearch('');
 
   const runAction = (confirmation: Confirmation | undefined, run: () => ActionResult | void) => {
     if (confirmation) {
@@ -359,28 +383,39 @@ export function ListTable<T extends object>({
       : undefined;
 
   // ---- Toolbar: search, filters, "Filter zurücksetzen", "Spalten auswählen" (FL-9, TB-2) ----
+  // The empty buttons are as high as the search field, so that they stay in line with it when the
+  // error line opens under the field (AP-15: a token of the theme).
+  // EuiFlexItem is a column: justifyContent centers the button in the height of the field.
+  const besideField = { minHeight: euiTheme.size.xxl, justifyContent: 'center' } as const;
   const toolbar = (
-    <EuiFlexGroup gutterSize="s" alignItems="center" wrap>
+    <EuiFlexGroup gutterSize="s" alignItems="flexStart" wrap>
       <EuiFlexItem grow style={{ minWidth: '16em' }}>
-        <EuiFieldSearch
-          fullWidth
-          value={search}
-          placeholder={texts.searchPlaceholder}
-          aria-label={texts.searchPlaceholder}
-          onChange={(event) => changeSearch(event.target.value)}
-          isClearable
-        />
+        {/* The error shows at the field, not in a tooltip or a toast (E-17, AP-8). EuiFormRow
+            connects it with aria-describedby. */}
+        <EuiFormRow fullWidth isInvalid={queryError !== null} error={queryError ?? undefined}>
+          <EuiFieldSearch
+            fullWidth
+            value={search}
+            placeholder={texts.searchPlaceholder}
+            aria-label={texts.searchPlaceholder}
+            onChange={(event) => changeSearch(event.target.value)}
+            isInvalid={queryError !== null}
+            isClearable
+          />
+        </EuiFormRow>
       </EuiFlexItem>
       {(config.filters ?? []).length > 0 && (
         <EuiFlexItem grow={false}>
           <EuiFilterGroup>
             {(config.filters ?? []).map((filter) => {
               const values = filterValues(config, filter, items);
-              const active = activeFilters[filter.field] ?? [];
+              // A typed clause marks the button; a click writes the clause (FL-9).
+              const field = fields.find((candidate) => candidate.field === filter.field);
+              const active = field ? values.filter(({ label }) => fieldMatches(search, fields, field, label)) : [];
               const options: EuiSelectableOption[] = values.map(({ value, label }) => ({
                 key: value,
                 label,
-                checked: active.includes(value) ? 'on' : undefined,
+                checked: active.some((option) => option.value === value) ? 'on' : undefined,
               }));
               return (
                 <EuiPopover
@@ -408,12 +443,12 @@ export function ListTable<T extends object>({
                     searchable
                     searchProps={{ placeholder: `${filter.label} durchsuchen`, compressed: true }}
                     options={options}
-                    onChange={(next) =>
-                      changeFilter(
-                        filter.field,
-                        next.filter((option) => option.checked === 'on').map((option) => String(option.key)),
-                      )
-                    }
+                    onChange={(next) => {
+                      if (!field) return;
+                      const checked = next.filter((option) => option.checked === 'on').map((option) => option.label);
+                      const labels = values.map((option) => option.label);
+                      changeSearch(setFieldValues(search, fields, field, checked, labels));
+                    }}
                   >
                     {(list, search) => (
                       <div style={{ minWidth: '14em' }}>
@@ -429,13 +464,13 @@ export function ListTable<T extends object>({
         </EuiFlexItem>
       )}
       {hasFilter && (
-        <EuiFlexItem grow={false}>
+        <EuiFlexItem grow={false} style={besideField}>
           <EuiButtonEmpty size="s" onClick={resetFilters}>
             Filter zurücksetzen
           </EuiButtonEmpty>
         </EuiFlexItem>
       )}
-      <EuiFlexItem grow={false}>
+      <EuiFlexItem grow={false} style={besideField}>
         <EuiPopover
           isOpen={isColumnsOpen}
           closePopover={() => setIsColumnsOpen(false)}
@@ -478,7 +513,7 @@ export function ListTable<T extends object>({
   const countLine =
     selectedCount === 0 ? (
       <EuiText size="s" color="subdued">
-        <p>{countText}</p>
+        <p>{queryError ? `${countText}, ${LAST_VALID_NOTE}` : countText}</p>
       </EuiText>
     ) : (
       <EuiFlexGroup gutterSize="m" alignItems="center" responsive={false} wrap>
@@ -533,6 +568,13 @@ export function ListTable<T extends object>({
               </EuiLink>
             </EuiFlexItem>
           )
+        )}
+        {queryError && (
+          <EuiFlexItem grow={false}>
+            <EuiText size="s" color="subdued">
+              <p>{LAST_VALID_NOTE}</p>
+            </EuiText>
+          </EuiFlexItem>
         )}
       </EuiFlexGroup>
     );
@@ -598,6 +640,9 @@ export function ListTable<T extends object>({
 
   return (
     <>
+      {/* Announces the error of the search, which shows after a pause. Present from the first
+          render (utilities/accessibility/). */}
+      <EuiScreenReaderLive>{queryError ?? ''}</EuiScreenReaderLive>
       <EuiSkeletonLoading
         isLoading={isLoading}
         contentAriaLabel={texts.plural}
