@@ -83,10 +83,13 @@ year.
 | `differenceChart.ts` | `differenceChartConfig()`: the `TimeChart` configuration of the event page of one difference, with the sum of the expenses up to each day, the budget, the band and the marker. |
 | `DifferencesTab.tsx` | `DifferencesTab`: the list "Unterschiede zum Budget" in `ListTable` and the details of one difference in `DetailFlyout` (PT-8). |
 | `DifferenceEventPage.tsx` | `DifferenceEventPage`: the event page of one difference in `EventDetailPage` (PT-9). |
-| `ReportPage.tsx` | `ReportPage`: page header, chart panel, tab panel and the states of the page. `reportCrumbs()` gives the app the breadcrumbs of the page. |
+| `forecast.ts` | The model of the balance forecast. `upcomingPayments()` gives the payments of the schedules with a status and the balance after each payment. `variableBudget()` gives the budget of the expense categories without a schedule for each month. `dailyBalance()` gives the balance of each day: booked up to `today`, expected after it. The comment at the top of the file defines each value. |
+| `balanceChart.ts` | `balanceChartConfig()`: the `TimeChart` configuration of the tab "Prognose". `balanceWarning()`: the text of the warning callout (E-20). |
+| `ForecastTab.tsx` | `ForecastTab`: the lists "Kommende Zahlungen" and "Variable Ausgaben laut Budget" as configurations of `ListTable`. `HorizonControl`: the button group "Zeitraum der Prognose". |
+| `ReportPage.tsx` | `ReportPage`: page header, warning callout, chart panel, tab panel and the states of the page. `reportCrumbs()` gives the app the breadcrumbs of the page. |
 
 The page keeps its state in the hash (PG-3): `#bericht/<tab>` with the tabs `ausgaben`,
-`einnahmen` and `unterschiede`. The view of the year grid follows the tab: `#bericht/ausgaben/budget` and
+`einnahmen`, `unterschiede` and `prognose`. The view of the year grid follows the tab: `#bericht/ausgaben/budget` and
 `#bericht/ausgaben/unterschied`. The view "Ausgegeben" or "Eingenommen" is the default and has no
 part in the hash. If the data has more than one year, the page header shows the select "Jahr", and the
 hash holds a year that is not the newest year: `#bericht/einnahmen?jahr=2025`. The year comes
@@ -103,6 +106,14 @@ hash holds the open row and the event page:
 
 For an `<id>` that the book does not have, the page goes to `#bericht/unterschiede`.
 
+The tab "Prognose" also keeps its view and its horizon in the hash:
+`#bericht/prognose/<view>/<months>`. The views are `zahlungen` and `variabel`. The horizons are
+`3`, `6` and `12` months. The defaults are `zahlungen` and `6`. The other tabs keep the last view
+and horizon while the page stays open.
+
+The comments at the top of `forecast.ts` and at `PaymentStatus` define the rules of the forecast:
+the status of a payment, the range of the list and the expected balance.
+
 The page has these states:
 
 | State | Result |
@@ -117,6 +128,9 @@ The page has these states:
 | The book has no difference to the budget | The tab label is "Unterschiede (0)". The empty state "Keine Unterschiede zum Budget" replaces the list (ST-1). |
 | The data is the demo household | The badge "Testbuch" in the page header. |
 | `local.json` exists and cannot be read | The error banner "Das Buch kann nicht gelesen werden" under the page header, with the line of the error or the name of the entry. The page shows the demo household (E-2, E-16). |
+| The expected balance goes below zero within the horizon | The warning callout "Kontostand sinkt im … auf …" under the page header, on each tab. Its link opens the list of payments. |
+| `today` is not in the year of the book | The tab "Prognose" shows only the booked balance of the year and the empty state "Keine Prognose für …". The page shows no warning callout. |
+| No schedule has a payment within the horizon | The empty state "Keine kommenden Zahlungen" replaces the list. The control of the horizon stays. |
 
 To add a tab, add an entry to `TABS` in `ReportPage.tsx` and render its content in
 `ReportContent`. Do not show a tab without content.
@@ -177,7 +191,9 @@ component. Examples: `src/demo/buchungen.ts` and `src/demo/regeln.ts`.
    3. `columns`: one entry for each field with a column type. The comment of `ColumnType` in
       `src/list/types.ts` lists the types and their formats. Give `widthEm` to `text` and
       `tags` columns. Give `ariaLabel` and `ariaDescription` to a `sparkline` column (D-31, D-33). Set `visible: false` for a
-      column that "Spalten auswählen" shows on request.
+      column that "Spalten auswählen" shows on request. An `amount` cell with the value `null` is
+      empty. Give `help` to a column that needs an explanation: the title gets a question-mark
+      icon with a tooltip (PG-5, H-4 to H-6).
    4. `searchFields`, `filters` and `status` (each status value with a text and a severity, HS-0 to
       HS-5). Give a warning status a `tooltip` that tells where the user repairs the object (HS-3).
       A value of the status field without a status value shows as plain text.
@@ -265,7 +281,7 @@ error without `ariaLabel` or `ariaDescription`.
 
 `TimeChart` (PT-12) shows each chart over time. Do not build a new chart over time with
 `@elastic/charts`: write a configuration of `TimeChart`. Examples: `src/catalog/TimeChartPage.tsx`
-(4 charts) and `src/event/ThresholdChart.tsx`.
+(4 charts), `src/event/ThresholdChart.tsx` and `src/report/balanceChart.ts`.
 
 1. Import the CSS file of `@elastic/charts` for the color mode, as step 1 of
    [Use EventDetailPage and ThresholdChart](#use-eventdetailpage-and-thresholdchart) tells.
@@ -285,9 +301,12 @@ error without `ariaLabel` or `ariaDescription`.
 5. Optional: give `bands` (`above` or `below` a threshold, from a date), `referenceLines` (at a
    value or at a date) and `markers` (date, icon, label, optional count as text). Give each one a
    text label (D-36). The text line under the chart shows the label of each band. If you give an
-   `explanation`, it replaces the band labels: name each band in it (CR-4).
+   `explanation`, it replaces the band labels: name each band in it (CR-4). If two date lines
+   are near, set `labelAlign: 'end'` on the first line and `labelAlign: 'start'` on the second
+   line, so that the labels do not overlap.
 6. Optional: give `subtitle` and a `link` with verb and noun, for example "Verlauf ansehen"
-   (D-6a, CR-2).
+   (D-6a, CR-2). Give `control` for a control that applies only to this chart, for example the
+   `EuiButtonGroup` of its period (FL-8). Write the selected period into the title (D-7).
 7. Format each text with `src/format.ts` before you give it to the chart (F-13). The value axis
    uses `formatAxisAmount()` ("12 Tsd. €") and the tooltip uses `formatWholeAmount()` (F-5). Give
    `valueFormat` only for a different axis format.

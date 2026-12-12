@@ -184,6 +184,33 @@ describe('ListTable columns (PG-4 to PG-7, PG-11, CR-6)', () => {
     expect(screen.getByText('−108 €')).toBeInTheDocument();
   });
 
+  it('shows an empty cell for an amount without a value', () => {
+    const config = makeConfig({
+      columns: [
+        { field: 'name', name: 'Name', type: 'text' },
+        { field: 'rest' as keyof Item & string, name: 'Rest', type: 'amount' },
+      ],
+    });
+    renderWithEui(<ListTable config={config} items={items.map((item) => ({ ...item, rest: null }))} />);
+    const cells = within(bodyRows()[0]).getAllByRole('cell');
+    expect(cells[cells.length - 1].textContent?.replace(/[↦↵]/g, '')).toBe('');
+  });
+
+  it('puts a question-mark icon with a tooltip next to the title of a column with help (PG-5, H-4)', async () => {
+    const help = 'Betrag: der gebuchte Betrag der Buchung.';
+    const config = makeConfig({
+      columns: [
+        { field: 'name', name: 'Name', type: 'text' },
+        { field: 'amount', name: 'Betrag', type: 'amount', sortable: false, help },
+      ],
+    });
+    renderWithEui(<ListTable config={config} items={items} />);
+    const icon = screen.getByRole('button', { name: 'Erklärung' });
+    expect(icon.closest('th')).toHaveTextContent('Betrag');
+    fireEvent.mouseOver(icon);
+    expect(await screen.findByText(help)).toBeInTheDocument();
+  });
+
   it('shows a status with a tooltip on an element that the keyboard reaches (HS-3, PG-12)', async () => {
     const config = makeConfig({
       status: {

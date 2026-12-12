@@ -8,7 +8,8 @@
 // PG-12 (status colors of the theme: 3:1 for the dot, 4.5:1 for the badge text), CR-6 and F-13
 // (values only through src/format.ts), C-18 to C-20 (sparkline), F-4 and CR-4 (change with an icon
 // and a text), HS-3 (a warning status tells where the user repairs the object: `tooltip`), F-5
-// (whole euros for the sum of a category in a period), F-9 and F-10 (month with its year).
+// (whole euros for the sum of a category in a period), F-9 and F-10 (month with its year), PG-5
+// and H-4 (help of a column: a question-mark icon with a tooltip).
 import {
   EuiBadge,
   EuiFlexGroup,
@@ -143,11 +144,19 @@ export function toEuiColumn<T extends object>(
     width: `${widthEm}em`,
     minWidth: `${widthEm}em`,
     truncateText: false,
+    // PG-5, H-4: nameTooltip puts a question-mark icon in the primary color with a tooltip next
+    // to the title (components/tables/basic/). src/i18n.ts gives the icon its name "Erklärung".
+    ...(column.help ? { nameTooltip: { content: column.help, iconProps: { color: 'primary' } } } : {}),
   } as const;
 
   switch (column.type) {
     case 'amount':
-      return { ...base, render: (value: number) => <span style={tabularNums}>{formatAmount(value)}</span> };
+      return {
+        ...base,
+        // An amount without a value gives an empty cell, for example no balance after a paid payment.
+        render: (value: number | null | undefined) =>
+          value === null || value === undefined ? '' : <span style={tabularNums}>{formatAmount(value)}</span>,
+      };
     case 'wholeAmount':
       return { ...base, render: (value: number) => <span style={tabularNums}>{formatWholeAmount(value)}</span> };
     case 'signedAmount':

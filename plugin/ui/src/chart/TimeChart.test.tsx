@@ -121,6 +121,23 @@ describe('TimeChart', () => {
     expect(screen.getByText('Jahreswechsel')).toBeInTheDocument();
   });
 
+  it('puts the label of a date line before or after the line, so that near labels do not overlap', () => {
+    renderChart({
+      referenceLines: [
+        { axis: 'time', date: '2026-12-12', label: 'Heute', labelAlign: 'end' },
+        { axis: 'time', date: '2026-12-13', label: 'Jahreswechsel', labelAlign: 'start' },
+      ],
+    });
+    expect(screen.getByText('Heute').closest('.euiText')).toHaveStyle({ transform: 'translateX(calc(-50% - 4px))' });
+    expect(screen.getByText('Jahreswechsel').closest('.euiText')).toHaveStyle({ transform: 'translateX(calc(50% + 4px))' });
+  });
+
+  it('shows a control of the chart in its header (FL-8)', () => {
+    renderChart({ control: <button type="button">3 Monate</button> });
+    const panel = screen.getByRole('heading', { name: TITLE }).closest('.euiPanel')!;
+    expect(within(panel as HTMLElement).getByRole('button', { name: '3 Monate' })).toBeInTheDocument();
+  });
+
   it('shows the label of a marker and its count as text, not as a colored badge (D-36, A-10)', () => {
     renderChart({
       markers: [

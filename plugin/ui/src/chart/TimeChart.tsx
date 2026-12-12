@@ -16,6 +16,7 @@
 // so the axes have no title), D-12 and D-12a (two levels on the time axis), D-15 and F-5 (short
 // amounts on the value axis through format.ts), D-17 (legend only from 2 entries), D-23 (the
 // average dark, its value light in the same hue; a budget or plan dark, neutral and dashed),
+// FL-8 (the control of a period that applies only to this chart is in its panel),
 // D-24 and D-37 (a projected part in the hue of its series, with a texture or a dash and its own
 // name in the legend), D-27 (horizontal format), D-29 (the legend stays under the
 // chart at each width), D-31 to D-33 (accessible name, heading
@@ -105,7 +106,17 @@ export interface TimeBand {
 /** A horizontal line at a value, or a vertical line at a date, with a text label (D-36). */
 export type ReferenceLine =
   | { axis: 'value'; value: number; label: string }
-  | { axis: 'time'; date: string; label: string };
+  | {
+      axis: 'time';
+      date: string;
+      label: string;
+      /**
+       * Where the label is at its line. `center` (default): centered on the line. `start`: the
+       * label starts at the line (D-10a). `end`: the label ends at the line. Use `end` and `start`
+       * for two lines with near dates, so that their labels do not overlap.
+       */
+      labelAlign?: 'center' | 'start' | 'end';
+    };
 
 /** A vertical marker at a date with an icon and a text label (D-36). */
 export interface TimeMarker {
@@ -127,6 +138,11 @@ export interface TimeChartProps {
   subtitle?: string;
   /** Optional link at the upper right of the header: verb and noun, for example "Verlauf ansehen" (D-6a, CR-2). */
   link?: { label: string; href: string };
+  /**
+   * A control that applies only to this chart, at the upper right of the header: for example the
+   * `EuiButtonGroup` for the period of the chart (FL-8). The title tells the selected period (D-7).
+   */
+  control?: ReactNode;
   /** The main message of the chart in one or two sentences (D-33). Screen readers read it. */
   description: string;
   series: TimeSeries[];
@@ -149,6 +165,14 @@ export interface TimeChartProps {
   /** `false` when the page already puts the chart into a panel. Default: `true`. */
   panel?: boolean;
 }
+
+// The library centers the label of a date line on the line. A shift by half of the width of the
+// label and a small gap puts the label after or before the line.
+const LABEL_SHIFT = {
+  center: undefined,
+  start: { transform: 'translateX(calc(50% + 4px))', whiteSpace: 'nowrap' },
+  end: { transform: 'translateX(calc(-50% - 4px))', whiteSpace: 'nowrap' },
+} as const;
 
 /** The labels of the legend entries: each series and each projected part. */
 export function legendEntries(series: TimeSeries[]): string[] {
@@ -187,6 +211,7 @@ export function TimeChart({
   titleLevel = 2,
   subtitle,
   link,
+  control,
   description,
   series,
   unit,
@@ -293,8 +318,8 @@ export function TimeChart({
   const chart = (
     <>
       {/* D-6a: the bold title at the upper left, the link at the upper right. */}
-      <EuiFlexGroup gutterSize="m" alignItems="flexStart" justifyContent="spaceBetween" responsive={false}>
-        <EuiFlexItem>
+      <EuiFlexGroup gutterSize="m" alignItems="flexStart" justifyContent="spaceBetween" responsive={false} wrap>
+        <EuiFlexItem style={{ minWidth: '16em' }}>
           <EuiTitle size="xs">
             <Heading id={titleId}>{title}</Heading>
           </EuiTitle>
@@ -304,6 +329,7 @@ export function TimeChart({
             </EuiText>
           )}
         </EuiFlexItem>
+        {control && <EuiFlexItem grow={false}>{control}</EuiFlexItem>}
         {link && (
           <EuiFlexItem grow={false}>
             <EuiText size="s">
@@ -367,7 +393,7 @@ export function TimeChart({
               style={{ line: { stroke: euiTheme.colors.darkShade, strokeWidth: 1, opacity: 1 } }}
               // The library draws a label only with a marker, so the label is the marker.
               marker={
-                <EuiText size="xs">
+                <EuiText size="xs" style={line.axis === 'time' ? LABEL_SHIFT[line.labelAlign ?? 'center'] : undefined}>
                   <span>{line.label}</span>
                 </EuiText>
               }

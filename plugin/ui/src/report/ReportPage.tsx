@@ -1,11 +1,14 @@
-// Page "Bericht" (PT-1) of the app "Haushaltsbuch": the chart of the selected tab in panel 1, the
-// tabs in panel 2. Put it into AppFrame (PT-11) as a child.
+// Page "Bericht" (PT-1) of the app "Haushaltsbuch": the warning for a low balance under the page
+// header, the chart of the selected tab in panel 1, the tabs in panel 2. Put it into AppFrame
+// (PT-11) as a child.
 // EUI pages (read December 2026, CR-15, IM-1): components/templates/page-template/ (a fully empty
 // page uses EuiPageTemplate.EmptyPrompt without a page header), components/layout/page-header/
 // (pageTitle, description, rightSideItems: the first item is at the right end),
 // components/containers/tabs/ (EuiTab with href for primary page content; the selected tab follows
 // the URL hash), components/display/badge/ (default color), components/display/callout/ (always a
-// title; title and text; the default icon of the color), components/display/empty-prompt/,
+// title; title and text, the text can hold an EuiLink; the default icon of the color; the warning
+// color for something that needs attention but stopped nothing; stack a warning before an info
+// callout), components/navigation/link/, components/display/empty-prompt/,
 // components/display/skeleton/ (EuiSkeletonRectangle with isLoading and contentAriaLabel),
 // components/forms/selection/basic-select/ (EuiSelect in EuiFormRow with a label),
 // components/containers/panel/; see src/chart/TimeChart.tsx for the chart and
@@ -13,7 +16,10 @@
 // Rules: AP-1, B-1, B-3 and B-5a (no metric row: the chart that answers the primary goal is first),
 // PG-1 (title and a description of one sentence), PG-2 (breadcrumbs in AppFrame), PG-3 (tabs of
 // size "m", the tab and the view of its button group in the hash "#bericht/<tab>/<view>"), FL-8 (the year in the page header, a select only
-// for more years, the selected year in the hash), CR-10 and ST-1 to ST-4 (empty states without a
+// for more years, the selected year in the hash; the horizon of the forecast in the chart panel,
+// exception Q7 of spec #73), E-20, T-2, CR-2 and A-4 (warning callout on each tab when the expected
+// balance goes below zero: fact, cause, recommendation and one link of verb and noun), CR-10 and
+// ST-1 to ST-4 (empty states without a
 // button: the action is only in the chat; a skeleton with a label while the data loads), HS-7 and
 // CR-13 (the badge "Testbuch" has the default color, not a severity color), D-32 (the chart is the
 // main content: its title is a heading of level 2), T-1 (info callout), F-8, F-10 and F-13 (each
@@ -22,6 +28,9 @@
 // "#bericht/unterschiede/<id>". "#bericht/unterschiede/<id>/verlauf" shows the event page of the
 // difference (PT-9) in place of the report. Panel 1 of the tab shows the chart of the last selected
 // tab "Ausgaben" or "Einnahmen". The count of the tab label is text in brackets (PG-3).
+// The tab "Prognose" (src/report/ForecastTab.tsx) keeps its view and its horizon in the hash:
+// "#bericht/prognose/<view>/<months>". Panel 1 of the tab shows the balance chart with the control
+// of the horizon.
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import {
   EuiBadge,
@@ -29,6 +38,7 @@ import {
   EuiContext,
   EuiEmptyPrompt,
   EuiFormRow,
+  EuiLink,
   EuiPageTemplate,
   EuiPanel,
   EuiSelect,
@@ -40,9 +50,12 @@ import {
 import { TimeChart } from '../chart/TimeChart';
 import { formatCount, formatLongDate, formatWholeAmount } from '../format';
 import { euiI18nMapping } from '../i18n';
+import { balanceChartConfig, balanceWarning } from './balanceChart';
 import { DifferenceEventPage } from './DifferenceEventPage';
 import { differences, type Difference } from './differences';
 import { DifferencesTab } from './DifferencesTab';
+import { dailyBalance, DEFAULT_HORIZON, hasForecast, HORIZONS, upcomingPayments, variableBudget, type Horizon } from './forecast';
+import { DEFAULT_FORECAST_VIEW, FORECAST_VIEWS, ForecastTab, HorizonControl, type ForecastViewId } from './ForecastTab';
 import { LoadErrorBanner } from './LoadErrorBanner';
 import { loadReportData } from './loadBook';
 import { bookedUntil, categoryRows, hasBooked, hasBudget, hasTransactions, monthTotals } from './model';
@@ -54,16 +67,26 @@ import { YearGridTab } from './YearGridTab';
 export const REPORT_HASH = '#bericht';
 
 /**
- * The tabs of the page, in their order. A tab with a `kind` shows the chart of its kind. Ticket
- * #79 of spec #73 adds one more tab.
+ * The tabs of the page, in their order. A tab with a `kind` shows the chart of its kind. The tab
+ * "Prognose" shows the balance chart.
  */
 const TABS = [
   { id: 'ausgaben', label: 'Ausgaben', kind: 'expense' },
   { id: 'einnahmen', label: 'Einnahmen', kind: 'income' },
   { id: 'unterschiede', label: 'Unterschiede', kind: undefined },
+  { id: 'prognose', label: 'Prognose', kind: undefined },
 ] as const satisfies ReadonlyArray<{ id: string; label: string; kind?: CategoryKind }>;
 
 export type ReportTabId = (typeof TABS)[number]['id'];
+
+/** The tab of the balance forecast. */
+export const FORECAST_TAB: ReportTabId = 'prognose';
+
+/** The view and the horizon of the tab "Prognose" (PG-3). */
+export interface ForecastState {
+  view: ForecastViewId;
+  months: Horizon;
+}
 
 /** The last part of the hash of the event page of a difference. */
 export const HISTORY_SEGMENT = 'verlauf';
@@ -139,6 +162,24 @@ export function differenceHash(year: number | undefined, id?: string, history = 
 }
 
 /**
+ * "prognose/variabel/3" → the view "variabel" and the horizon of 3 months. An unknown view gives
+ * "zahlungen", an unknown horizon gives 6 months. Each other tab gives the defaults.
+ */
+export function parseForecastState(subPath?: string): ForecastState {
+  const isForecast = parseReportPath(subPath).tab === FORECAST_TAB;
+  const [viewPart, monthsPart] = isForecast ? reportSegments(subPath) : [];
+  return {
+    view: FORECAST_VIEWS.find((item) => item.id === viewPart)?.id ?? DEFAULT_FORECAST_VIEW,
+    months: HORIZONS.find((value) => String(value) === monthsPart) ?? DEFAULT_HORIZON,
+  };
+}
+
+/** The hash of the tab "Prognose" with its view and its horizon: "#bericht/prognose/zahlungen/6" (PG-3). */
+export function forecastHash({ view, months }: ForecastState, year?: number): string {
+  return reportHash(FORECAST_TAB, year, `${view}/${months}`);
+}
+
+/**
  * The breadcrumbs of the page "Bericht" after the app name (PG-2). On the event page of a
  * difference, "Bericht" is a link back to the open row, and "Verlauf" is the current page.
  */
@@ -156,7 +197,10 @@ export interface ReportPageProps {
   subPath?: string;
   /** Loads the books. Default: the data loader of the app. */
   load?: () => Promise<ReportData>;
-  /** Called with the new hash when the user selects a year or a view. Default: it sets `location.hash`. */
+  /**
+   * Called with the new hash when the user selects a year, a view or a horizon of the forecast.
+   * Default: it sets `location.hash`.
+   */
   onNavigate?: (hash: string) => void;
 }
 
@@ -252,8 +296,14 @@ export function ReportPage({
     );
   }
 
-  // An unknown view of the hash does not stay in the hash after a change of the year.
-  const viewPath = tabKind ? gridViewPath(tabKind, parseGridView(view)) : undefined;
+  // An unknown view of the hash does not stay in the hash after a change of the year. The tab
+  // "Prognose" keeps its view and its horizon.
+  const forecastState = parseForecastState(subPath);
+  const viewPath = tabKind
+    ? gridViewPath(tabKind, parseGridView(view))
+    : tab === FORECAST_TAB
+      ? `${forecastState.view}/${forecastState.months}`
+      : undefined;
 
   // The first item of rightSideItems is at the right end (page-header page).
   const rightSideItems = [
@@ -292,6 +342,9 @@ export function ReportPage({
           openDifferenceId={openId}
           onOpenDifference={openDifference}
           differenceHistoryHref={(id) => differenceHash(hashYear, id, true)}
+          forecast={forecastState}
+          forecastHref={(state) => forecastHash(state, hashYear)}
+          onNavigate={onNavigate}
         />
       </EuiPageTemplate.Section>
     </>
@@ -309,6 +362,9 @@ function ReportContent({
   openDifferenceId,
   onOpenDifference,
   differenceHistoryHref,
+  forecast: selected,
+  forecastHref,
+  onNavigate,
 }: {
   book: Book;
   tab: ReportTabId;
@@ -322,7 +378,20 @@ function ReportContent({
   openDifferenceId?: string;
   onOpenDifference: (id?: string) => void;
   differenceHistoryHref: (id: string) => string;
+  /** The view and the horizon of the hash. They apply only on the tab "Prognose". */
+  forecast: ForecastState;
+  forecastHref: (state: ForecastState) => string;
+  onNavigate: (hash: string) => void;
 }) {
+  const isForecast = tab === FORECAST_TAB;
+  // The other tabs keep the last view and horizon of the tab "Prognose": the warning and the link
+  // of the tab use them.
+  const [remembered, setRemembered] = useState(selected);
+  useEffect(() => {
+    if (isForecast) setRemembered({ view: selected.view, months: selected.months });
+  }, [isForecast, selected.view, selected.months]);
+  const forecast = isForecast ? selected : remembered;
+
   // The callout is about the book. The chart shows a budget only when the rows of its tab have one.
   const withBudget = useMemo(() => hasBudget(book), [book]);
   const rows = useMemo(() => categoryRows(book, kind), [book, kind]);
@@ -332,8 +401,36 @@ function ReportContent({
     return monthChartConfig(kind, book.year, monthTotals(rows), tabHasBudget);
   }, [rows, kind, book.year]);
 
+  // The forecast of the horizon: the warning shows on each tab (B-3, E-20).
+  const days = useMemo(() => dailyBalance(book, forecast.months), [book, forecast.months]);
+  const payments = useMemo(() => upcomingPayments(book, forecast.months), [book, forecast.months]);
+  const variable = useMemo(() => variableBudget(book, forecast.months), [book, forecast.months]);
+  const warning = useMemo(() => balanceWarning(days, payments), [days, payments]);
+  const balanceChart = useMemo(
+    () => (isForecast ? balanceChartConfig(book, forecast.months, days) : null),
+    [isForecast, book, forecast.months, days],
+  );
+
   return (
     <>
+      {warning && (
+        <>
+          {/* E-20: the warning color and its default icon, the warning icon. Not the danger color. */}
+          <EuiCallOut
+            color="warning"
+            title={warning.title}
+            text={
+              <p>
+                {warning.body}{' '}
+                <EuiLink href={forecastHref({ view: DEFAULT_FORECAST_VIEW, months: forecast.months })}>
+                  Kommende Zahlungen ansehen
+                </EuiLink>
+              </p>
+            }
+          />
+          <EuiSpacer size="l" />
+        </>
+      )}
       {!withBudget && (
         <>
           <EuiCallOut
@@ -345,7 +442,20 @@ function ReportContent({
           <EuiSpacer size="l" />
         </>
       )}
-      {chart ? (
+      {balanceChart ? (
+        <TimeChart
+          {...balanceChart}
+          titleLevel={2}
+          control={
+            hasForecast(book) ? (
+              <HorizonControl
+                months={forecast.months}
+                onChange={(months) => onNavigate(forecastHref({ view: forecast.view, months }))}
+              />
+            ) : undefined
+          }
+        />
+      ) : chart ? (
         <TimeChart {...chart} titleLevel={2} />
       ) : (
         <EuiPanel hasBorder>
@@ -360,13 +470,26 @@ function ReportContent({
       <EuiPanel hasBorder>
         <EuiTabs size="m" bottomBorder={false}>
           {TABS.map((item) => (
-            <EuiTab key={item.id} href={tabHref(item.id)} isSelected={item.id === tab}>
+            <EuiTab
+              key={item.id}
+              href={item.id === FORECAST_TAB ? forecastHref(forecast) : tabHref(item.id)}
+              isSelected={item.id === tab}
+            >
               {item.id === 'unterschiede' ? `${item.label} (${formatCount(differenceItems.length)})` : item.label}
             </EuiTab>
           ))}
         </EuiTabs>
         <EuiSpacer size="m" />
-        {tab === 'unterschiede' ? (
+        {isForecast ? (
+          <ForecastTab
+            book={book}
+            view={forecast.view}
+            months={forecast.months}
+            payments={payments}
+            variable={variable}
+            onViewChange={(view) => onNavigate(forecastHref({ view, months: forecast.months }))}
+          />
+        ) : tab === 'unterschiede' ? (
           <DifferencesTab
             book={book}
             items={differenceItems}

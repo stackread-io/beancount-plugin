@@ -5,7 +5,16 @@ import { demoHousehold } from '../demo/haushalt';
 import { NBSP } from '../format';
 import { stubChartSize } from '../test/chartSize';
 import { renderWithEui } from '../test/renderWithEui';
-import { differenceHash, parseReportPath, reportCrumbs, reportHash, reportSegments, ReportPage } from './ReportPage';
+import {
+  differenceHash,
+  forecastHash,
+  parseForecastState,
+  parseReportPath,
+  reportCrumbs,
+  reportHash,
+  reportSegments,
+  ReportPage,
+} from './ReportPage';
 import type { Book, ReportData } from './types';
 
 stubChartSize();
@@ -65,7 +74,9 @@ describe('ReportPage', () => {
       'Ausgaben',
       'Einnahmen',
       'Unterschiede (10)',
+      'Prognose',
     ]);
+    expect(screen.getByRole('tab', { name: 'Prognose' })).toHaveAttribute('href', '#bericht/prognose/zahlungen/6');
     expect(screen.getByRole('tab', { name: 'Ausgaben' })).toHaveAttribute('aria-selected', 'true');
     expect(screen.getByRole('tab', { name: 'Einnahmen' })).toHaveAttribute('href', '#bericht/einnahmen');
     // One book: no year select. With a budget: no callout.
@@ -204,6 +215,23 @@ describe('parseReportPath and reportHash', () => {
       'Expenses:Bücher-04',
       'verlauf',
     ]);
+  });
+
+  it('reads the view and the horizon of the tab "Prognose" (PG-3)', () => {
+    expect(parseReportPath('prognose/zahlungen/6')).toMatchObject({ tab: 'prognose', year: undefined });
+    expect(parseForecastState('prognose/zahlungen/6')).toEqual({ view: 'zahlungen', months: 6 });
+    expect(parseForecastState('prognose/variabel/12?jahr=2025')).toEqual({ view: 'variabel', months: 12 });
+    // An unknown view or horizon gives the default.
+    expect(parseForecastState('prognose')).toEqual({ view: 'zahlungen', months: 6 });
+    expect(parseForecastState('prognose/xyz/7')).toEqual({ view: 'zahlungen', months: 6 });
+    // The other tabs have no view and no horizon of the forecast in the hash.
+    expect(parseForecastState('ausgaben/variabel/3')).toEqual({ view: 'zahlungen', months: 6 });
+    expect(parseForecastState(undefined)).toEqual({ view: 'zahlungen', months: 6 });
+  });
+
+  it('writes the view and the horizon of the tab "Prognose"', () => {
+    expect(forecastHash({ view: 'zahlungen', months: 6 })).toBe('#bericht/prognose/zahlungen/6');
+    expect(forecastHash({ view: 'variabel', months: 3 }, 2025)).toBe('#bericht/prognose/variabel/3?jahr=2025');
   });
 
   it('writes the tab and the year', () => {

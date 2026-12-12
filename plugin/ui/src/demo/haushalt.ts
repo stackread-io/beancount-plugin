@@ -75,6 +75,12 @@ const DIFFERENCES: Array<{ account: string; month: number; factor: number; note?
   { account: 'Expenses:Auto', month: 8, factor: 1.5 },
   { account: 'Expenses:Freizeit', month: 11, factor: 1.55 },
 ];
+/**
+ * A single payment of the next year. It has no budget and no transaction, so the report of 2026
+ * does not show its category. With it, the expected balance goes below zero in März 2027, and
+ * the report shows the warning callout (E-20).
+ */
+const SINGLE_PAYMENT = { account: 'Expenses:Wohnen:Kueche', label: 'Küche', payee: 'Tischlerei', amount: 16200, day: 15, month: 3, year: YEAR + 1 };
 // A second payment for energy in Februar, with a note.
 const ENERGY_EXTRA = { account: 'Expenses:Wohnen:Energie', month: 2, day: 14, amount: 280, note: 'Nachzahlung aus der Jahresabrechnung' };
 
@@ -112,15 +118,32 @@ export function demoHousehold(): Book {
       group: 'Variabel' as const,
       budget: ALL_MONTHS.map((month) => item.budgetIn?.[month] ?? item.budget),
     })),
+    {
+      account: SINGLE_PAYMENT.account,
+      label: SINGLE_PAYMENT.label,
+      kind: 'expense',
+      group: 'Variabel',
+      budget: ALL_MONTHS.map(() => 0),
+    },
   ];
 
-  const schedules: Schedule[] = FIXED.map((item) => ({
-    account: item.account,
-    payee: item.payee,
-    amount: item.amount,
-    day: item.day,
-    months: item.months ?? ALL_MONTHS,
-  }));
+  const schedules: Schedule[] = [
+    ...FIXED.map((item) => ({
+      account: item.account,
+      payee: item.payee,
+      amount: item.amount,
+      day: item.day,
+      months: item.months ?? ALL_MONTHS,
+    })),
+    {
+      account: SINGLE_PAYMENT.account,
+      payee: SINGLE_PAYMENT.payee,
+      amount: SINGLE_PAYMENT.amount,
+      day: SINGLE_PAYMENT.day,
+      months: [SINGLE_PAYMENT.month],
+      year: SINGLE_PAYMENT.year,
+    },
+  ];
 
   const transactions: Transaction[] = [];
   for (const item of FIXED) {
