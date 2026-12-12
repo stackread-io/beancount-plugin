@@ -200,7 +200,8 @@ component. Examples: `src/demo/buchungen.ts` and `src/demo/regeln.ts`.
       empty. Give `help` to a column that needs an explanation: the title gets a question-mark
       icon with a tooltip (PG-5, H-4 to H-6). The search syntax takes its field names
       from the columns: the title "Empfänger" gives the field `empfänger` (H-28). A `text`,
-      `status`, `tags`, `number`, `amount` or `date` column is a field, also when it is hidden. A
+      `status`, `tags`, `number`, `amount`, `wholeAmount`, `signedAmount`, `date` or `month`
+      column is a field, also when it is hidden. A
       list needs no other configuration for the search syntax. Give each column its own title:
       of two columns with the same title, only the first is a field.
    4. `searchFields`, `filters` and `status` (each status value with a text and a severity, HS-0 to
@@ -246,8 +247,14 @@ component. Examples: `src/demo/buchungen.ts` and `src/demo/regeln.ts`.
   search text.
 - A page that writes its own path into the hash uses `keepHashQuery(path)`, so that `?q=` stays.
   Example: `BuchungenPage` in `src/catalog/ListDemoPage.tsx`.
-- A router reads the page from `splitHashQuery(hash).path`. Example: `splitHash()` in
-  `src/catalog/Catalog.tsx`.
+- The router of the catalog reads the page from `splitHashQuery(hash).path`: `splitHash()` in
+  `src/catalog/Catalog.tsx`. A page gets its sub path without the part after `?`.
+- The router of the app keeps the part after `?` in the sub path, because the page "Bericht"
+  reads `?jahr=` from it: `splitHash()` in `src/app/App.tsx`. A list page removes this part
+  before it reads its path. Example: `parseSubPath()` in `src/catalog/ListDemoPage.tsx`.
+- `writeHashQuery()` and `keepHashQuery()` keep only the parameter `q`. Do not use `ListPage` on
+  a page that has a different parameter in the hash, for example `?jahr=`. Use `ListTable`
+  there: the tabs of the page "Bericht" do this.
 
 `ListTable` alone does not read the URL: a page can have two tables. Give it `query` and
 `onQueryChange` to keep its search text in a different place. Without them, `ListTable` keeps the

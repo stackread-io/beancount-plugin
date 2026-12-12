@@ -99,6 +99,62 @@ describe('queryFields (Q3)', () => {
   });
 });
 
+describe('fields of the amount and month columns of the report lists', () => {
+  interface Difference {
+    id: string;
+    monthKey: string;
+    label: string;
+    budget: number;
+    difference: number;
+  }
+  const differences: Difference[] = [
+    { id: 'a', monthKey: '2026-10', label: 'Lebensmittel', budget: 620, difference: 85 },
+    { id: 'b', monthKey: '2026-11', label: 'Auto', budget: 150, difference: -40 },
+    { id: 'c', monthKey: '2025-11', label: 'Auto', budget: 1500, difference: 90 },
+  ];
+  const differenceConfig: ListConfig<Difference> = {
+    ...(config as unknown as ListConfig<Difference>),
+    columns: [
+      { field: 'monthKey', name: 'Monat', type: 'month' },
+      { field: 'label', name: 'Kategorie', type: 'text' },
+      { field: 'budget', name: 'Budget', type: 'wholeAmount' },
+      { field: 'difference', name: 'Unterschied', type: 'signedAmount' },
+    ],
+    searchFields: ['label'],
+    filters: undefined,
+    status: undefined,
+  };
+  const differenceFields = queryFields(differenceConfig);
+  const findDifferences = (text: string): string[] => {
+    const result = parseQuery(text, differenceFields);
+    if (!result.ok) throw new Error(`"${text}": ${result.message}`);
+    return executeQuery(result.query, differences, differenceFields, differenceConfig.searchFields).map((item) => item.id);
+  };
+
+  it('makes a whole amount and a signed amount a number field, and a month a date field', () => {
+    expect(differenceFields.map((field) => [field.name, field.kind])).toEqual([
+      ['monat', 'date'],
+      ['kategorie', 'string'],
+      ['budget', 'number'],
+      ['unterschied', 'number'],
+    ]);
+  });
+
+  it('compares the amounts, also with a group period and a minus', () => {
+    expect(findDifferences('budget>200')).toEqual(['a', 'c']);
+    expect(findDifferences('budget>=1.500')).toEqual(['c']);
+    expect(findDifferences('unterschied<0')).toEqual(['b']);
+    expect(findDifferences('unterschied>-50 kategorie:auto')).toEqual(['b', 'c']);
+  });
+
+  it('finds a month and a year in a month column', () => {
+    expect(findDifferences('monat:11.2026')).toEqual(['b']);
+    expect(findDifferences('monat:2026')).toEqual(['a', 'b']);
+    expect(findDifferences('monat<11.2026')).toEqual(['a', 'c']);
+    expect(findDifferences('-monat:2026')).toEqual(['c']);
+  });
+});
+
 describe('search with a field (spec #81)', () => {
   it('finds text with ":" in any case', () => {
     expect(find('empfänger:supermarkt')).toEqual(['1', '5']);
