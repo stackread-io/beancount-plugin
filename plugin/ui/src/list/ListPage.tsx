@@ -6,11 +6,11 @@
 // Rules: PG-1 (title, description of one sentence, actions on the right), CR-8, S-9 and BU-4
 // (empty buttons, then secondary buttons, then one primary button at the right end), B-1, B-6 and
 // BU-5 (optional metric row, each metric in its own panel, 4 at maximum), AP-1 (accepted
-// conflict, ADR 0005).
+// conflict, ADR 0005), PG-3 (the search text is in the URL hash: "#buchungen?q=betrag%3E100").
 //
 // EuiPageHeader renders `rightSideItems` from right to left. ListPage gives it one flex group in
 // the order of S-9, so the order on the screen and the order of the keyboard are the same.
-import type { ReactNode } from 'react';
+import { useCallback, useEffect, useState, type ReactNode } from 'react';
 import {
   EuiButton,
   EuiButtonEmpty,
@@ -22,6 +22,7 @@ import {
   EuiSpacer,
   EuiStat,
 } from '@elastic/eui';
+import { readHashQuery, writeHashQuery } from './hashQuery';
 import { ListTable } from './ListTable';
 import type { ActionResult, HeaderActions, ListConfig, ListMetric } from './types';
 import { useResultToast } from './useResultToast';
@@ -113,6 +114,19 @@ export function ListPage<T extends object>({
   const metrics = config.metrics && !isLoading ? config.metrics(items) : [];
   // One toast list for the header actions and the table (ST-6).
   const [showResult, toastList] = useResultToast();
+  // The search text is in the URL hash after "?q=", so that a reload and a link keep the search
+  // (PG-3, spec #81 Q7). A list page has one list. The page follows a change of the hash, for
+  // example a link of the menu or the "back" button of the browser.
+  const [query, setQuery] = useState(readHashQuery);
+  useEffect(() => {
+    const onHashChange = () => setQuery(readHashQuery());
+    window.addEventListener('hashchange', onHashChange);
+    return () => window.removeEventListener('hashchange', onHashChange);
+  }, []);
+  const changeQuery = useCallback((text: string) => {
+    setQuery(text);
+    writeHashQuery(text);
+  }, []);
   return (
     <>
       <EuiPageTemplate.Header
@@ -135,6 +149,8 @@ export function ListPage<T extends object>({
           hasPagePrimary={Boolean(config.headerActions?.primary)}
           onOpenItem={onOpenItem}
           openItemId={openItemId}
+          query={query}
+          onQueryChange={changeQuery}
         />
       </EuiPageTemplate.Section>
       {renderDetails?.(showResult)}
