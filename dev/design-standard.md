@@ -73,7 +73,7 @@ load no module. The core rules for text (CR-1, CR-2, CR-3, CR-5, CR-6, CR-12) ar
 | **CR-10** | Each area that can be empty has an empty state with an action. If only the chat can do the action, the description tells what to do in the chat. Content that loads shows a skeleton or a progress bar. | ST-1, ST-2, ST-4, ST-5 |
 | **CR-11** | A flow that writes to the book shows a preview first. Before an action that the user cannot undo, ask for a confirmation. | FL-1, FL-6 |
 | **CR-13** | Status colors come from the theme. Text in a status color uses the text tokens. | HS-7, HS-8, HS-9 |
-| **CR-14** | Each chart has an accessible name and a description. Text has a contrast of 4.5:1. The keyboard reaches each control. | D-31, D-33, PG-12 |
+| **CR-14** | Each chart has an accessible name and a description. Text has a contrast of 4.5:1 in each display mode. The keyboard reaches each control. | D-31, D-33, PG-12, PG-14 |
 | **CR-15** | Read the EUI page of each component before you design, plan, build or review with it. Use the props of its examples. | IM-1 |
 
 ## Anti-patterns
