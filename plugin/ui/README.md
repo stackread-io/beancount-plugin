@@ -10,10 +10,11 @@ The package has two pages:
 
 | Page | Entry | Content |
 | --- | --- | --- |
-| `index.html` | `src/main.tsx` | The app "Haushaltsbuch": the page "Bericht" and the lists "Buchungen" and "Regeln" inside `AppFrame`. It shows a demo household. The decisions are in spec #73 and [ADR 0007](../../dev/adr/0007-report-in-plugin-ui.md). |
+| `index.html` | `src/main.tsx` | The app "Haushaltsbuch": the page "Bericht" and the lists "Buchungen" and "Regeln" inside `AppFrame`. It shows a demo household, or a local book ([Show a local book](#show-a-local-book)). The decisions are in spec #73 and [ADR 0007](../../dev/adr/0007-report-in-plugin-ui.md). |
 | `katalog.html` | `src/katalog.tsx` | The catalog page: each component with demo data. |
 
-The end user does not see this package yet. It has no real book data.
+The end user does not see this package yet. The repository has no real book data: git ignores the
+export of a local book.
 
 ## Commands
 
@@ -68,9 +69,11 @@ year.
 
 | Path | Content |
 | --- | --- |
-| `types.ts` | The type `Book`: the year, `today` (the last booked day), the categories with a group and 12 budget values, the transactions, the schedules, the notes, the opening balance and the overdraft limit. `ReportData` holds one book for each year and `isDemo`. |
+| `types.ts` | The type `Book`: the year, `today` (the last booked day), the categories with a group and 12 budget values, the transactions, the schedules, the notes, the opening balance and the overdraft limit. `ReportData` holds one book for each year, `isDemo` and `loadError` (the type `LoadError`) for a `local.json` that cannot be read. |
 | `model.ts` | `categoryRows()` gives one row for each category with 12 month cells: budget, spent, expected by the end of the month (running month only) and difference. The row has the budget, the spent amount, the amount expected by the end of the year and the difference of the year. `monthTotals()` adds the rows of each month. The comment at the top of the file defines each value. |
-| `loadBook.ts` | `loadReportData()`: the data loader. It gives the demo household. |
+| `loadBook.ts` | `loadReportData()`: the data loader. It gives the local book of `src/data/local.json` when the file exists, else the demo household. For a file that it cannot read, it gives the demo household and `loadError`. The unit tests do not read the file. |
+| `localBook.ts` | `parseLocalBook()`: reads the text of `local.json` and checks it against the type `Book`. It gives the book, or the line of a syntax error, or the first entry with a different form. |
+| `LoadErrorBanner.tsx` | `LoadErrorBanner`: the error banner "Das Buch kann nicht gelesen werden" (E-16). |
 | `monthChart.ts` | `monthChartConfig()`: the `TimeChart` configuration of the tabs "Ausgaben" and "Einnahmen", with the title (D-7) and the description (D-33). |
 | `ReportPage.tsx` | `ReportPage`: page header, chart panel, tab panel and the states of the page. |
 
@@ -89,9 +92,43 @@ The page has these states:
 | The year has no running month | The chart and its title have no expected amount. |
 | The tab has no booked amount | The empty state "Noch keine Ausgaben" or "Noch keine Einnahmen" replaces the chart. |
 | The data is the demo household | The badge "Testbuch" in the page header. |
+| `local.json` exists and cannot be read | The error banner "Das Buch kann nicht gelesen werden" under the page header, with the line of the error or the name of the entry. The page shows the demo household (E-2, E-16). |
 
 To add a tab, add an entry to `TABS` in `ReportPage.tsx` and render its content in
 `ReportContent`. Do not show a tab without content.
+
+## Show a local book
+
+The page "Bericht" can show a Beancount book of your computer in place of the demo household.
+`tools/export_report_ui.py` reads the book and writes `src/data/local.json`. The tool does not
+change the book.
+
+1. Use this command in the root directory of the repository. Give the main file of the book and
+   its bank account:
+
+   ```bash
+   uv run --project plugin python tools/export_report_ui.py ~/path/to/main.beancount --account Assets:Bank:Giro
+   ```
+
+2. Read the notes that the tool prints. They tell each default that the tool used, for example a
+   budget from the average of the year before.
+3. Use `npm run dev` in `plugin/ui/` and open <http://localhost:5173/#bericht/ausgaben>. The page
+   header shows the year of the book and no badge "Testbuch".
+4. To show the demo household again, delete `src/data/local.json`.
+
+Rules:
+
+- Do not commit `src/data/local.json`. It holds real payees and amounts. `plugin/ui/.gitignore`
+  ignores the file, and the tool refuses an output file that git does not ignore.
+- `npm run build` puts the local book into `dist/`. Do not publish a build that you made with a
+  local book.
+- Export the book again after each change of the book. The page does not read the book itself.
+
+The docstring of `tools/export_report_ui.py` is the home of the details: the options, the `custom`
+entries for the budget (`plan`), the schedules (`schedule`) and the notes (`variance-note`), the
+metadata `gruppe:` and `rahmen:`, and each default. To try the export without a book of your own,
+export a Testbuch ([Testbücher](../../dev/README.md#testbücher)) with its bank account
+`Assets:Bank:Geschaeftskonto`.
 
 ## Use AppFrame
 

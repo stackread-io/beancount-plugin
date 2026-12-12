@@ -65,9 +65,19 @@ export interface Book {
   notes: Note[];
 }
 
+/** Why the page cannot read `local.json`, the export of a local book. */
+export interface LoadError {
+  /** The line of a syntax error in the file, from 1. `null` when the line is not known. */
+  line: number | null;
+  /** The entry that is missing or has a different form, for example "categories[3].budget". */
+  entry?: string;
+}
+
 /** The data of the page "Bericht": one book for each year, and the source of the data. */
 export interface ReportData {
   books: Book[];
   /** `true` for the bundled demo household: the page shows the badge "Testbuch". */
   isDemo: boolean;
+  /** Set when `local.json` exists and cannot be read. The page shows the error banner (E-16). */
+  loadError?: LoadError;
 }
