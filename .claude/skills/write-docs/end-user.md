@@ -20,9 +20,9 @@ The end-user docs have five parts. Each part owns one kind of fact.
 | Changelog | `docs/changelog.md` | What changed for the end user, for each release. | The entry or the guide of the change |
 
 `README.md` is a short landing page: an intro of at most 5 sentences, the architecture image,
-"For users" and "For developers". "For users" links to the docs site, the quick start and the
-phone guide. "For developers" links to the files for developers. The README has no install step
-and no section for the licence. Facts live in `docs/`, not in the README.
+"For users" and "For developers". "For users" links to the docs site and the quick start.
+"For developers" links to the files for developers. The README has no install step and no
+section for the licence. Facts live in `docs/`, not in the README.
 
 The end-user docs have one mode: the Claude desktop app (Cowork, the new Claude experience, the
 **Code** tab), also from the phone through Dispatch. The mode has one quick start. The quick start

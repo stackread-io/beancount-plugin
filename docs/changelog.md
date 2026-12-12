@@ -27,6 +27,8 @@ The changes of the plugin that you can see, for each release. The newest release
 
 ### Changed
 
+- The [quick start](quick-start/claude-desktop.md) needs no terminal: Claude installs uv and git
+  from the **Code** tab. The commands to install them yourself are in a closed block.
 - [Learn](learn.md) and the command pages use plain words. Learn tells how to make a backup of
   the book and how to show hidden folders.
 - The documentation for end users moved to `docs/`. The [index](README.md) links to each page.
