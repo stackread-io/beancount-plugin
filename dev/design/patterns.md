@@ -178,7 +178,10 @@ filters, statuses and actions.
   1. Toolbar: search field, filter buttons with the count of options, "Filter zurücksetzen" when
      the search is not empty (FL-9), "Spalten auswählen". The search field reads the search syntax
      `feld:wert`, for example `empfänger:supermarkt betrag<-50` (H-28 to H-34,
-     [ADR 0006](../adr/0006-list-query-syntax.md)).
+     [ADR 0006](../adr/0006-list-query-syntax.md)). Under the field, the link "Suchsyntax
+     anzeigen" opens the syntax reference in a push flyout (H-21). `ListPage` keeps the search
+     text in the URL hash (`#buchungen?q=…`, PG-3; see
+     [`plugin/ui/README.md`](../../plugin/ui/README.md#search-text-in-the-url)).
   2. Count line: "1–25 von 45 Buchungen" (TB-2), or the bulk actions "2 ausgewählt" (TB-4 to TB-6).
   3. Table: check boxes on the left (TB-1), row actions on the right, 2 visible at maximum (PG-10,
      BU-7), 25 rows (CR-9).
@@ -192,7 +195,7 @@ filters, statuses and actions.
   [`plugin/ui/README.md`](../../plugin/ui/README.md#add-a-list-for-a-new-data-type). Model: the
   structure of REF-E6 and REF-E7, not their code.
 - **Rules:** `pages` (TB-1 to TB-12, PG-4 to PG-11, S-9), `flows` (FL-1 to FL-3, FL-9, ST-1 to
-  ST-6), `status` (HS-0 to HS-5), `numbers` (F-13), `help` (H-28 to H-34), `messages` (E-12 to
+  ST-6), `status` (HS-0 to HS-5), `numbers` (F-13), `help` (H-11, H-16, H-20b, H-21, H-22, H-24, H-28 to H-34), `messages` (E-12 to
   E-14, E-17), `prevention` (P-2, P-6).
 - **Typical decisions:** Which columns and which filters? Which bulk actions? Does the data type
   show the metric row? Show it only if it answers the primary goal of the page (B-1). Each metric

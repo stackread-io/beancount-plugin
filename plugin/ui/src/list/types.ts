@@ -159,7 +159,11 @@ export interface ListTexts {
    */
   singular: string;
   plural: string;
-  /** Placeholder and accessible name of the search field: "Buchungen durchsuchen". */
+  /**
+   * The accessible name of the search field: "Buchungen durchsuchen" (H-18). The placeholder is
+   * the first example of the search syntax (H-20b). An empty list has no example; then this text
+   * is also the placeholder.
+   */
   searchPlaceholder: string;
   /** Empty state when the data type has no items yet (ST-1, ST-2). */
   firstUse: { title: string; body: string; action?: HeaderAction };

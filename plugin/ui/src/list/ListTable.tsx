@@ -18,13 +18,16 @@
 //     conditional wrapper)
 //   components/navigation/buttons/filter-group/ (EuiFilterButton with numFilters,
 //     hasActiveFilters and numActiveFilters)
+//   components/navigation/link/ (EuiLink with onClick is a button; color), components/display/icons/
+//     (EuiIcon with type and color; aria-hidden for an icon next to its text)
 //   components/display/empty-prompt/, components/display/skeleton/, components/display/toast/,
 //   containers/modal/ (EuiConfirmModal), components/navigation/context-menu/,
 //   components/tables/basic/ "Expanding rows" (itemIdToExpandedRowMap, isExpander column with a
 //   hidden column name and an icon button), components/display/tooltip/
 // Rules: CR-9, TB-1 to TB-10, PG-4 to PG-10, BU-7, FL-1 to FL-3, FL-9, ST-1, ST-2, ST-4, ST-6,
 // BU-8, F-13. Search syntax (ADR 0006, spec #81): CR-1, CR-5, E-12 to E-17, P-2, P-6, AP-8, AP-15,
-// H-28 to H-34.
+// H-28 to H-34. Syntax reference: H-16, H-20b, H-21, A-4 (the link under the field; SyntaxHelp.tsx).
+// Search in the URL: PG-3 (`query` and `onQueryChange`; ListPage keeps the text in the hash).
 //
 // EuiBasicTable, not EuiInMemoryTable: the selection of all rows of all pages (TB-5, TB-6) and the
 // count line need the state of the selection outside the table. EuiBasicTable keeps only the
@@ -46,6 +49,7 @@ import {
   EuiFlexGroup,
   EuiFlexItem,
   EuiFormRow,
+  EuiIcon,
   EuiLink,
   EuiPopover,
   EuiScreenReaderLive,
@@ -67,6 +71,7 @@ import { toEuiColumn, type ItemLink } from './columns';
 import { PAGE_SIZE_OPTIONS, loadPageSize, savePageSize } from './pageSize';
 import { executeQuery, fieldMatches, parseQuery, queryFields, setFieldValues, type ParsedQuery } from './querySyntax';
 import type { ActionResult, Confirmation, ListConfig, ListFilter } from './types';
+import { SyntaxHelp, syntaxExamples } from './SyntaxHelp';
 import { useResultToast } from './useResultToast';
 import type { EuiIconType } from '@elastic/eui/src/components/icon/icon';
 
@@ -75,6 +80,7 @@ const ICON_MENU: EuiIconType = 'chevronSingleDown';
 const ICON_COLUMNS: EuiIconType = 'eye';
 const ICON_EXPAND: EuiIconType = 'chevronSingleRight';
 const ICON_COLLAPSE: EuiIconType = 'chevronSingleDown';
+const ICON_SYNTAX_HELP: EuiIconType = 'documentation';
 
 export interface ListTableProps<T extends object> {
   config: ListConfig<T>;
@@ -98,6 +104,18 @@ export interface ListTableProps<T extends object> {
   onOpenItem?: (item: T) => void;
   /** The id of the row whose details are open. The row gets `aria-current` and the selected color. */
   openItemId?: string;
+  /**
+   * Closes the details of the open row. ListTable calls it before it opens the syntax reference,
+   * so that one flyout shows next to the list (H-11, PT-8).
+   */
+  onCloseItem?: () => void;
+  /**
+   * The search text, when the page keeps it, for example in the URL hash (PG-3, ListPage). Give
+   * it together with `onQueryChange`. Without it, ListTable keeps the search text itself.
+   */
+  query?: string;
+  /** Called with the new search text after each change of the search field or of a filter. */
+  onQueryChange?: (query: string) => void;
 }
 
 type SortState<T> = { field: keyof T & string; direction: 'asc' | 'desc' };
@@ -106,6 +124,8 @@ type SortState<T> = { field: keyof T & string; direction: 'asc' | 'desc' };
 export const QUERY_ERROR_DELAY_MS = 700;
 /** The note in the count line while the search has an error (FL-9). */
 const LAST_VALID_NOTE = 'Ergebnis der letzten gültigen Suche';
+/** The text of the link under the search field that opens the syntax reference (H-21, CR-2, A-4). */
+export const SYNTAX_HELP_LINK = 'Suchsyntax anzeigen';
 
 /** Width of the actions column: 2.5em for each icon button in the row. */
 function actionsWidthEm(count: number): number {
@@ -141,6 +161,9 @@ export function ListTable<T extends object>({
   hasPagePrimary = false,
   onOpenItem,
   openItemId,
+  onCloseItem,
+  query,
+  onQueryChange,
 }: ListTableProps<T>) {
   const { euiTheme } = useEuiTheme();
   const { texts } = config;
@@ -148,7 +171,8 @@ export function ListTable<T extends object>({
 
   // The search text is the one state of the search field and of the filter buttons (FL-9).
   const fields = useMemo(() => queryFields(config), [config]);
-  const [search, setSearch] = useState('');
+  const [ownSearch, setOwnSearch] = useState('');
+  const search = query ?? ownSearch;
   const parsed = useMemo(() => parseQuery(search, fields), [search, fields]);
   // The table shows the result of the last search without an error. A ref, not a state: the
   // value follows `parsed` in the same render.
@@ -172,6 +196,31 @@ export function ListTable<T extends object>({
   const [ownShowResult, ownToastList] = useResultToast();
   const showResult = onResult ?? ownShowResult;
   const [pending, setPending] = useState<{ confirmation: Confirmation; run: () => ActionResult | void } | null>(null);
+  // The syntax reference of the list (H-21). Its first example is the placeholder (H-20b).
+  const [isHelpOpen, setIsHelpOpen] = useState(false);
+  const helpLinkRef = useRef<HTMLButtonElement>(null);
+  const examples = useMemo(() => syntaxExamples(config, fields, items), [config, fields, items]);
+  // The details of a row open in the same place (PT-8). One flyout shows next to the list: the
+  // reference closes when the details open, and the details close before the reference opens.
+  const [isHelpPending, setIsHelpPending] = useState(false);
+  useEffect(() => {
+    if (openItemId !== undefined) {
+      setIsHelpOpen(false);
+    } else if (isHelpPending) {
+      setIsHelpPending(false);
+      setIsHelpOpen(true);
+    }
+  }, [openItemId, isHelpPending]);
+  const toggleHelp = () => {
+    if (isHelpOpen) {
+      setIsHelpOpen(false);
+    } else if (openItemId !== undefined && onCloseItem) {
+      setIsHelpPending(true);
+      onCloseItem();
+    } else {
+      setIsHelpOpen(true);
+    }
+  };
 
   const hasFilter = search.trim() !== '';
 
@@ -209,7 +258,7 @@ export function ListTable<T extends object>({
   const selectedItems = visibleItems.filter((item) => selectedIds.has(idOf(item)));
   const pageAllSelected = pageItems.length > 0 && pageItems.every((item) => selectedIds.has(idOf(item)));
 
-  const clearSelection = () => setSelectedIds(new Set());
+  const clearSelection = () => setSelectedIds((current) => (current.size === 0 ? current : new Set()));
 
   // A removed row leaves the selection, so that an undo does not select it again.
   useEffect(() => {
@@ -228,10 +277,16 @@ export function ListTable<T extends object>({
   // A change of search or filter starts at page 1 and clears the selection, so that a bulk
   // action never changes a row that the user does not see.
   const changeSearch = (value: string) => {
-    setSearch(value);
+    if (query === undefined) setOwnSearch(value);
+    onQueryChange?.(value);
     setPageIndex(0);
     clearSelection();
   };
+  // The page can also change the search text, for example after a change of the URL hash.
+  useEffect(() => {
+    setPageIndex(0);
+    clearSelection();
+  }, [query]);
   const resetFilters = () => changeSearch('');
 
   const runAction = (confirmation: Confirmation | undefined, run: () => ActionResult | void) => {
@@ -392,11 +447,28 @@ export function ListTable<T extends object>({
       <EuiFlexItem grow style={{ minWidth: '16em' }}>
         {/* The error shows at the field, not in a tooltip or a toast (E-17, AP-8). EuiFormRow
             connects it with aria-describedby. */}
-        <EuiFormRow fullWidth isInvalid={queryError !== null} error={queryError ?? undefined}>
+        <EuiFormRow
+          fullWidth
+          isInvalid={queryError !== null}
+          error={queryError ?? undefined}
+          helpText={
+            // The link to the syntax reference is under the field, with a documentation icon in
+            // the primary color (H-21). A click opens and closes the reference.
+            <EuiLink
+              ref={helpLinkRef}
+              color="primary"
+              onClick={toggleHelp}
+              aria-expanded={isHelpOpen}
+            >
+              <EuiIcon type={ICON_SYNTAX_HELP} color="primary" size="s" aria-hidden /> {SYNTAX_HELP_LINK}
+            </EuiLink>
+          }
+        >
           <EuiFieldSearch
             fullWidth
             value={search}
-            placeholder={texts.searchPlaceholder}
+            // An example of the syntax (H-20b). The accessible name tells what the field searches.
+            placeholder={examples[0]?.query ?? texts.searchPlaceholder}
             aria-label={texts.searchPlaceholder}
             onChange={(event) => changeSearch(event.target.value)}
             isInvalid={queryError !== null}
@@ -665,6 +737,15 @@ export function ListTable<T extends object>({
         >
           <p>{pending.confirmation.body}</p>
         </EuiConfirmModal>
+      )}
+      {isHelpOpen && (
+        <SyntaxHelp
+          config={config}
+          fields={fields}
+          examples={examples}
+          onClose={() => setIsHelpOpen(false)}
+          triggerRef={helpLinkRef}
+        />
       )}
       {!onResult && ownToastList}
     </>

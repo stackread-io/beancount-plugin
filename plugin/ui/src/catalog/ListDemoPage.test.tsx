@@ -102,6 +102,35 @@ describe('Catalog page #buchungen with DetailFlyout (PT-8)', { timeout: 30000 },
     expect(inFlyout().getByRole('region', { name: 'Grund' })).toHaveTextContent(/^GrundKategorie .+ gesetzt durch Regel/);
   });
 
+  it('keeps the search text in the hash when a row opens and closes (spec #81 Q7)', async () => {
+    openCatalog('#buchungen?q=status%3Aoffen');
+    // The demo data have 10 open transactions.
+    const count = '1–10 von 10 Buchungen';
+    expect(screen.getByText(count)).toBeInTheDocument();
+    fireEvent.click(rowLink(bodyRows()[0]));
+    await flyoutOpens();
+    expect(window.location.hash).toMatch(/^#buchungen\/b-\d+\?q=status%3Aoffen$/);
+    expect(screen.getByRole('searchbox', { name: 'Buchungen durchsuchen' })).toHaveValue('status:offen');
+    expect(screen.getByText(count)).toBeInTheDocument();
+    fireEvent.click(inFlyout().getByRole('button', { name: 'Details schließen' }));
+    await flyoutCloses();
+    expect(window.location.hash).toBe('#buchungen?q=status%3Aoffen');
+    expect(screen.getByText(count)).toBeInTheDocument();
+  });
+
+  it('closes the details when the syntax reference opens, and the reference when a row opens (H-11)', async () => {
+    openCatalog('#buchungen/b-60');
+    await flyoutOpens();
+    fireEvent.click(screen.getByRole('button', { name: 'Suchsyntax anzeigen' }));
+    await waitFor(() => expect(document.querySelector('.euiFlyout h2')).toHaveTextContent('Suchsyntax der Buchungen'));
+    expect(document.querySelectorAll('.euiFlyout')).toHaveLength(1);
+    expect(window.location.hash).toBe('#buchungen');
+    await waitFor(() => expect(document.querySelector('.euiFlyout h2')).toHaveFocus());
+    fireEvent.click(rowLink(bodyRows()[1]));
+    await waitFor(() => expect(document.querySelector('.euiFlyout h2')).not.toHaveTextContent('Suchsyntax der Buchungen'));
+    expect(document.querySelectorAll('.euiFlyout')).toHaveLength(1);
+  });
+
   it('opens the details with Enter on the row link and gives the focus back after Escape (PG-12)', async () => {
     openCatalog('#buchungen');
     const link = rowLink(bodyRows()[1]);
