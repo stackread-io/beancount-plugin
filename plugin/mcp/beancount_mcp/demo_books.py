@@ -16,7 +16,7 @@ from dataclasses import dataclass
 from datetime import date
 from pathlib import Path
 
-from .ledger import GITIGNORE_LINES, _GIT_MISSING, Ledger, LedgerError
+from .ledger import GITIGNORE_LINES, Ledger, LedgerError
 
 DEMO_DIR = Path(__file__).resolve().parent / "demo"
 
@@ -123,8 +123,6 @@ def create(target_group: str, target: Path, own_book: Path, today: date) -> Demo
     source = DEMO_DIR / target_group
     if "/" in target_group or "\\" in target_group or target_group not in target_groups():
         raise _unknown_group(target_group)
-    if shutil.which("git") is None:
-        raise LedgerError(_GIT_MISSING)
     target = target.resolve()
     if Ledger(target).exists():
         raise LedgerError(

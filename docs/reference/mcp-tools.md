@@ -90,7 +90,6 @@ Returns the name, the currency, the directory and the commit. Errors:
 - The directory has files with the names of the files of a book. The tool names them and
   overwrites nothing.
 - The currency is not a currency code.
-- git is not found.
 
 Concept: [Location of your data](../learn.md#location-of-your-data)
 
@@ -113,7 +112,6 @@ Returns the directory, the commit, the number of transactions and the first and 
 Errors:
 
 - The target group has no Testbuch. The message names the target groups that have one.
-- git is not found.
 - A book already exists in the directory. The message names the command
   [`/beancount:location`](commands/location.md) to open it.
 - The directory is inside your book, or your book is inside the directory.

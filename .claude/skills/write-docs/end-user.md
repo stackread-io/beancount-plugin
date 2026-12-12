@@ -20,15 +20,21 @@ The end-user docs have five parts. Each part owns one kind of fact.
 | Changelog | `docs/changelog.md` | What changed for the end user, for each release. | The entry or the guide of the change |
 
 `README.md` is a short landing page: an intro of at most 5 sentences, the architecture image,
-"For users" and "For developers". "For users" links to the docs site, the quick start and the
-phone guide. "For developers" links to the files for developers. The README has no install step
-and no section for the licence. Facts live in `docs/`, not in the README.
+"For users" and "For developers". "For users" links to the docs site and the quick start.
+"For developers" links to the files for developers. The README has no install step and no
+section for the licence. Facts live in `docs/`, not in the README.
 
 The end-user docs have one mode: the Claude desktop app (Cowork, the new Claude experience, the
 **Code** tab), also from the phone through Dispatch. The mode has one quick start. The quick start
 is first in the index of `docs/`, before Learn. Do not write a quick start for Claude Code in a
 terminal: its install is for developers and lives in `dev/README.md`, section "Install for
 development". Docs for other MCP clients are a later spec.
+
+The index of `docs/` and the `nav` of `mkdocs.yml` have the same order: Quick start, Learn,
+Guides, Reference (the commands only), "Advanced (needs a terminal)", "Advanced: how the plugin
+works", Changelog. A guide that needs a terminal goes into "Advanced (needs a terminal)". The
+Reference pages for the MCP tools and the environment variables go into "Advanced: how the plugin
+works".
 
 The quick start, Learn and Reference are complete: the mode has a quick start, each concept has
 a home in Learn, and each command, MCP tool and `BEANCOUNT_*` variable has an entry. Guides are

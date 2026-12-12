@@ -8,29 +8,35 @@ recognises the file by its content.
 - Learn: [Proposal and preview](../learn.md#proposal-and-preview) and
   [Categorisation rules](../learn.md#categorisation-rules).
 - A book. Create it with [`/beancount:init`](../reference/commands/init.md).
-- The `.xls` file from Bank Austria on your computer, and its full path.
-- The account of the statement in the book, for example `Assets:Bank:Checking`.
+- The `.xls` file from Bank Austria on your computer.
+- Claude proposes the account of the statement. Check it.
 
 ## Steps
 
-1. Optional: add your IBAN as `iban:` metadata to the `open` entry of the account. The format is in the entry of
-   [`propose_transactions`](../reference/mcp-tools.md#propose_transactions), part "Bank Austria
-   export".
-2. Type [`/beancount:ingest`](../reference/commands/ingest.md) with the full path of the file:
+1. Keep the file name that Bank Austria gives the file. The plugin finds your own IBAN in the
+   file name or in the bookings. Then it can tell your own account from the other party of each
+   payment.
+2. Copy the path of the `.xls` file. The steps are in
+   [Copy the path of a file](import-a-bank-statement.md#copy-the-path-of-a-file).
+3. Type [`/beancount:ingest`](../reference/commands/ingest.md), a space, and paste the path. Send
+   the message:
 
    ```text
    /beancount:ingest /Users/<you>/Downloads/Umsatzliste.xls
    ```
 
-3. Give the account of the statement when Claude asks for it.
-4. Read the preview. Ask Claude for your own IBAN that the plugin found, and its source.
-5. Select an account for each payee without an account. Change each proposed account that is
+4. Check the account of the statement that Claude proposes. Tell Claude if it is wrong.
+5. Read the preview. Ask Claude which IBAN of yours the plugin found, and where it found it.
+6. Select an account for each payee without an account. Change each proposed account that is
    wrong.
-6. Agree to the import. Then answer the question about rules.
+7. Agree to the import. Then answer the question about rules.
 
 ## Result
 
-Claude shows the commit id, the number of new transactions and the number of skipped rows. How
-the plugin finds your own IBAN and the counterparty, and when it stops the import: see
+Claude shows the id of the change, the number of new transactions and the number of skipped
+rows. If the plugin cannot find your own IBAN, it stops the import. The book does not change. Then
+give the file its name from Bank Austria again (step 1) and import it again, or ask Claude for help.
+
+Details for the curious:
 [`propose_transactions`](../reference/mcp-tools.md#propose_transactions), part "Bank Austria
 export".

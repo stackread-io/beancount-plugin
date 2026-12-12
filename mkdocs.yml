@@ -22,29 +22,32 @@ theme:
 plugins:
   - search
 
-# The order of docs/README.md: Quick start, Learn, Guides, Reference, Changelog.
+# The order of docs/README.md: Quick start, Learn, Guides, Reference, Advanced (needs a terminal),
+# Advanced: how the plugin works, Changelog.
 nav:
   - Home: README.md
   - Quick start: quick-start/claude-desktop.md
   - Learn: learn.md
   - Guides:
+      - guides/try-the-plugin-with-a-testbuch.md
       - guides/import-a-bank-statement.md
       - guides/import-a-bank-austria-export.md
       - guides/import-a-receipt.md
       - guides/record-a-payment-in-your-own-words.md
       - guides/undo-a-change.md
       - guides/use-a-different-directory.md
-      - guides/examine-the-book-in-fava.md
       - guides/use-the-plugin-from-your-phone.md
   - Reference:
-      - Commands:
-          - reference/commands/init.md
-          - reference/commands/location.md
-          - reference/commands/ingest.md
-          - reference/commands/report.md
-          - reference/commands/status.md
-          - reference/commands/assess.md
-          - reference/commands/undo.md
+      - reference/commands/init.md
+      - reference/commands/location.md
+      - reference/commands/ingest.md
+      - reference/commands/report.md
+      - reference/commands/status.md
+      - reference/commands/assess.md
+      - reference/commands/undo.md
+  - "Advanced (needs a terminal)":
+      - guides/examine-the-book-in-fava.md
+  - "Advanced: how the plugin works":
       - reference/mcp-tools.md
       - reference/environment.md
   - Changelog: changelog.md

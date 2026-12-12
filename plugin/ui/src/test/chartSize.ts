@@ -11,7 +11,14 @@ export function stubChartSize(width = 800, height = 280): void {
     window.ResizeObserver = class {
       constructor(private readonly callback: ResizeObserverCallback) {}
       observe(target: Element) {
-        const entry = { target, contentRect: { width, height } } as ResizeObserverEntry;
+        // EuiCallOut reads borderBoxSize, the charts read contentRect.
+        const box = [{ inlineSize: width, blockSize: height }];
+        const entry = {
+          target,
+          contentRect: { width, height },
+          borderBoxSize: box,
+          contentBoxSize: box,
+        } as unknown as ResizeObserverEntry;
         this.callback([entry], this as unknown as ResizeObserver);
       }
       unobserve() {}

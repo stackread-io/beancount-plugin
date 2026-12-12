@@ -67,7 +67,7 @@ its `SKILL.md` and follow the steps.
 - `docs/` holds only documentation for end users. Put documentation for developers into `dev/`:
   design and language standards, design catalogs, ADRs, research, architecture, workflow.
 - Update the docs in the same PR as the code (step 8 of `develop`).
-- Real book data stays local. Example: `plugin/report-ui-prototype/src/data/local.json` is in `.gitignore`.
+- Real book data stays local. Example: `plugin/ui/src/data/local.json` is in `.gitignore`.
 
 ## Mistakes that agents often make
 

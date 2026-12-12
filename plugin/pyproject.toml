@@ -47,6 +47,10 @@ dependencies = [
   # without the libmagic system library); xlrd reads the old .xls format.
   "beangulp>=0.2,<0.3",
   "xlrd>=2.0,<3",
+  # The history of a book: dulwich reads and writes its .git folder in pure
+  # Python, so the user needs no git program. The extra "merge" adds merge3,
+  # which the undo (a revert, a three-way merge) needs.
+  "dulwich[merge]>=1.2.22,<2",
 ]
 
 # Development only. A separate group, not uv's default "dev" group: the plugin

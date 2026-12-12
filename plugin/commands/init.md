@@ -24,8 +24,7 @@ Do this in order:
    `currency` (`$2` uppercased, else "USD"). If the user chose a different directory, also pass
    `path` with its full path: `create_book` then saves it as the book location, and every other
    tool uses it. If it refuses because the directory already has some of the book's files, relay
-   that and ask for another directory. If it fails with "`git` not found", relay the install
-   command it gives and stop.
+   that and ask for another directory.
 
 4. **Seed the opening structure.** Offer a starter chart of accounts. Ask which language the
    account names should use: `de-AT` (German names, Austrian terms such as Abfertigung,

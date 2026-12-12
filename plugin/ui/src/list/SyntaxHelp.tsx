@@ -1,5 +1,5 @@
 // SyntaxHelp: the reference of the search syntax of one list, in a pushed flyout next to the list
-// (pattern PT-10, ADR 0006, spec #81 Q6).
+// (pattern PT-10, ADR 0009, spec #81 Q6).
 // EUI pages (read December 2026, CR-15, IM-1):
 //   components/containers/flyout/ (EuiFlyout with type="push", size="s", ownFocus={false} and
 //     aria-labelledby with the id of the title; EuiFlyoutHeader, EuiFlyoutBody, EuiFlyoutFooter; a

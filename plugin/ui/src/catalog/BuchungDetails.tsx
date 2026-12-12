@@ -127,6 +127,8 @@ export function BuchungDetails({
             {
               id: `${buchung.id}-weitere`,
               title: relatedTitle,
+              // PT-8: the first related section is open when it has entries.
+              initialIsOpen: shown.length > 0,
               content:
                 shown.length > 0 ? (
                   <RelatedTable items={shown} />

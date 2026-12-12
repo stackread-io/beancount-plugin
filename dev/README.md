@@ -51,8 +51,9 @@ install for end users is in the
 Before you start:
 
 - [Claude Code](https://docs.claude.com/en/docs/claude-code) in a terminal or an IDE.
-- uv and git. See [Before you start](../docs/quick-start/claude-desktop.md#before-you-start) in
-  the quick start.
+- uv. See [Before you start](../docs/quick-start/claude-desktop.md#before-you-start) in the quick
+  start. The plugin needs no git program: it keeps the history of a book with the package
+  `dulwich`. You need git only to work on this repository.
 - A clone of this repository.
 
 Steps:
@@ -319,9 +320,11 @@ plugin/mcp/beancount_mcp/demo/    Testbücher, one directory for each target gro
 plugin/mcp/beancount_importers/   bank importers (Bank Austria), also as beangulp importers
 plugin/commands/                  slash commands
 plugin/skills/                    the beancount-accounting skill
-plugin/ui/                        reusable EUI components and their catalog page (plugin/ui/README.md)
+plugin/ui/                        the app "Haushaltsbuch", reusable EUI components and their catalog page (plugin/ui/README.md)
 tests/                            tests and anonymized test data (tests/fixtures/)
 tools/                            anonymizers, Testbuch generator, acceptance test for real exports,
+                                  export_report_ui.py (a local book for the report of plugin/ui, see
+                                  plugin/ui/README.md, "Show a local book"),
                                   UI standard checks, check.sh (all checks of the CI), mkdocs_hooks.py (docs site)
 mkdocs.yml                        configuration of the docs site (docs/ on GitHub Pages)
 .github/workflows/                CI: tests.yml (tools/check.sh), pages.yml (docs site)

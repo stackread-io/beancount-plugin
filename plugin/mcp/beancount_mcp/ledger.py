@@ -37,11 +37,22 @@ import sys
 import threading
 import time
 from collections import Counter
-from collections.abc import Iterable
+from collections.abc import Callable, Iterable
 from contextlib import contextmanager
 from dataclasses import dataclass
+from datetime import datetime, timedelta, timezone
 from decimal import ROUND_HALF_EVEN, Decimal
 from pathlib import Path
+from typing import TypeVar
+
+from dulwich import porcelain
+from dulwich.errors import WorkingTreeModifiedError
+from dulwich.merge import three_way_merge
+from dulwich.objects import Commit
+from dulwich.objectspec import parse_commit
+from dulwich.repo import Repo
+
+_T = TypeVar("_T")
 
 try:  # POSIX only; absent on Windows, where the thread lock still applies.
     import fcntl
@@ -76,21 +87,6 @@ class LedgerTimeoutError(LedgerStateError):
     killed ``bean-query`` leaves nothing behind at all. The message says which
     case this is.
     """
-
-
-# Every book is a git repository, so git is required. Said with the install
-# command for this OS, because "git not found" alone leaves the user stuck.
-if sys.platform == "win32":
-    _GIT_INSTALL = "winget install --id Git.Git -e   (or https://git-scm.com/download/win)"
-elif sys.platform == "darwin":
-    _GIT_INSTALL = "xcode-select --install   (or: brew install git)"
-else:
-    _GIT_INSTALL = "sudo apt install git   (or your distribution's package manager)"
-_GIT_MISSING = (
-    "`git` not found. This plugin keeps every book as a git repository, so git "
-    f"is required. Install it with:\n  {_GIT_INSTALL}\n"
-    "then restart Claude Code. Nothing was written."
-)
 
 
 # Directives are routed to a file by kind so the ledger stays readable.
@@ -154,7 +150,7 @@ LOCK_POLL_SECONDS = 0.05
 # told so than left hanging.
 LOCK_TIMEOUT = 30.0
 
-# Seconds a shelled-out command may RUN before it is killed.
+# Seconds a git operation or a shelled-out command may RUN before the call gives up.
 #
 # LOCK_TIMEOUT above bounds how long a writer WAITS for the book. Nothing used
 # to bound how long a writer may HOLD it: `subprocess.run` was called with no
@@ -166,7 +162,9 @@ LOCK_TIMEOUT = 30.0
 #
 # * git works on a local repo of a few MB. The longest git operation measured in
 #   this repo shape is a ~1.7s repack (1,305-commit fixture, laptop /tmp). Past 30s git is not slow, it is stalled — a volume that
-#   stopped answering, or a blocking `.git/index.lock`.
+#   stopped answering, or a blocking `.git/index.lock`. dulwich runs the git
+#   operations in this process (no git program needed), so the budget is kept
+#   by waiting on a worker thread, not by killing a child: see ``Ledger._git``.
 # * bean-check / bean-query parse the whole book, so they scale WITH it.
 #   Measured uncached on beancount 3.2.3 (BEANCOUNT_DISABLE_LOAD_CACHE=1, this
 #   laptop): 0.17s at 5k transactions, 0.54s at 20k, 1.40s at 50k / 5.55 MB —
@@ -916,9 +914,7 @@ class Ledger:
         )
 
         if not (self.root / ".git").exists():
-            self._git("init", "-q")
-            self._git("config", "user.name", "beancount-plugin")
-            self._git("config", "user.email", "beancount-plugin@localhost")
+            self._git_init()
         self.validate()
         return self._commit(
             f"Initialise book: {name}",
@@ -944,9 +940,7 @@ class Ledger:
         for name, text in files.items():
             (self.root / name).write_text(text, encoding="utf-8")
         if not (self.root / ".git").exists():
-            self._git("init", "-q")
-            self._git("config", "user.name", "beancount-plugin")
-            self._git("config", "user.email", "beancount-plugin@localhost")
+            self._git_init()
         self.validate()
         return self._commit(message, sorted(files))
 
@@ -1159,7 +1153,7 @@ class Ledger:
                 r'^include\s+"' + re.escape(RULES_FILE) + r'"', main_text, re.MULTILINE
             )
             if not add and not drop:
-                head = self._git("rev-parse", "--short", "HEAD", check=False).stdout.strip()
+                head = self._git(_short_head, "rev-parse")
                 return {"added": 0, "removed": 0, "commit": None, "head": head,
                         "created_rules_file": False, "added_include": False}
 
@@ -1417,14 +1411,29 @@ class Ledger:
 
     # ---- history ---------------------------------------------------------
     def history(self, n: int = 20) -> list[dict[str, str]]:
-        proc = self._git(
-            "log", f"-{n}", "--pretty=format:%h\x1f%ad\x1f%s", "--date=short",
-        )
-        out = []
-        for line in proc.stdout.splitlines():
-            h, date, subject = line.split("\x1f", 2)
-            out.append({"commit": h, "date": date, "message": subject})
-        return out
+        """The last ``n`` commits, newest first: short hash, author date, subject.
+
+        The same three fields ``git log --pretty=format:%h%x1f%ad%x1f%s
+        --date=short`` gave: the date is the author date in the author's own
+        time zone, the subject is the first paragraph of the message on one line.
+        """
+        def walk(repo: Repo) -> list[dict[str, str]]:
+            head = _head(repo)
+            if head is None or n <= 0:
+                return []
+            out = []
+            for entry in repo.get_walker(include=[head], max_entries=n):
+                commit = entry.commit
+                zone = timezone(timedelta(seconds=commit.author_timezone))
+                date = datetime.fromtimestamp(commit.author_time, zone).strftime("%Y-%m-%d")
+                out.append({
+                    "commit": _short(commit.id),
+                    "date": date,
+                    "message": _subject(commit.message),
+                })
+            return out
+
+        return self._git(walk, "log")
 
     def revert(self, ref: str) -> CommitResult:
         """Revert a commit, then prove the book still validates.
@@ -1438,39 +1447,79 @@ class Ledger:
 
         The tree-clean invariant does not catch this one: revert makes its own
         commit, so validating afterwards is a separate duty.
+
+        dulwich's ``porcelain.revert`` applies the reverse of the commit with a
+        three-way merge, as ``git revert`` does. The merge is computed first and
+        a conflict is refused before any file is touched, so there is nothing
+        to abort. The commit message is git's: ``Revert "<subject>"`` and
+        ``This reverts commit <hash>.``
         """
         ref = ref.strip()
         if not ref or ref.startswith("-"):
-            # `ref` is caller-supplied and goes into an argv list. There is no
-            # shell here, so this is not RCE, but `--strategy-option=theirs`
-            # would still be smuggled in as a git option.
+            # `ref` is caller-supplied. It used to go into an argv list for the
+            # git program, where `--strategy-option=theirs` would have been read
+            # as an option. Kept: no commit reference starts with a dash.
             raise LedgerError(f"Not a valid commit reference: {ref!r}")
 
         with self.write_lock():
-            resolved = self._git(
-                "rev-parse", "--verify", "--quiet", f"{ref}^{{commit}}", check=False
-            ).stdout.strip()
-            if not resolved:
-                raise LedgerError(f"Unknown commit: {ref}")
-
-            before = self._git("rev-parse", "HEAD").stdout.strip()
-            proc = self._git("revert", "--no-edit", resolved, check=False)
-            if proc.returncode != 0:
-                # A conflicting revert leaves conflict markers in the ledger and
-                # .git/REVERT_HEAD set; abort so the next write does not commit
-                # `<<<<<<<` into a user's books.
-                self._git("revert", "--abort", check=False)
-                raise LedgerError(
-                    f"Cannot revert {ref} cleanly:\n"
-                    + (proc.stderr or proc.stdout).strip()
-                )
+            before = self._git(_head, "rev-parse")
+            self._git(lambda repo: self._apply_revert(repo, ref), "revert")
             try:
                 self.validate()
             except LedgerError:
-                self._git("reset", "--hard", before, check=False)
+                self._git(lambda repo: porcelain.reset(repo, "hard", before), "reset")
                 raise
-            head = self._git("rev-parse", "--short", "HEAD").stdout.strip()
+            head = self._git(_short_head, "rev-parse")
             return CommitResult(commit=head, message=f"Revert {ref}")
+
+    @staticmethod
+    def _apply_revert(repo: Repo, ref: str) -> None:
+        """Revert ``ref`` in the working tree and the index, and commit it.
+
+        Raises ``LedgerError`` and leaves every file as it was when the commit
+        is unknown, when it does not revert cleanly, or when uncommitted changes
+        (a Fava edit, for example) are in the way.
+        """
+        target = _resolve_commit(repo, ref)
+        if target is None:
+            raise LedgerError(f"Unknown commit: {ref}")
+        head = _head(repo)
+        if head is None:
+            raise LedgerError(f"Unknown commit: {ref}")
+        subject = _subject(target.message)
+        cannot = f"Cannot revert {ref} cleanly:\n"
+        if len(target.parents) != 1:
+            kind = "the first commit of the book" if not target.parents else "a merge commit"
+            raise LedgerError(cannot + f"commit {_short(target.id)} is {kind}.")
+        _merged, conflicts = three_way_merge(
+            repo.object_store, target, repo[head], repo[target.parents[0]]
+        )
+        if conflicts:
+            raise LedgerError(
+                cannot + f"error: could not revert {_short(target.id)}... {subject}\n"
+                "Later changes to "
+                + ", ".join(path.decode("utf-8", "replace") for path in conflicts)
+                + " conflict with it."
+            )
+        staged = porcelain.status(repo, untracked_files="no").staged
+        if any(staged.values()):
+            raise LedgerError(cannot + "error: your index has changes that are not committed.")
+        try:
+            porcelain.revert(repo, target, no_commit=True)
+        except WorkingTreeModifiedError as exc:
+            # Refused before it wrote anything: a file the revert changes has
+            # local changes. Nothing to undo, and a reset would destroy them.
+            raise LedgerError(cannot + f"error: {exc}") from None
+        message = (
+            f'Revert "{subject}"\n\nThis reverts commit {target.id.decode("ascii")}.\n'
+        )
+        try:
+            porcelain.commit(repo, message=message.encode("utf-8"), sign=False)
+        except BaseException:
+            # The revert is in the working tree and the index. Without this
+            # reset the next write would commit it under its own message.
+            porcelain.reset(repo, "hard", head)
+            raise
 
     # ---- plumbing --------------------------------------------------------
     def _commit(self, message: str, paths: list[str]) -> CommitResult:
@@ -1481,38 +1530,98 @@ class Ledger:
         write's leftovers — under this write's message, so the commit
         message and its diff stopped describing the same change.
         """
-        self._git("add", "--", *paths)
-        # Nothing staged? Return current head rather than erroring.
-        if self._git("diff", "--cached", "--quiet", check=False).returncode == 0:
-            head = self._git("rev-parse", "--short", "HEAD", check=False).stdout.strip()
-            return CommitResult(commit=head or "0000000", message="(no changes)")
-        self._git("commit", "-q", "-m", message)
-        head = self._git("rev-parse", "--short", "HEAD").stdout.strip()
-        return CommitResult(commit=head, message=message)
+        def commit(repo: Repo) -> CommitResult:
+            porcelain.add(repo, [str(self.root / path) for path in paths])
+            # Nothing staged? Return current head rather than erroring.
+            if not _has_staged_changes(repo):
+                return CommitResult(commit=_short_head(repo) or "0000000", message="(no changes)")
+            porcelain.commit(repo, message=_clean_message(message).encode("utf-8"), sign=False)
+            return CommitResult(commit=_short_head(repo), message=message)
 
-    def _git(self, *args: str, check: bool = True) -> subprocess.CompletedProcess:
-        return self._run("git", *args, cwd=self.root, check=check)
+        return self._git(commit, "commit")
+
+    def _git_init(self) -> None:
+        """``git init`` and the identity of the plugin's commits.
+
+        The identity goes into the book's own ``.git/config``, as ``git config``
+        put it there, so commits look the same whether this plugin or a person
+        with git makes them.
+        """
+        def init() -> None:
+            with porcelain.init(str(self.root)) as repo:
+                config = repo.get_config()
+                config.set((b"user",), b"name", b"beancount-plugin")
+                config.set((b"user",), b"email", b"beancount-plugin@localhost")
+                config.write_to_path()
+
+        self._in_thread(init, "init")
+
+    def _git(self, operation: Callable[[Repo], _T], what: str) -> _T:
+        """Run ``operation`` on the book's repository, within ``GIT_TIMEOUT``.
+
+        The book is a git repository; dulwich reads and writes it in this
+        process, so the plugin needs no git program.
+        """
+        def run() -> _T:
+            with Repo(str(self.root)) as repo:
+                return operation(repo)
+
+        return self._in_thread(run, what)
+
+    def _in_thread(self, operation: Callable[[], _T], what: str) -> _T:
+        """Run a git operation on a worker thread and wait at most ``GIT_TIMEOUT``.
+
+        A thread cannot be killed as the git process was. After the budget the
+        call gives up and says so; the worker is a daemon thread, so it never
+        keeps the server from exiting. Errors other than our own become a
+        ``LedgerError``: the callers roll back on every exception, so "the book
+        is unchanged" is true when one reaches the user.
+        """
+        stalled = _STALLED.get(self.root)
+        if stalled is not None and stalled.is_alive():
+            # An earlier operation on this book passed its budget and still
+            # runs. A second one now could commit beside it.
+            raise _git_timeout(stalled.name.removeprefix("beancount-git-"), GIT_TIMEOUT)
+        outcome: dict[str, object] = {}
+
+        def run() -> None:
+            try:
+                outcome["value"] = operation()
+            except BaseException as exc:  # handed to the caller below
+                outcome["error"] = exc
+
+        # Read the budget from the module at call time: tests lower it.
+        budget = GIT_TIMEOUT
+        worker = threading.Thread(target=run, name=f"beancount-git-{what}", daemon=True)
+        worker.start()
+        worker.join(budget)
+        if worker.is_alive():
+            _STALLED[self.root] = worker
+            # git is the only tool here that writes to the book. A stalled git
+            # operation can leave a commit that did complete, or a stale
+            # .git/index.lock that `flock` cannot clear because it is not a
+            # lock this code holds, so the caller is told to look first.
+            raise _git_timeout(what, budget)
+        error = outcome.get("error")
+        if isinstance(error, (LedgerError, LedgerStateError)):
+            raise error
+        if isinstance(error, Exception):
+            raise LedgerError(f"git {what} failed: {error}") from error
+        if error is not None:
+            raise error
+        return outcome.get("value")  # type: ignore[return-value]
 
     @staticmethod
     def _timeout_error(args: tuple[str, ...], budget: float) -> "LedgerTimeoutError":
-        """Word the timeout by tool, because only one of them mutates.
+        """bean-check or bean-query was killed after its budget.
 
-        git is the only command here that writes to the book. Killing it can
-        leave a commit that did complete, or a stale ``.git/index.lock`` that
-        `flock` cannot clear because it is not a lock this code holds — so the
-        caller has to be told to look before writing again. bean-check and
-        bean-query only read; carrying the same alarm for them would train
-        operators to ignore it.
+        Worded apart from the git timeout (``_in_thread``), because only git
+        writes to the book. bean-check and bean-query only read; carrying the
+        git alarm for them would train operators to ignore it.
         """
-        aftermath = (
-            " The repository may be left mid-operation: check `git status` in "
-            "the book, and clear a stale .git/index.lock, before writing again."
-            if args[0] == "git"
-            else " The book was not modified."
-        )
         return LedgerTimeoutError(
             f"`{args[0]}` did not finish within {budget:g}s and was killed "
-            f"(command: {' '.join(args)})." + aftermath
+            f"(command: {' '.join(args)}). The book was not modified."
         )
 
     def _run(
@@ -1522,16 +1631,15 @@ class Ledger:
         check: bool = True,
         env: dict[str, str] | None = None,
     ) -> subprocess.CompletedProcess:
+        """Run bean-check or bean-query. git is not a program here: see ``_git``."""
         if shutil.which(args[0]) is None:
-            if args[0] == "git":
-                raise LedgerError(_GIT_MISSING)
             raise LedgerError(
                 f"`{args[0]}` not found. Install the plugin's Python deps "
                 f"(beancount, beanquery) — see the plugin README."
             )
         # Read the budget from the module at call time, not as a default
         # argument: tests lower it, and a default would bind it at import.
-        budget = GIT_TIMEOUT if args[0] == "git" else BEAN_TIMEOUT
+        budget = BEAN_TIMEOUT
         try:
             proc = subprocess.run(
                 list(args),
@@ -1553,3 +1661,102 @@ class Ledger:
                 + (proc.stderr or proc.stdout).strip()
             )
         return proc
+
+
+# ---- git helpers (dulwich) ----------------------------------------------------
+# The worker of a git operation that passed GIT_TIMEOUT, for each book. A thread
+# cannot be killed as the git process was, so the next git operation on the book
+# waits for nothing and refuses while this worker still runs.
+_STALLED: dict[Path, threading.Thread] = {}
+
+# Hashes are shown with 7 digits, git's default for a repository of this size.
+_SHORT = 7
+
+# `<commit>` followed by `~N` and `^N` steps, as `git rev-parse` reads them.
+_REF_RE = re.compile(r"(?P<base>.+?)(?P<steps>(?:[~^]\d*)*)")
+_STEP_RE = re.compile(r"([~^])(\d*)")
+
+
+def _git_timeout(what: str, budget: float) -> LedgerTimeoutError:
+    return LedgerTimeoutError(
+        f"`git {what}` did not finish within {budget:g}s and the call gave up. The "
+        "repository may be left mid-operation: check the history of the book, and "
+        "clear a stale .git/index.lock, before writing again."
+    )
+
+
+def _head(repo: Repo) -> bytes | None:
+    """The commit HEAD points to, or None in a repository without commits."""
+    try:
+        return repo.head()
+    except KeyError:
+        return None
+
+
+def _short(sha: bytes) -> str:
+    return sha.decode("ascii")[:_SHORT]
+
+
+def _short_head(repo: Repo) -> str:
+    """``git rev-parse --short HEAD``; "" without a commit."""
+    head = _head(repo)
+    return _short(head) if head is not None else ""
+
+
+def _subject(message: bytes) -> str:
+    """The subject of a commit message, as git's ``%s`` shows it: the first
+    paragraph, its lines joined with a space."""
+    text = message.decode("utf-8", "replace").strip("\n")
+    paragraph = text.split("\n\n", 1)[0]
+    return " ".join(line.strip() for line in paragraph.splitlines())
+
+
+def _clean_message(message: str) -> str:
+    """The message as ``git commit -m`` stores it.
+
+    git's default clean-up for ``-m``: strip trailing white space from each
+    line, collapse runs of blank lines into one, drop blank lines at the start
+    and the end, end with one newline.
+    """
+    lines: list[str] = []
+    for line in message.splitlines():
+        line = line.rstrip()
+        if not line and (not lines or not lines[-1]):
+            continue
+        lines.append(line)
+    while lines and not lines[-1]:
+        lines.pop()
+    return "\n".join(lines) + "\n"
+
+
+def _has_staged_changes(repo: Repo) -> bool:
+    """``not git diff --cached --quiet``: does the index differ from HEAD?"""
+    index = repo.open_index()
+    head = _head(repo)
+    if head is None:
+        return len(index) > 0
+    return index.commit(repo.object_store) != repo[head].tree
+
+
+def _resolve_commit(repo: Repo, ref: str) -> Commit | None:
+    """``git rev-parse --verify <ref>^{commit}``: a hash (full or short), a
+    branch, ``HEAD``, each with ``~N`` and ``^N`` steps. None if unknown."""
+    match = _REF_RE.fullmatch(ref)
+    if match is None:
+        return None
+    try:
+        commit = parse_commit(repo, match["base"])
+    except Exception:  # unknown, ambiguous or not a commit: all "unknown" to the caller
+        return None
+    for kind, digits in _STEP_RE.findall(match["steps"]):
+        count = int(digits) if digits else 1
+        if kind == "~":
+            for _ in range(count):
+                if not commit.parents:
+                    return None
+                commit = repo[commit.parents[0]]
+        elif count:
+            if count > len(commit.parents):
+                return None
+            commit = repo[commit.parents[count - 1]]
+    return commit

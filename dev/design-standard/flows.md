@@ -23,6 +23,7 @@ and Actual Budget import (see [`dev/design/references.md`](../design/references.
   | No results | The filter removes all rows. | "Filter zurücksetzen" |
   | Error while loading | The book cannot be read. | Use the error banner (E-16) or the error page (E-15). |
   | No data for the period | No transactions in Jänner 2026. | A control to select a different period |
+  | Action only in the chat | The book has no transactions, and the UI cannot write to the book. | No button. The description tells what the user does in the chat: "Importiere im Chat einen Kontoauszug." |
 
 - **ST-3** If the whole page is empty, center the empty state vertically and horizontally. Do not
   repeat the text of the page header in the empty state. Use one primary action and one
@@ -85,5 +86,10 @@ and Actual Budget import (see [`dev/design/references.md`](../design/references.
   as text (C-31). Offer these ranges: "Dieser Monat", "Letzter Monat", "Dieses Jahr",
   "Letztes Jahr", "Letzte 12 Monate". If the control shows only a button, show the period
   elsewhere on the page.
+  - For a forecast, offer the ranges "Nächste 3 Monate", "Nächste 6 Monate" and
+    "Nächste 12 Monate". Write a no-break space between the number and the word (F-7).
+  - If a period applies only to one panel, put its control into that panel, not into the page
+    header. Write the period in the chart title of the panel (D-7). Keep the period of the page in
+    the page header.
 - **FL-9** Show the active filters near the content. Give the action "Filter zurücksetzen". Use
   "Apply" ("Anwenden") only for a filter in a popover (S-3).

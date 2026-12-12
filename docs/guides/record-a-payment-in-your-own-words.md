@@ -10,8 +10,8 @@ Put a payment into the book from a sentence, without a statement or a receipt.
 
 ## Steps
 
-1. Type [`/beancount:ingest`](../reference/commands/ingest.md) with the payment in your own
-   words:
+1. Type [`/beancount:ingest`](../reference/commands/ingest.md), a space, and the payment in your
+   own words. Send the message:
 
    ```text
    /beancount:ingest I paid 54.20 EUR for groceries at BILLA today with my debit card
@@ -25,4 +25,4 @@ Put a payment into the book from a sentence, without a statement or a receipt.
 The book has one new transaction. If an account is not open, Claude asks you before it opens the
 account. Beancount checks the transaction before the plugin writes it.
 
-The MCP tool is [`add_transactions`](../reference/mcp-tools.md#add_transactions).
+Details for the curious: [`add_transactions`](../reference/mcp-tools.md#add_transactions).
