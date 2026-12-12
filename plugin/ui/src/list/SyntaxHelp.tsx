@@ -8,7 +8,8 @@
 //     below the breakpoint "l" the flyout is an overlay)
 //   components/display/description-list/ (listItems, type="column", columnWidths, compressed)
 //   components/display/code/ (EuiCode: static inline code in a read-only context)
-//   components/display/title/ (EuiTitle with a heading tag), components/display/text/
+//   components/display/title/ (EuiTitle with a heading tag), components/display/text/,
+//   components/navigation/buttons/button/ (EuiButtonEmpty with flush in the footer)
 // Rules: H-11 (pushed flyout), H-22 (the title tells the scope; sections for scanning; code that
 // the end user can find and copy), H-24 (a close button in the footer), H-28 to H-30 and H-34 (the
 // fields, the operators and the formats of the values), BU-11 (3 sections), CR-2 and V-10
@@ -103,8 +104,8 @@ function fieldFormat<T>(config: ListConfig<T>, field: QueryField<T>): ReactEleme
 }
 
 /**
- * 3 examples or fewer from the fields and the data of the list (H-22, H-34). Each example finds
- * the first item of the list. The first example is also the placeholder of the search field
+ * 3 examples or fewer from the fields and the data of the list (H-22, H-34). The example
+ * of a text field and the example of a number find the first item of the list. The first example is also the placeholder of the search field
  * (H-20b).
  */
 export function syntaxExamples<T>(config: ListConfig<T>, fields: Array<QueryField<T>>, items: T[]): SyntaxExample[] {

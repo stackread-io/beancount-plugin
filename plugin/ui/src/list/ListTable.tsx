@@ -105,6 +105,11 @@ export interface ListTableProps<T extends object> {
   /** The id of the row whose details are open. The row gets `aria-current` and the selected color. */
   openItemId?: string;
   /**
+   * Closes the details of the open row. ListTable calls it before it opens the syntax reference,
+   * so that one flyout shows next to the list (H-11, PT-8).
+   */
+  onCloseItem?: () => void;
+  /**
    * The search text, when the page keeps it, for example in the URL hash (PG-3, ListPage). Give
    * it together with `onQueryChange`. Without it, ListTable keeps the search text itself.
    */
@@ -156,6 +161,7 @@ export function ListTable<T extends object>({
   hasPagePrimary = false,
   onOpenItem,
   openItemId,
+  onCloseItem,
   query,
   onQueryChange,
 }: ListTableProps<T>) {
@@ -194,11 +200,27 @@ export function ListTable<T extends object>({
   const [isHelpOpen, setIsHelpOpen] = useState(false);
   const helpLinkRef = useRef<HTMLButtonElement>(null);
   const examples = useMemo(() => syntaxExamples(config, fields, items), [config, fields, items]);
-  // The details of a row open in the same place (PT-8). Then the reference closes, so that one
-  // flyout shows next to the list.
+  // The details of a row open in the same place (PT-8). One flyout shows next to the list: the
+  // reference closes when the details open, and the details close before the reference opens.
+  const [isHelpPending, setIsHelpPending] = useState(false);
   useEffect(() => {
-    if (openItemId !== undefined) setIsHelpOpen(false);
-  }, [openItemId]);
+    if (openItemId !== undefined) {
+      setIsHelpOpen(false);
+    } else if (isHelpPending) {
+      setIsHelpPending(false);
+      setIsHelpOpen(true);
+    }
+  }, [openItemId, isHelpPending]);
+  const toggleHelp = () => {
+    if (isHelpOpen) {
+      setIsHelpOpen(false);
+    } else if (openItemId !== undefined && onCloseItem) {
+      setIsHelpPending(true);
+      onCloseItem();
+    } else {
+      setIsHelpOpen(true);
+    }
+  };
 
   const hasFilter = search.trim() !== '';
 
@@ -435,7 +457,7 @@ export function ListTable<T extends object>({
             <EuiLink
               ref={helpLinkRef}
               color="primary"
-              onClick={() => setIsHelpOpen((open) => !open)}
+              onClick={toggleHelp}
               aria-expanded={isHelpOpen}
             >
               <EuiIcon type={ICON_SYNTAX_HELP} color="primary" size="s" aria-hidden /> {SYNTAX_HELP_LINK}

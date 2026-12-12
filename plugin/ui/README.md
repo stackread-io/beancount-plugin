@@ -138,11 +138,13 @@ title "Suchsyntax der Buchungen". A list needs no configuration for it:
 
 - The fields come from `queryFields()`, each with its type and the formats of its values.
 - The examples come from `syntaxExamples()`: 3 at maximum, built from the fields and the first
-  item of the list. Each example finds the first item.
+  item of the list. The example of a text field and the example of a number find the first item.
 - The focus goes to the title when the flyout opens. Escape closes the flyout when the focus is in
   the flyout, on the link or on no element. The close icon and "Suchsyntax schließen" in the footer
   also close it. The focus goes back to the link.
-- The flyout closes when the details of a row open (`openItemId`).
+- One flyout shows next to the list. The flyout closes when the details of a row open
+  (`openItemId`). Give `onCloseItem` together with `onOpenItem`: the link closes the details
+  before it opens the flyout.
 
 ## Use DetailFlyout
 
@@ -152,7 +154,7 @@ usable (`type="push"`, H-11). Example: `BuchungenPage` in `src/catalog/ListDemoP
 
 1. Set `linkField` in the `ListConfig`: the text column whose value is the link of the row, for
    example the payee.
-2. Give `ListPage` (or `ListTable`) `onOpenItem`, `openItemId` and `renderDetails`. `renderDetails`
+2. Give `ListPage` (or `ListTable`) `onOpenItem`, `openItemId`, `onCloseItem` and `renderDetails`. `renderDetails`
    gets the function that shows a result in the toast of the page (ST-6).
 3. Render `DetailFlyout` in `renderDetails` for the open row. Give it `itemId`, `title`, the date
    as `subtitle` and `onClose`.

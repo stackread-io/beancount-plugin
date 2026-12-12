@@ -38,6 +38,8 @@ export interface ListPageProps<T extends object> {
   onOpenItem?: (item: T) => void;
   /** The id of the row whose details are open. */
   openItemId?: string;
+  /** Closes the details of the open row. See `ListTableProps.onCloseItem`. */
+  onCloseItem?: () => void;
   /**
    * Renders the details of the open row, for example DetailFlyout (PT-8). It gets the function
    * that shows a result in the toast of the page (ST-6).
@@ -109,6 +111,7 @@ export function ListPage<T extends object>({
   isLoading = false,
   onOpenItem,
   openItemId,
+  onCloseItem,
   renderDetails,
 }: ListPageProps<T>) {
   const metrics = config.metrics && !isLoading ? config.metrics(items) : [];
@@ -149,6 +152,7 @@ export function ListPage<T extends object>({
           hasPagePrimary={Boolean(config.headerActions?.primary)}
           onOpenItem={onOpenItem}
           openItemId={openItemId}
+          onCloseItem={onCloseItem}
           query={query}
           onQueryChange={changeQuery}
         />

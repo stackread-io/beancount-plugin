@@ -195,7 +195,7 @@ filters, statuses and actions.
   [`plugin/ui/README.md`](../../plugin/ui/README.md#add-a-list-for-a-new-data-type). Model: the
   structure of REF-E6 and REF-E7, not their code.
 - **Rules:** `pages` (TB-1 to TB-12, PG-4 to PG-11, S-9), `flows` (FL-1 to FL-3, FL-9, ST-1 to
-  ST-6), `status` (HS-0 to HS-5), `numbers` (F-13), `help` (H-28 to H-34), `messages` (E-12 to
+  ST-6), `status` (HS-0 to HS-5), `numbers` (F-13), `help` (H-11, H-16, H-20b, H-21, H-22, H-24, H-28 to H-34), `messages` (E-12 to
   E-14, E-17), `prevention` (P-2, P-6).
 - **Typical decisions:** Which columns and which filters? Which bulk actions? Does the data type
   show the metric row? Show it only if it answers the primary goal of the page (B-1). Each metric

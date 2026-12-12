@@ -68,7 +68,7 @@ function DemoListPage<T extends object>({
   items: T[];
   state: DemoState;
   changeState: (state: DemoState) => void;
-} & Pick<ListPageProps<T>, 'onOpenItem' | 'openItemId' | 'renderDetails'>) {
+} & Pick<ListPageProps<T>, 'onOpenItem' | 'openItemId' | 'onCloseItem' | 'renderDetails'>) {
   return (
     <>
       <ListPage config={config} items={state === 'loading' ? [] : items} isLoading={state === 'loading'} {...details} />
@@ -119,6 +119,7 @@ export function BuchungenPage({ subPath, pageHash = BUCHUNGEN_HASH }: { subPath?
       changeState={changeState}
       onOpenItem={openItem}
       openItemId={open?.id}
+      onCloseItem={close}
       renderDetails={(onResult) =>
         open && (
           <BuchungDetails

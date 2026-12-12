@@ -118,6 +118,19 @@ describe('Catalog page #buchungen with DetailFlyout (PT-8)', { timeout: 30000 },
     expect(screen.getByText(count)).toBeInTheDocument();
   });
 
+  it('closes the details when the syntax reference opens, and the reference when a row opens (H-11)', async () => {
+    openCatalog('#buchungen/b-60');
+    await flyoutOpens();
+    fireEvent.click(screen.getByRole('button', { name: 'Suchsyntax anzeigen' }));
+    await waitFor(() => expect(document.querySelector('.euiFlyout h2')).toHaveTextContent('Suchsyntax der Buchungen'));
+    expect(document.querySelectorAll('.euiFlyout')).toHaveLength(1);
+    expect(window.location.hash).toBe('#buchungen');
+    await waitFor(() => expect(document.querySelector('.euiFlyout h2')).toHaveFocus());
+    fireEvent.click(rowLink(bodyRows()[1]));
+    await waitFor(() => expect(document.querySelector('.euiFlyout h2')).not.toHaveTextContent('Suchsyntax der Buchungen'));
+    expect(document.querySelectorAll('.euiFlyout')).toHaveLength(1);
+  });
+
   it('opens the details with Enter on the row link and gives the focus back after Escape (PG-12)', async () => {
     openCatalog('#buchungen');
     const link = rowLink(bodyRows()[1]);

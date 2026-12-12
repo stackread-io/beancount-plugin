@@ -1,4 +1,5 @@
-import { describe, expect, it } from 'vitest';
+import { useState } from 'react';
+import { describe, expect, it, vi } from 'vitest';
 import { act, fireEvent, screen, waitFor, within } from '@testing-library/react';
 import { formatWholeAmount } from '../format';
 import { renderWithEui } from '../test/renderWithEui';
@@ -242,12 +243,40 @@ describe('Syntax reference of ListTable (spec #81 Q6, H-21, H-22, H-24)', () => 
     expect(flyout()).not.toBeNull();
   });
 
+  // A page that keeps the open row, as BuchungenPage does.
+  function Page({ initialOpen, onCloseItem }: { initialOpen?: string; onCloseItem?: () => void }) {
+    const [openId, setOpenId] = useState(initialOpen);
+    return (
+      <>
+        <ListTable
+          config={config}
+          items={items}
+          openItemId={openId}
+          onCloseItem={() => {
+            onCloseItem?.();
+            setOpenId(undefined);
+          }}
+        />
+        <button onClick={() => setOpenId('1')}>Zeile öffnen</button>
+      </>
+    );
+  }
+  const config = makeConfig();
+
+  it('closes the details of a row before it opens, so that one flyout shows (H-11, PT-8)', () => {
+    const onCloseItem = vi.fn();
+    renderWithEui(<Page initialOpen="1" onCloseItem={onCloseItem} />);
+    fireEvent.click(helpLink());
+    expect(onCloseItem).toHaveBeenCalledTimes(1);
+    expect(helpTitle()).toHaveFocus();
+  });
+
   it('closes when the details of a row open', () => {
-    const config = makeConfig();
-    const { rerender } = renderWithEui(<ListTable config={config} items={items} />);
+    renderWithEui(<Page />);
     fireEvent.click(helpLink());
     expect(flyout()).not.toBeNull();
-    rerender(<ListTable config={config} items={items} openItemId="1" />);
+    fireEvent.click(screen.getByRole('button', { name: 'Zeile öffnen' }));
     expect(document.querySelector('.euiFlyout')).toBeNull();
+    expect(helpLink()).toHaveAttribute('aria-expanded', 'false');
   });
 });
