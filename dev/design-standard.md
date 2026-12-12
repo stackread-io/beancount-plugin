@@ -69,8 +69,8 @@ load no module. The core rules for text (CR-1, CR-2, CR-3, CR-5, CR-6, CR-12) ar
 | **CR-4** | Do not use color as the only signal. Add text, an icon or a sign. | A-10, PG-11 |
 | **CR-7** | A chart uses the theme of the chart library. Its title tells the measure, the unit, the period and the split. | D-2, D-7 |
 | **CR-8** | One primary button for each group of buttons, at the right end. The save button is "(Objekt) speichern", filled, in the primary color, without an icon. | S-2 to S-9 |
-| **CR-9** | A table shows the count, 25 rows by default, and right-aligned amounts. | TB-2, TB-7, PG-4 |
-| **CR-10** | Each area that can be empty has an empty state with an action. Content that loads shows a skeleton or a progress bar. | ST-1, ST-4, ST-5 |
+| **CR-9** | A table shows the count, 25 rows by default, and right-aligned amounts. A grid of categories × periods shows all rows (PG-13). | TB-2, TB-7, PG-4, PG-13 |
+| **CR-10** | Each area that can be empty has an empty state with an action. If only the chat can do the action, the description tells what to do in the chat. Content that loads shows a skeleton or a progress bar. | ST-1, ST-2, ST-4, ST-5 |
 | **CR-11** | A flow that writes to the book shows a preview first. Before an action that the user cannot undo, ask for a confirmation. | FL-1, FL-6 |
 | **CR-13** | Status colors come from the theme. Text in a status color uses the text tokens. | HS-7, HS-8, HS-9 |
 | **CR-14** | Each chart has an accessible name and a description. Text has a contrast of 4.5:1. The keyboard reaches each control. | D-31, D-33, PG-12 |
