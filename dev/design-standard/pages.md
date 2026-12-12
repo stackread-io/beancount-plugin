@@ -181,5 +181,4 @@ table layout, health and badge (eui.elastic.co/docs/components, read December 20
   - Use only tokens of the theme (AP-15). A fixed color value is correct in one display mode
     only.
   - A test computes the contrast of each status color in each display mode (HS-9).
-  - Look at each new or changed view in the light mode, in the dark mode and in the high
-    contrast mode before the review.
+  - Look at each new or changed view in each of the four display modes before the review.

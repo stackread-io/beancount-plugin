@@ -212,7 +212,8 @@ filters, statuses and actions.
 
 Spec #131 changed this pattern ([ADR 0009](../adr/0009-app-frame-one-header-five-sections.md)).
 
-- **Structure:** one fixed `EuiHeader` with `theme="default"`, then `EuiPageTemplate` with
+- **Structure:** one fixed `EuiHeader` with `theme="default"`: the header is white in the light
+  mode and has a line below it. Then `EuiPageTemplate` with
   `.Sidebar`, `.Header` and `.Section`, not plain `EuiPage`. No second header row, no
   breadcrumbs, no search for pages in the header, no footer, no hamburger menu (PG-2).
   - **Header, left side:** the logo link "Beancount" with an icon, to the start page. Then a
@@ -221,13 +222,14 @@ Spec #131 changed this pattern ([ADR 0009](../adr/0009-app-frame-one-header-five
     that tells the chat command for a new book (L-22).
   - **Header, right side, from the right:** the user menu (an avatar), the docs link, the
     changelog link, the language control, the high contrast toggle, the dark or light toggle.
-    Each control is an icon button with an accessible name and a tooltip (A-11). The label of a
-    toggle names the action (A-12). The two links leave the app (A-13). The docs link is the
+    Each control is an icon button with an accessible name. The user menu and the language
+    control open a popover and have no tooltip. Each other control has a tooltip (A-11). The
+    label of a toggle names the action (A-12). The two links leave the app (A-13). The docs link is the
     help control of the app (H-12). It is an exception to H-15a: the developer asked for a link
     to the docs pages.
   - **Side menu:** `EuiSideNav` with section labels and links. A section label has an icon and
-    is not a link. Each link of each section is always visible. The current link is bold and
-    has `aria-current="page"` (CR-4). The side menu has no visible heading: it has
+    is not a link. Each link of each section is always visible. The current link has `isSelected`
+    and `aria-current="page"`: EUI marks it with more than a color (CR-4). The side menu has no visible heading: it has
     `aria-label="Navigation"`, because the header shows the open book.
   - **Content:** the page header with the title (PG-1), then the page. A fully empty page shows
     only a centered empty state (ST-3). A sub-page has the link "Zurück zu (Seite)" above its
