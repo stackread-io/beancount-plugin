@@ -10,6 +10,8 @@ in your browser.
 - Learn: [Fava](../learn.md#fava) and [The book](../learn.md#the-book).
 - uv on your computer. Fava needs only uv. See
   [Install uv](../quick-start/claude-desktop.md#install-uv).
+- git, only if you change the book in Fava (see [Result](#result)). The plugin itself needs no
+  git program. See <https://git-scm.com/>.
 - The folder of the book. To see it, type
   [`/beancount:location`](../reference/commands/location.md).
 

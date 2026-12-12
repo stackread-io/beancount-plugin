@@ -29,8 +29,11 @@ The changes of the plugin that you can see, for each release. The newest release
 
 ### Changed
 
-- The [quick start](quick-start/claude-desktop.md) needs no terminal: Claude installs uv and git
-  from the **Code** tab. The commands to install them yourself are in a closed block.
+- You do not install the git program any more. The plugin keeps the history of the book itself, in the same
+  hidden `.git` folder. Books that you made before keep their history and their undo. See
+  [The book](learn.md#the-book).
+- The [quick start](quick-start/claude-desktop.md) needs no terminal: Claude installs uv
+  from the **Code** tab. The commands to install it yourself are in a closed block.
 - The [guides](README.md#guides) use plain words. They tell how to copy the path of a file. Claude
   proposes the account of a statement. The word for the place of the book is "folder".
 - [Learn](learn.md) and the command pages use plain words. Learn tells how to make a backup of

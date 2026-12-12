@@ -11,6 +11,7 @@ from pathlib import Path
 import pytest
 from beancount import loader
 from beancount.core import data, interpolate
+from dulwich import porcelain
 
 _ROOT = Path(__file__).resolve().parents[1]
 _TOOL = _ROOT / "tools" / "anonymize_book.py"
@@ -146,7 +147,7 @@ def test_same_seed_same_output(out, tmp_path):
 def test_refuses_a_folder_that_git_does_not_ignore(tmp_path):
     repo = tmp_path / "repo"
     repo.mkdir()
-    subprocess.run(["git", "init", "-q", str(repo)], check=True)
+    porcelain.init(str(repo)).close()
     with pytest.raises(SystemExit, match="git does not ignore"):
         anon.run(BOOK, repo / "out", seed=7)
     assert not (repo / "out").exists()

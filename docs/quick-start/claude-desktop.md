@@ -10,35 +10,29 @@ You need these programs on your computer:
 |---|---|
 | The Claude desktop app | Runs the plugin. |
 | uv | A helper program that the plugin needs. |
-| git | A helper program that keeps the history of your book. |
 
 You do not have to install anything else. The plugin installs the rest itself. See
 [What the plugin installs](../learn.md#what-the-plugin-installs).
 
-### Let Claude install uv and git
+### Let Claude install uv
 
-On Windows, install git first. The **Code** tab needs it to run commands.
-
-1. Open <https://git-scm.com/download/win> in your browser. Download the installer and start it.
-2. Select **Next** on each page, and then select **Install**.
-
-Then, on Windows and on macOS:
+On Windows and on macOS:
 
 1. Open the Claude desktop app.
 2. Select the **Code** tab. Select **Local**. Then select a folder, for example `Documents`.
 3. Type this sentence and send it:
 
    ```text
-   Install uv and git for the Beancount plugin
+   Install uv for the Beancount plugin
    ```
 
 4. Claude shows each command before it runs it. Select **Allow** (or **Approve**) for each
    command.
-5. When Claude tells you that uv and git are installed, quit the Claude desktop app. On macOS,
+5. When Claude tells you that uv is installed, quit the Claude desktop app. On macOS,
    press Cmd+Q. On Windows, right-click the Claude icon in the taskbar and select **Quit**.
 6. Start the Claude desktop app again. The plugin finds uv only after this restart.
 
-Cowork cannot install uv and git. Use the **Code** tab for this step.
+Cowork cannot install uv. Use the **Code** tab for this step.
 
 <details markdown="1">
 <summary>Install it yourself (needs a terminal)</summary>
@@ -59,19 +53,6 @@ powershell -ExecutionPolicy ByPass -c "irm https://astral.sh/uv/install.ps1 | ie
 
 You can also use `brew install uv`, `winget install --id astral-sh.uv -e` or `pipx install uv`.
 The site of [uv](https://docs.astral.sh/uv/) has more ways to install it.
-
-### Install git
-
-Usually, git is already on your computer. On Windows, the **Code** tab needs Git for Windows.
-
-| Operating system | Command |
-|---|---|
-| Windows | `winget install --id Git.Git -e` |
-| macOS | `xcode-select --install` (or `brew install git`) |
-| Debian / Ubuntu | `sudo apt install git` |
-
-If [git](https://git-scm.com/) is not available, the first change to the book stops. The error
-message shows the install command for your operating system. The book does not change.
 
 After the install, quit the Claude desktop app and start it again (Cmd+Q on macOS).
 

@@ -51,8 +51,9 @@ install for end users is in the
 Before you start:
 
 - [Claude Code](https://docs.claude.com/en/docs/claude-code) in a terminal or an IDE.
-- uv and git. See [Before you start](../docs/quick-start/claude-desktop.md#before-you-start) in
-  the quick start.
+- uv. See [Before you start](../docs/quick-start/claude-desktop.md#before-you-start) in the quick
+  start. The plugin needs no git program: it keeps the history of a book with the package
+  `dulwich`. You need git only to work on this repository.
 - A clone of this repository.
 
 Steps:

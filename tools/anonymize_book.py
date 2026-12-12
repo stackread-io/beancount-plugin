@@ -53,7 +53,6 @@ import datetime
 import json
 import random
 import re
-import subprocess
 import sys
 from collections import Counter, defaultdict
 from decimal import ROUND_HALF_UP, Decimal
@@ -65,6 +64,9 @@ from beancount.core.account_types import is_income_statement_account
 from beancount.core.position import Cost
 from beancount.ops import summarize
 from beancount.parser import options, printer
+from dulwich.errors import NotGitRepository
+from dulwich.ignore import IgnoreFilterManager
+from dulwich.repo import Repo
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "plugin" / "mcp"))
 from beancount_mcp.ledger import (  # noqa: E402
@@ -456,19 +458,27 @@ def open_missing(entries):
 
 # ----------------------------------------------------------------- writing --
 def git_ignored(out: Path) -> bool:
-    """True if out is outside a git work tree, or git ignores it."""
+    """True if out is outside a git work tree, or git ignores it.
+
+    Asked with dulwich, the package the plugin keeps a book's history with, so
+    the tool needs no git program.
+    """
     out = out.resolve()
     anchor = out
     while not anchor.exists():
         anchor = anchor.parent
-    inside = subprocess.run(["git", "-C", str(anchor), "rev-parse", "--is-inside-work-tree"],
-                            capture_output=True, text=True)
-    if inside.returncode != 0 or inside.stdout.strip() != "true":
+    try:
+        repo = Repo.discover(str(anchor))
+    except NotGitRepository:
         return True
-    # Ask for a file in the folder: a pattern such as "out/" matches only a
-    # folder that exists, but it matches each file in it.
-    probe = out / "main.beancount"
-    return subprocess.run(["git", "-C", str(anchor), "check-ignore", "-q", str(probe)]).returncode == 0
+    with repo:
+        top = Path(repo.path).resolve()
+        if anchor != top and top not in anchor.parents:
+            return True
+        # Ask for a file in the folder: a pattern such as "out/" matches only a
+        # folder that exists, but it matches each file in it.
+        probe = (out / "main.beancount").relative_to(top).as_posix()
+        return bool(IgnoreFilterManager.from_repo(repo).is_ignored(probe))
 
 
 def main_file(options_map) -> str:

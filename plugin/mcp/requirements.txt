@@ -10,3 +10,6 @@ openpyxl>=3.1.5,<4
 # Bank importers.
 beangulp>=0.2,<0.3
 xlrd>=2.0,<3
+# The history of a book (git repository) without the git program; the extra
+# "merge" adds merge3 for the undo (revert).
+dulwich[merge]>=1.2.22,<2

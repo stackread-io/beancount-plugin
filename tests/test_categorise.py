@@ -8,7 +8,8 @@ from __future__ import annotations
 import json
 
 from beancount_mcp import rules
-from beancount_mcp.ledger import Ledger
+
+import gitbook
 from test_smoke import EMPLOYER, SHOP, STATEMENT
 
 OPEN = """\
@@ -32,9 +33,7 @@ def add_rules(book, isolated_home, *lines: str) -> None:
     root = isolated_home / ".beancount" / "main"
     with open(root / rules.RULES_FILE, "a") as fh:
         fh.write("".join(line + "\n" for line in lines))
-    ledger = Ledger(root)
-    ledger._git("add", rules.RULES_FILE)
-    ledger._git("commit", "-q", "-m", "rules")
+    gitbook.commit(root, [rules.RULES_FILE], "rules")
 
 
 def propose(book) -> dict:
