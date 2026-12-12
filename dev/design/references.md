@@ -129,7 +129,7 @@ The run folder is not on `main`.
   search; light: breadcrumbs, one link). A side menu with a heading, groups with bold titles and
   the current link in blue. The title is a sentence with the value. A grid of facts (actual,
   expected, duration, status). A chart with a threshold band and a marker. A history panel.
-  Patterns PT-9 and PT-11.
+  Pattern PT-9. Model of PT-11 until ADR 0009 (REF-E9).
 - **REF-E6 List page** (Cases). Page header with a secondary and a primary button, an optional
   row of 4 counts, a search field, filter buttons with counts, "Showing 3 of 3", "Columns", a
   table with check boxes, badges, status, severity and a "…" menu. Pattern PT-10.
@@ -141,6 +141,14 @@ The run folder is not on `main`.
   `EuiPageTemplate` with `.Sidebar`, `.Header` and `.Section`, not plain `EuiPage`.
   `EuiSideNav` takes `items`, a `heading` and `mobileTitle`. On small screens it becomes an
   accordion. Do not mix linked and not linked root items.
+- **REF-E9 Header and display modes** (`eui.elastic.co/docs/components/layout/header/`,
+  `/docs/utilities/provider/`, read 2026-12-12). `EuiHeaderLogo` shows only the Elastic logo. A
+  popover of the header (user, book) opens from an `EuiHeaderSectionItemButton`; in a fixed
+  header it needs `repositionOnScroll`. `EuiProvider` takes `colorMode` and `highContrastMode`.
+  Both default to the system setting. The system setting `forced-colors` overrides
+  `highContrastMode`. The
+  "Complex side nav" of `EuiSideNav` has more than one top-level section and nested items
+  (`forceOpen`, `emphasize`, `icon`).
 
 ## Enforcement of design rules: diagram-design
 

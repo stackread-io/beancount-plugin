@@ -108,6 +108,9 @@ The tone changes with the situation. Select one of the four tones for each text.
   are full sentences.
 - **L-12** Do not use a period at the end of: headings, titles, labels, placeholders, and list
   items that are not full sentences.
+- **L-22** Write a slash command in UI text inside the sentence, in code format. End the sentence
+  with a period (L-11). Correct: "Ein neues Haushaltsbuch legst du im Chat mit `/beancount:init`
+  an." Incorrect: "Schreib im Chat: /beancount:init".
 - **L-13** In English, use contractions when they make the text easier to read: "didn't",
   "can't". In German, use the forms that people usually speak, if they are correct in writing.
 
@@ -218,3 +221,11 @@ The tone changes with the situation. Select one of the four tones for each text.
   person. Do not use a gender-specific pronoun for an unknown person.
 - **A-10** Do not use color as the only signal of a meaning. Add a second signal: text, an icon, a
   sign (+ or −), a shape or a pattern.
+- **A-11** Give an icon button a tooltip with the text of its accessible name. Exception: a
+  button that opens a popover has no tooltip, only the accessible name. The tooltip moves the
+  anchor of the popover.
+- **A-12** If the label of a toggle names the action, do not set `aria-pressed`. The label changes
+  with the state: "Dunkle Ansicht einschalten", then "Helle Ansicht einschalten". With
+  `aria-pressed`, a screen reader reads the action and a state, and the two do not agree.
+- **A-13** A link that leaves the app opens a new tab and has `rel="noreferrer"`. A link inside
+  the app opens in the same tab.
