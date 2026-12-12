@@ -7,7 +7,7 @@ that reverts the old one. The old change stays in the history, and you can see i
 
 ## When to reach for it
 
-Type `/beancount:undo [commit id]`. The commit id is the id of a change. Use this when an import
+Type `/beancount:undo [id]`. The id is the short code of a change, for example `3f2a9c1`. Use this when an import
 or an entry was wrong. Without an id, Claude shows the recent changes and asks which change to
 undo.
 

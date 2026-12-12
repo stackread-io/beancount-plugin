@@ -17,7 +17,7 @@ Undo a wrong import or a wrong entry. The book is again as before the change.
 
 2. Read the list of recent changes that Claude shows. Find the change that you want to undo.
 3. Tell Claude which change to undo, for example "undo the import of the November statement".
-   Claude can also undo a change by its number.
+   Claude can also undo a change by its id, the short code that the list shows.
 
 ## Result
 

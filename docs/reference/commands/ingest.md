@@ -21,7 +21,8 @@ asks what to import.
 ## Prerequisites
 
 - A book. Create it with [`/beancount:init`](init.md).
-- For a statement: the full path of the file, that is, its exact place on your computer. Claude
+- For a statement: the full path of the file, that is, its exact place on your computer. See
+  [Copy the path of a file](../../guides/import-a-bank-statement.md#copy-the-path-of-a-file). Claude
   proposes the account of the statement, for example `Assets:Bank:Giro`.
 
 ## The statement import

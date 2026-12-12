@@ -36,7 +36,7 @@ is set, Claude tells you.
 ## Where it fits
 
 A command for any time. [`/beancount:init`](init.md) sets the folder when it creates a book.
-See [Use a different directory for the book](../../guides/use-a-different-directory.md).
+See [Use a different folder for the book](../../guides/use-a-different-directory.md).
 
 Details for the curious (MCP tools): [`book_location`](../mcp-tools.md#book_location),
 [`set_book_location`](../mcp-tools.md#set_book_location).

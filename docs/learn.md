@@ -195,9 +195,13 @@ BILLA" or "put each payment to PAYPAL Spotify on `Expenses:Communication:Subscri
 
 Next: each new rule is a change of the book, and [the history records it](#git-history-and-undo).
 
-Details for the curious: the kinds of rules and their priority are in the section "Advanced:
-how the plugin works", entry
+<details markdown="1">
+<summary>Details for the curious</summary>
+
+The kinds of rules and their priority are in the section "Advanced: how the plugin works", entry
 [`add_rule`](reference/mcp-tools.md#add_rule).
+
+</details>
 
 ## Git history and undo
 
@@ -254,7 +258,7 @@ book.
 
 - On the first start, uv installs Beancount (`beancount`, with `bean-check`), `beanquery`
   (`bean-query`), `openpyxl` and `mcp`. The versions are in `plugin/pyproject.toml`.
-- uv puts these packages in a private virtual environment in the plugin directory
+- uv puts these packages in a private virtual environment in the plugin folder
   (`plugin/.venv`). It does not change the Python installation of your computer.
 - The book is plain Beancount text. Thus, a Beancount that you already use can read it.
 - `uvx fava` gets [Fava](#fava) separately.
@@ -269,7 +273,7 @@ You want to know which files the plugin writes, and where, for example for a bac
 
 | Data | Location |
 |---|---|
-| The book (a folder of `.beancount` files with its history) | Default: `~/.beancount/main`. On Windows: `C:\Users\<you>\.beancount\main`. You can select a different folder: see the guide [Use a different directory for the book](guides/use-a-different-directory.md). |
+| The book (a folder of `.beancount` files with its history) | Default: `~/.beancount/main`. On Windows: `C:\Users\<you>\.beancount\main`. You can select a different folder: see the guide [Use a different folder for the book](guides/use-a-different-directory.md). |
 | Reports | `<book>/reports/`. The history does not save the report files (`*.html`, `*.xlsx`). |
 | Statements and import proposals before the import | `<book>/.git/beancount-imports/`. The history does not save these files. |
 | A Testbuch | Default: `~/.beancount/demo-<target group>`, for example `~/.beancount/demo-small-business`. See the guide [Try the plugin with a Testbuch](guides/try-the-plugin-with-a-testbuch.md). |

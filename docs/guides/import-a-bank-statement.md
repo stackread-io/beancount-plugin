@@ -34,7 +34,7 @@ CSV, OFX or QFX file. For the Bank Austria "Umsatzliste", see
 
 ## Result
 
-Claude shows the number of the change, the number of new transactions and the number of skipped
+Claude shows the id of the change, the number of new transactions and the number of skipped
 rows. Rows that are already in the book are skipped. Thus, you can import an overlapping
 statement.
 
@@ -58,9 +58,11 @@ On Windows:
 1. Open File Explorer and find the file.
 2. Right-click the file. On Windows 11, select "Show more options" if you do not see the next
    item.
-3. Select "Copy as path". The path has quotes around it. Leave them.
+3. Select "Copy as path". The path has quotes around it. Delete the quote at the start and at
+   the end.
 
 Then paste the path into your message after the command and a space, for example after
 `/beancount:ingest`.
 
-Details for the curious: [`propose_transactions`](../reference/mcp-tools.md#propose_transactions) and [`commit_proposal`](../reference/mcp-tools.md#commit_proposal).
+Details for the curious: [`propose_transactions`](../reference/mcp-tools.md#propose_transactions)
+and [`commit_proposal`](../reference/mcp-tools.md#commit_proposal).

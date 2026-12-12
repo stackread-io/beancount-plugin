@@ -31,6 +31,8 @@ The changes of the plugin that you can see, for each release. The newest release
 
 - The [quick start](quick-start/claude-desktop.md) needs no terminal: Claude installs uv and git
   from the **Code** tab. The commands to install them yourself are in a closed block.
+- The [guides](README.md#guides) use plain words. They tell how to copy the path of a file. Claude
+  proposes the account of a statement. The word for the place of the book is "folder".
 - [Learn](learn.md) and the command pages use plain words. Learn tells how to make a backup of
   the book and how to show hidden folders.
 - The documentation for end users moved to `docs/`. The [index](README.md) links to each page.
@@ -80,7 +82,7 @@ The changes of the plugin that you can see, for each release. The newest release
 - `propose_transactions` reads a statement from a local file. Give the full path in `file_path`.
   The size of the file is not a problem for the model.
 - The command `/beancount:location` and the MCP tool `set_book_location`. They set the directory
-  of the book. See [Use a different directory for the book](guides/use-a-different-directory.md).
+  of the book. See [Use a different folder for the book](guides/use-a-different-directory.md).
 
 ### Changed
 

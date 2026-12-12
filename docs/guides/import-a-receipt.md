@@ -32,4 +32,5 @@ Put a receipt into the book as a transaction, from a photo or a PDF file.
 The book has one new transaction. The plugin keeps the file as evidence outside the book (see
 [Location of your data](../learn.md#location-of-your-data)).
 
-Details for the curious: [`stage_receipt`](../reference/mcp-tools.md#stage_receipt) and [`propose_receipt_transaction`](../reference/mcp-tools.md#propose_receipt_transaction).
+Details for the curious: [`stage_receipt`](../reference/mcp-tools.md#stage_receipt) and
+[`propose_receipt_transaction`](../reference/mcp-tools.md#propose_receipt_transaction).
