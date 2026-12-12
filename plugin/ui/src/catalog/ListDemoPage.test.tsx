@@ -133,6 +133,10 @@ describe('Catalog page #buchungen with DetailFlyout (PT-8)', { timeout: 30000 },
     expect(inFlyout().getByRole('heading', { name: 'Supermarkt Nord', level: 2 })).toBeInTheDocument();
     expect(document.querySelector('.euiFlyoutHeader')).toHaveTextContent('01.10.2026');
     const related = inFlyout().getByRole('button', { name: /weitere Buchungen bei Supermarkt Nord$/ });
+    // The first related section has entries, so it is open at first (PT-8).
+    expect(related).toHaveAttribute('aria-expanded', 'true');
+    fireEvent.click(related);
+    expect(related).toHaveAttribute('aria-expanded', 'false');
     fireEvent.click(related);
     expect(related).toHaveAttribute('aria-expanded', 'true');
     fireEvent.click(inFlyout().getByRole('tab', { name: 'Verlauf' }));

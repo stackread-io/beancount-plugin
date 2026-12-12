@@ -1,0 +1,267 @@
+import { describe, expect, it, vi } from 'vitest';
+import { render, screen, waitFor, within } from '@testing-library/react';
+import { EuiProvider } from '@elastic/eui';
+import userEvent from '@testing-library/user-event';
+import { demoHousehold } from '../demo/haushalt';
+import { NBSP } from '../format';
+import { stubChartSize } from '../test/chartSize';
+import { renderWithEui } from '../test/renderWithEui';
+import { ReportPage } from './ReportPage';
+import type { Book, ReportData } from './types';
+
+stubChartSize();
+
+// Testing Library changes the no-break space (F-7) to a space in the text that getByText reads.
+const WARNING_TITLE = 'Kontostand sinkt im März 2027 auf −421 €';
+
+/** The demo household without the single payment of 2027: the balance stays above zero. */
+function calmBook(): Book {
+  const book = demoHousehold();
+  return { ...book, schedules: book.schedules.filter((schedule) => schedule.year === undefined) };
+}
+
+async function renderReport(subPath: string, book: Book = demoHousehold(), onNavigate?: (hash: string) => void) {
+  const data: ReportData = { books: [book], isDemo: true };
+  const view = renderWithEui(<ReportPage subPath={subPath} load={() => Promise.resolve(data)} onNavigate={onNavigate} />);
+  await waitFor(() => expect(screen.queryByRole('progressbar')).not.toBeInTheDocument());
+  return view;
+}
+
+const group = (legend: string) => screen.getByRole('group', { name: legend });
+const pressed = (legend: string) =>
+  within(group(legend))
+    .getAllByRole('button')
+    .filter((button) => button.getAttribute('aria-pressed') === 'true')
+    .map((button) => button.textContent);
+const rows = () => screen.getAllByRole('row').slice(1);
+const cellsOf = (row: HTMLElement) => within(row).getAllByRole('cell').map((cell) => cell.textContent?.replace(/[↦↵]/g, ''));
+
+describe('tab "Prognose": hash, horizon and chart', () => {
+  it('selects the horizon and the view of the hash, and names the period in the chart title (PG-3, D-7)', async () => {
+    await renderReport('prognose/zahlungen/6');
+    expect(screen.getByRole('tab', { name: 'Prognose' })).toHaveAttribute('aria-selected', 'true');
+    expect(pressed('Zeitraum der Prognose')).toEqual([`Nächste 6${NBSP}Monate`]);
+    expect(pressed('Ansicht der Prognose')).toEqual(['Kommende Zahlungen']);
+    expect(
+      screen.getByRole('heading', {
+        level: 2,
+        name: 'Kontostand des Girokontos in € je Tag, Jänner 2026–Juni 2027: gebucht und erwartet',
+      }),
+    ).toBeInTheDocument();
+    expect(screen.getByRole('columnheader', { name: /Kontostand danach/ })).toBeInTheDocument();
+  });
+
+  it('offers the ranges of a forecast with a no-break space and the two views (FL-8, F-7)', async () => {
+    await renderReport('prognose');
+    expect(within(group('Zeitraum der Prognose')).getAllByRole('button').map((button) => button.textContent)).toEqual([
+      `Nächste 3${NBSP}Monate`,
+      `Nächste 6${NBSP}Monate`,
+      `Nächste 12${NBSP}Monate`,
+    ]);
+    expect(within(group('Ansicht der Prognose')).getAllByRole('button').map((button) => button.textContent)).toEqual([
+      'Kommende Zahlungen',
+      'Variable Ausgaben laut Budget',
+    ]);
+  });
+
+  it('follows another hash: 3 months and the variable budget', async () => {
+    await renderReport('prognose/variabel/3');
+    expect(pressed('Zeitraum der Prognose')).toEqual([`Nächste 3${NBSP}Monate`]);
+    expect(pressed('Ansicht der Prognose')).toEqual(['Variable Ausgaben laut Budget']);
+    expect(screen.getByRole('heading', { level: 2 })).toHaveTextContent('Jänner 2026–März 2027');
+  });
+
+  it('writes a new horizon and a new view into the hash', async () => {
+    const onNavigate = vi.fn();
+    await renderReport('prognose/variabel/6', demoHousehold(), onNavigate);
+    await userEvent.click(within(group('Zeitraum der Prognose')).getByRole('button', { name: `Nächste 3${NBSP}Monate` }));
+    expect(onNavigate).toHaveBeenLastCalledWith('#bericht/prognose/variabel/3');
+    await userEvent.click(within(group('Ansicht der Prognose')).getByRole('button', { name: 'Kommende Zahlungen' }));
+    expect(onNavigate).toHaveBeenLastCalledWith('#bericht/prognose/zahlungen/6');
+  });
+
+  it('gives the band, "Heute" and "Jahreswechsel" a text label (D-36)', async () => {
+    await renderReport('prognose/zahlungen/6');
+    // The explanation line names the band with its limit.
+    expect(
+      screen.getByText(
+        'Die Fläche zeigt den Bereich unter dem Überziehungsrahmen (−1.000 €). „Heute“ trennt gebuchte und erwartete Werte.',
+      ),
+    ).toBeInTheDocument();
+    expect(screen.getByText('Heute')).toBeInTheDocument();
+    expect(screen.getByText('Jahreswechsel')).toBeInTheDocument();
+    expect(screen.getByText('0 €')).toBeInTheDocument();
+    // The legend names the booked and the expected part (D-37).
+    const legend = screen.getByRole('list', { name: 'Legende' });
+    expect(within(legend).getAllByRole('listitem').map((item) => item.textContent)).toEqual(['Gebucht', 'Erwartet']);
+  });
+
+  it('gives the chart an accessible name and a description (D-31, D-33)', async () => {
+    const { container } = await renderReport('prognose/zahlungen/6');
+    const title = screen.getByRole('heading', { level: 2 });
+    const chart = container.querySelector(`[aria-labelledby="${title.id}"]`);
+    expect(chart).toHaveAccessibleName('Kontostand des Girokontos in € je Tag, Jänner 2026–Juni 2027: gebucht und erwartet');
+    expect(chart).toHaveAccessibleDescription(
+      `Der Kontostand sinkt bis März 2027 auf −421${NBSP}€ und bleibt über dem Überziehungsrahmen.`,
+    );
+  });
+});
+
+describe('tab "Prognose": lists', () => {
+  it('shows the upcoming payments by date, the soonest first, with the count (PG-9, TB-2)', async () => {
+    await renderReport('prognose/zahlungen/6');
+    expect(screen.getAllByRole('columnheader').map((header) => header.textContent?.replace(/[↦↵]/g, ''))).toEqual([
+      'Datum',
+      'Empfänger',
+      'Kategorie',
+      'Betrag',
+      'Status',
+      'Kontostand danach',
+    ]);
+    expect(screen.getByText('1–25 von 66 Zahlungen')).toBeInTheDocument();
+    // A paid payment has no balance after it. An inflow has no sign, an outflow has "−" (F-3).
+    expect(cellsOf(rows()[0])).toEqual(['01.12.2026', 'Praxis am Park', 'Gehalt Teilzeit', `1.450,00${NBSP}€`, 'Bezahlt', '']);
+    expect(cellsOf(rows()[5])).toEqual([
+      '10.12.2026',
+      'Bank',
+      'Kreditrate',
+      `−320,00${NBSP}€`,
+      'Fällig',
+      `14.647,98${NBSP}€`,
+    ]);
+    expect(cellsOf(rows()[7])[4]).toBe('Geplant');
+  });
+
+  it('shows each status as a badge in the named color of its level (HS-9)', async () => {
+    const book = demoHousehold();
+    // Without the booked rent of Dezember, the payment of 03.12.2026 is overdue.
+    const overdue: Book = {
+      ...book,
+      transactions: book.transactions.filter(
+        (transaction) => !(transaction.account === 'Expenses:Wohnen:Miete' && transaction.date === '2026-12-03'),
+      ),
+    };
+    await renderReport('prognose/zahlungen/3', overdue);
+    const badge = (label: string) => screen.getAllByText(label)[0].closest('.euiBadge');
+    expect(badge('Überfällig')?.className).toMatch(/danger/);
+    expect(badge('Fällig')?.className).toMatch(/warning/);
+    expect(badge('Geplant')?.className).toMatch(/neutral/);
+    expect(badge('Bezahlt')?.className).toMatch(/success/);
+    // HS-3: a status that needs attention tells where the user repairs it, on an element that the keyboard reaches.
+    await userEvent.hover(screen.getAllByText('Überfällig')[0].closest('[tabindex="0"]') as HTMLElement);
+    expect(
+      await screen.findByText('Überfällig. Keine Buchung passt zu dieser Zahlung. Importiere im Chat den Kontoauszug.'),
+    ).toBeInTheDocument();
+    expect(screen.getAllByText('Fällig')[0].closest('[tabindex="0"]')).not.toBeNull();
+    expect(screen.getAllByText('Geplant')[0].closest('[tabindex="0"]')).toBeNull();
+  });
+
+  it('shows more payments for a longer horizon', async () => {
+    await renderReport('prognose/zahlungen/12');
+    expect(screen.getByText('1–25 von 121 Zahlungen')).toBeInTheDocument();
+  });
+
+  it('shows the variable budget of each month in whole euros, with the help of "In der Prognose"', async () => {
+    await renderReport('prognose/variabel/6');
+    expect(screen.getAllByRole('columnheader').map((header) => header.textContent?.replace(/[↦↵]/g, ''))).toEqual([
+      'Monat',
+      'Budget',
+      'Schon ausgegeben',
+      'In der Prognose',
+    ]);
+    expect(screen.getByText('1–7 von 7 Monaten')).toBeInTheDocument();
+    expect(cellsOf(rows()[0])).toEqual(['Dezember 2026', `1.520${NBSP}€`, `252${NBSP}€`, `1.268${NBSP}€`]);
+    expect(cellsOf(rows()[1])).toEqual(['Jänner 2027', `1.150${NBSP}€`, `0${NBSP}€`, `1.150${NBSP}€`]);
+    // H-4 to H-6: a question-mark icon with a tooltip that starts with the term.
+    await userEvent.hover(screen.getByRole('button', { name: 'Erklärung' }));
+    expect(
+      await screen.findByText(
+        'In der Prognose: das Budget minus die schon gebuchten Ausgaben des Monats. Die Prognose verteilt den Betrag gleichmäßig auf die restlichen Tage.',
+      ),
+    ).toBeInTheDocument();
+  });
+
+  it('shows the empty state for a book without a schedule; the control of the horizon stays (ST-1, ST-2)', async () => {
+    await renderReport('prognose/zahlungen/3', { ...demoHousehold(), schedules: [] });
+    expect(screen.getByRole('heading', { name: 'Keine kommenden Zahlungen' })).toBeInTheDocument();
+    expect(screen.getByText('In den nächsten 3 Monaten ist keine Zahlung geplant.').textContent).toBe(
+      `In den nächsten 3${NBSP}Monaten ist keine Zahlung geplant.`,
+    );
+    expect(group('Zeitraum der Prognose')).toBeInTheDocument();
+    expect(group('Ansicht der Prognose')).toBeInTheDocument();
+  });
+
+  it('shows the empty state "Keine Zahlungen gefunden" with "Filter zurücksetzen" (ST-2, FL-9)', async () => {
+    await renderReport('prognose/zahlungen/3');
+    await userEvent.type(screen.getByRole('searchbox', { name: 'Zahlungen durchsuchen' }), 'xyz');
+    expect(screen.getByRole('heading', { name: 'Keine Zahlungen gefunden' })).toBeInTheDocument();
+    expect(screen.getByText('Keine Zahlung passt zum Filter.')).toBeInTheDocument();
+    expect(screen.getAllByRole('button', { name: 'Filter zurücksetzen' }).length).toBeGreaterThan(0);
+  });
+
+  it('shows only the booked balance for a year that is complete', async () => {
+    await renderReport('prognose/zahlungen/6', { ...demoHousehold(), today: '2027-02-01' });
+    expect(screen.getByRole('heading', { level: 2, name: /Jänner–Dezember 2026: gebucht$/ })).toBeInTheDocument();
+    expect(screen.getByRole('heading', { name: 'Keine Prognose für 2026' })).toBeInTheDocument();
+    expect(screen.getByText('Die Prognose gibt es nur für das laufende Jahr.')).toBeInTheDocument();
+    expect(screen.queryByRole('group', { name: 'Zeitraum der Prognose' })).not.toBeInTheDocument();
+    expect(screen.queryByText('Heute')).not.toBeInTheDocument();
+  });
+});
+
+describe('warning callout for a low balance (E-20, B-3)', () => {
+  it.each(['ausgaben', 'einnahmen', 'unterschiede', 'prognose/variabel/6'])('shows on the tab "%s" with the link to the payments', async (subPath) => {
+    await renderReport(subPath);
+    const callout = screen.getByText(WARNING_TITLE).closest('.euiCallOut') as HTMLElement;
+    expect(callout.className).toMatch(/warning/);
+    expect(callout.className).not.toMatch(/danger/);
+    expect(callout.textContent).toContain(
+      `Die größte Zahlung davor ist „Küche“ am 15.03.2027 mit 16.200,00${NBSP}€. Verschiebe eine Zahlung oder bring Geld auf das Girokonto.`,
+    );
+    // E-20: one link, with a verb and a noun. It opens the list of payments.
+    const links = within(callout).getAllByRole('link');
+    expect(links).toHaveLength(1);
+    expect(links[0]).toHaveAccessibleName('Kommende Zahlungen ansehen');
+    expect(links[0]).toHaveAttribute('href', '#bericht/prognose/zahlungen/6');
+  });
+
+  it('is before the chart, under the page header', async () => {
+    await renderReport('ausgaben');
+    const title = screen.getByText(WARNING_TITLE);
+    const chartTitle = screen.getByRole('heading', { level: 2 });
+    expect(title.compareDocumentPosition(chartTitle) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+  });
+
+  it('uses the horizon of the hash on the tab "Prognose"', async () => {
+    await renderReport('prognose/variabel/12');
+    expect(screen.getByRole('link', { name: 'Kommende Zahlungen ansehen' })).toHaveAttribute(
+      'href',
+      '#bericht/prognose/zahlungen/12',
+    );
+  });
+
+  it.each(['ausgaben', 'einnahmen', 'unterschiede', 'prognose/zahlungen/12'])(
+    'does not show on the tab "%s" when the expected balance stays above zero',
+    async (subPath) => {
+      await renderReport(subPath, calmBook());
+      expect(screen.queryByText(/^Kontostand sinkt/)).not.toBeInTheDocument();
+      expect(screen.queryByRole('link', { name: 'Kommende Zahlungen ansehen' })).not.toBeInTheDocument();
+    },
+  );
+
+  it('keeps the last horizon of the tab "Prognose" on the other tabs', async () => {
+    const data: ReportData = { books: [demoHousehold()], isDemo: true };
+    const load = () => Promise.resolve(data);
+    const page = (subPath: string) => (
+      <EuiProvider colorMode="light">
+        <ReportPage subPath={subPath} load={load} />
+      </EuiProvider>
+    );
+    const { rerender } = render(page('prognose/variabel/3'));
+    await waitFor(() => expect(screen.queryByRole('progressbar')).not.toBeInTheDocument());
+    rerender(page('ausgaben'));
+    await waitFor(() => expect(screen.getByRole('tab', { name: 'Ausgaben' })).toHaveAttribute('aria-selected', 'true'));
+    expect(screen.getByRole('link', { name: 'Kommende Zahlungen ansehen' })).toHaveAttribute('href', '#bericht/prognose/zahlungen/3');
+    expect(screen.getByRole('tab', { name: 'Prognose' })).toHaveAttribute('href', '#bericht/prognose/variabel/3');
+  });
+});

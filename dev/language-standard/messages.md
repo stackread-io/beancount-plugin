@@ -78,6 +78,16 @@ Tell what went wrong and what the user can do.
 - **E-19** After an automatic sign-out (401), do not show an error page. Send the user to the
   sign-in page at once. Tell the reason in an error banner (E-16).
 
+### Warnings that are not errors
+
+- **E-20** Warning callout. Use it for a fact that needs attention but is not an error, for
+  example a forecast balance below zero. E-4 and E-18 are for errors. E-20 is for a fact of the
+  book. Nothing stopped, and the page shows all data. Use a callout
+  in the warning color with the warning icon, under the page header. The title is the fact with
+  its value and its date: "Kontostand sinkt im März 2027 auf −312 €". The body gives the cause and the
+  recommendation (E-13, E-14). Give one link at maximum, with a verb and a noun (CR-2, A-4). Do not
+  use the danger color. Do not use a toast.
+
 ### Examples by error code
 
 Use these texts as models. Translate them into the UI language.

@@ -1,13 +1,25 @@
 // Columns of ListTable by column type (PT-10).
 // EUI pages (read December 2026, CR-15, IM-1): components/tables/basic/,
-// components/tables/layout-guidelines/, components/display/health/, components/display/badge/.
+// components/tables/layout-guidelines/, components/display/health/, components/display/badge/,
+// components/display/tooltip/ (EuiToolTip around an element that the keyboard reaches; a screen
+// reader reads the content as the description of the element).
 // Rules: PG-4 (numbers and amounts right, text left), PG-5 (no wrap of amounts, numbers, dates),
 // PG-6 (width in em), PG-7 (tabular numerals), PG-11 and CR-4 (status with a text), HS-7, HS-9 and
 // PG-12 (status colors of the theme: 3:1 for the dot, 4.5:1 for the badge text), CR-6 and F-13
 // (values only through src/format.ts), C-18 to C-20 (sparkline), F-4 and CR-4 (change with an icon
-// and a text).
-import { EuiBadge, EuiFlexGroup, EuiFlexItem, EuiHealth, EuiLink, type EuiBasicTableColumn } from '@elastic/eui';
-import { formatAmount, formatCount, formatDate } from '../format';
+// and a text), HS-3 (a warning status tells where the user repairs the object: `tooltip`), F-5
+// (whole euros for the sum of a category in a period), F-9 and F-10 (month with its year), PG-5
+// and H-4 (help of a column: a question-mark icon with a tooltip).
+import {
+  EuiBadge,
+  EuiFlexGroup,
+  EuiFlexItem,
+  EuiHealth,
+  EuiLink,
+  EuiToolTip,
+  type EuiBasicTableColumn,
+} from '@elastic/eui';
+import { formatAmount, formatCount, formatDate, formatMonth, formatSignedAmount, formatWholeAmount } from '../format';
 import { ChangeIndicator } from '../trend/ChangeIndicator';
 import { Sparkline } from '../trend/Sparkline';
 import type { ColumnType, ListColumn, Severity, StatusConfig } from './types';
@@ -58,8 +70,11 @@ export const COLUMN_LAYOUT: Record<ColumnType, { align: 'left' | 'right'; widthE
   text: { align: 'left' },
   tags: { align: 'left' },
   amount: { align: 'right', widthEm: 9 },
+  wholeAmount: { align: 'right', widthEm: 8 },
+  signedAmount: { align: 'right', widthEm: 8 },
   number: { align: 'right', widthEm: 6 },
   date: { align: 'left', widthEm: 7 },
+  month: { align: 'left', widthEm: 10 },
   status: { align: 'left', widthEm: 10 },
   sparkline: { align: 'left', widthEm: 9 },
   change: { align: 'right', widthEm: 7 },
@@ -93,12 +108,20 @@ export function StatusCell<T>({
 }) {
   const entry = status.values[String(value)];
   if (!entry) return <>{String(value ?? '')}</>;
-  return status.display === 'badge' ? (
-    <EuiBadge color={SEVERITY_BADGE_COLOR[entry.severity]}>{entry.label}</EuiBadge>
-  ) : (
-    <EuiHealth color={colors[SEVERITY_TOKEN[entry.severity]]} textSize="s">
-      {entry.label}
-    </EuiHealth>
+  const mark =
+    status.display === 'badge' ? (
+      <EuiBadge color={SEVERITY_BADGE_COLOR[entry.severity]}>{entry.label}</EuiBadge>
+    ) : (
+      <EuiHealth color={colors[SEVERITY_TOKEN[entry.severity]]} textSize="s">
+        {entry.label}
+      </EuiHealth>
+    );
+  if (!entry.tooltip) return mark;
+  // The tooltip needs an element that the keyboard reaches (tooltip page, PG-12).
+  return (
+    <EuiToolTip content={entry.tooltip}>
+      <span tabIndex={0}>{mark}</span>
+    </EuiToolTip>
   );
 }
 
@@ -110,7 +133,9 @@ export function toEuiColumn<T extends object>(
   link?: ItemLink<T>,
 ): EuiBasicTableColumn<T> {
   const layout = COLUMN_LAYOUT[column.type];
-  const widthEm = layout.widthEm ?? column.widthEm ?? DEFAULT_TEXT_WIDTH_EM;
+  // A status column can be wider than its default: a value without a status entry is a text.
+  const widthEm =
+    (column.type === 'status' ? column.widthEm : undefined) ?? layout.widthEm ?? column.widthEm ?? DEFAULT_TEXT_WIDTH_EM;
   const base = {
     field: column.field,
     name: column.name,
@@ -119,11 +144,25 @@ export function toEuiColumn<T extends object>(
     width: `${widthEm}em`,
     minWidth: `${widthEm}em`,
     truncateText: false,
+    // PG-5, H-4: nameTooltip puts a question-mark icon in the primary color with a tooltip next
+    // to the title (components/tables/basic/). src/i18n.ts gives the icon its name "Erklärung".
+    ...(column.help ? { nameTooltip: { content: column.help, iconProps: { color: 'primary' } } } : {}),
   } as const;
 
   switch (column.type) {
     case 'amount':
-      return { ...base, render: (value: number) => <span style={tabularNums}>{formatAmount(value)}</span> };
+      return {
+        ...base,
+        // An amount without a value gives an empty cell, for example no balance after a paid payment.
+        render: (value: number | null | undefined) =>
+          value === null || value === undefined ? '' : <span style={tabularNums}>{formatAmount(value)}</span>,
+      };
+    case 'wholeAmount':
+      return { ...base, render: (value: number) => <span style={tabularNums}>{formatWholeAmount(value)}</span> };
+    case 'signedAmount':
+      return { ...base, render: (value: number) => <span style={tabularNums}>{formatSignedAmount(value)}</span> };
+    case 'month':
+      return { ...base, render: (value: string) => <span style={tabularNums}>{formatMonth(value)}</span> };
     case 'number':
       return { ...base, render: (value: number) => <span style={tabularNums}>{formatCount(value)}</span> };
     case 'date':

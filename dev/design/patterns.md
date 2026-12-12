@@ -23,11 +23,14 @@ The workflow that uses this catalog: `.claude/skills/feature-design/SKILL.md`.
 | PT-9 | Event detail page with a threshold chart | A budget overrun, a balance under a limit | `plugin/ui/src/event/EventDetailPage.tsx`, `plugin/ui/src/event/ThresholdChart.tsx` | REF-E5 |
 | PT-10 | List page | Each list: transactions, rules, proposals, findings | `plugin/ui/src/list/ListTable.tsx`, `plugin/ui/src/list/ListPage.tsx` | REF-E6, REF-E7 |
 | PT-11 | App frame | The frame of each page: header rows, side menu, breadcrumbs | `plugin/ui/src/frame/AppFrame.tsx` | REF-E5, REF-E8 |
+| PT-12 | Time chart | Each chart over time: amounts per month against a budget, a balance with a forecast, a value and its average | `plugin/ui/src/chart/TimeChart.tsx` | REF-E5 |
+| PT-13 | Year grid | A grid of categories × the months of one year: booked amounts, budget and differences, with sums | `plugin/ui/src/grid/MonthGrid.tsx` | — |
 
 `src/…` paths are in `plugin/report-ui-prototype/` on branch `claude/wonderful-feynman-036dsc`.
-PT-7 to PT-11 are reusable components in the package [`plugin/ui/`](../../plugin/ui/README.md)
-(spec #41, [ADR 0005](../adr/0005-eui-component-library.md)). PT-7 to PT-11 are built. The lists
-of PT-2, PT-4, PT-5 and PT-6 use PT-10.
+PT-7 to PT-13 are reusable components in the package [`plugin/ui/`](../../plugin/ui/README.md)
+(spec #41, [ADR 0005](../adr/0005-eui-component-library.md); PT-12 and PT-13: spec #73,
+[ADR 0007](../adr/0007-report-in-plugin-ui.md)). PT-7 to PT-13 are built. The lists of PT-2, PT-4,
+PT-5 and PT-6 use PT-10.
 The reference IDs are in [`references.md`](references.md). They show where an earlier run saw the
 pattern. They are examples, not a model to copy.
 
@@ -117,7 +120,8 @@ pattern. They are examples, not a model to copy.
   with a sign and a text ("+105 %", "−12 %", "Neu"), the optional status, an expand button. An expanded
   row shows the newest 5 entries of the group. The count line and the pagination come from PT-10
   (CR-9, TB-2, TB-7).
-- **Base:** `GroupedTrendTable` in `plugin/ui/src/trend/`. Use it as
+- **Base:** `GroupedTrendTable` in `plugin/ui/src/trend/`. It has no table of its own: it is a
+  configuration of `ListTable` (PT-10) with the trend columns and an expanded row. Use it as
   [`plugin/ui/README.md`](../../plugin/ui/README.md#use-groupedtrendtable) tells. Model: REF-E3.
   Demo: `#trend` on the catalog page.
 - **Change indicator:** an arrow icon and a text, without color: "+105 %", "−12 %", "±0 %",
@@ -137,6 +141,8 @@ pattern. They are examples, not a model to copy.
   `onOpenItem` of `ListTable` or `ListPage`. Use it as
   [`plugin/ui/README.md`](../../plugin/ui/README.md#use-detailflyout) tells. Model: REF-E4. Demo:
   `#buchungen` and `#details` on the catalog page.
+- **Related sections:** each section is collapsible. The first section is open at first when it
+  has entries. Each other section is closed at first.
 - **Reason sentence:** plain text with value tokens. A value token is a hollow badge; a screen
   reader reads it as plain text. The sentence has no rule yet (spec #41, Q10).
 - **Keyboard and focus:** a link in the row, Escape and the close button "Details schließen". The
@@ -151,10 +157,12 @@ pattern. They are examples, not a model to copy.
 ## PT-9: Event detail page with a threshold chart
 
 - **Structure:** the title is a sentence with the value ("Lebensmittel 18 % über Plan"). A status
-  badge and one primary action in the page header (PG-1, BU-4). Tabs (PG-3). A grid of facts:
+  badge and one primary action at maximum in the page header (PG-1, BU-4): none when the user can
+  do the action only in the chat. Tabs (PG-3). A grid of facts:
   actual, expected, period, status. A panel with the threshold chart at full width (D-27). Then the
   history panel. The threshold band and the marker have a text label (D-36, CR-4).
-- **Base:** `EventDetailPage` and `ThresholdChart` in `plugin/ui/src/event/`. Use them as
+- **Base:** `EventDetailPage` and `ThresholdChart` in `plugin/ui/src/event/`. `ThresholdChart` is a
+  configuration of `TimeChart` (PT-12). Use them as
   [`plugin/ui/README.md`](../../plugin/ui/README.md#use-eventdetailpage-and-thresholdchart) tells.
   Model: REF-E5. Demo: `#ereignis` on the catalog page.
 - **Threshold band:** the band starts at the threshold and ends at the top of the value axis. The
@@ -185,6 +193,9 @@ filters, statuses and actions.
   5. Empty state in place of the table (ST-1, ST-2).
 
   A tab of a page uses `ListTable` without the page header.
+- **Optional parts:** each list can add a trend column (the column type `sparkline`), a change
+  column (the column type `change`) and an expanded row (`expandedRow`) in its `ListConfig`. A
+  list does not need a second table component for a trend. PT-7 is a list with these three parts.
 - **Base:** `ListTable` and `ListPage` in `plugin/ui/src/list/`, with one configuration object
   (`ListConfig`) for each data type. The steps are in
   [`plugin/ui/README.md`](../../plugin/ui/README.md#add-a-list-for-a-new-data-type). Model: the
@@ -211,6 +222,67 @@ filters, statuses and actions.
   the names of icon buttons).
 - **Typical decisions:** Which groups and links does the menu have? Which page link goes into
   header row 2? Do not mix linked and not linked root items of the menu (REF-E8).
+
+## PT-12: Time chart
+
+The base of each chart over time. One configuration object sets the content. The theme, the
+panel header, the axes, the legend and the accessible text are the same in each chart (D-1).
+
+- **Structure:** a panel (D-1a). The panel header has the title in bold text at the upper left, an
+  optional subtitle under it and an optional link with verb, noun and an arrow icon at the upper
+  right (D-6a). Under the header: the plot, the legend from 2 entries (D-17) and a text line that
+  explains the bands and the markers without color (CR-4, D-36). The legend is under the chart at
+  each width. The title tells the measure, the unit, the period and the split, so the axes have
+  no title (D-7, D-14).
+- **Configuration:** series of the types bar, line and dashed line. A projected part of a series
+  has the hue of its series, a texture (bars) or a dash (lines) and its own name in the legend
+  (D-37). An average is a dark line, its values a light line of the same hue (D-23). A budget or a
+  plan is a dark neutral dashed line. Bands above or below a threshold, from a date. Reference
+  lines at a value or at a date with a label ("0 €", "Jahreswechsel"). Markers with an icon, a
+  label and an optional count as text ("8 Kategorien", A-10). The time unit is a day (two levels on
+  the time axis, D-12) or a month ("Jän.", F-9).
+- **Base:** `TimeChart` in `plugin/ui/src/chart/`. Use it as
+  [`plugin/ui/README.md`](../../plugin/ui/README.md#use-timechart) tells. Model: the four chart
+  panels of REF-E5 (`research.md` of the run `2026-12-11-report-rebuild`, section "Model of
+  TimeChart"). Demo: `#zeitverlauf` on the catalog page. `ThresholdChart` (PT-9) is a
+  configuration of it.
+- **Rules:** `charts` (D-1 to D-3, D-6a, D-7, D-12, D-14, D-17, D-23, D-24, D-27, D-29, D-31 to
+  D-33, D-35 to D-37, C-3, C-4), `numbers` (F-1 to F-5, F-9, F-13), `implementation` (CR-15, IM-1).
+- **Typical decisions:** Bars or a line (C-4: a line for small changes)? Which value is projected
+  and from which date? Does the chart need a band, or is a reference line enough? Which link
+  goes into the header? Do not put a metric row into the panel: a page puts metrics into their own
+  panel (B-6, BU-5).
+
+## PT-13: Year grid
+
+A grid of rows × the 12 months of one year. One configuration object sets the content. The grid
+shows all rows on one page: pagination cuts the groups apart (PG-13, an exception to CR-9).
+
+- **Structure:** from top to bottom:
+  1. Controls at the upper left, for example a button group that selects the values of the grid.
+     One link with a list icon at the upper right opens a popover with the terms of the grid
+     (H-25 to H-27).
+  2. Count line: "24 Kategorien" (TB-2).
+  3. Table: a first column with the row name that stays visible on horizontal scroll, 12 month
+     columns ("Jän." to "Dez.", F-9), then the year columns. A group row has the sums of its
+     group. The footer row "Summe" has the sums of all rows (PG-8). Amounts are right-aligned
+     with tabular numerals and are not cut (PG-4 to PG-7).
+  4. A text line that names the running month.
+  5. Empty state in place of the table (ST-1).
+- **Marks:** the column of the running month has a subdued background, a text in its column title
+  for a screen reader and the text line under the grid. A month over the budget has an arrow icon
+  with the text "Über Budget". A month with a note has a comment icon with the text "Mit Notiz";
+  the note is its tooltip. No mark uses color alone (CR-4, A-10).
+- **Base:** `MonthGrid` in `plugin/ui/src/grid/`, on a custom `EuiTable`. Not `EuiDataGrid`: it
+  cuts amounts
+  ([ADR 0007](../adr/0007-report-in-plugin-ui.md), Q3b). Use it as
+  [`plugin/ui/README.md`](../../plugin/ui/README.md#use-monthgrid) tells. Layout reference:
+  `YearGrid.tsx` of the prototype. Demo: `#monatsraster` on the catalog page.
+- **Rules:** `pages` (PG-3 to PG-9, PG-13, TB-2), `numbers` (F-1 to F-5, F-9, F-13), `help` (H-4,
+  H-25 to H-27), `text` (A-2, A-10), `flows` (ST-1), `implementation` (CR-15, IM-1).
+- **Typical decisions:** Which groups, and does a single group need a group row? Which views does
+  the button group offer? Which year columns? Which value does a future month show? When is a
+  month over the budget?
 
 ## Examples: from a request to patterns
 

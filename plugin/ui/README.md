@@ -1,13 +1,20 @@
-# plugin/ui: reusable EUI components
+# plugin/ui: the app "Haushaltsbuch" and its reusable EUI components
 
-This package holds one reusable React component for each of the patterns PT-7 to PT-11
+This package holds one reusable React component for each of the patterns PT-7 to PT-13
 ([`dev/design/patterns.md`](../../dev/design/patterns.md)). Each component applies the
 [design standard](../../dev/design-standard.md) and the
-[language standard](../../dev/language-standard.md) once. A catalog page shows each component with
-demo data. The decisions are in spec #41 and
-[ADR 0005](../../dev/adr/0005-eui-component-library.md).
+[language standard](../../dev/language-standard.md) once. The decisions are in spec #41 and
+[ADR 0005](../../dev/adr/0005-eui-component-library.md). `TimeChart` (PT-12) and `MonthGrid` (PT-13) come from spec #73.
 
-The end user does not see this package yet. It has no real book data.
+The package has two pages:
+
+| Page | Entry | Content |
+| --- | --- | --- |
+| `index.html` | `src/main.tsx` | The app "Haushaltsbuch": the page "Bericht" and the lists "Buchungen" and "Regeln" inside `AppFrame`. It shows a demo household, or a local book ([Show a local book](#show-a-local-book)). The decisions are in spec #73 and [ADR 0007](../../dev/adr/0007-report-in-plugin-ui.md). |
+| `katalog.html` | `src/katalog.tsx` | The catalog page: each component with demo data. |
+
+The end user does not see this package yet. The repository has no real book data: git ignores the
+export of a local book.
 
 ## Commands
 
@@ -16,9 +23,9 @@ Run these commands in `plugin/ui/`:
 | Command | Result |
 | --- | --- |
 | `npm ci` | Installs the dependencies from `package-lock.json`. |
-| `npm run dev` | Starts the catalog page on <http://localhost:5173/#rahmen>. The lists are on `#buchungen` and `#regeln`, the grouped table with trend on `#trend`. `#details` opens the details of the newest transaction. |
+| `npm run dev` | Starts both pages. The app is on <http://localhost:5173/>: the page "Bericht" on `#bericht/ausgaben`, `#bericht/einnahmen` and `#bericht/unterschiede`, a view of its year grid on `#bericht/ausgaben/unterschied`, the lists on `#buchungen` and `#regeln`. The catalog page is on <http://localhost:5173/katalog.html#rahmen>: the lists on `#buchungen` and `#regeln`, the grouped table with trend on `#trend`, the four time charts on `#zeitverlauf`, the two year grids on `#monatsraster`. `#details` opens the details of the newest transaction. |
 | `npm test` | Runs the unit tests (Vitest, Testing Library). |
-| `npm run build` | Runs the type check, then builds the catalog page into `dist/`. |
+| `npm run build` | Runs the type check, then builds `index.html` and `katalog.html` into `dist/`. |
 
 `tools/check.sh` runs `npm run build` and `npm test` in step 3
 ([Tests](../../dev/README.md#tests)). `tools/check_ui_standard.py --all` checks the text of
@@ -40,21 +47,131 @@ Run these commands in `plugin/ui/`:
 | `src/trend/Sparkline.tsx` | `Sparkline` (PT-7): one series of 12 values or fewer, without axes, labels, tooltips and legend (C-18 to C-20). |
 | `src/trend/ChangeIndicator.tsx` | `ChangeIndicator` (PT-7): the change with an arrow icon and the text of `formatChangeOrNew()`. |
 | `src/detail/DetailFlyout.tsx` | `DetailFlyout` (PT-8): push flyout with title, date, header actions, tabs, key facts, reason sentence with value tokens, field table, related sections, one primary action in the footer. |
-| `src/event/EventDetailPage.tsx` | `EventDetailPage` (PT-9): title sentence, status badge, one primary action, tabs, facts, chart panel, history panel. |
-| `src/event/ThresholdChart.tsx` | `ThresholdChart` (PT-9): actual and plan over time, a band above the threshold and a marker. |
-| `src/format.ts` | Shared format functions for amounts, whole amounts, counts, count ranges, changes, changes or "Neu", dates, long dates, months and ranges of months (F-13), and `dayTimestamp()` for the x values of a time chart. |
+| `src/event/EventDetailPage.tsx` | `EventDetailPage` (PT-9): title sentence, status badge, one optional primary action, tabs, facts, chart panel, history panel. |
+| `src/event/ThresholdChart.tsx` | `ThresholdChart` (PT-9): actual and plan over time, a band above the threshold and a marker. A configuration of `TimeChart`. |
+| `src/chart/TimeChart.tsx` | `TimeChart` (PT-12): a panel with a header, one chart over time, a legend from 2 entries and a text line. One configuration object sets the series, the bands, the reference lines and the markers. |
+| `src/grid/MonthGrid.tsx` | `MonthGrid` (PT-13): a grid of rows × the 12 months of one year on a custom `EuiTable`, with year columns, group rows with sums, a footer row, a count line and an optional popover with terms. `sumRows()` gives the sums of some rows. |
+| `src/format.ts` | Shared format functions for amounts, whole amounts, signed differences (`formatSignedAmount()`), amounts on an axis (`formatAxisAmount()`), counts, count ranges, changes, changes or "Neu", dates, long dates, months, month names without the year (`formatMonthName()`), short months (`formatShortMonth()`) and ranges of months (F-13), and `dayTimestamp()` for the x values of a time chart. |
 | `src/i18n.ts` | German texts for the English defaults of EUI (CR-1). |
+| `src/mount.tsx` | `mount()`: the shared start of the two pages with `EuiProvider`, the German texts and the CSS file of `@elastic/charts`. |
+| `src/app/` | The app "Haushaltsbuch". `App.tsx` follows `location.hash`; `appPages` maps each hash to its page. `menu.ts` has the side menu: "Übersicht › Bericht", "Daten › Buchungen, Regeln". The lists use `BuchungenPage` and `RegelnPage` of `src/catalog/ListDemoPage.tsx` without the control "Zustand im Katalog". |
+| `src/report/` | The page "Bericht" (PT-1) and its model (PT-0). See [The report folder](#the-report-folder). |
 | `src/catalog/` | The catalog page. It follows `location.hash`. `catalogPages` in `Catalog.tsx` maps each hash to its page. The part of the hash after `/` goes to the page as `subPath`, for example the tab in `#ereignis/plan`. |
-| `src/demo/` | Demo data, the demo menu, the list configurations "Buchungen" and "Regeln" and the grouped table "Ausgaben nach Empfänger" of the catalog page. |
+| `src/demo/` | Demo data, the demo menu, the list configurations "Buchungen" and "Regeln" and the grouped table "Ausgaben nach Empfänger" of the catalog page. `haushalt.ts` has the demo household of the page "Bericht": `demoHousehold()` gives the same book on each load. |
 | `src/catalog/BuchungDetails.tsx` | The demo details of one transaction in `DetailFlyout`. The hash keeps the open row and its tab: `#buchungen/b-60/verlauf`. |
 | `src/test/setup.ts` | Setup of the unit tests: DOM matchers, cleanup, `matchMedia` and `ResizeObserver` for jsdom. |
 | `src/test/renderWithEui.tsx` | Renders a component with `EuiProvider` and the German texts of `src/i18n.ts`. |
 | `src/test/chartSize.ts` | `stubChartSize()`: gives a chart a size in jsdom, so that it renders its accessible elements. |
 
+## The report folder
+
+`src/report/` holds the page "Bericht" of the app. The page shows one book of a household for one
+year.
+
+| Path | Content |
+| --- | --- |
+| `types.ts` | The type `Book`: the year, `today` (the last booked day), the categories with a group and 12 budget values, the transactions, the schedules, the notes, the opening balance and the overdraft limit. `ReportData` holds one book for each year, `isDemo` and `loadError` (the type `LoadError`) for a `local.json` that cannot be read. |
+| `model.ts` | `categoryRows()` gives one row for each category with 12 month cells: budget, spent, expected by the end of the month (running month only) and difference. The row has the budget, the spent amount, the amount expected by the end of the year and the difference of the year. `monthTotals()` adds the rows of each month. The comment at the top of the file defines each value. |
+| `loadBook.ts` | `loadReportData()`: the data loader. It gives the local book of `src/data/local.json` when the file exists, else the demo household. For a file that it cannot read, it gives the demo household and `loadError`. The unit tests do not read the file. |
+| `localBook.ts` | `parseLocalBook()`: reads the text of `local.json` and checks it against the type `Book`. It gives the book, or the line of a syntax error, or the first entry with a different form. |
+| `LoadErrorBanner.tsx` | `LoadErrorBanner`: the error banner "Das Buch kann nicht gelesen werden" (E-16). |
+| `monthChart.ts` | `monthChartConfig()`: the `TimeChart` configuration of the tabs "Ausgaben" and "Einnahmen", with the title (D-7) and the description (D-33). |
+| `monthGrid.ts` | `monthGridConfig()`: the `MonthGrid` configuration of the tabs "Ausgaben" and "Einnahmen" for one view. `gridViews()`, `parseGridView()` and `gridViewPath()` give the views and their part of the hash. The comment of `monthGridConfig()` tells when a month has no value, an arrow or a note. |
+| `YearGridTab.tsx` | `YearGridTab`: the button group "Werte der Tabelle" and `MonthGrid`. It is the content of the tabs "Ausgaben" and "Einnahmen". |
+| `differences.ts` | `differences()`: the differences to the budget of the complete months, the largest first. The comment at the top of the file defines which month is in the list. `monthTransactions()` gives the transactions of one category in one month. |
+| `differenceText.ts` | The UI texts of one difference: the titles, the sentence about the difference and the note, the statuses "Notiz fehlt" and "Mit Notiz". |
+| `differenceChart.ts` | `differenceChartConfig()`: the `TimeChart` configuration of the event page of one difference, with the sum of the expenses up to each day, the budget, the band and the marker. |
+| `DifferencesTab.tsx` | `DifferencesTab`: the list "Unterschiede zum Budget" in `ListTable` and the details of one difference in `DetailFlyout` (PT-8). |
+| `DifferenceEventPage.tsx` | `DifferenceEventPage`: the event page of one difference in `EventDetailPage` (PT-9). |
+| `forecast.ts` | The model of the balance forecast. `upcomingPayments()` gives the payments of the schedules with a status and the balance after each payment. `variableBudget()` gives the budget of the expense categories without a schedule for each month. `dailyBalance()` gives the balance of each day: booked up to `today`, expected after it. The comment at the top of the file defines each value. |
+| `balanceChart.ts` | `balanceChartConfig()`: the `TimeChart` configuration of the tab "Prognose". `balanceWarning()`: the text of the warning callout (E-20). |
+| `ForecastTab.tsx` | `ForecastTab`: the lists "Kommende Zahlungen" and "Variable Ausgaben laut Budget" as configurations of `ListTable`. `HorizonControl`: the button group "Zeitraum der Prognose". |
+| `ReportPage.tsx` | `ReportPage`: page header, warning callout, chart panel, tab panel and the states of the page. `reportCrumbs()` gives the app the breadcrumbs of the page. |
+
+The page keeps its state in the hash (PG-3): `#bericht/<tab>` with the tabs `ausgaben`,
+`einnahmen`, `unterschiede` and `prognose`. The view of the year grid follows the tab: `#bericht/ausgaben/budget` and
+`#bericht/ausgaben/unterschied`. The view "Ausgegeben" or "Eingenommen" is the default and has no
+part in the hash. If the data has more than one year, the page header shows the select "Jahr", and the
+hash holds a year that is not the newest year: `#bericht/einnahmen?jahr=2025`. The year comes
+after the view: `#bericht/einnahmen/budget?jahr=2025`.
+
+The tab `unterschiede` shows the chart of the last selected tab `ausgaben` or `einnahmen`. Its
+hash holds the open row and the event page:
+
+| Hash | The page shows |
+| --- | --- |
+| `#bericht/unterschiede` | The list "Unterschiede zum Budget". |
+| `#bericht/unterschiede/<id>` | The list and the details of the difference `<id>`, for example `Expenses:Auto-04`. |
+| `#bericht/unterschiede/<id>/verlauf` | The event page of the difference `<id>` in place of the report. The breadcrumb "Bericht" goes back to the open row. |
+
+For an `<id>` that the book does not have, the page goes to `#bericht/unterschiede`.
+
+The tab "Prognose" also keeps its view and its horizon in the hash:
+`#bericht/prognose/<view>/<months>`. The views are `zahlungen` and `variabel`. The horizons are
+`3`, `6` and `12` months. The defaults are `zahlungen` and `6`. The other tabs keep the last view
+and horizon while the page stays open.
+
+The comments at the top of `forecast.ts` and at `PaymentStatus` define the rules of the forecast:
+the status of a payment, the range of the list and the expected balance.
+
+The page has these states:
+
+| State | Result |
+| --- | --- |
+| The data loads | A skeleton with the label "Bericht wird geladen" (ST-4). |
+| No book has a transaction | The empty state "Noch keine Buchungen" fills the page (ST-3). |
+| No category of the book has a budget | The info callout "Noch kein Budget". |
+| No category of the tab has a budget | The chart shows only the booked amounts, and its title has no "Budget". |
+| The year has no running month | The chart and its title have no expected amount. |
+| The tab has no booked amount | The empty state "Noch keine Ausgaben" or "Noch keine Einnahmen" replaces the chart. |
+| The tab has no category with a budget or a booked amount | The empty state "Noch keine Kategorien" replaces the year grid. |
+| The book has no difference to the budget | The tab label is "Unterschiede (0)". The empty state "Keine Unterschiede zum Budget" replaces the list (ST-1). |
+| The data is the demo household | The badge "Testbuch" in the page header. |
+| `local.json` exists and cannot be read | The error banner "Das Buch kann nicht gelesen werden" under the page header, with the line of the error or the name of the entry. The page shows the demo household (E-2, E-16). |
+| The expected balance goes below zero within the horizon | The warning callout "Kontostand sinkt im … auf …" under the page header, on each tab. Its link opens the list of payments. |
+| `today` is not in the year of the book | The tab "Prognose" shows only the booked balance of the year and the empty state "Keine Prognose für …". The page shows no warning callout. |
+| No schedule has a payment within the horizon | The empty state "Keine kommenden Zahlungen" replaces the list. The control of the horizon stays. |
+
+To add a tab, add an entry to `TABS` in `ReportPage.tsx` and render its content in
+`ReportContent`. Do not show a tab without content.
+
+## Show a local book
+
+The page "Bericht" can show a Beancount book of your computer in place of the demo household.
+`tools/export_report_ui.py` reads the book and writes `src/data/local.json`. The tool does not
+change the book.
+
+1. Use this command in the root directory of the repository. Give the main file of the book and
+   its bank account:
+
+   ```bash
+   uv run --project plugin python tools/export_report_ui.py ~/path/to/main.beancount --account Assets:Bank:Giro
+   ```
+
+2. Read the notes that the tool prints. They tell each default that the tool used, for example a
+   budget from the average of the year before.
+3. Use `npm run dev` in `plugin/ui/` and open <http://localhost:5173/#bericht/ausgaben>. The page
+   header shows the year of the book and no badge "Testbuch".
+4. To show the demo household again, delete `src/data/local.json`.
+
+Rules:
+
+- Do not commit `src/data/local.json`. It holds real payees and amounts. `plugin/ui/.gitignore`
+  ignores the file, and the tool refuses an output file that git does not ignore.
+- `npm run build` puts the local book into `dist/`. Do not publish a build that you made with a
+  local book.
+- Export the book again after each change of the book. The page does not read the book itself.
+
+The docstring of `tools/export_report_ui.py` is the home of the details: the options, the `custom`
+entries for the budget (`plan`), the schedules (`schedule`) and the notes (`variance-note`), the
+metadata `gruppe:` and `rahmen:`, and each default. To try the export without a book of your own,
+export a Testbuch ([Testbücher](../../dev/README.md#testbücher)) with its bank account
+`Assets:Bank:Geschaeftskonto`.
+
 ## Use AppFrame
 
 1. Wrap the app in `EuiProvider` and in `EuiContext` with `i18n={{ mapping: euiI18nMapping }}`
-   (see `src/main.tsx`).
+   (see `src/mount.tsx`).
 2. Write the menu as a `MenuConfig` object. A group title labels the group and is not a link.
 3. Give `AppFrame` the menu, the hash of the current page, the home hash and the breadcrumbs. The
    last breadcrumb is the current page. `AppFrame` removes its link (PG-2).
@@ -71,11 +188,15 @@ component. Examples: `src/demo/buchungen.ts` and `src/demo/regeln.ts`.
    2. `texts`: singular and plural for the count line, the placeholder of the search field, and
       the two empty states (ST-1, ST-2). The plural also names the skeleton:
       "Buchungen werden geladen" (ST-4).
-   3. `columns`: one entry for each field with a column type. Give `widthEm` to `text` and
+   3. `columns`: one entry for each field with a column type. The comment of `ColumnType` in
+      `src/list/types.ts` lists the types and their formats. Give `widthEm` to `text` and
       `tags` columns. Give `ariaLabel` and `ariaDescription` to a `sparkline` column (D-31, D-33). Set `visible: false` for a
-      column that "Spalten auswählen" shows on request.
+      column that "Spalten auswählen" shows on request. An `amount` cell with the value `null` is
+      empty. Give `help` to a column that needs an explanation: the title gets a question-mark
+      icon with a tooltip (PG-5, H-4 to H-6).
    4. `searchFields`, `filters` and `status` (each status value with a text and a severity, HS-0 to
-      HS-5).
+      HS-5). Give a warning status a `tooltip` that tells where the user repairs the object (HS-3).
+      A value of the status field without a status value shows as plain text.
    5. `defaultSort`: transactions by date, the newest first (PG-9).
    6. `rowActions`: verb and noun for each label (CR-2). The first 2 actions show in the row; more
       go into "…" (PG-10).
@@ -111,6 +232,8 @@ usable (`type="push"`, H-11). Example: `BuchungenPage` in `src/catalog/ListDemoP
    back to the link of the row after the flyout closes (PG-12).
 5. Fill `overview`: `status`, at most 3 more `keyFacts` (BU-5), `reason` with value tokens
    (`{ value }`), `fields` and `related` sections. Format each value with `src/format.ts` (F-13).
+   Set `initialIsOpen` on the first related section when it has entries
+   ([PT-8](../../dev/design/patterns.md#pt-8-detail-flyout-from-a-list)).
 6. Give more tabs in `tabs`: 6 tabs at maximum, "Übersicht" included (BU-6). Keep the selected tab
    in the hash with `selectedTabId` and `onTabChange`, for example `#buchungen/b-60/verlauf`
    (PG-3).
@@ -120,6 +243,10 @@ The focus goes to the title when the flyout opens. Escape closes the flyout when
 the flyout or on no element. Escape in the list, for example in a filter popover, stays with the
 list. Below the breakpoint `l` of EUI, the flyout covers the list, and EUI closes it on each Escape.
 `DetailFlyout` calls `onClose` once for one Escape.
+
+An open related section gets the height of its content from a CSS rule of `DetailFlyout`
+(`relatedSectionClass`), not from the measurement of `EuiAccordion`. Under `StrictMode` of React 18
+(`npm run dev`), EUI 124 loses this measurement and gives the content the height 0.
 
 ## Use GroupedTrendTable
 
@@ -146,14 +273,84 @@ error without `ariaLabel` or `ariaDescription`.
 
 1. Import the CSS file of `@elastic/charts` for the color mode once in the app:
    `dist/theme_only_light.css` or `dist/theme_only_dark.css`. Without it, the chart stays empty.
-   The catalog page has only the light mode (see `src/main.tsx`).
+   Both pages have only the light mode (see `src/mount.tsx`).
 2. Format each value with `src/format.ts` before you give it to the page (F-13). Use
    `formatWholeAmount()` in the title, the facts and the chart (F-5).
 3. Give `EventDetailPage` 3 facts at maximum. The page adds the status as the fourth fact (BU-5).
+   Leave out `primaryAction` when the user can do the action only in the chat (BU-4).
 4. Give `tabHref` a function that puts the tab into the hash, so a reload shows the same tab
    (PG-3).
 5. Give `ThresholdChart` a title with the measure, the unit and the period (D-7), a description
    with the main message (D-33) and a text that explains the band without color (CR-4, D-36).
+
+## Use TimeChart
+
+`TimeChart` (PT-12) shows each chart over time. Do not build a new chart over time with
+`@elastic/charts`: write a configuration of `TimeChart`. Examples: `src/catalog/TimeChartPage.tsx`
+(4 charts), `src/event/ThresholdChart.tsx` and `src/report/balanceChart.ts`.
+
+1. Import the CSS file of `@elastic/charts` for the color mode, as step 1 of
+   [Use EventDetailPage and ThresholdChart](#use-eventdetailpage-and-thresholdchart) tells.
+2. Write a `title` with the measure, the unit, the period and the split (D-7), for example
+   "Ausgaben in € je Monat, 2026: ausgegeben, erwartet und Budget". The axes have no title. Give a
+   `description` with the main message in one or two sentences (D-33). Set `titleLevel` when the
+   page needs a level other than 2 (D-32).
+3. Set `unit`: `day` for one value per day (ISO date "2026-11-18"), `month` for one value per
+   month ("2026-11").
+4. Give one entry in `series` for each series. Set `type`:
+   - `bar` for amounts per period, `line` for small changes (C-4), `dashedLine` for a plan.
+   - For a budget or a plan, set `tone: 'neutral'` with `dashedLine` (D-23).
+   - For a value and its average, give both the same `hue`. Set `tone: 'light'` on the value and
+     `tone: 'dark'` on the average (D-23).
+   - For projected values, set `projected` with the first projected date and a name for the
+     legend, for example "Erwartet bis Monatsende" (D-37).
+5. Optional: give `bands` (`above` or `below` a threshold, from a date), `referenceLines` (at a
+   value or at a date) and `markers` (date, icon, label, optional count as text). Give each one a
+   text label (D-36). The text line under the chart shows the label of each band. If you give an
+   `explanation`, it replaces the band labels: name each band in it (CR-4). If two date lines
+   are near, set `labelAlign: 'end'` on the first line and `labelAlign: 'start'` on the second
+   line, so that the labels do not overlap.
+6. Optional: give `subtitle` and a `link` with verb and noun, for example "Verlauf ansehen"
+   (D-6a, CR-2). Give `control` for a control that applies only to this chart, for example the
+   `EuiButtonGroup` of its period (FL-8). Write the selected period into the title (D-7).
+7. Format each text with `src/format.ts` before you give it to the chart (F-13). The value axis
+   uses `formatAxisAmount()` ("12 Tsd. €") and the tooltip uses `formatWholeAmount()` (F-5). Give
+   `valueFormat` only for a different axis format.
+8. Set `panel={false}` only when the page already puts the chart into a panel, for example
+   `EventDetailPage`.
+
+The legend comes from `TimeChart`, not from `@elastic/charts`. It shows the line style and the
+texture of each entry, so a projected part differs from its series without color (CR-4). The
+legend of the library stays at the right side in React `StrictMode` (`npm run dev`).
+
+## Use MonthGrid
+
+`MonthGrid` (PT-13) shows rows × the 12 months of one year, with year columns. Use it for a grid
+of categories × months. Use `ListTable` for each other list. Example: `src/report/monthGrid.ts`
+writes the configuration of the page "Bericht", and `src/report/YearGridTab.tsx` renders it.
+
+1. Write a `MonthGridConfig` object. Give a `title` with the measure, the unit and the period. It
+   is the caption of the table for a screen reader.
+2. Give the `groups` in their order. A group with a `name` shows a group row with the sums of its
+   rows. A group without a `name` shows only its rows. Sort the rows yourself: the grid keeps the
+   order of the configuration (PG-9).
+3. Give each row 12 cells in `months` and one value for each entry of `yearColumns` in `years`.
+   A cell with the value `null` is empty. The grid computes the sums of the group rows and of the
+   footer row.
+4. Set `monthFormat` and the `format` of each year column: `amount` for whole euros, `signed` for
+   a difference with its sign (F-4, F-5).
+5. Optional: set `overBudget` or `note` on a month cell. The grid shows an icon with the text of
+   `texts.overBudget` or `texts.withNote`. The note is the tooltip of its icon (A-2, CR-4).
+6. Set `runningMonth` to mark the column of the running month. Give `texts.runningMonth` for a
+   screen reader and `texts.explanation` for the text line under the grid (CR-4).
+7. Give all `texts`: the nouns of the count line, the name of the footer row and the empty state.
+   Optional: `texts.terms` adds one link at the upper right that opens a popover with a definition
+   list (H-25 to H-27).
+8. Optional: give `controls`, for example a button group that selects the values. Keep the
+   selected view in the hash (PG-3).
+
+The grid shows all rows on one page and has no pagination (PG-13). It scrolls horizontally in its
+panel, and the first column stays visible.
 
 ## Add a component
 

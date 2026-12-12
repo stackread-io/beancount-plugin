@@ -4,8 +4,14 @@ import react from '@vitejs/plugin-react';
 
 export default defineConfig({
   plugins: [react()],
-  // EUI and its icons make one large chunk. The catalog page is a local page, so the size is accepted.
-  build: { chunkSizeWarningLimit: 2000 },
+  build: {
+    // EUI and its icons make one large chunk. Both pages are local pages, so the size is accepted.
+    chunkSizeWarningLimit: 2000,
+    // Two pages: the app "Haushaltsbuch" (index.html) and the catalog of the components (katalog.html).
+    rollupOptions: {
+      input: { index: 'index.html', katalog: 'katalog.html' },
+    },
+  },
   test: {
     environment: 'jsdom',
     globals: true,

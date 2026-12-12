@@ -123,6 +123,10 @@ table layout, health and badge (eui.elastic.co/docs/components, read December 20
 - **PG-3** Use tabs to divide the content of one page. Tabs do not change the main navigation or the
   breadcrumbs. Keep the selected tab in the URL hash, so that a reload shows the same tab. Use the
   medium size. Use the small size only in popovers and small panels.
+  - Also keep in the URL hash the selected view of a button group that replaces the content of a
+    tab, and the period of a panel (FL-8).
+  - Show a count in a tab label as text in brackets: "Unterschiede (12)". Use one form of the
+    count for the whole product.
 
 ### Table layout
 
@@ -143,10 +147,19 @@ table layout, health and badge (eui.elastic.co/docs/components, read December 20
 - **PG-7** Use digits of equal width (tabular numerals) in columns with amounts, so that the digits
   and the decimal places line up.
 - **PG-8** Add a footer row "Summe" for amount columns if the total has a meaning.
-- **PG-9** Sort transactions by date, the newest first. Sort categories by value, the largest
-  first (C-7), if they have no natural order.
+- **PG-9** Sort transactions by date, the newest first. Sort planned items, for example upcoming
+  payments, by date, the soonest first. Sort categories by value, the largest first (C-7), if they
+  have no natural order.
 - **PG-10** Show 2 row actions at maximum. Put more actions into the "more actions" menu. When the
   user selects rows, the row actions are not available. Use the bulk actions (TB-4).
+- **PG-13** A grid of categories × periods (for example categories × months) shows all rows on
+  one page, without pagination. This is an exception to TB-7 to TB-9 and CR-9: pagination cuts
+  the groups apart. The grid has these parts:
+  - a count line above the grid: "24 Kategorien",
+  - a group row with the sum of each group,
+  - a footer row "Summe" (PG-8),
+  - a first column that stays visible on horizontal scroll,
+  - amounts right-aligned with digits of equal width (PG-4, PG-7).
 
 ### Status and accessibility
 

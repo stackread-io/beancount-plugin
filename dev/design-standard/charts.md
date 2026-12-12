@@ -35,7 +35,8 @@ same way. The section numbers and rule identifiers are the same as in the origin
 - **D-6a** Panel header layout: the title in the upper-left corner in bold text. An optional
   subtitle directly under the title in regular text, for example "Based on the selected time
   range". An optional value or an icon in the upper-right corner. The chart starts under the
-  header.
+  header. Instead of the value or the icon, the upper-right corner can hold one link with a verb
+  and a noun and an arrow icon (CR-2, A-4): "Verlauf ansehen".
 - **D-7** Write a title that tells all that is necessary: the measure, the unit, the period and
   the split. Then you can remove axis titles. If the number of series changes, change the title.
   Example: "Number of calls by type".
@@ -106,6 +107,9 @@ same way. The section numbers and rule identifiers are the same as in the origin
   3. Below 40 % and more than 20 points: show fewer points, for example half the number of
      intervals. Remove the dots from line charts.
   4. Below 33 %: remove the value axis labels. Show only the key values as annotations.
+
+  A panel of a shared chart component keeps the legend under the chart at each width. Then the
+  layout of the chart does not change when the panel changes its width. Steps 2 to 4 apply.
 - **D-30** In a small container, the chart can change to a simpler chart type that is easier to
   read. Cut long titles at the end with an ellipsis. Example: a group of bullet charts becomes a
   group of metrics when the container becomes too small.
@@ -124,6 +128,10 @@ same way. The section numbers and rule identifiers are the same as in the origin
 - **D-35** For area charts, bar charts and histograms, you can add a texture to the fill. Use it
   when color alone separates the series (A-10).
 - **D-36** For gauges and goals, give each color band a label with its meaning.
+- **D-37** Show projected values of a time series in the hue of their actual series. Give
+  projected bars a texture (D-35) and projected lines a dashed line. Give the projected values
+  their own name in the legend: "Erwartet bis Monatsende". Do not use color as the only signal
+  (CR-4).
 
 ## 10. Charts: types
 

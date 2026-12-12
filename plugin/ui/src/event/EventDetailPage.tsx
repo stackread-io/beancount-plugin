@@ -5,8 +5,9 @@
 //   tab in the URL hash, size "m"), components/display/description-list/,
 //   components/display/badge/, components/containers/panel/, components/display/empty-prompt/,
 //   components/tabular-content/tables/basic-table/.
-// Rules: PG-1, CR-8 and BU-4 (one primary action at the right end of the page header), PG-3 and
-// BU-6 (tabs, 6 at maximum, the selected tab in the hash), BU-5 (4 facts at maximum in one row),
+// Rules: PG-1, CR-8 and BU-4 (one primary action at maximum, at the right end of the page header),
+// PG-3 and BU-6 (tabs, 6 at maximum, the selected tab in the hash), BU-5 (4 facts at maximum in one
+// row),
 // PG-11 and CR-4 (status as a badge with text), HS-0 to HS-5 and PG-12 (status colors from the
 // theme, SEVERITY_BADGE_COLOR in list/columns.tsx),
 // D-27 (the chart at full width), ST-1 and CR-10 (empty state of the history), AP-1 (no row of
@@ -77,8 +78,11 @@ export interface EventDetailPageProps {
   /** The title: a sentence with the value, for example "Lebensmittel: 412 € über Plan im November 2026". */
   title: string;
   status: EventStatus;
-  /** The one primary action of the page (PG-1, BU-4). */
-  primaryAction: { label: string; onClick?: () => void; href?: string };
+  /**
+   * The one primary action of the page (PG-1, BU-4). Leave it out when the user can do the action
+   * only in another place, for example in the chat.
+   */
+  primaryAction?: { label: string; onClick?: () => void; href?: string };
   /**
    * The facts before the status, for example actual, expected and period. The page adds the
    * status as the last fact. 4 facts at maximum in one row (BU-5), so 3 here.
@@ -139,11 +143,15 @@ export function EventDetailPage({
         pageTitle={title}
         description={badge}
         // The first item of rightSideItems is at the right end (page-header page).
-        rightSideItems={[
-          <EuiButton key="primary" fill href={primaryAction.href} onClick={primaryAction.onClick}>
-            {primaryAction.label}
-          </EuiButton>,
-        ]}
+        rightSideItems={
+          primaryAction
+            ? [
+                <EuiButton key="primary" fill href={primaryAction.href} onClick={primaryAction.onClick}>
+                  {primaryAction.label}
+                </EuiButton>,
+              ]
+            : undefined
+        }
       />
       <EuiPageTemplate.Section>
         <EuiTabs size="m">
