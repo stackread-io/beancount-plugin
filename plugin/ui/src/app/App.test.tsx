@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { act, screen, within } from '@testing-library/react';
+import { act, fireEvent, screen, waitFor, within } from '@testing-library/react';
 import { stubChartSize } from '../test/chartSize';
 import { renderWithEui } from '../test/renderWithEui';
 import { App, splitHash } from './App';
@@ -90,6 +90,22 @@ describe('App "Haushaltsbuch"', () => {
     });
     expect(screen.getByRole('heading', { name: 'Regeln', level: 1 })).toBeInTheDocument();
     expect(screen.queryByText('Zustand im Katalog')).not.toBeInTheDocument();
+  });
+
+  it('opens a list with its search text and an open row: "#buchungen/b-60?q=…" (spec #81, Q7)', async () => {
+    // Queries by selector: a query by role in the full app is slow in jsdom.
+    const flyout = () => document.querySelector('.euiFlyout');
+    const search = () => document.querySelector<HTMLInputElement>('input[type="search"][aria-label="Buchungen durchsuchen"]');
+    renderApp('#buchungen/b-60?q=status%3Aoffen');
+    expect(search()).toHaveValue('status:offen');
+    expect(screen.getByText('1–10 von 10 Buchungen')).toBeInTheDocument();
+    await waitFor(() => expect(flyout()).not.toBeNull());
+    // The row closes; the search text stays in the hash and in the field.
+    fireEvent.click(flyout()!.querySelector('button[aria-label="Details schließen"]')!);
+    await waitFor(() => expect(flyout()).toBeNull());
+    expect(window.location.hash).toBe('#buchungen?q=status%3Aoffen');
+    expect(search()).toHaveValue('status:offen');
+    expect(screen.getByText('1–10 von 10 Buchungen')).toBeInTheDocument();
   });
 
   it('splits the hash into the page and the rest, also with a year and no tab', () => {
