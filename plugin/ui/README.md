@@ -38,9 +38,12 @@ Run these commands in `plugin/ui/`:
 | `src/frame/AppFrame.tsx` | `AppFrame` (PT-11): two header rows, breadcrumbs, side menu. |
 | `src/frame/menu.ts` | Types of the menu configuration (`MenuConfig`, `MenuGroup`, `MenuLink`, `Crumb`, `PageLink`) and `menuLinks()`. |
 | `src/list/ListTable.tsx` | `ListTable` (PT-10): toolbar, count line, table, pagination, empty states, row and bulk actions, expandable rows. A tab uses it without a page header. |
-| `src/list/ListPage.tsx` | `ListPage` (PT-10): page header with the buttons in the order of S-9, optional metric row, `ListTable`. |
+| `src/list/ListPage.tsx` | `ListPage` (PT-10): page header with the buttons in the order of S-9, optional metric row, `ListTable`. It keeps the search text in the URL hash ([Search text in the URL](#search-text-in-the-url)). |
 | `src/list/types.ts` | Types of the list configuration (`ListConfig`, `ListColumn`, `ItemAction`, `BulkAction`, `HeaderActions`, `ActionResult`, `Confirmation`). |
 | `src/list/columns.tsx` | The EUI column for each column type: alignment, width in `em`, tabular numerals, format function, status (one mapping of the status colors: `SEVERITY_TOKEN` for the dot, `SEVERITY_BADGE_COLOR` for the badge), sparkline, change, the link of a row that opens its details. |
+| `src/list/querySyntax.ts` | The search syntax `feld:wert` of `ListTable` ([ADR 0009](../../dev/adr/0009-list-query-syntax.md)): the fields from the columns, the parse with `EuiSearchBar.Query`, the German error messages, the evaluation, and the clause of a filter button. |
+| `src/list/SyntaxHelp.tsx` | `SyntaxHelp`: the reference of the search syntax of one list in a push flyout (H-21, H-22, H-24), and `syntaxExamples()`. The link "Suchsyntax anzeigen" under the search field of `ListTable` opens it. |
+| `src/list/hashQuery.ts` | The search text in the URL hash: `splitHashQuery()`, `joinHashQuery()`, `readHashQuery()`, `writeHashQuery()`, `keepHashQuery()`. |
 | `src/list/pageSize.ts` | 25 rows, the options 10, 25, 50, 100 and the number of rows in `localStorage` (TB-7 to TB-10). |
 | `src/list/useResultToast.tsx` | The toast after an action, with "Rückgängig machen" (ST-6, FL-1). |
 | `src/trend/GroupedTrendTable.tsx` | `GroupedTrendTable` (PT-7): a configuration of `ListTable` with one row for each group, a sparkline, the change and an expanded row with the newest 5 entries. |
@@ -56,7 +59,7 @@ Run these commands in `plugin/ui/`:
 | `src/mount.tsx` | `mount()`: the shared start of the two pages with `EuiProvider`, the German texts and the CSS file of `@elastic/charts`. |
 | `src/app/` | The app "Haushaltsbuch". `App.tsx` follows `location.hash`; `appPages` maps each hash to its page. `menu.ts` has the side menu: "Übersicht › Bericht", "Daten › Buchungen, Regeln". The lists use `BuchungenPage` and `RegelnPage` of `src/catalog/ListDemoPage.tsx` without the control "Zustand im Katalog". |
 | `src/report/` | The page "Bericht" (PT-1) and its model (PT-0). See [The report folder](#the-report-folder). |
-| `src/catalog/` | The catalog page. It follows `location.hash`. `catalogPages` in `Catalog.tsx` maps each hash to its page. The part of the hash after `/` goes to the page as `subPath`, for example the tab in `#ereignis/plan`. |
+| `src/catalog/` | The catalog page. It follows `location.hash`. `catalogPages` in `Catalog.tsx` maps each hash to its page. The part of the hash after `/` goes to the page as `subPath`, for example the tab in `#ereignis/plan`. The router ignores the part after `?`. |
 | `src/demo/` | Demo data, the demo menu, the list configurations "Buchungen" and "Regeln" and the grouped table "Ausgaben nach Empfänger" of the catalog page. `haushalt.ts` has the demo household of the page "Bericht": `demoHousehold()` gives the same book on each load. |
 | `src/catalog/BuchungDetails.tsx` | The demo details of one transaction in `DetailFlyout`. The hash keeps the open row and its tab: `#buchungen/b-60/verlauf`. |
 | `src/test/setup.ts` | Setup of the unit tests: DOM matchers, cleanup, `matchMedia` and `ResizeObserver` for jsdom. |
@@ -185,18 +188,28 @@ component. Examples: `src/demo/buchungen.ts` and `src/demo/regeln.ts`.
 1. Write the type of one item. Give it a field with a unique id.
 2. Write a `ListConfig` object for the type (`src/list/types.ts`):
    1. `title`, an optional `description` of one sentence (PG-1), and `itemId`.
-   2. `texts`: singular and plural for the count line, the placeholder of the search field, and
-      the two empty states (ST-1, ST-2). The plural also names the skeleton:
-      "Buchungen werden geladen" (ST-4).
+   2. `texts`: singular and plural for the count line, the accessible name of the search field
+      (`searchPlaceholder`), and the two empty states (ST-1, ST-2). The plural also names the
+      skeleton, "Buchungen werden geladen" (ST-4), and the title of the syntax reference,
+      "Suchsyntax der Buchungen". The placeholder of the search field is the first example of the
+      syntax reference (H-20b).
    3. `columns`: one entry for each field with a column type. The comment of `ColumnType` in
       `src/list/types.ts` lists the types and their formats. Give `widthEm` to `text` and
       `tags` columns. Give `ariaLabel` and `ariaDescription` to a `sparkline` column (D-31, D-33). Set `visible: false` for a
       column that "Spalten auswählen" shows on request. An `amount` cell with the value `null` is
       empty. Give `help` to a column that needs an explanation: the title gets a question-mark
-      icon with a tooltip (PG-5, H-4 to H-6).
+      icon with a tooltip (PG-5, H-4 to H-6). The search syntax takes its field names
+      from the columns: the title "Empfänger" gives the field `empfänger` (H-28). A `text`,
+      `status`, `tags`, `number`, `amount`, `wholeAmount`, `signedAmount`, `date` or `month`
+      column is a field, also when it is hidden. A
+      list needs no other configuration for the search syntax. Give each column its own title:
+      of two columns with the same title, only the first is a field.
    4. `searchFields`, `filters` and `status` (each status value with a text and a severity, HS-0 to
       HS-5). Give a warning status a `tooltip` that tells where the user repairs the object (HS-3).
-      A value of the status field without a status value shows as plain text.
+      A value of the status field without a status value shows as plain text. A word without a
+      field searches the `searchFields`. A filter button writes the clause of its field into the
+      search text. A filter without a column is a field with the name of its `label`. The search
+      reads the text of a status, not its value.
    5. `defaultSort`: transactions by date, the newest first (PG-9).
    6. `rowActions`: verb and noun for each label (CR-2). The first 2 actions show in the row; more
       go into "…" (PG-10).
@@ -216,6 +229,52 @@ component. Examples: `src/demo/buchungen.ts` and `src/demo/regeln.ts`.
 7. Do not set the number of rows. `ListTable` shows 25 rows and saves the choice of the user
    (CR-9, TB-7 to TB-10).
 
+## Search text in the URL
+
+`ListPage` keeps the search text of its list in the URL hash, after the path of the page (PG-3,
+[ADR 0009](../../dev/adr/0009-list-query-syntax.md)):
+
+| Hash | Meaning |
+| --- | --- |
+| `#buchungen?q=betrag%3E100` | The page `#buchungen` with the search text `betrag>100`. |
+| `#buchungen/b-60?q=status%3Aoffen` | The same page with the open row `b-60` and the search text `status:offen`. |
+| `#buchungen` | The page without a search. |
+
+- When the page opens, the search field shows the text of `?q=` and the table shows its result.
+- Each change of the search text writes `?q=` with `history.replaceState`. The browser history
+  gets no entry for each key. An empty search text removes `?q=`.
+- `ListPage` follows the `hashchange` event: a link or the "back" button of the browser sets the
+  search text.
+- A page that writes its own path into the hash uses `keepHashQuery(path)`, so that `?q=` stays.
+  Example: `BuchungenPage` in `src/catalog/ListDemoPage.tsx`.
+- The router of the catalog reads the page from `splitHashQuery(hash).path`: `splitHash()` in
+  `src/catalog/Catalog.tsx`. A page gets its sub path without the part after `?`.
+- The router of the app keeps the part after `?` in the sub path, because the page "Bericht"
+  reads `?jahr=` from it: `splitHash()` in `src/app/App.tsx`. A list page removes this part
+  before it reads its path. Example: `parseSubPath()` in `src/catalog/ListDemoPage.tsx`.
+- `writeHashQuery()` and `keepHashQuery()` keep only the parameter `q`. Do not use `ListPage` on
+  a page that has a different parameter in the hash, for example `?jahr=`. Use `ListTable`
+  there: the tabs of the page "Bericht" do this.
+
+`ListTable` alone does not read the URL: a page can have two tables. Give it `query` and
+`onQueryChange` to keep its search text in a different place. Without them, `ListTable` keeps the
+search text itself.
+
+## Syntax reference of a list
+
+The link "Suchsyntax anzeigen" under the search field opens `SyntaxHelp`, a push flyout with the
+title "Suchsyntax der Buchungen". A list needs no configuration for it:
+
+- The fields come from `queryFields()`, each with its type and the formats of its values.
+- The examples come from `syntaxExamples()`: 3 at maximum, built from the fields and the first
+  item of the list. The example of a text field and the example of a number find the first item.
+- The focus goes to the title when the flyout opens. Escape closes the flyout when the focus is in
+  the flyout, on the link or on no element. The close icon and "Suchsyntax schließen" in the footer
+  also close it. The focus goes back to the link.
+- One flyout shows next to the list. The flyout closes when the details of a row open
+  (`openItemId`). Give `onCloseItem` together with `onOpenItem`: the link closes the details
+  before it opens the flyout.
+
 ## Use DetailFlyout
 
 `DetailFlyout` (PT-8) shows the details of one row next to the list. The list stays visible and
@@ -224,7 +283,7 @@ usable (`type="push"`, H-11). Example: `BuchungenPage` in `src/catalog/ListDemoP
 
 1. Set `linkField` in the `ListConfig`: the text column whose value is the link of the row, for
    example the payee.
-2. Give `ListPage` (or `ListTable`) `onOpenItem`, `openItemId` and `renderDetails`. `renderDetails`
+2. Give `ListPage` (or `ListTable`) `onOpenItem`, `openItemId`, `onCloseItem` and `renderDetails`. `renderDetails`
    gets the function that shows a result in the toast of the page (ST-6).
 3. Render `DetailFlyout` in `renderDetails` for the open row. Give it `itemId`, `title`, the date
    as `subtitle` and `onClose`.

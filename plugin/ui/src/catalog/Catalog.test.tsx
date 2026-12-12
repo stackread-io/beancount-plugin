@@ -56,6 +56,27 @@ describe('Catalog', () => {
     expect(screen.getByRole('heading', { name: 'Ausgaben nach Empfänger', level: 1 })).toBeInTheDocument();
   });
 
+  it('ignores the part of the hash after "?": the page and the sub path stay (spec #81 Q7)', () => {
+    renderCatalog('#ereignis/plan?q=abc');
+    expect(screen.getByRole('link', { name: 'Ereignis' })).toHaveAttribute('aria-current', 'page');
+    expect(screen.getByRole('tab', { name: 'Plan' })).toHaveAttribute('aria-selected', 'true');
+  });
+
+  it('opens the list of the hash with its search text: "#buchungen?q=betrag%3E100"', () => {
+    renderCatalog('#buchungen?q=betrag%3E100');
+    expect(screen.getByRole('link', { name: 'Buchungen' })).toHaveAttribute('aria-current', 'page');
+    expect(screen.getByRole('heading', { name: 'Buchungen', level: 1 })).toBeInTheDocument();
+    expect(screen.getByRole('searchbox', { name: 'Buchungen durchsuchen' })).toHaveValue('betrag>100');
+    // The demo data have 60 transactions. The search shows fewer.
+    expect(screen.queryByText(/von 60 Buchungen/)).not.toBeInTheDocument();
+    expect(screen.getByText(/von \d+ Buchung/)).toBeInTheDocument();
+  });
+
+  it('opens the home page for a hash with only a search text', () => {
+    renderCatalog('#?q=abc');
+    expect(screen.getByRole('heading', { name: 'Rahmen', level: 1 })).toBeInTheDocument();
+  });
+
   it('follows a change of the hash', () => {
     renderCatalog('#rahmen');
     act(() => {

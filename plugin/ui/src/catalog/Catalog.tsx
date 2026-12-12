@@ -1,10 +1,12 @@
 // Catalog page of plugin/ui: each component with demo data, inside AppFrame (PT-11).
 // EUI pages (CR-15, IM-1): components/templates/page-template/.
-// The page follows location.hash, so a reload shows the same page.
+// The page follows location.hash, so a reload shows the same page. The part of the hash after "?"
+// is not a part of the page: a list page keeps its search text there ("#buchungen?q=…", PG-3).
 import { useEffect, useState, type ComponentType } from 'react';
 import { AppFrame } from '../frame/AppFrame';
 import { menuLinks } from '../frame/menu';
 import { CATALOG_HOME, catalogMenu } from '../demo/menu';
+import { splitHashQuery } from '../list/hashQuery';
 import { EventPage } from './EventPage';
 import { FramePage } from './FramePage';
 import { BuchungenPage, DetailsPage, RegelnPage } from './ListDemoPage';
@@ -31,10 +33,13 @@ function currentHash(): string {
   return window.location.hash || CATALOG_HOME;
 }
 
-/** "#ereignis/plan" → the page "#ereignis" and the sub path "plan". */
+/**
+ * "#ereignis/plan" → the page "#ereignis" and the sub path "plan". The part after "?" does not
+ * count: "#buchungen/b-60?q=offen" → the page "#buchungen" and the sub path "b-60".
+ */
 function splitHash(hash: string): { page: string; subPath?: string } {
-  const [page, ...rest] = hash.split('/');
-  return { page, subPath: rest.length > 0 ? rest.join('/') : undefined };
+  const [page, ...rest] = splitHashQuery(hash).path.split('/');
+  return { page: page === '' || page === '#' ? CATALOG_HOME : page, subPath: rest.length > 0 ? rest.join('/') : undefined };
 }
 
 export function Catalog() {

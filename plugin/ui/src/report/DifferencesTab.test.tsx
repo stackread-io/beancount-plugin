@@ -188,6 +188,36 @@ describe('tab "Unterschiede"', () => {
     expect(hash()).toBe('#bericht/unterschiede');
   });
 
+  it('reads the amount and month columns as fields of the search syntax (spec #81)', async () => {
+    await renderReport('#bericht/unterschiede');
+    const all = rows().length;
+    const search = screen.getByRole('searchbox', { name: 'Unterschiede durchsuchen' });
+    fireEvent.change(search, { target: { value: 'budget>=0 monat:2026' } });
+    await waitFor(() => expect(rows()).toHaveLength(all));
+    fireEvent.change(search, { target: { value: 'monat:10.2026' } });
+    await waitFor(() => expect(rows().length).toBeLessThan(all));
+    expect(rows().every((row) => cells(row).some((cell) => cell === 'Oktober 2026'))).toBe(true);
+    // The search text of a table in a tab does not go into the hash: "?jahr=" stays the only parameter.
+    expect(hash()).toBe('#bericht/unterschiede');
+  });
+
+  it('closes the details when the syntax reference opens: one flyout next to the list (H-11)', async () => {
+    await renderReport(`#bericht/unterschiede/${CAR}`);
+    expect(within(flyout()).getByRole('heading', { name: 'Auto im August 2026' })).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: 'Suchsyntax anzeigen' }));
+    await waitFor(() => expect(document.querySelectorAll('.euiFlyout')).toHaveLength(1));
+    expect(within(flyout()).getByRole('heading', { name: 'Suchsyntax der Unterschiede' })).toBeInTheDocument();
+    expect(hash()).toBe('#bericht/unterschiede');
+    // The reference names the month column and the amount columns with their formats (H-30).
+    const formats = Array.from(flyout().querySelectorAll('dt')).map((term) => [
+      term.textContent,
+      term.nextElementSibling?.textContent,
+    ]);
+    expect(formats).toContainEqual(['monat', 'Monat: 11.2026. Jahr: 2026.']);
+    expect(formats).toContainEqual(['budget', 'Betrag: 120 oder 1.234,56.']);
+    expect(formats).toContainEqual(['unterschied', 'Betrag: 120 oder 1.234,56.']);
+  });
+
   it('shows the list without details for an unknown row in the hash', async () => {
     await renderReport('#bericht/unterschiede/Expenses:Nichts-01/verlauf');
     // The unknown row leaves the hash, so the breadcrumbs of the app show the report (PG-2).
