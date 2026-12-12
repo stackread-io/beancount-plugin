@@ -319,7 +319,7 @@ plugin/mcp/beancount_mcp/demo/    Testbücher, one directory for each target gro
 plugin/mcp/beancount_importers/   bank importers (Bank Austria), also as beangulp importers
 plugin/commands/                  slash commands
 plugin/skills/                    the beancount-accounting skill
-plugin/ui/                        reusable EUI components and their catalog page (plugin/ui/README.md)
+plugin/ui/                        the app "Haushaltsbuch", reusable EUI components and their catalog page (plugin/ui/README.md)
 tests/                            tests and anonymized test data (tests/fixtures/)
 tools/                            anonymizers, Testbuch generator, acceptance test for real exports,
                                   UI standard checks, check.sh (all checks of the CI), mkdocs_hooks.py (docs site)

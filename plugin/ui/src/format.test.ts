@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import {
+  formatMonthName,
   MINUS,
   NBSP,
   formatAmount,
@@ -17,6 +18,13 @@ import {
   formatShortMonth,
   formatAxisAmount,
 } from './format';
+
+describe('formatMonthName', () => {
+  it('gives the Austrian month name without the year (F-9)', () => {
+    expect(formatMonthName('2026-01')).toBe('Jänner');
+    expect(formatMonthName('2026-10-18')).toBe('Oktober');
+  });
+});
 
 describe('formatAmount (F-1, F-2, F-7)', () => {
   it('writes the euro sign after the number with a no-break space', () => {

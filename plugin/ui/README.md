@@ -1,11 +1,17 @@
-# plugin/ui: reusable EUI components
+# plugin/ui: the app "Haushaltsbuch" and its reusable EUI components
 
 This package holds one reusable React component for each of the patterns PT-7 to PT-12
 ([`dev/design/patterns.md`](../../dev/design/patterns.md)). Each component applies the
 [design standard](../../dev/design-standard.md) and the
-[language standard](../../dev/language-standard.md) once. A catalog page shows each component with
-demo data. The decisions are in spec #41 and
+[language standard](../../dev/language-standard.md) once. The decisions are in spec #41 and
 [ADR 0005](../../dev/adr/0005-eui-component-library.md). `TimeChart` (PT-12) comes from spec #73.
+
+The package has two pages:
+
+| Page | Entry | Content |
+| --- | --- | --- |
+| `index.html` | `src/main.tsx` | The app "Haushaltsbuch": the page "Bericht" and the lists "Buchungen" and "Regeln" inside `AppFrame`. It shows a demo household. The decisions are in spec #73 and [ADR 0007](../../dev/adr/0007-report-in-plugin-ui.md). |
+| `katalog.html` | `src/katalog.tsx` | The catalog page: each component with demo data. |
 
 The end user does not see this package yet. It has no real book data.
 
@@ -16,9 +22,9 @@ Run these commands in `plugin/ui/`:
 | Command | Result |
 | --- | --- |
 | `npm ci` | Installs the dependencies from `package-lock.json`. |
-| `npm run dev` | Starts the catalog page on <http://localhost:5173/#rahmen>. The lists are on `#buchungen` and `#regeln`, the grouped table with trend on `#trend`, the four time charts on `#zeitverlauf`. `#details` opens the details of the newest transaction. |
+| `npm run dev` | Starts both pages. The app is on <http://localhost:5173/>: the page "Bericht" on `#bericht/ausgaben` and `#bericht/einnahmen`, the lists on `#buchungen` and `#regeln`. The catalog page is on <http://localhost:5173/katalog.html#rahmen>: the lists on `#buchungen` and `#regeln`, the grouped table with trend on `#trend`, the four time charts on `#zeitverlauf`. `#details` opens the details of the newest transaction. |
 | `npm test` | Runs the unit tests (Vitest, Testing Library). |
-| `npm run build` | Runs the type check, then builds the catalog page into `dist/`. |
+| `npm run build` | Runs the type check, then builds `index.html` and `katalog.html` into `dist/`. |
 
 `tools/check.sh` runs `npm run build` and `npm test` in step 3
 ([Tests](../../dev/README.md#tests)). `tools/check_ui_standard.py --all` checks the text of
@@ -43,19 +49,54 @@ Run these commands in `plugin/ui/`:
 | `src/event/EventDetailPage.tsx` | `EventDetailPage` (PT-9): title sentence, status badge, one primary action, tabs, facts, chart panel, history panel. |
 | `src/event/ThresholdChart.tsx` | `ThresholdChart` (PT-9): actual and plan over time, a band above the threshold and a marker. A configuration of `TimeChart`. |
 | `src/chart/TimeChart.tsx` | `TimeChart` (PT-12): a panel with a header, one chart over time, a legend from 2 entries and a text line. One configuration object sets the series, the bands, the reference lines and the markers. |
-| `src/format.ts` | Shared format functions for amounts, whole amounts, signed differences (`formatSignedAmount()`), amounts on an axis (`formatAxisAmount()`), counts, count ranges, changes, changes or "Neu", dates, long dates, months, short months (`formatShortMonth()`) and ranges of months (F-13), and `dayTimestamp()` for the x values of a time chart. |
+| `src/format.ts` | Shared format functions for amounts, whole amounts, signed differences (`formatSignedAmount()`), amounts on an axis (`formatAxisAmount()`), counts, count ranges, changes, changes or "Neu", dates, long dates, months, month names without the year (`formatMonthName()`), short months (`formatShortMonth()`) and ranges of months (F-13), and `dayTimestamp()` for the x values of a time chart. |
 | `src/i18n.ts` | German texts for the English defaults of EUI (CR-1). |
+| `src/mount.tsx` | `mount()`: the shared start of the two pages with `EuiProvider`, the German texts and the CSS file of `@elastic/charts`. |
+| `src/app/` | The app "Haushaltsbuch". `App.tsx` follows `location.hash`; `appPages` maps each hash to its page. `menu.ts` has the side menu: "Übersicht › Bericht", "Daten › Buchungen, Regeln". The lists use `BuchungenPage` and `RegelnPage` of `src/catalog/ListDemoPage.tsx` without the control "Zustand im Katalog". |
+| `src/report/` | The page "Bericht" (PT-1) and its model (PT-0). See [The report folder](#the-report-folder). |
 | `src/catalog/` | The catalog page. It follows `location.hash`. `catalogPages` in `Catalog.tsx` maps each hash to its page. The part of the hash after `/` goes to the page as `subPath`, for example the tab in `#ereignis/plan`. |
-| `src/demo/` | Demo data, the demo menu, the list configurations "Buchungen" and "Regeln" and the grouped table "Ausgaben nach Empfänger" of the catalog page. |
+| `src/demo/` | Demo data, the demo menu, the list configurations "Buchungen" and "Regeln" and the grouped table "Ausgaben nach Empfänger" of the catalog page. `haushalt.ts` has the demo household of the page "Bericht": `demoHousehold()` gives the same book on each load. |
 | `src/catalog/BuchungDetails.tsx` | The demo details of one transaction in `DetailFlyout`. The hash keeps the open row and its tab: `#buchungen/b-60/verlauf`. |
 | `src/test/setup.ts` | Setup of the unit tests: DOM matchers, cleanup, `matchMedia` and `ResizeObserver` for jsdom. |
 | `src/test/renderWithEui.tsx` | Renders a component with `EuiProvider` and the German texts of `src/i18n.ts`. |
 | `src/test/chartSize.ts` | `stubChartSize()`: gives a chart a size in jsdom, so that it renders its accessible elements. |
 
+## The report folder
+
+`src/report/` holds the page "Bericht" of the app. The page shows one book of a household for one
+year.
+
+| Path | Content |
+| --- | --- |
+| `types.ts` | The type `Book`: the year, `today` (the last booked day), the categories with a group and 12 budget values, the transactions, the schedules, the notes, the opening balance and the overdraft limit. `ReportData` holds one book for each year and `isDemo`. |
+| `model.ts` | `categoryRows()` gives one row for each category with 12 month cells: budget, spent, expected by the end of the month (running month only) and difference. The row has the budget, the spent amount, the amount expected by the end of the year and the difference of the year. `monthTotals()` adds the rows of each month. The comment at the top of the file defines each value. |
+| `loadBook.ts` | `loadReportData()`: the data loader. It gives the demo household. |
+| `monthChart.ts` | `monthChartConfig()`: the `TimeChart` configuration of the tabs "Ausgaben" and "Einnahmen", with the title (D-7) and the description (D-33). |
+| `ReportPage.tsx` | `ReportPage`: page header, chart panel, tab panel and the states of the page. |
+
+The page keeps its state in the hash (PG-3): `#bericht/<tab>` with the tabs `ausgaben` and
+`einnahmen`. If the data has more than one year, the page header shows the select "Jahr", and the
+hash holds a year that is not the newest year: `#bericht/einnahmen?jahr=2025`.
+
+The page has these states:
+
+| State | Result |
+| --- | --- |
+| The data loads | A skeleton with the label "Bericht wird geladen" (ST-4). |
+| No book has a transaction | The empty state "Noch keine Buchungen" fills the page (ST-3). |
+| No category of the book has a budget | The info callout "Noch kein Budget". |
+| No category of the tab has a budget | The chart shows only the booked amounts, and its title has no "Budget". |
+| The year has no running month | The chart and its title have no expected amount. |
+| The tab has no booked amount | The empty state "Noch keine Ausgaben" or "Noch keine Einnahmen" replaces the chart. |
+| The data is the demo household | The badge "Testbuch" in the page header. |
+
+To add a tab, add an entry to `TABS` in `ReportPage.tsx` and render its content in
+`ReportContent`. Do not show a tab without content.
+
 ## Use AppFrame
 
 1. Wrap the app in `EuiProvider` and in `EuiContext` with `i18n={{ mapping: euiI18nMapping }}`
-   (see `src/main.tsx`).
+   (see `src/mount.tsx`).
 2. Write the menu as a `MenuConfig` object. A group title labels the group and is not a link.
 3. Give `AppFrame` the menu, the hash of the current page, the home hash and the breadcrumbs. The
    last breadcrumb is the current page. `AppFrame` removes its link (PG-2).
@@ -147,7 +188,7 @@ error without `ariaLabel` or `ariaDescription`.
 
 1. Import the CSS file of `@elastic/charts` for the color mode once in the app:
    `dist/theme_only_light.css` or `dist/theme_only_dark.css`. Without it, the chart stays empty.
-   The catalog page has only the light mode (see `src/main.tsx`).
+   Both pages have only the light mode (see `src/mount.tsx`).
 2. Format each value with `src/format.ts` before you give it to the page (F-13). Use
    `formatWholeAmount()` in the title, the facts and the chart (F-5).
 3. Give `EventDetailPage` 3 facts at maximum. The page adds the status as the fourth fact (BU-5).

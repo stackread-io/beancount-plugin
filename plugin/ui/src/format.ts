@@ -146,6 +146,11 @@ export function formatMonth(value: string | Date): string {
   return `${MONTHS[month - 1]} ${year}`;
 }
 
+/** Month name without the year, when the text already tells the year: "Jänner", "Oktober" (F-9). */
+export function formatMonthName(value: string | Date): string {
+  return MONTHS[dateParts(value).month - 1];
+}
+
 /** Short month name on an axis or in a narrow column: "Jän.", "März", "Dez." (F-9). */
 export function formatShortMonth(value: string | Date): string {
   return SHORT_MONTHS[dateParts(value).month - 1];
