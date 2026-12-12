@@ -25,6 +25,7 @@ else the licence classifier. The project link is the source repository, else `Ho
 | `openpyxl` | MIT | <https://foss.heptapod.net/openpyxl/openpyxl> |
 | `beangulp` | GNU General Public License v2 (GPLv2) | <https://github.com/beancount/beangulp> |
 | `xlrd` | BSD | <http://www.python-excel.org/> |
+| `dulwich` | Apache-2.0 OR GPL-2.0-or-later | <https://github.com/dulwich/dulwich> |
 
 ## Packages of plugin/ui
 

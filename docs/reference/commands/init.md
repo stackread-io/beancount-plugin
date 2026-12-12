@@ -19,7 +19,7 @@ folder, use [`/beancount:location`](location.md).
 ## Prerequisites
 
 - The plugin is installed. See the [quick start](../../quick-start/claude-desktop.md).
-- git and uv are on your computer.
+- uv is on your computer.
 
 ## The setup
 

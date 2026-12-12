@@ -162,7 +162,8 @@ each error.
 8. Type `/beancount:init Testbuch EUR`. Record each message and the time until the answer.
 9. Expected result: the MCP server starts. On a computer without git, the server gives the
    "`git` not found" message of ticket #93. This message shows that the server runs. Record the
-   message.
+   message. Only the prototype branch has this message. After ticket #93, the plugin needs no
+   git program, and the expected result is a created book.
 10. Find the downloaded uv. macOS: `ls ~/.claude/plugins/data/*/uv/`. Windows:
     `dir $env:USERPROFILE\.claude\plugins\data\*\uv\`. Record the output.
 11. Find the log of the launcher. Lines start with `[beancount launcher]`. Look in the MCP log

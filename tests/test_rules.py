@@ -13,7 +13,8 @@ from pathlib import Path
 import pytest
 
 from beancount_mcp import rules
-from beancount_mcp.ledger import Ledger
+
+import gitbook
 
 IBAN = "AT611904300234573201"
 OTHER_IBAN = "DE89370400440532013000"
@@ -137,7 +138,7 @@ def test_new_book_has_an_included_rules_file(book, isolated_home):
     root = isolated_home / ".beancount" / "main"
     assert (root / rules.RULES_FILE).exists()
     assert f'include "{rules.RULES_FILE}"' in (root / "main.beancount").read_text()
-    tracked = Ledger(root)._git("ls-files").stdout.split()
+    tracked = gitbook.tracked(root)
     assert rules.RULES_FILE in tracked
 
 

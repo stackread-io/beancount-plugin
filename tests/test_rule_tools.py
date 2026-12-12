@@ -6,7 +6,9 @@ import json
 import pytest
 
 from beancount_mcp import rules
-from beancount_mcp.ledger import Ledger, LedgerError
+from beancount_mcp.ledger import LedgerError
+
+import gitbook
 from test_smoke import EMPLOYER, SHOP, STATEMENT
 
 OPEN = """\
@@ -24,7 +26,7 @@ def root(book, isolated_home):
 
 
 def head(root) -> str:
-    return Ledger(root)._git("rev-parse", "HEAD").stdout.strip()
+    return gitbook.head(root)
 
 
 def rule_lines(root) -> list[str]:
@@ -44,7 +46,7 @@ def test_add_rule_writes_and_commits(book, root):
     assert rule_lines(root) == [
         f'{out["date"]} custom "rule" "payee" "BILLA|HOFER" Expenses:Food'
     ]
-    assert Ledger(root)._git("status", "--porcelain").stdout == ""
+    assert gitbook.is_clean(root)
     assert [(r["kind"], r["pattern"], r["account"]) for r in listed(book)] == [
         ("payee", "BILLA|HOFER", "Expenses:Food")
     ]
@@ -114,7 +116,7 @@ def test_remove_an_unknown_rule_is_refused(book, root):
 def test_a_rule_outside_the_rules_file_is_not_removed(book, root):
     with open(root / "accounts.beancount", "a") as fh:
         fh.write('2026-01-01 custom "rule" "payee" "BILLA" Expenses:Food\n')
-    Ledger(root)._git("commit", "-qam", "hand-written rule")
+    gitbook.commit_all(root, "hand-written rule")
     with pytest.raises(LedgerError, match="accounts.beancount"):
         book.remove_rule("payee", "BILLA")
 
@@ -124,7 +126,7 @@ def test_an_old_book_gets_the_rules_file_and_its_include(book, root):
     main = root / "main.beancount"
     main.write_text(main.read_text().replace(f'include "{rules.RULES_FILE}"\n', ""))
     (root / rules.RULES_FILE).unlink()
-    Ledger(root)._git("commit", "-qam", "old book")
+    gitbook.commit_all(root, "old book")
 
     status = json.loads(book.list_rules())
     assert status["rules_file"] == {"exists": False, "included": False}
@@ -133,7 +135,7 @@ def test_an_old_book_gets_the_rules_file_and_its_include(book, root):
     assert out["created_rules_file"] and out["added_include"]
     assert f'include "{rules.RULES_FILE}"' in main.read_text()
     assert json.loads(book.list_rules())["rules_file"] == {"exists": True, "included": True}
-    assert Ledger(root)._git("status", "--porcelain").stdout == ""
+    assert gitbook.is_clean(root)
 
 
 def test_list_rules_reports_problems(book, root):
@@ -166,7 +168,7 @@ def test_commit_can_remember_the_chosen_accounts_as_rules(book, root):
         ("iban", SHOP, "Expenses:Food"),
         ("payee", "^BAECKEREI$", "Expenses:Bakery"),
     ]
-    assert Ledger(root)._git("status", "--porcelain").stdout == ""
+    assert gitbook.is_clean(root)
 
 
 def test_without_remember_no_rules_are_written(book, root):

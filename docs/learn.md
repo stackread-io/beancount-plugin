@@ -82,8 +82,9 @@ The **book** is a folder of plain text files on your computer. The files have th
 `.beancount`. The file `main.beancount` is the start file. It includes the other files. You can
 open each file in a text editor. You select the folder of the book.
 
-The plugin also keeps a history of the book with **git**. git is a free program that saves each
-version of a set of files. Thus, the book has a [history](#git-history-and-undo).
+The plugin also keeps a history of the book with **git**. git is a free format that saves each
+version of a set of files. The plugin reads and writes this format itself: you do not install
+the git program. Thus, the book has a [history](#git-history-and-undo).
 
 You create the book with [`/beancount:init`](reference/commands/init.md):
 
@@ -257,7 +258,9 @@ book.
 <summary>Details for the curious</summary>
 
 - On the first start, uv installs Beancount (`beancount`, with `bean-check`), `beanquery`
-  (`bean-query`), `openpyxl` and `mcp`. The versions are in `plugin/pyproject.toml`.
+  (`bean-query`), `openpyxl`, `mcp` and `dulwich`. The versions are in `plugin/pyproject.toml`.
+- `dulwich` keeps the history of the book in the hidden `.git` folder. A git program on your
+  computer can read the same history.
 - uv puts these packages in a private virtual environment in the plugin folder
   (`plugin/.venv`). It does not change the Python installation of your computer.
 - The book is plain Beancount text. Thus, a Beancount that you already use can read it.
