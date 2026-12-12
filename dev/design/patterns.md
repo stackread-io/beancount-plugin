@@ -118,7 +118,8 @@ pattern. They are examples, not a model to copy.
   with a sign and a text ("+105 %", "−12 %", "Neu"), the optional status, an expand button. An expanded
   row shows the newest 5 entries of the group. The count line and the pagination come from PT-10
   (CR-9, TB-2, TB-7).
-- **Base:** `GroupedTrendTable` in `plugin/ui/src/trend/`. Use it as
+- **Base:** `GroupedTrendTable` in `plugin/ui/src/trend/`. It has no table of its own: it is a
+  configuration of `ListTable` (PT-10) with the trend columns and an expanded row. Use it as
   [`plugin/ui/README.md`](../../plugin/ui/README.md#use-groupedtrendtable) tells. Model: REF-E3.
   Demo: `#trend` on the catalog page.
 - **Change indicator:** an arrow icon and a text, without color: "+105 %", "−12 %", "±0 %",
@@ -187,6 +188,9 @@ filters, statuses and actions.
   5. Empty state in place of the table (ST-1, ST-2).
 
   A tab of a page uses `ListTable` without the page header.
+- **Optional parts:** each list can add a trend column (the column type `sparkline`), a change
+  column (the column type `change`) and an expanded row (`expandedRow`) in its `ListConfig`. A
+  list does not need a second table component for a trend. PT-7 is a list with these three parts.
 - **Base:** `ListTable` and `ListPage` in `plugin/ui/src/list/`, with one configuration object
   (`ListConfig`) for each data type. The steps are in
   [`plugin/ui/README.md`](../../plugin/ui/README.md#add-a-list-for-a-new-data-type). Model: the
