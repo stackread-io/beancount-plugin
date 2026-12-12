@@ -21,8 +21,9 @@ asks what to import.
 ## Prerequisites
 
 - A book. Create it with [`/beancount:init`](init.md).
-- For a statement: the full path of the file, and the account of the statement, for example
-  `Assets:Bank:Giro`.
+- For a statement: the full path of the file, that is, its exact place on your computer. See
+  [Copy the path of a file](../../guides/import-a-bank-statement.md#copy-the-path-of-a-file). Claude
+  proposes the account of the statement, for example `Assets:Bank:Giro`.
 
 ## The statement import
 
@@ -31,13 +32,12 @@ asks what to import.
    time.
 2. Each payee has a proposed account and its source: `rule`, `history`, `ambiguous` or `none`.
    You check the accounts and select an account for the other payees.
-3. After you agree, the plugin writes the proposal as one commit. Rows that are already in the
+3. After you agree, the plugin writes the proposal as one change. Rows that are already in the
    book are skipped.
 4. Claude asks one time whether to keep your accounts as rules for the next imports.
 
 If the statement has an IBAN column, the plugin identifies each payee by the IBAN of the
-counterparty, not by the name. Details: [`propose_transactions`](../mcp-tools.md#propose_transactions)
-and [`commit_proposal`](../mcp-tools.md#commit_proposal).
+counterparty, not by the name.
 
 ## The receipt import
 
@@ -46,9 +46,6 @@ and [`commit_proposal`](../mcp-tools.md#commit_proposal).
 3. The plugin makes a proposed entry. A value that Claude is not sure of is flagged, not filled
    in.
 4. Claude shows you the entry and asks about each flagged value. Then the plugin writes it.
-
-Details: [`stage_receipt`](../mcp-tools.md#stage_receipt) and
-[`propose_receipt_transaction`](../mcp-tools.md#propose_receipt_transaction).
 
 ## Common questions
 
@@ -59,8 +56,9 @@ where it is. See the [changelog](../../changelog.md).
 
 ## It's working if
 
-- Claude shows the commit id, the number of new transactions and the number of skipped rows.
-- [`/beancount:status`](status.md) shows the new commit in the recent changes.
+- Claude shows the id of the change, the number of new transactions and the number of skipped
+  rows.
+- [`/beancount:status`](status.md) shows the new change in the recent changes.
 - Rows that the file could not settle have the flag `!`. Fava and the report show them as
   pending.
 
@@ -69,6 +67,12 @@ where it is. See the [changelog](../../changelog.md).
 A step of a chain: [`/beancount:init`](init.md) once, then `/beancount:ingest` for each
 statement, then [`/beancount:report`](report.md) or [`/beancount:assess`](assess.md) to see the
 numbers. To undo an import, use [`/beancount:undo`](undo.md).
+
+Details for the curious (MCP tools):
+[`propose_transactions`](../mcp-tools.md#propose_transactions),
+[`commit_proposal`](../mcp-tools.md#commit_proposal),
+[`stage_receipt`](../mcp-tools.md#stage_receipt),
+[`propose_receipt_transaction`](../mcp-tools.md#propose_receipt_transaction).
 
 Concepts: [Beancount does the bookkeeping, not the LLM](../../learn.md#beancount-does-the-bookkeeping-not-the-llm),
 [Proposal and preview](../../learn.md#proposal-and-preview).

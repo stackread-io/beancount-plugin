@@ -13,8 +13,6 @@ Beancount checks each transaction before the plugin writes it. You can undo each
   and the changelog.
 - [Quick start: Claude desktop app](docs/quick-start/claude-desktop.md): install the plugin and
   create your first book.
-- [Use the plugin from your phone](docs/guides/use-the-plugin-from-your-phone.md): give a task to
-  the Claude desktop app from the Claude app on your phone (not tested).
 
 ## For developers
 

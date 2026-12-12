@@ -46,7 +46,7 @@ The balance sheet shows the profit of the earlier years as an Equity row "Retain
 A command for any time, usually after [`/beancount:ingest`](ingest.md). For the trends and the
 unusual entries, use [`/beancount:assess`](assess.md).
 
-MCP tools: [`book_status`](../mcp-tools.md#book_status),
+Details for the curious (MCP tools): [`book_status`](../mcp-tools.md#book_status),
 [`generate_report`](../mcp-tools.md#generate_report).
 
 Concept: [Beancount does the bookkeeping, not the LLM](../../learn.md#beancount-does-the-bookkeeping-not-the-llm).
