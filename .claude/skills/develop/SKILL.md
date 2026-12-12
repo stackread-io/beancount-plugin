@@ -1,6 +1,6 @@
 ---
 name: develop
-description: Development workflow for every change of this repository, before any code. Three phases after the AFK pattern - with the developer before (classify, design with feature-design or grilling, spec and tickets as GitHub issues, release), away from keyboard (each ticket in its own cloud session with checks, docs, automated review and a draft PR), with the developer after (review of the diff, merge). Use when a developer of this repository asks to create, build, add, change, fix, refactor, design or document something, in German or English, with any wording, for example "erstelle eine Funktion …", "erstelle eine Übersicht …", "baue eine Seite …", "füge … hinzu", "ändere …", "behebe …", "Fehler", "neue Ansicht", "neuer Bericht", "Dashboard", "Import", "Prüfung", "Abgleich", "Regel", "Meldung", "Refactoring", "create a function", "add a view", "build an overview", "fix a bug", "implement ticket 12", "setze Ticket 12 um".
+description: Development workflow for every change of this repository, before any code. Three phases after the AFK pattern - with the developer before (classify, design with feature-design or grilling, spec and tickets as GitHub issues, release, spec branch), away from keyboard (each ticket in its own cloud session with checks, docs, automated review and a merge into the spec branch; a coordinator session archives the finished sessions and opens the spec PR), with the developer after (review of the diff, approval, merge to main). Use when a developer of this repository asks to create, build, add, change, fix, refactor, design or document something, in German or English, with any wording, for example "erstelle eine Funktion …", "erstelle eine Übersicht …", "baue eine Seite …", "füge … hinzu", "ändere …", "behebe …", "Fehler", "neue Ansicht", "neuer Bericht", "Dashboard", "Import", "Prüfung", "Abgleich", "Regel", "Meldung", "Refactoring", "create a function", "add a view", "build an overview", "fix a bug", "implement ticket 12", "setze Ticket 12 um".
 ---
 
 # Develop
@@ -9,8 +9,8 @@ A reproducible workflow from a request to a merged change. It follows the AFK pa
 keyboard"): an agent that works alone picks a default for each open question and builds on it.
 So the developer gives input **before** the run (grilling, spec, tickets) and **after** the run
 (review of the diff), not during the run. Automatic checks and an automatic review replace the
-attention of the developer during the run. The run ends in something to review: a draft PR, not a
-merged change.
+attention of the developer during the run. The run ends in something to review: one spec PR from the
+spec branch to `main`. The developer reviews it before it gets to `main`.
 
 The diagram of the workflow is [`dev/workflow.html`](../../../dev/workflow.html)
 ([`dev/workflow.png`](../../../dev/workflow.png)).
@@ -30,6 +30,10 @@ Reply to the developer in the language of the developer's message, in the style 
 | Spec | A GitHub issue with the label `spec`. It holds the goal, the decisions and the list of tickets of one request. |
 | Ticket | A sub-issue of a spec with the label `ticket`. It holds one vertical slice that fits into one session. |
 | Release | The developer approves the tickets. The agent then adds the label `ready-for-agent`. |
+| Spec branch | The branch `spec/<spec-n>-<slug>`. Each ticket of the spec gets merged into it. It goes to `main` only after the approval. |
+| Coordinator | The session of phase A. In phase B it starts the ticket sessions, archives each finished session and opens the spec PR. |
+| Spec PR | The PR from the spec branch to `main`. The developer reviews it in phase C. |
+| Approval | An explicit message of the developer in the coordinator session, for example "approved". A GitHub review or comment is not an approval. |
 | Check command | `tools/check.sh`. It runs all automatic checks. The CI runs the same command. |
 
 ## Phase A: with the developer, before the run
@@ -72,17 +76,22 @@ label `ticket`. Show the developer the list: number, title, "blocked by".
 ### 5. Release the tickets
 
 Ask the developer for the release. The release replaces a separate approval of a plan. After the
-release, add the label `ready-for-agent` to each ticket. Start one cloud session for each ticket
-without an open blocker, with the start prompt of the ticket (tool `create_session`, if
-available). If no tool can start a session, give the developer the start prompts.
+release, add the label `ready-for-agent` to each ticket. Create the spec branch from
+`origin/main` and push it. Start one cloud session for each ticket without an open blocker, with
+the start prompt of the ticket (tool `create_session`, if available). From now on, this session is
+the coordinator. The commands are in [`spec.md`](spec.md#release-step-5). If no tool can start a
+session, give the developer the start prompts.
 
 **Gate:** the developer released the tickets. Each released ticket has the label
-`ready-for-agent`.
+`ready-for-agent`. The spec branch exists on GitHub. The spec lists it.
 
-## Phase B: away from keyboard, one session for each ticket
+## Phase B: away from keyboard
 
-Read [`afk.md`](afk.md) at the start of the session. It has the rules for open questions, for the
-loop of the checks and for a stop.
+Two kinds of session work in phase B. Each ticket session runs steps 6 to 10 for one ticket. The
+coordinator runs steps 11 and 12 for the spec. Nobody asks the developer in phase B.
+
+A ticket session reads [`afk.md`](afk.md) at its start. It has the rules for open questions, for
+the loop of the checks, for a stop and for the merge of the ticket.
 
 ### 6. Build
 
@@ -113,29 +122,52 @@ Send a sub-agent with a fresh context. It did not write the code. Give it the in
 
 **Gate:** no open finding for a "must" or "do not" rule.
 
-### 10. Open a draft PR
+### 10. Merge the ticket
 
-Open a draft PR to `main` with [`templates/pr.md`](templates/pr.md). Do not merge.
+Open a PR to the spec branch with [`templates/pr.md`](templates/pr.md). Squash-merge it only when
+`tools/check.sh` passes and no finding for a "must" or "do not" rule is open. Close the ticket.
+Send a message to the coordinator. The steps are in [`afk.md`](afk.md#merge-the-ticket-step-10).
+Otherwise follow the stop rules of `afk.md`: no merge, label `blocked`.
 
-**Gate:** the draft PR exists and closes the ticket on merge.
+**Gate:** the ticket PR is merged into the spec branch, the ticket is closed and the coordinator
+has the message. Or the ticket has the label `blocked` and the coordinator has the message.
+
+### 11. Coordinate the sessions
+
+Read [`coordinate.md`](coordinate.md). For each message of a ticket session and for each check-in:
+check the merge, archive the finished ticket session, start the sessions of the tickets that are
+now unblocked. Repeat until each ticket of the spec is merged.
+
+**Gate:** each ticket of the spec is closed and its PR is merged into the spec branch. Each ticket
+session is archived.
+
+### 12. Open the spec PR
+
+Bring the spec branch up to date with `main`. Run `tools/check.sh` and the path of the end user
+once. Open a ready PR from the spec branch to `main` with
+[`templates/spec-pr.md`](templates/spec-pr.md). Tell the developer that the PR is ready for review
+(`coordinate.md`).
+
+**Gate:** the spec PR exists, `tools/check.sh` passes on the spec branch, and the developer has
+the URL.
 
 ## Phase C: with the developer, after the run
 
-### 11. Review the diff
+### 13. Review the diff
 
-The developer reads the diff, not only the description of the PR. The developer writes the
-feedback as review comments. An agent repairs them on the same branch, in the same session or in a
-new session with the prompt "Arbeite die Review-Kommentare von PR #<n> ein".
+The developer reads the diff of the spec PR, not only its description. The developer writes the
+feedback as review comments. The coordinator repairs them on the spec branch, with steps 7 to 9
+for each repair. It runs `tools/check.sh` again after each repair.
 
-**Gate:** the developer approves the PR.
+**Gate:** the developer writes the approval in the coordinator session.
 
-### 12. Merge and close
+### 14. Merge to main
 
-The developer marks the PR as ready and merges it. The merge closes the ticket. The last ticket of
-a spec closes the spec. The developer starts the sessions of the tickets that are now unblocked
-(step 5).
+After the approval, the coordinator merges the spec PR into `main` with a merge commit. The merge
+closes the spec. The steps are in [`coordinate.md`](coordinate.md#merge-to-main-step-14).
 
-**Gate:** the ticket is closed. When all tickets are closed, the spec is closed.
+**Gate:** the spec PR is merged, the spec is closed, and no session of the spec is open except the
+coordinator.
 
 ## Rules for all steps
 
@@ -146,12 +178,16 @@ a spec closes the spec. The developer starts the sessions of the tickets that ar
 - Real book data stays local. Use the demo data and the anonymized fixtures in commits, issues
   and screenshots.
 - Commit as `b0r1sp <b0r1sp@users.noreply.github.com>`, without agent lines (`AGENTS.md`).
-- An agent never merges and never pushes to `main`.
+- An agent merges only these two kinds of PR: a ticket PR into its spec branch (step 10), and the
+  spec PR into `main` after the approval (step 14). An agent never pushes to `main` directly.
 
 ## Mistakes that agents often make
 
 - They build in phase A, before the release.
 - They ask the developer a question during phase B and wait. Write the assumption into the PR.
+- They merge the spec PR without the approval of the developer in the session, or they take a
+  GitHub comment as the approval.
+- They leave the ticket sessions open after the merge. The coordinator archives each one.
 - They write a ticket that only one layer changes ("all models", then "all views").
 - They report "all checks pass" without the output of `tools/check.sh`.
 - They forget the docs, or they update `README.md` but not the diagram. Start `write-docs` in

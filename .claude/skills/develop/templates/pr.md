@@ -1,5 +1,7 @@
 Closes #<ticket>
 
+Base: `spec/<spec-n>-<slug>`. Part of spec #<spec>.
+
 ## Summary
 
 <What changed for the end user, in 2 to 4 sentences.>

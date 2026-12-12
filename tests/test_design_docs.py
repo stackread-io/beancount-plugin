@@ -319,6 +319,7 @@ def test_develop_templates_exist() -> None:
         "ticket.md": ["## Acceptance criteria", "## Docs", "- End-user docs:", "- Developer docs:",
                       "## Blocked by", "## Start prompt"],
         "pr.md": ["Closes #", "## Checks", "## Docs", "## Assumptions", "## Open problems"],
+        "spec-pr.md": ["Closes #", "## Tickets", "## Assumptions", "## Open problems", "## Approval"],
     }
     for name, headings in needed.items():
         path = DEVELOP_DIR / "templates" / name
@@ -330,7 +331,7 @@ def test_develop_templates_exist() -> None:
 
 @pytest.mark.parametrize("skill_dir, names", [
     (SKILL_DIR, ("research.md", "grilling.md", "prototype.md", "review.md")),
-    (DEVELOP_DIR, ("classify.md", "grilling.md", "spec.md", "afk.md")),
+    (DEVELOP_DIR, ("classify.md", "grilling.md", "spec.md", "afk.md", "coordinate.md")),
     (WRITE_DOCS_DIR, ("end-user.md", "developer.md", "review.md")),
 ], ids=["feature-design", "develop", "write-docs"])
 def test_skill_steps_name_their_files(skill_dir: Path, names: tuple[str, ...]) -> None:

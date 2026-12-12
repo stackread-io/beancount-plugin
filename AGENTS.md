@@ -49,7 +49,9 @@ its `SKILL.md` and follow the steps.
 - `develop` replaces "plan first, build after approval": the developer releases the tickets in
   step 5. Build only released tickets (label `ready-for-agent`).
 - In an AFK session (phase B of `develop`), do not ask and wait. Write each assumption into the PR.
-  Open a draft PR to `main` at the end. Never merge.
+  Merge the ticket PR into the spec branch at the end. The coordinator archives the session.
+- Merge into `main` only the spec PR, and only after the developer approves it in the coordinator
+  session. A GitHub comment is not an approval. Never push to `main` directly.
 - Follow `dev/design-standard.md` for the design and `dev/language-standard.md` for all text.
 - For each change of documentation (`README.md`, `docs/`, `dev/`, a skill, `AGENTS.md`,
   `CLAUDE.md`), start the skill `write-docs` (`.claude/skills/write-docs/SKILL.md`). Step 8 of

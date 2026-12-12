@@ -37,8 +37,8 @@ Answer the questions in this order. The first "yes" sets the class.
 | K2 | A new element in an existing view. | `feature-design` steps 2–8. Prototype in the existing page (sub-shape A). | Language: `text`, `numbers`. Design: the modules of the element |
 | K3 | A new view or page. | `feature-design` steps 2–8. Prototype with up to 3 variants. | The modules of both load matrices for the page |
 
-After step 2, each class continues with steps 3 to 12 of `develop`: spec, tickets, release, AFK
-run, review, merge.
+After step 2, each class continues with steps 3 to 14 of `develop`: spec, tickets, release, AFK
+run, spec PR, review, merge.
 
 ## A function with logic and UI
 

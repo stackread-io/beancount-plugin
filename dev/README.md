@@ -8,7 +8,8 @@ The docs for end users are in [`docs/`](../docs/README.md).
 Each change goes through the workflow `develop`
 ([`.claude/skills/develop/SKILL.md`](../.claude/skills/develop/SKILL.md)). It follows the AFK
 pattern ("away from keyboard"): the developer works with the agent before and after a run, and the
-agent builds each ticket alone in between.
+agents build all tickets of a spec alone in between, on one spec branch. The developer reviews the
+spec PR; after the approval, the agent merges it into `main`.
 
 ![Workflow develop: phases with the developer before and after, an AFK run in between](workflow.png)
 
@@ -18,7 +19,7 @@ The source of the diagram is [`workflow.html`](workflow.html).
 
 | Item | Use it for |
 | --- | --- |
-| Skill [`develop`](../.claude/skills/develop/SKILL.md) | Each change, from the request to the draft PR. |
+| Skill [`develop`](../.claude/skills/develop/SKILL.md) | Each change, from the request to the merge into `main`. |
 | Skill [`feature-design`](../.claude/skills/feature-design/SKILL.md) | The design phase of `develop` for a visible change (UI class K1 to K3). |
 | Skill [`write-docs`](../.claude/skills/write-docs/SKILL.md) | Each change of documentation, for end users and for developers. |
 | [`design-standard.md`](design-standard.md) | Design rules. |
@@ -34,7 +35,8 @@ To call a skill, type its slash command in the chat: `/develop`, `/feature-desig
 | Start a new change (phase A) | `/develop <request>`, for example `/develop Demobuch als Testdaten` |
 | Start the design phase directly when you know the class (K1 to K3) | `/feature-design <request>` |
 | Build a released ticket (phase B) | `/develop setze Ticket <n> um`, for example `/develop setze Ticket 12 um` |
-| Work in the review comments (phase C) | `/develop Arbeite die Review-Kommentare von PR #<n> ein` |
+| Work in the review comments (phase C) | In the coordinator session: `Arbeite die Review-Kommentare von PR #<n> ein` |
+| Approve the spec PR (phase C) | In the coordinator session: `approved` |
 | Write, change or review docs | `/write-docs <request>`, for example `/write-docs prüfe docs/learn.md` |
 
 An agent with skill support also starts each skill without the slash command when the request

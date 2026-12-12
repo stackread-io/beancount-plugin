@@ -23,6 +23,8 @@ Write the body into a file in the scratchpad first. `-F body=@<file>` reads the 
 | Remove a label | `gh api -X DELETE repos/OWNER/REPO/issues/<number>/labels/ready-for-agent` |
 | Change the body | `gh api -X PATCH repos/OWNER/REPO/issues/<number> -F body=@<file>` |
 | Write a comment | `gh api repos/OWNER/REPO/issues/<number>/comments -F body=@<file>` |
+| Create the spec branch | `git fetch origin main && git push origin origin/main:refs/heads/spec/<spec number>-<slug>` |
+| Close an issue | `gh api -X PATCH repos/OWNER/REPO/issues/<number> -f state=closed -f state_reason=completed` |
 
 ## Spec (step 3)
 
@@ -33,6 +35,8 @@ Use [`templates/spec.md`](templates/spec.md). Title: `Spec: <result for the end 
   throwaway branch has, unless the ticket names the branch and the path.
 - For K0, write the decisions of the grilling into the section "Decisions".
 - "Out of scope" is mandatory. An AFK agent that sees a gap builds it, if nothing says no.
+- Name the spec branch in the section "Tickets": `spec/<spec number>-<slug>`. The slug is the
+  title in lower case, with hyphens, at most 5 words.
 
 ## Tickets (step 4)
 
@@ -54,7 +58,8 @@ Rules for the slices:
    and the reason ([`write-docs`](../write-docs/SKILL.md)).
 7. **Rules.** Each ticket names the modules of the standards to load and the rule identifiers
    that apply. Copy them from `plan.md`.
-8. **Start prompt.** Each ticket ends with the start prompt of its AFK session.
+8. **Start prompt.** Each ticket ends with the start prompt of its AFK session. It names the spec
+   branch. The coordinator fills in its session ID when it starts the session.
 
 After you created the tickets, write the list into the section "Tickets" of the spec.
 
@@ -63,11 +68,13 @@ After you created the tickets, write the list into the section "Tickets" of the 
 1. Show the developer the spec and the list of tickets: number, title, "blocked by".
 2. Ask: "Gibst du die Tickets #a bis #z frei?" The answer of the developer is the release.
 3. Add the label `ready-for-agent` to each released ticket.
-4. Start one cloud session for each released ticket without an open blocker. Use the tool
-   `create_session`, if this session has it: the repository, the branch `main`, the start prompt
-   of the ticket. The developer selects a permission mode without prompts for these sessions. The
-   container of the cloud session is the sandbox.
-5. If no tool can start a session, give the developer the start prompts in a list, one code block
-   for each ticket.
-6. Tell the developer which tickets wait for a blocker. Their sessions start after the merge of
-   the blocker (step 12).
+4. Create the spec branch from `origin/main` and push it (table of commands).
+5. Become the coordinator: follow "Start of the coordinator" in [`coordinate.md`](coordinate.md).
+   It starts one cloud session for each released ticket without an open blocker, on the spec
+   branch, with the tool `create_session`. The developer selects a permission mode without
+   prompts for these sessions. The container of the cloud session is the sandbox.
+6. If no tool can start a session, give the developer the start prompts in a list, one code block
+   for each ticket, with the spec branch filled in. Then the developer starts the sessions and
+   archives them after the merge.
+7. Tell the developer which tickets wait for a blocker. The coordinator starts their sessions
+   after the merge of the blocker (step 11).
