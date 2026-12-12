@@ -14,7 +14,7 @@ Use the same six levels and colors for both, everywhere in the product.
 | **HS-0** | 0 | Unknown | A value that you cannot assign to a level. It is not good and not bad. | Blue gray |
 | **HS-1** | 1 | Good | Healthy objects and good results. | Green |
 | **HS-2** | 2 | Neutral | Usual, acceptable states. The user must see them, but they must not attract attention. | Sky blue |
-| **HS-3** | 3 | Warning | The first level of concern. The object needs attention. | Yellow |
+| **HS-3** | 3 | Warning | The first level of concern. The object needs attention. A warning status on an object gives an action that repairs it, or a text that tells where to repair it. Example: status badge "Notiz fehlt" (HS-9) with the tooltip "Notiz fehlt. Schreib die Notiz im Chat." | Yellow |
 | **HS-4** | 4 | Risk | The middle level of risk. The problem can become worse. | Orange |
 | **HS-5** | 5 | Danger | The highest level. The object needs attention immediately. | Red |
 

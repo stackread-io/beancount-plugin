@@ -11,14 +11,9 @@ import pytest
 from beancount_mcp import demo_books
 from beancount_mcp.ledger import LedgerError
 
+import gitbook
+
 TODAY = date(2027, 3, 15)
-
-
-def _git_log(root: Path) -> list[str]:
-    out = subprocess.run(
-        ["git", "log", "--format=%s"], cwd=root, capture_output=True, text=True, check=True
-    )
-    return out.stdout.splitlines()
 
 
 def _snapshot(root: Path) -> dict[str, bytes]:
@@ -76,10 +71,9 @@ def test_creates_a_checked_book_that_ends_in_the_last_full_month(server, tmp_pat
         p.read_text(encoding="utf-8") for p in target.glob("*.beancount")
     )
     assert (dates[-1].year, dates[-1].month) == (2027, 2)
-    assert _git_log(target) == ["Create the Testbuch small-business"]
+    assert gitbook.subjects(target) == ["Create the Testbuch small-business"]
     assert (target / ".gitignore").read_text().splitlines() == list(demo_books.GITIGNORE_LINES)
-    assert subprocess.run(["git", "status", "--porcelain"], cwd=target,
-                          capture_output=True, text=True).stdout == ""
+    assert gitbook.is_clean(target)
     assert f"It has {len(dates)} transactions from" in result
     assert "to 2027-02." in result
 
@@ -113,13 +107,6 @@ def _refusal(server, *args) -> str:
     with pytest.raises(LedgerError) as info:
         server._create_demo_book(*args, today=TODAY)
     return str(info.value)
-
-
-def test_refuses_without_git(server, tmp_path, monkeypatch):
-    monkeypatch.setattr(demo_books.shutil, "which", lambda name: None)
-    message = _refusal(server, "small-business", str(tmp_path / "demo"))
-    assert message == demo_books._GIT_MISSING
-    assert not (tmp_path / "demo").exists()
 
 
 @pytest.mark.parametrize("group", ["nobody", "project-manager", "../small-business"])

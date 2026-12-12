@@ -28,6 +28,10 @@ Sources: the decision in [ADR 0001](../adr/0001-design-workflow.md), the existin
   - Charts, metrics and summaries: whole euros.
   - Large values in metrics and on axes: "Tsd." and "Mio." with one decimal place at maximum:
     "3,4 Mio. €", "12 Tsd. €". This is an exception to L-21.
+  - Show one value with one precision on all components of a page (V-11). This is an exception
+    to the first item: a table shows a value of a chart with the precision of the chart. Example:
+    the chart shows the sum of a category in a month in whole euros, so the grid shows the same
+    sum in whole euros.
 - **F-6** For a currency that is not the currency of the book, write the ISO code after the
   number: "1.234,56 USD". Do not convert in the UI. The conversion comes from Beancount.
 - **F-7** Put a no-break space between a number and its unit or currency sign, so that they stay on

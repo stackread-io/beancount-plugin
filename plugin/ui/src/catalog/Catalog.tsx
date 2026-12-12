@@ -10,7 +10,9 @@ import { splitHashQuery } from '../list/hashQuery';
 import { EventPage } from './EventPage';
 import { FramePage } from './FramePage';
 import { BuchungenPage, DetailsPage, RegelnPage } from './ListDemoPage';
+import { MONTH_GRID_HASH, MonthGridPage } from './MonthGridPage';
 import { NotAvailablePage } from './NotAvailablePage';
+import { TIME_CHART_HASH, TimeChartPage } from './TimeChartPage';
 import { TREND_HASH, TrendPage } from './TrendPage';
 
 // The page of each built component, by hash. Add the page of a new component here and its link
@@ -23,6 +25,8 @@ const catalogPages: Record<string, ComponentType<{ subPath?: string }>> = {
   '#regeln': RegelnPage,
   '#ereignis': EventPage,
   [TREND_HASH]: TrendPage,
+  [TIME_CHART_HASH]: TimeChartPage,
+  [MONTH_GRID_HASH]: MonthGridPage,
 };
 
 function currentHash(): string {

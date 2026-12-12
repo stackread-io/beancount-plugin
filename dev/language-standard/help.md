@@ -120,7 +120,7 @@ All mechanisms in this section are optional.
 
 These rules apply to a search field that reads conditions in the form `feld:wert`, for example
 `empfänger:supermarkt betrag<-50`. The base is the search field of `ListTable`
-([PT-10](../design/patterns.md#pt-10-list-page), [ADR 0006](../adr/0006-list-query-syntax.md)).
+([PT-10](../design/patterns.md#pt-10-list-page), [ADR 0009](../adr/0009-list-query-syntax.md)).
 
 - **H-28** Take the name of each field from the title of its column, in lowercase, without spaces:
   "Empfänger" gives `empfänger`. Do not invent a second name for a column (V-11). Accept any case

@@ -7,7 +7,7 @@
 //     responsiveBreakpoint={false}, widths in em, sticky actions column as the last column)
 //   patterns/tables/table-pagination/ and patterns/tables/table-selection/
 //   components/forms/search-and-filter/search-bar/ (the query syntax of EuiSearchBar.Query; the
-//     EuiSearchBar component is not used, ADR 0006; with an own error display, connect the error
+//     EuiSearchBar component is not used, ADR 0009; with an own error display, connect the error
 //     with aria-describedby)
 //   components/forms/search-and-filter/search/ (EuiFieldSearch inside EuiFormRow, fullWidth,
 //     isInvalid, isClearable)
@@ -25,7 +25,7 @@
 //   components/tables/basic/ "Expanding rows" (itemIdToExpandedRowMap, isExpander column with a
 //   hidden column name and an icon button), components/display/tooltip/
 // Rules: CR-9, TB-1 to TB-10, PG-4 to PG-10, BU-7, FL-1 to FL-3, FL-9, ST-1, ST-2, ST-4, ST-6,
-// BU-8, F-13. Search syntax (ADR 0006, spec #81): CR-1, CR-5, E-12 to E-17, P-2, P-6, AP-8, AP-15,
+// BU-8, F-13. Search syntax (ADR 0009, spec #81): CR-1, CR-5, E-12 to E-17, P-2, P-6, AP-8, AP-15,
 // H-28 to H-34. Syntax reference: H-16, H-20b, H-21, A-4 (the link under the field; SyntaxHelp.tsx).
 // Search in the URL: PG-3 (`query` and `onQueryChange`; ListPage keeps the text in the hash).
 //
@@ -576,7 +576,7 @@ export function ListTable<T extends object>({
   );
 
   // ---- Count line: only the count, or the selection with the bulk actions (TB-2 to TB-6) ----
-  const noun = total === 1 ? texts.singular : texts.plural;
+  const noun = total === 1 ? texts.singular : texts.pluralDative ?? texts.plural;
   const first = safePageIndex * pageSize + 1;
   const last = first + pageItems.length - 1;
   const countText =

@@ -2,7 +2,9 @@
 
 The coordinator is the session of phase A. After the release (step 5), it does not build code. It
 keeps the ticket sessions moving, archives each finished session, opens the spec PR and merges it
-into `main` after the approval of the developer.
+into `main` after the approval of the developer. The decisions are in
+[ADR 0006](../../../dev/adr/0006-spec-branch-and-coordinator.md) and
+[ADR 0008](../../../dev/adr/0008-coordinator-limits-idle-waits-old-specs.md).
 
 `OWNER/REPO` is `b0r1sp/beancount-plugin`. `<spec branch>` is `spec/<spec-n>-<slug>`.
 
@@ -38,20 +40,50 @@ each check-in.
       must show `true` and the spec branch.
    2. Check that the ticket is closed.
    3. Archive the ticket session: the tool `archive_session` with its ID.
-3. For each ticket that a ticket session reports as blocked, or whose session shows
-   `status_bucket` `failed` (`get_session`): do not archive the session. The developer answers in
-   it. Tell the developer the ticket, the question and the URL of the session. After the developer
-   answered and the ticket PR is merged, archive the session as in item 2.
+3. For each ticket session that stopped, read its state with `get_session`:
+   1. A stop at a usage or spend limit: `status_detail` or
+      `external_metadata.rate_limit_info` names a limit. The reset time is in `resetsAt`. After
+      the reset time, send the session one message "Setze fort" with `send_message`. If the reset
+      time is in the future, schedule a check-in at the reset time with `send_later`. Send the
+      message on that check-in. Tell the developer only when the same session stops at a limit
+      again.
+   2. Any other stop, for example a report "blocked", `status_bucket` `failed`, or idle without a
+      report: do not archive the session. The developer answers in it. Tell the developer the
+      ticket, the question and the URL of the session. After the developer answered and the
+      ticket PR is merged, archive the session as in item 2.
 4. For each ticket session that did not report: read its state with `get_session`. If the session
    is idle and its ticket PR is merged, do item 2. If it is idle without a merge or a `blocked`
    label, do item 3.
-5. Start a session for each released ticket that has no session yet and whose "blocked by" issues
+5. For each ticket merged in this turn, find the facts that a running ticket session of this spec
+   needs. Examples: a name, an interface, a file path. Send these facts to that session with
+   `send_message`. Name the merged ticket and its PR.
+6. Start a session for each released ticket that has no session yet and whose "blocked by" issues
    are all closed ([Start a ticket session](#start-a-ticket-session)).
-6. If a ticket of the spec is still open, schedule the next check-in with `send_later`, 60
-   minutes, only on a check-in turn. Then end the turn.
-7. If each ticket is closed and merged, go to step 12.
+7. If a ticket of the spec is still open, decide on the next check-in. A ticket session "runs"
+   when `get_session` shows `status_bucket` `working`.
+   - A ticket session runs: on a check-in turn, schedule the next check-in with `send_later`, 60
+     minutes.
+   - No ticket session runs, and each open ticket waits for the developer (label `blocked`, or not
+     released): schedule no check-in. Tell the developer what each open ticket waits for. The next
+     message of the developer starts step 11 again.
+
+   Then end the turn.
+8. If each ticket is closed and merged, go to step 12.
 
 Archive only a session of this spec that this coordinator started. Do not archive the coordinator.
+
+## Spec from before ADR 0006
+
+A spec that started under [ADR 0003](../../../dev/adr/0003-develop-workflow-afk.md) has no spec
+branch. Its merged tickets went to `main` as draft PRs. Its open tickets have the old start prompt.
+Continue such a spec with these steps:
+
+1. Create the spec branch from `origin/main` and push it. The command is in
+   [`spec.md`](spec.md#commands), "Create the spec branch".
+2. Run steps 1 to 5 of [Start of the coordinator](#start-of-the-coordinator-end-of-step-5). Use the
+   start prompt of [`templates/ticket.md`](templates/ticket.md), not the start prompt of the ticket.
+3. Continue with step 11. The merged tickets stay on `main`. The spec PR holds only the open
+   tickets.
 
 ## Open the spec PR (step 12)
 

@@ -1,4 +1,4 @@
-// The search syntax "feld:wert" of ListTable (pattern PT-10, ADR 0006, spec #81).
+// The search syntax "feld:wert" of ListTable (pattern PT-10, ADR 0009, spec #81).
 // No EUI component: pure functions around EuiSearchBar.Query.
 // EUI page (read December 2026, CR-15, IM-1): components/forms/search-and-filter/search-bar/
 // (the query syntax, Query.parse with a strict schema, Query.execute with defaultFields, date values

@@ -83,6 +83,8 @@ export const euiI18nMapping: Mapping = {
   'euiGlobalToastList.clearAllToastsButtonDisplayText': 'Alle schließen',
   'euiToast.dismissToast': 'Meldung schließen',
   'euiToast.newNotification': 'Eine neue Meldung wird angezeigt',
+  // The accessible name of the question-mark icon of a column help (H-4).
+  'euiIconTip.defaultAriaLabel': 'Erklärung',
   // Skeleton (ListTable, ST-4). contentAriaLabel is the plural of the data type: "Buchungen".
   'euiSkeletonLoading.loadedAriaText': '{contentAriaLabel} geladen',
   'euiSkeletonLoading.loadingAriaText': '{contentAriaLabel} werden geladen',

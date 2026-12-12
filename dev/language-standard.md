@@ -144,6 +144,6 @@ Always read this file. Then load the modules that the task needs. The UI classes
 | --- | --- | --- | --- |
 | [`text.md`](language-standard/text.md) | 1 to 5 | V, T, L, W, A | Each task of class K1, K2 or K3 |
 | [`numbers.md`](language-standard/numbers.md) | 17 | F | Amounts, numbers, dates, account names. Also class K1. |
-| [`messages.md`](language-standard/messages.md) | 8 | E | Input, import, checks, each error message. Also class K1. |
+| [`messages.md`](language-standard/messages.md) | 8 | E | Input, import, checks, each error message, each warning callout. Also class K1. |
 | [`help.md`](language-standard/help.md) | 6 | H | Forms, new terms, settings, syntax |
 | [`glossary.md`](language-standard/glossary.md) | Terms of the target groups | — | Each task that writes UI text with a term of the glossary |

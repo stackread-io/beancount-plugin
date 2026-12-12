@@ -1,4 +1,4 @@
-# ADR 0006: Search syntax feld:wert in the base list
+# ADR 0009: Search syntax feld:wert in the base list
 
 Status: accepted, 2026-12-12
 
