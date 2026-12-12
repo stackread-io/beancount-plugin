@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from 'vitest';
-import { screen, waitFor } from '@testing-library/react';
+import { screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { demoHousehold } from '../demo/haushalt';
 import { NBSP } from '../format';
@@ -24,6 +24,27 @@ async function renderReport(data: ReportData, subPath?: string, onNavigate?: (ha
 /** The titles of the charts and the empty states: the headings of level 2. */
 const headings = () => screen.getAllByRole('heading', { level: 2 }).map((heading) => heading.textContent);
 
+/** The entries of the legend of the chart. The year grid uses the same words. */
+const legend = () =>
+  within(screen.getByRole('list', { name: 'Legende' }))
+    .getAllByRole('listitem')
+    .map((item) => item.textContent);
+
+/** The text of each cell of the grid row with this name. */
+function gridCells(name: string): string[] {
+  const row = screen.getByRole('rowheader', { name }).closest('tr')!;
+  return within(row)
+    .getAllByRole('cell')
+    .map((cell) => cell.textContent ?? '');
+}
+
+/** The selected option of the button group "Werte der Tabelle". */
+const selectedView = () =>
+  within(screen.getByRole('group', { name: 'Werte der Tabelle' }))
+    .getAllByRole('button')
+    .filter((button) => button.getAttribute('aria-pressed') === 'true')
+    .map((button) => button.textContent);
+
 describe('ReportPage', () => {
   it('shows the skeleton "Bericht wird geladen" while the data loads (ST-4)', () => {
     renderWithEui(<ReportPage load={() => new Promise(() => {})} />);
@@ -39,9 +60,7 @@ describe('ReportPage', () => {
     expect(headings()).toEqual(['Ausgaben 2026 je Monat in €: ausgegeben, erwartet und Budget']);
     expect(screen.getByText(/^Ausgaben je Monat 2026 gegen das Budget\. \d+ von 11 Monaten/)).toBeInTheDocument();
     // The legend: the booked amount, the expected amount of the running month and the budget.
-    expect(screen.getByText('Ausgegeben')).toBeInTheDocument();
-    expect(screen.getByText('Erwartet bis Monatsende')).toBeInTheDocument();
-    expect(screen.getByText('Budget')).toBeInTheDocument();
+    expect(legend()).toEqual(['Ausgegeben', 'Erwartet bis Monatsende', 'Budget']);
     expect(screen.getAllByRole('tab').map((tab) => tab.textContent)).toEqual(['Ausgaben', 'Einnahmen']);
     expect(screen.getByRole('tab', { name: 'Ausgaben' })).toHaveAttribute('aria-selected', 'true');
     expect(screen.getByRole('tab', { name: 'Einnahmen' })).toHaveAttribute('href', '#bericht/einnahmen');
@@ -60,7 +79,7 @@ describe('ReportPage', () => {
     expect(screen.getByRole('tab', { name: 'Einnahmen' })).toHaveAttribute('aria-selected', 'true');
     expect(screen.getByRole('tab', { name: 'Ausgaben' })).toHaveAttribute('aria-selected', 'false');
     expect(headings()).toEqual(['Einnahmen 2026 je Monat in €: eingenommen, erwartet und Budget']);
-    expect(screen.getByText('Eingenommen')).toBeInTheDocument();
+    expect(legend()).toContain('Eingenommen');
   });
 
   it('opens the tab "Ausgaben" for an unknown tab', async () => {
@@ -177,4 +196,137 @@ describe('parseReportPath and reportHash', () => {
     expect(reportHash('ausgaben')).toBe('#bericht/ausgaben');
     expect(reportHash('einnahmen', 2025)).toBe('#bericht/einnahmen?jahr=2025');
   });
+
+  it('reads the view of a tab and writes it before the year (PG-3)', () => {
+    expect(parseReportPath('ausgaben/unterschied')).toEqual({ tab: 'ausgaben', view: 'unterschied', year: undefined });
+    expect(parseReportPath('einnahmen/budget?jahr=2025')).toEqual({ tab: 'einnahmen', view: 'budget', year: 2025 });
+    expect(reportHash('ausgaben', undefined, 'unterschied')).toBe('#bericht/ausgaben/unterschied');
+    expect(reportHash('einnahmen', 2025, 'budget')).toBe('#bericht/einnahmen/budget?jahr=2025');
+  });
 });
+
+describe('ReportPage: year grid of the tabs "Ausgaben" and "Einnahmen" (PT-13)', () => {
+  it('shows the year grid of the expenses with groups, the count line and the footer (PG-13)', async () => {
+    await renderReport(demo(), 'ausgaben');
+    expect(screen.getByRole('table', { name: 'Ausgaben 2026 je Kategorie und Monat in €: Ausgegeben' })).toBeInTheDocument();
+    expect(screen.getByText('14 Kategorien')).toBeInTheDocument();
+    for (const group of ['Fixkosten', 'Variabel', 'Sparen und Kredit']) {
+      expect(screen.getByRole('rowheader', { name: group })).toBeInTheDocument();
+    }
+    expect(within(document.querySelector('tfoot') as HTMLElement).getByText('Summe')).toBeInTheDocument();
+    expect(selectedView()).toEqual(['Ausgegeben']);
+    // Whole euros (F-5), the same value as the chart.
+    expect(gridCells('Miete')[0]).toBe(`1.150${NBSP}€`);
+    expect(screen.getAllByLabelText('Über Budget').length).toBeGreaterThan(0);
+    expect(screen.getAllByLabelText('Mit Notiz')).toHaveLength(6);
+  });
+
+  it('selects the view "Unterschied" of the hash and shows signed amounts (PG-3, F-4)', async () => {
+    const data = withBook((book) => ({
+      ...book,
+      categories: [
+        { account: 'Expenses:A', label: 'Reisen', kind: 'expense', group: 'Variabel', budget: Array<number>(12).fill(100) },
+      ],
+      transactions: [
+        { date: '2026-01-10', account: 'Expenses:A', payee: 'Bahn', amount: 220 },
+        { date: '2026-02-10', account: 'Expenses:A', payee: 'Bahn', amount: 20 },
+        { date: '2026-03-10', account: 'Expenses:A', payee: 'Bahn', amount: 100 },
+      ],
+      notes: [],
+    }));
+    await renderReport(data, 'ausgaben/unterschied');
+    expect(selectedView()).toEqual(['Unterschied']);
+    expect(screen.getByRole('table', { name: 'Ausgaben 2026 je Kategorie und Monat in €: Unterschied' })).toBeInTheDocument();
+    const cells = gridCells('Reisen');
+    expect(cells.slice(0, 3)).toEqual([`+120${NBSP}€`, `−80${NBSP}€`, `±0${NBSP}€`]);
+    // The view "Unterschied" shows the sign, not the arrow "Über Budget".
+    expect(screen.queryByLabelText('Über Budget')).not.toBeInTheDocument();
+  });
+
+  it('keeps the year and the view together in the hash (PG-3, FL-8)', async () => {
+    const user = userEvent.setup();
+    const lastYear: Book = {
+      ...demoHousehold(),
+      year: 2025,
+      transactions: demoHousehold().transactions.map((transaction) => ({
+        ...transaction,
+        date: transaction.date.replace('2026', '2025'),
+      })),
+    };
+    const data: ReportData = { books: [lastYear, demoHousehold()], isDemo: true };
+    const onNavigate = vi.fn();
+    await renderReport(data, 'einnahmen?jahr=2025', onNavigate);
+    await user.click(screen.getByRole('button', { name: 'Unterschied' }));
+    expect(onNavigate).toHaveBeenLastCalledWith('#bericht/einnahmen/unterschied?jahr=2025');
+  });
+
+  it('keeps the view when the user selects a year, and drops an unknown view (PG-3)', async () => {
+    const user = userEvent.setup();
+    const lastYear: Book = { ...demoHousehold(), year: 2025 };
+    const data: ReportData = { books: [lastYear, demoHousehold()], isDemo: true };
+    const onNavigate = vi.fn();
+    const { unmount } = renderWithEui(
+      <ReportPage subPath="ausgaben/budget" load={() => Promise.resolve(data)} onNavigate={onNavigate} />,
+    );
+    await user.selectOptions(await screen.findByLabelText('Jahr'), '2025');
+    expect(onNavigate).toHaveBeenLastCalledWith('#bericht/ausgaben/budget?jahr=2025');
+    unmount();
+    renderWithEui(<ReportPage subPath="ausgaben/xyz" load={() => Promise.resolve(data)} onNavigate={onNavigate} />);
+    await user.selectOptions(await screen.findByLabelText('Jahr'), '2025');
+    expect(onNavigate).toHaveBeenLastCalledWith('#bericht/ausgaben?jahr=2025');
+  });
+
+  it('puts the selected view into the hash (PG-3)', async () => {
+    const user = userEvent.setup();
+    const onNavigate = vi.fn();
+    await renderReport(demo(), 'einnahmen', onNavigate);
+    expect(selectedView()).toEqual(['Eingenommen']);
+    await user.click(screen.getByRole('button', { name: 'Unterschied' }));
+    expect(onNavigate).toHaveBeenLastCalledWith('#bericht/einnahmen/unterschied');
+    await user.click(screen.getByRole('button', { name: 'Budget' }));
+    expect(onNavigate).toHaveBeenLastCalledWith('#bericht/einnahmen/budget');
+  });
+
+  it('removes the view from the hash for the default view', async () => {
+    const user = userEvent.setup();
+    const onNavigate = vi.fn();
+    await renderReport(demo(), 'ausgaben/budget', onNavigate);
+    expect(selectedView()).toEqual(['Budget']);
+    await user.click(screen.getByRole('button', { name: 'Ausgegeben' }));
+    expect(onNavigate).toHaveBeenLastCalledWith('#bericht/ausgaben');
+  });
+
+  it('shows the income without a group row', async () => {
+    await renderReport(demo(), 'einnahmen');
+    expect(screen.getByText('4 Kategorien')).toBeInTheDocument();
+    expect(screen.queryByRole('rowheader', { name: 'Einnahmen' })).not.toBeInTheDocument();
+    expect(screen.getByRole('rowheader', { name: 'Gehalt Vollzeit' })).toBeInTheDocument();
+    expect(screen.queryByLabelText('Über Budget')).not.toBeInTheDocument();
+  });
+
+  it('opens the popover "Begriffe" with the 4 terms (H-25 to H-27)', async () => {
+    const user = userEvent.setup();
+    await renderReport(demo(), 'ausgaben');
+    await user.click(screen.getByRole('button', { name: 'Begriffe' }));
+    const popover = await screen.findByRole('dialog');
+    expect(within(popover).getAllByRole('term').map((term) => term.textContent)).toEqual([
+      'Ausgegeben',
+      'Budget',
+      'Erwartet bis Jahresende',
+      'Unterschied zum Budget',
+    ]);
+    expect(within(popover).getAllByRole('definition')).toHaveLength(4);
+  });
+
+  it('shows the empty state of the grid for a tab without a category (ST-1)', async () => {
+    const data = withBook((book) => ({
+      ...book,
+      categories: book.categories.filter((category) => category.kind === 'expense'),
+      transactions: book.transactions.filter((transaction) => !transaction.account.startsWith('Income:')),
+    }));
+    await renderReport(data, 'einnahmen');
+    expect(screen.getByRole('heading', { name: 'Noch keine Kategorien', level: 3 })).toBeInTheDocument();
+    expect(screen.queryByRole('table')).not.toBeInTheDocument();
+  });
+});
+

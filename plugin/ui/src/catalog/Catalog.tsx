@@ -8,6 +8,7 @@ import { CATALOG_HOME, catalogMenu } from '../demo/menu';
 import { EventPage } from './EventPage';
 import { FramePage } from './FramePage';
 import { BuchungenPage, DetailsPage, RegelnPage } from './ListDemoPage';
+import { MONTH_GRID_HASH, MonthGridPage } from './MonthGridPage';
 import { NotAvailablePage } from './NotAvailablePage';
 import { TIME_CHART_HASH, TimeChartPage } from './TimeChartPage';
 import { TREND_HASH, TrendPage } from './TrendPage';
@@ -23,6 +24,7 @@ const catalogPages: Record<string, ComponentType<{ subPath?: string }>> = {
   '#ereignis': EventPage,
   [TREND_HASH]: TrendPage,
   [TIME_CHART_HASH]: TimeChartPage,
+  [MONTH_GRID_HASH]: MonthGridPage,
 };
 
 function currentHash(): string {

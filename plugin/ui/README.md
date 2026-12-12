@@ -1,10 +1,10 @@
 # plugin/ui: the app "Haushaltsbuch" and its reusable EUI components
 
-This package holds one reusable React component for each of the patterns PT-7 to PT-12
+This package holds one reusable React component for each of the patterns PT-7 to PT-13
 ([`dev/design/patterns.md`](../../dev/design/patterns.md)). Each component applies the
 [design standard](../../dev/design-standard.md) and the
 [language standard](../../dev/language-standard.md) once. The decisions are in spec #41 and
-[ADR 0005](../../dev/adr/0005-eui-component-library.md). `TimeChart` (PT-12) comes from spec #73.
+[ADR 0005](../../dev/adr/0005-eui-component-library.md). `TimeChart` (PT-12) and `MonthGrid` (PT-13) come from spec #73.
 
 The package has two pages:
 
@@ -23,7 +23,7 @@ Run these commands in `plugin/ui/`:
 | Command | Result |
 | --- | --- |
 | `npm ci` | Installs the dependencies from `package-lock.json`. |
-| `npm run dev` | Starts both pages. The app is on <http://localhost:5173/>: the page "Bericht" on `#bericht/ausgaben` and `#bericht/einnahmen`, the lists on `#buchungen` and `#regeln`. The catalog page is on <http://localhost:5173/katalog.html#rahmen>: the lists on `#buchungen` and `#regeln`, the grouped table with trend on `#trend`, the four time charts on `#zeitverlauf`. `#details` opens the details of the newest transaction. |
+| `npm run dev` | Starts both pages. The app is on <http://localhost:5173/>: the page "Bericht" on `#bericht/ausgaben` and `#bericht/einnahmen`, a view of its year grid on `#bericht/ausgaben/unterschied`, the lists on `#buchungen` and `#regeln`. The catalog page is on <http://localhost:5173/katalog.html#rahmen>: the lists on `#buchungen` and `#regeln`, the grouped table with trend on `#trend`, the four time charts on `#zeitverlauf`, the two year grids on `#monatsraster`. `#details` opens the details of the newest transaction. |
 | `npm test` | Runs the unit tests (Vitest, Testing Library). |
 | `npm run build` | Runs the type check, then builds `index.html` and `katalog.html` into `dist/`. |
 
@@ -50,6 +50,7 @@ Run these commands in `plugin/ui/`:
 | `src/event/EventDetailPage.tsx` | `EventDetailPage` (PT-9): title sentence, status badge, one primary action, tabs, facts, chart panel, history panel. |
 | `src/event/ThresholdChart.tsx` | `ThresholdChart` (PT-9): actual and plan over time, a band above the threshold and a marker. A configuration of `TimeChart`. |
 | `src/chart/TimeChart.tsx` | `TimeChart` (PT-12): a panel with a header, one chart over time, a legend from 2 entries and a text line. One configuration object sets the series, the bands, the reference lines and the markers. |
+| `src/grid/MonthGrid.tsx` | `MonthGrid` (PT-13): a grid of rows × the 12 months of one year on a custom `EuiTable`, with year columns, group rows with sums, a footer row, a count line and an optional popover with terms. `sumRows()` gives the sums of some rows. |
 | `src/format.ts` | Shared format functions for amounts, whole amounts, signed differences (`formatSignedAmount()`), amounts on an axis (`formatAxisAmount()`), counts, count ranges, changes, changes or "Neu", dates, long dates, months, month names without the year (`formatMonthName()`), short months (`formatShortMonth()`) and ranges of months (F-13), and `dayTimestamp()` for the x values of a time chart. |
 | `src/i18n.ts` | German texts for the English defaults of EUI (CR-1). |
 | `src/mount.tsx` | `mount()`: the shared start of the two pages with `EuiProvider`, the German texts and the CSS file of `@elastic/charts`. |
@@ -75,11 +76,16 @@ year.
 | `localBook.ts` | `parseLocalBook()`: reads the text of `local.json` and checks it against the type `Book`. It gives the book, or the line of a syntax error, or the first entry with a different form. |
 | `LoadErrorBanner.tsx` | `LoadErrorBanner`: the error banner "Das Buch kann nicht gelesen werden" (E-16). |
 | `monthChart.ts` | `monthChartConfig()`: the `TimeChart` configuration of the tabs "Ausgaben" and "Einnahmen", with the title (D-7) and the description (D-33). |
+| `monthGrid.ts` | `monthGridConfig()`: the `MonthGrid` configuration of the tabs "Ausgaben" and "Einnahmen" for one view. `gridViews()`, `parseGridView()` and `gridViewPath()` give the views and their part of the hash. The comment of `monthGridConfig()` tells when a month has no value, an arrow or a note. |
+| `YearGridTab.tsx` | `YearGridTab`: the button group "Werte der Tabelle" and `MonthGrid`. It is the content of the tabs "Ausgaben" and "Einnahmen". |
 | `ReportPage.tsx` | `ReportPage`: page header, chart panel, tab panel and the states of the page. |
 
 The page keeps its state in the hash (PG-3): `#bericht/<tab>` with the tabs `ausgaben` and
-`einnahmen`. If the data has more than one year, the page header shows the select "Jahr", and the
-hash holds a year that is not the newest year: `#bericht/einnahmen?jahr=2025`.
+`einnahmen`. The view of the year grid follows the tab: `#bericht/ausgaben/budget` and
+`#bericht/ausgaben/unterschied`. The view "Ausgegeben" or "Eingenommen" is the default and has no
+part in the hash. If the data has more than one year, the page header shows the select "Jahr", and the
+hash holds a year that is not the newest year: `#bericht/einnahmen?jahr=2025`. The year comes
+after the view: `#bericht/einnahmen/budget?jahr=2025`.
 
 The page has these states:
 
@@ -91,6 +97,7 @@ The page has these states:
 | No category of the tab has a budget | The chart shows only the booked amounts, and its title has no "Budget". |
 | The year has no running month | The chart and its title have no expected amount. |
 | The tab has no booked amount | The empty state "Noch keine Ausgaben" or "Noch keine Einnahmen" replaces the chart. |
+| The tab has no category with a budget or a booked amount | The empty state "Noch keine Kategorien" replaces the year grid. |
 | The data is the demo household | The badge "Testbuch" in the page header. |
 | `local.json` exists and cannot be read | The error banner "Das Buch kann nicht gelesen werden" under the page header, with the line of the error or the name of the entry. The page shows the demo household (E-2, E-16). |
 
@@ -270,6 +277,35 @@ error without `ariaLabel` or `ariaDescription`.
 The legend comes from `TimeChart`, not from `@elastic/charts`. It shows the line style and the
 texture of each entry, so a projected part differs from its series without color (CR-4). The
 legend of the library stays at the right side in React `StrictMode` (`npm run dev`).
+
+## Use MonthGrid
+
+`MonthGrid` (PT-13) shows rows × the 12 months of one year, with year columns. Use it for a grid
+of categories × months. Use `ListTable` for each other list. Example: `src/report/monthGrid.ts`
+writes the configuration of the page "Bericht", and `src/report/YearGridTab.tsx` renders it.
+
+1. Write a `MonthGridConfig` object. Give a `title` with the measure, the unit and the period. It
+   is the caption of the table for a screen reader.
+2. Give the `groups` in their order. A group with a `name` shows a group row with the sums of its
+   rows. A group without a `name` shows only its rows. Sort the rows yourself: the grid keeps the
+   order of the configuration (PG-9).
+3. Give each row 12 cells in `months` and one value for each entry of `yearColumns` in `years`.
+   A cell with the value `null` is empty. The grid computes the sums of the group rows and of the
+   footer row.
+4. Set `monthFormat` and the `format` of each year column: `amount` for whole euros, `signed` for
+   a difference with its sign (F-4, F-5).
+5. Optional: set `overBudget` or `note` on a month cell. The grid shows an icon with the text of
+   `texts.overBudget` or `texts.withNote`. The note is the tooltip of its icon (A-2, CR-4).
+6. Set `runningMonth` to mark the column of the running month. Give `texts.runningMonth` for a
+   screen reader and `texts.explanation` for the text line under the grid (CR-4).
+7. Give all `texts`: the nouns of the count line, the name of the footer row and the empty state.
+   Optional: `texts.terms` adds one link at the upper right that opens a popover with a definition
+   list (H-25 to H-27).
+8. Optional: give `controls`, for example a button group that selects the values. Keep the
+   selected view in the hash (PG-3).
+
+The grid shows all rows on one page and has no pagination (PG-13). It scrolls horizontally in its
+panel, and the first column stays visible.
 
 ## Add a component
 

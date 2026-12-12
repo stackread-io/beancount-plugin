@@ -24,11 +24,13 @@ The workflow that uses this catalog: `.claude/skills/feature-design/SKILL.md`.
 | PT-10 | List page | Each list: transactions, rules, proposals, findings | `plugin/ui/src/list/ListTable.tsx`, `plugin/ui/src/list/ListPage.tsx` | REF-E6, REF-E7 |
 | PT-11 | App frame | The frame of each page: header rows, side menu, breadcrumbs | `plugin/ui/src/frame/AppFrame.tsx` | REF-E5, REF-E8 |
 | PT-12 | Time chart | Each chart over time: amounts per month against a budget, a balance with a forecast, a value and its average | `plugin/ui/src/chart/TimeChart.tsx` | REF-E5 |
+| PT-13 | Year grid | A grid of categories × the months of one year: booked amounts, budget and differences, with sums | `plugin/ui/src/grid/MonthGrid.tsx` | — |
 
 `src/…` paths are in `plugin/report-ui-prototype/` on branch `claude/wonderful-feynman-036dsc`.
-PT-7 to PT-12 are reusable components in the package [`plugin/ui/`](../../plugin/ui/README.md)
-(spec #41, [ADR 0005](../adr/0005-eui-component-library.md); PT-12: spec #73). PT-7 to PT-12 are
-built. The lists of PT-2, PT-4, PT-5 and PT-6 use PT-10.
+PT-7 to PT-13 are reusable components in the package [`plugin/ui/`](../../plugin/ui/README.md)
+(spec #41, [ADR 0005](../adr/0005-eui-component-library.md); PT-12 and PT-13: spec #73,
+[ADR 0007](../adr/0007-report-in-plugin-ui.md)). PT-7 to PT-13 are built. The lists of PT-2, PT-4,
+PT-5 and PT-6 use PT-10.
 The reference IDs are in [`references.md`](references.md). They show where an earlier run saw the
 pattern. They are examples, not a model to copy.
 
@@ -247,6 +249,37 @@ panel header, the axes, the legend and the accessible text are the same in each 
   and from which date? Does the chart need a band, or is a reference line enough? Which link
   goes into the header? Do not put a metric row into the panel: a page puts metrics into their own
   panel (B-6, BU-5).
+
+## PT-13: Year grid
+
+A grid of rows × the 12 months of one year. One configuration object sets the content. The grid
+shows all rows on one page: pagination cuts the groups apart (PG-13, an exception to CR-9).
+
+- **Structure:** from top to bottom:
+  1. Controls at the upper left, for example a button group that selects the values of the grid.
+     One link with a list icon at the upper right opens a popover with the terms of the grid
+     (H-25 to H-27).
+  2. Count line: "24 Kategorien" (TB-2).
+  3. Table: a first column with the row name that stays visible on horizontal scroll, 12 month
+     columns ("Jän." to "Dez.", F-9), then the year columns. A group row has the sums of its
+     group. The footer row "Summe" has the sums of all rows (PG-8). Amounts are right-aligned
+     with tabular numerals and are not cut (PG-4 to PG-7).
+  4. A text line that names the running month.
+  5. Empty state in place of the table (ST-1).
+- **Marks:** the column of the running month has a subdued background, a text in its column title
+  for a screen reader and the text line under the grid. A month over the budget has an arrow icon
+  with the text "Über Budget". A month with a note has a comment icon with the text "Mit Notiz";
+  the note is its tooltip. No mark uses color alone (CR-4, A-10).
+- **Base:** `MonthGrid` in `plugin/ui/src/grid/`, on a custom `EuiTable`. Not `EuiDataGrid`: it
+  cuts amounts
+  ([ADR 0007](../adr/0007-report-in-plugin-ui.md), Q3b). Use it as
+  [`plugin/ui/README.md`](../../plugin/ui/README.md#use-monthgrid) tells. Layout reference:
+  `YearGrid.tsx` of the prototype. Demo: `#monatsraster` on the catalog page.
+- **Rules:** `pages` (PG-3 to PG-9, PG-13, TB-2), `numbers` (F-1 to F-5, F-9, F-13), `help` (H-4,
+  H-25 to H-27), `text` (A-2, A-10), `flows` (ST-1), `implementation` (CR-15, IM-1).
+- **Typical decisions:** Which groups, and does a single group need a group row? Which views does
+  the button group offer? Which year columns? Which value does a future month show? When is a
+  month over the budget?
 
 ## Examples: from a request to patterns
 

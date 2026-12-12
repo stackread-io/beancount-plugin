@@ -41,6 +41,15 @@ describe('App "Haushaltsbuch"', () => {
     expect(title).toMatch(/^Einnahmen/);
   });
 
+  it('shows the view "Unterschied" of the year grid at #bericht/ausgaben/unterschied after a load (PG-3)', async () => {
+    renderApp('#bericht/ausgaben/unterschied');
+    expect(
+      await screen.findByRole('table', { name: 'Ausgaben 2026 je Kategorie und Monat in €: Unterschied' }),
+    ).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Unterschied' })).toHaveAttribute('aria-pressed', 'true');
+    expect(screen.getByRole('link', { name: 'Bericht' })).toHaveAttribute('aria-current', 'page');
+  });
+
   it('follows a change of the hash to the other tab', async () => {
     renderApp('#bericht/ausgaben');
     expect(await screen.findByRole('tab', { name: 'Ausgaben' })).toHaveAttribute('aria-selected', 'true');
@@ -68,6 +77,7 @@ describe('App "Haushaltsbuch"', () => {
   it('splits the hash into the page and the rest, also with a year and no tab', () => {
     expect(splitHash('#bericht')).toEqual({ page: '#bericht', subPath: undefined });
     expect(splitHash('#bericht/einnahmen?jahr=2025')).toEqual({ page: '#bericht', subPath: 'einnahmen?jahr=2025' });
+    expect(splitHash('#bericht/ausgaben/unterschied')).toEqual({ page: '#bericht', subPath: 'ausgaben/unterschied' });
     expect(splitHash('#bericht?jahr=2025')).toEqual({ page: '#bericht', subPath: '?jahr=2025' });
     expect(splitHash('#buchungen/b-60/verlauf')).toEqual({ page: '#buchungen', subPath: 'b-60/verlauf' });
   });

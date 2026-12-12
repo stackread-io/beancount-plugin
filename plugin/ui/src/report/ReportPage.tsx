@@ -8,10 +8,11 @@
 // title; title and text; the default icon of the color), components/display/empty-prompt/,
 // components/display/skeleton/ (EuiSkeletonRectangle with isLoading and contentAriaLabel),
 // components/forms/selection/basic-select/ (EuiSelect in EuiFormRow with a label),
-// components/containers/panel/; see src/chart/TimeChart.tsx for the chart.
+// components/containers/panel/; see src/chart/TimeChart.tsx for the chart and
+// src/report/YearGridTab.tsx for the content of the tabs "Ausgaben" and "Einnahmen".
 // Rules: AP-1, B-1, B-3 and B-5a (no metric row: the chart that answers the primary goal is first),
 // PG-1 (title and a description of one sentence), PG-2 (breadcrumbs in AppFrame), PG-3 (tabs of
-// size "m", the tab in the hash "#bericht/<tab>"), FL-8 (the year in the page header, a select only
+// size "m", the tab and the view of its button group in the hash "#bericht/<tab>/<view>"), FL-8 (the year in the page header, a select only
 // for more years, the selected year in the hash), CR-10 and ST-1 to ST-4 (empty states without a
 // button: the action is only in the chat; a skeleton with a label while the data loads), HS-7 and
 // CR-13 (the badge "Testbuch" has the default color, not a severity color), D-32 (the chart is the
@@ -39,7 +40,9 @@ import { LoadErrorBanner } from './LoadErrorBanner';
 import { loadReportData } from './loadBook';
 import { bookedUntil, categoryRows, hasBooked, hasBudget, hasTransactions, monthTotals } from './model';
 import { monthChartConfig } from './monthChart';
+import { gridViewPath, parseGridView, type GridView } from './monthGrid';
 import type { Book, CategoryKind, ReportData } from './types';
+import { YearGridTab } from './YearGridTab';
 
 export const REPORT_HASH = '#bericht';
 
@@ -71,17 +74,24 @@ const SKELETON_MAPPING = {
   'euiSkeletonLoading.loadedAriaText': '{contentAriaLabel} geladen',
 };
 
-/** "einnahmen?jahr=2025" → the tab "einnahmen" and the year 2025. An unknown tab gives "ausgaben". */
-export function parseReportPath(subPath?: string): { tab: ReportTabId; year?: number } {
+/**
+ * "einnahmen/unterschied?jahr=2025" → the tab "einnahmen", the view "unterschied" of its button
+ * group and the year 2025. An unknown tab gives "ausgaben". `view` is the part after the tab.
+ */
+export function parseReportPath(subPath?: string): { tab: ReportTabId; view?: string; year?: number } {
   const [path, query = ''] = (subPath ?? '').split('?');
-  const tab = TABS.find((item) => item.id === path.split('/')[0])?.id ?? TABS[0].id;
+  const [tabPart, viewPart] = path.split('/');
+  const tab = TABS.find((item) => item.id === tabPart)?.id ?? TABS[0].id;
   const year = Number(new URLSearchParams(query).get('jahr'));
-  return { tab, year: Number.isInteger(year) && year > 0 ? year : undefined };
+  return { tab, view: viewPart || undefined, year: Number.isInteger(year) && year > 0 ? year : undefined };
 }
 
-/** The hash of a tab. The newest year is the default and has no part in the hash (PG-3, FL-8). */
-export function reportHash(tab: ReportTabId, year?: number): string {
-  return `${REPORT_HASH}/${tab}${year === undefined ? '' : `?jahr=${year}`}`;
+/**
+ * The hash of a tab. The newest year is the default and has no part in the hash (PG-3, FL-8).
+ * `view` is the selected view of the button group of the tab; the default view has no part.
+ */
+export function reportHash(tab: ReportTabId, year?: number, view?: string): string {
+  return `${REPORT_HASH}/${tab}${view === undefined ? '' : `/${view}`}${year === undefined ? '' : `?jahr=${year}`}`;
 }
 
 export interface ReportPageProps {
@@ -89,7 +99,7 @@ export interface ReportPageProps {
   subPath?: string;
   /** Loads the books. Default: the data loader of the app. */
   load?: () => Promise<ReportData>;
-  /** Called with the new hash when the user selects a year. Default: it sets `location.hash`. */
+  /** Called with the new hash when the user selects a year or a view. Default: it sets `location.hash`. */
   onNavigate?: (hash: string) => void;
 }
 
@@ -126,7 +136,7 @@ export function ReportPage({
 
   // The newest year is first in the select and is the default.
   const books = [...data.books].sort((a, b) => b.year - a.year);
-  const { tab, year } = parseReportPath(subPath);
+  const { tab, view, year } = parseReportPath(subPath);
   const book = books.find((item) => item.year === year) ?? books[0];
 
   // ST-3: the whole page is empty, so the empty state replaces the page header and the content.
@@ -140,8 +150,11 @@ export function ReportPage({
   }
 
   const newestYear = books[0].year;
-  const hashOf = (tabId: ReportTabId, ofYear: number = book.year) =>
-    reportHash(tabId, ofYear === newestYear ? undefined : ofYear);
+  // An unknown view of the hash does not stay in the hash after a change of the year.
+  const { kind } = TABS.find((item) => item.id === tab)!;
+  const viewPath = gridViewPath(kind, parseGridView(view));
+  const hashOf = (tabId: ReportTabId, ofYear: number = book.year, ofView?: string) =>
+    reportHash(tabId, ofYear === newestYear ? undefined : ofYear, ofView);
 
   // The first item of rightSideItems is at the right end (page-header page).
   const rightSideItems = [
@@ -152,7 +165,7 @@ export function ReportPage({
               compressed
               options={books.map((item) => ({ value: String(item.year), text: String(item.year) }))}
               value={String(book.year)}
-              onChange={(event) => onNavigate(hashOf(tab, Number(event.target.value)))}
+              onChange={(event) => onNavigate(hashOf(tab, Number(event.target.value), viewPath))}
             />
           </EuiFormRow>,
         ]
@@ -169,7 +182,13 @@ export function ReportPage({
       />
       <EuiPageTemplate.Section>
         {data.loadError && <LoadErrorBanner error={data.loadError} />}
-        <ReportContent book={book} tab={tab} tabHref={hashOf} />
+        <ReportContent
+          book={book}
+          tab={tab}
+          tabHref={hashOf}
+          gridView={parseGridView(view)}
+          onSelectGridView={(kind, next) => onNavigate(hashOf(tab, book.year, gridViewPath(kind, next)))}
+        />
       </EuiPageTemplate.Section>
     </>
   );
@@ -179,10 +198,15 @@ function ReportContent({
   book,
   tab,
   tabHref,
+  gridView,
+  onSelectGridView,
 }: {
   book: Book;
   tab: ReportTabId;
   tabHref: (tab: ReportTabId) => string;
+  /** The view of the year grid of the tabs "Ausgaben" and "Einnahmen". */
+  gridView: GridView;
+  onSelectGridView: (kind: CategoryKind, view: GridView) => void;
 }) {
   const { kind } = TABS.find((item) => item.id === tab)!;
   // The callout is about the book. The chart shows a budget only when the rows of its tab have one.
@@ -227,6 +251,14 @@ function ReportContent({
             </EuiTab>
           ))}
         </EuiTabs>
+        <EuiSpacer size="m" />
+        <YearGridTab
+          book={book}
+          kind={kind}
+          rows={rows}
+          view={gridView}
+          onSelectView={(next) => onSelectGridView(kind, next)}
+        />
       </EuiPanel>
     </>
   );
