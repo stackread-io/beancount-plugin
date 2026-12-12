@@ -1,7 +1,8 @@
 // Catalog pages "Buchungen", "Details" and "Regeln": ListPage (PT-10) with demo data. A row of
 // "Buchungen" opens its details in DetailFlyout (PT-8); the hash keeps the open row:
 // "#buchungen/b-60", and its tab: "#buchungen/b-60/verlauf". "#details" opens the newest
-// transaction.
+// transaction. The search text stays in the hash after "?q=" when the row or the tab changes:
+// "#buchungen/b-60?q=status%3Aoffen" (PG-3).
 // EUI pages (read December 2026, CR-15, IM-1): components/templates/page-template/,
 // components/forms/selection/button-group/ (EuiButtonGroup with legend and idSelected).
 // Under the list, the catalog has a control for the state of the demo data: with data, without
@@ -10,6 +11,7 @@ import { useCallback, useMemo, useState } from 'react';
 import { EuiButtonGroup, EuiPageTemplate, EuiTitle, EuiSpacer } from '@elastic/eui';
 import { formatCount } from '../format';
 import { findItemLink } from '../list/columns';
+import { keepHashQuery } from '../list/hashQuery';
 import { ListPage } from '../list/ListPage';
 import type { ListPageProps } from '../list/ListPage';
 import type { ActionResult, ListConfig } from '../list/types';
@@ -66,7 +68,7 @@ function DemoListPage<T extends object>({
   items: T[];
   state: DemoState;
   changeState: (state: DemoState) => void;
-} & Pick<ListPageProps<T>, 'onOpenItem' | 'openItemId' | 'renderDetails'>) {
+} & Pick<ListPageProps<T>, 'onOpenItem' | 'openItemId' | 'onCloseItem' | 'renderDetails'>) {
   return (
     <>
       <ListPage config={config} items={state === 'loading' ? [] : items} isLoading={state === 'loading'} {...details} />
@@ -103,7 +105,7 @@ export function BuchungenPage({ subPath, pageHash = BUCHUNGEN_HASH }: { subPath?
 
   const setHash = (parts: Array<string | undefined>) => {
     setUseNewest(false);
-    window.location.hash = [pageHash, ...parts.filter(Boolean)].join('/');
+    window.location.hash = keepHashQuery([pageHash, ...parts.filter(Boolean)].join('/'));
   };
   const openItem = useCallback((item: Buchung) => setHash([item.id]), [pageHash]);
   const close = useCallback(() => setHash([]), [pageHash]);
@@ -117,6 +119,7 @@ export function BuchungenPage({ subPath, pageHash = BUCHUNGEN_HASH }: { subPath?
       changeState={changeState}
       onOpenItem={openItem}
       openItemId={open?.id}
+      onCloseItem={close}
       renderDetails={(onResult) =>
         open && (
           <BuchungDetails
