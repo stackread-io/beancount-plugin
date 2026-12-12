@@ -1,0 +1,146 @@
+import { describe, expect, it } from 'vitest';
+import { demoHousehold } from '../demo/haushalt';
+import { loadReportData } from './loadBook';
+import { errorLine, parseLocalBook } from './localBook';
+import type { Book } from './types';
+
+/** A small local book in the shape that tools/export_report_ui.py writes. No real book data. */
+const localBook = (): Book => ({
+  year: 2025,
+  today: '2025-04-07',
+  openingBalance: 1200.5,
+  overdraftLimit: -1000,
+  categories: [
+    { account: 'Expenses:Wohnen:Miete', label: 'Miete', kind: 'expense', group: 'Fixkosten', budget: Array<number>(12).fill(900) },
+    { account: 'Income:Gehalt', label: 'Gehalt', kind: 'income', group: 'Einnahmen', budget: Array<number>(12).fill(0) },
+  ],
+  transactions: [
+    { date: '2025-03-03', account: 'Expenses:Wohnen:Miete', payee: 'Hausverwaltung', amount: 900 },
+    { date: '2025-03-28', account: 'Income:Gehalt', payee: 'Arbeitgeber GmbH', amount: 2000 },
+  ],
+  schedules: [
+    { account: 'Expenses:Wohnen:Miete', payee: 'Hausverwaltung', amount: 900, day: 3, months: [1, 2, 3] },
+    { account: 'Expenses:Wohnen:Miete', payee: 'Hausverwaltung', amount: 300, day: 15, months: [7], year: 2025 },
+  ],
+  notes: [{ account: 'Expenses:Wohnen:Miete', month: 3, text: 'Miete mit Nachzahlung' }],
+});
+
+/** The JSON text as the export writes it: one entry in each line. */
+const fileText = (book: unknown = localBook()): string => `${JSON.stringify(book, null, 1)}\n`;
+
+/** The text of a book with one changed part. */
+function changed(change: (book: Record<string, any>) => void): string {
+  const book = JSON.parse(fileText());
+  change(book);
+  return fileText(book);
+}
+
+describe('parseLocalBook', () => {
+  it('reads a book in the shape of the export', () => {
+    expect(parseLocalBook(fileText())).toEqual({ book: localBook() });
+  });
+
+  it('reads the demo household and a book with empty lists', () => {
+    expect(parseLocalBook(fileText(demoHousehold()))).toEqual({ book: demoHousehold() });
+    const empty = { ...localBook(), categories: [], transactions: [], schedules: [], notes: [] };
+    expect(parseLocalBook(fileText(empty))).toEqual({ book: empty });
+  });
+
+  it('gives the line of a syntax error', () => {
+    // Line 4 loses its comma: the parser stops in line 5.
+    const lines = fileText().split('\n');
+    lines[3] = lines[3].replace(/,$/, '');
+    expect(parseLocalBook(lines.join('\n'))).toEqual({ error: { line: 5 } });
+  });
+
+  it('gives the line of a wrong character', () => {
+    // Line 5 gets a second comma.
+    const lines = fileText().split('\n');
+    lines[4] = `${lines[4]},`;
+    expect(parseLocalBook(lines.join('\n'))).toEqual({ error: { line: 5 } });
+  });
+
+  it('gives the last line for a file that ends too early', () => {
+    const text = fileText().split('\n').slice(0, 12).join('\n');
+    expect(parseLocalBook(text)).toEqual({ error: { line: 12 } });
+  });
+
+  it('gives line 1 for an empty file', () => {
+    expect(parseLocalBook('')).toEqual({ error: { line: 1 } });
+  });
+
+  it.each([
+    ['year', (book: Record<string, any>) => delete book.year],
+    ['today', (book: Record<string, any>) => (book.today = '7.4.2025')],
+    ['openingBalance', (book: Record<string, any>) => (book.openingBalance = '1200,50')],
+    ['categories', (book: Record<string, any>) => (book.categories = {})],
+    ['categories[1].group', (book: Record<string, any>) => (book.categories[1].group = 'Sparen & Kredit')],
+    ['categories[0].budget', (book: Record<string, any>) => book.categories[0].budget.pop()],
+    ['categories[0].kind', (book: Record<string, any>) => (book.categories[0].kind = 'transfer')],
+    ['transactions[1].amount', (book: Record<string, any>) => (book.transactions[1].amount = null)],
+    ['transactions[0]', (book: Record<string, any>) => (book.transactions[0] = 'Miete')],
+    ['schedules[0].day', (book: Record<string, any>) => (book.schedules[0].day = 32)],
+    ['schedules[1].year', (book: Record<string, any>) => (book.schedules[1].year = '2025')],
+    ['schedules[0].months', (book: Record<string, any>) => (book.schedules[0].months = [0])],
+    ['notes[0].month', (book: Record<string, any>) => (book.notes[0].month = 13)],
+    ['notes', (book: Record<string, any>) => delete book.notes],
+  ])('names the entry "%s" that does not match the type', (entry, change) => {
+    expect(parseLocalBook(changed(change))).toEqual({ error: { line: null, entry } });
+  });
+
+  it('gives an error without an entry for a file that is not one book', () => {
+    expect(parseLocalBook(fileText([localBook()]))).toEqual({ error: { line: null } });
+    expect(parseLocalBook('null')).toEqual({ error: { line: null } });
+  });
+});
+
+describe('errorLine', () => {
+  const text = '{\n "year": 2025\n "today": "x"\n}';
+
+  it('reads the line of each form of the message', () => {
+    expect(errorLine(text, "Expected ',' or '}' after property value in JSON at position 16 (line 3 column 2)")).toBe(3);
+    expect(errorLine(text, 'JSON.parse: expected property name at line 3 column 2 of the JSON data')).toBe(3);
+    expect(errorLine(text, 'Unexpected string in JSON at position 16')).toBe(3);
+    expect(errorLine(text, 'Unexpected end of JSON input')).toBe(4);
+    expect(errorLine(text, `Unexpected token '"', ..."r": 2025\n "today": "x"... is not valid JSON`)).toBe(3);
+  });
+
+  it('gives null for a message without a place', () => {
+    expect(errorLine(text, 'JSON Parse error: Unexpected identifier')).toBeNull();
+  });
+});
+
+describe('loadReportData', () => {
+  it('gives the demo household without a local file', async () => {
+    expect(await loadReportData(async () => null)).toEqual({ books: [demoHousehold()], isDemo: true });
+    // The unit tests do not read src/data/local.json.
+    expect(await loadReportData()).toEqual({ books: [demoHousehold()], isDemo: true });
+  });
+
+  it('gives the local book of a valid file, not as demo data', async () => {
+    expect(await loadReportData(async () => fileText())).toEqual({ books: [localBook()], isDemo: false });
+  });
+
+  it('gives the demo household and the error of a broken file', async () => {
+    const broken = fileText().replace('"today":', '"today"');
+    expect(await loadReportData(async () => broken)).toEqual({
+      books: [demoHousehold()],
+      isDemo: true,
+      loadError: { line: 3 },
+    });
+  });
+
+  it('gives the demo household and the entry of a file with a different shape', async () => {
+    const text = changed((book) => delete book.categories[0].label);
+    expect(await loadReportData(async () => text)).toEqual({
+      books: [demoHousehold()],
+      isDemo: true,
+      loadError: { line: null, entry: 'categories[0].label' },
+    });
+  });
+
+  it('gives the demo household and an error when the file cannot be loaded', async () => {
+    const data = await loadReportData(() => Promise.reject(new Error('network')));
+    expect(data).toEqual({ books: [demoHousehold()], isDemo: true, loadError: { line: null } });
+  });
+});

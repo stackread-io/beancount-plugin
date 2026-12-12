@@ -30,6 +30,14 @@ Its heading is the German name of the target group.
 | Payee (`payee`) | Empfänger | Lieferant | Lieferant |
 | Book | Haushaltsbuch | Projektbuch | Buchhaltung |
 | Test book (copied demo data) | Testbuch | Testbuch | Testbuch |
+| Actual amount of `Expenses` in a period | Ausgegeben | Ist-Kosten | Ist-Aufwand |
+| Actual amount of `Income` in a period | Eingenommen | Ist-Einnahmen | Ist-Erlöse |
+| Projected amount at the end of the month | Erwartet bis Monatsende | Hochrechnung Monat | Hochrechnung Monat |
+| Projected amount at the end of the year | Erwartet bis Jahresende | Hochrechnung Jahr | Hochrechnung Jahr |
+| Forecast of a balance | Prognose | Prognose | Prognose |
+| Actual amount minus the budget | Unterschied zum Budget | Abweichung | Plan-Abweichung |
+| Balance of the booked transactions | Gebucht | Gebucht | Gebucht |
+| Note on a transaction or a difference (`narration`, metadata) | Notiz | Kommentar | Anmerkung |
 
 ## Add a term
 

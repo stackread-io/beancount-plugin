@@ -1,7 +1,7 @@
 import { describe, expect, it, vi } from 'vitest';
 import { fireEvent, screen, within } from '@testing-library/react';
 import { renderWithEui } from '../test/renderWithEui';
-import { DetailFlyout, type DetailFlyoutProps, type DetailTab } from './DetailFlyout';
+import { DetailFlyout, relatedSectionClass, type DetailFlyoutProps, type DetailTab } from './DetailFlyout';
 
 function props(overrides: Partial<DetailFlyoutProps> = {}): DetailFlyoutProps {
   return {
@@ -117,6 +117,42 @@ describe('DetailFlyout (PT-8)', () => {
     expect(screen.getByRole('tab', { name: 'Verlauf' })).toHaveAttribute('aria-selected', 'true');
     expect(screen.getByText('Inhalt des Verlaufs')).toBeInTheDocument();
     expect(screen.queryByRole('region', { name: 'Grund' })).not.toBeInTheDocument();
+  });
+
+  it('shows a related section with initialIsOpen open, and the user closes and opens it', () => {
+    const base = props();
+    renderWithEui(
+      <DetailFlyout
+        {...base}
+        overview={{
+          ...base.overview,
+          related: {
+            title: 'Zusammenhang',
+            sections: [
+              { id: 'offen', title: 'Buchungen im Oktober 2026', content: <p>Inhalt offen</p>, initialIsOpen: true },
+              { id: 'zu', title: 'Regel Supermarkt', content: <p>Inhalt zu</p> },
+            ],
+          },
+        }}
+      />,
+    );
+    const open = screen.getByRole('button', { name: 'Buchungen im Oktober 2026' });
+    expect(open).toHaveAttribute('aria-expanded', 'true');
+    expect(screen.getByRole('button', { name: 'Regel Supermarkt' })).toHaveAttribute('aria-expanded', 'false');
+    // jsdom has no layout. The rule of relatedSectionClass gives the open section its height in a
+    // browser; here the test checks that the section has the class and the open state of EUI.
+    const wrapper = screen.getByText('Inhalt offen').closest('.euiAccordion__childWrapper');
+    const accordion = wrapper?.parentElement;
+    expect(accordion).toHaveClass(relatedSectionClass, 'euiAccordion-isOpen');
+    expect(wrapper).not.toHaveAttribute('inert');
+
+    fireEvent.click(open);
+    expect(open).toHaveAttribute('aria-expanded', 'false');
+    expect(wrapper).toHaveAttribute('inert');
+    expect(accordion).not.toHaveClass('euiAccordion-isOpen');
+    fireEvent.click(open);
+    expect(open).toHaveAttribute('aria-expanded', 'true');
+    expect(wrapper).not.toHaveAttribute('inert');
   });
 
   it('links each tab to its panel and calls onTabChange when the page keeps the tab (PG-3)', () => {

@@ -5,7 +5,8 @@
 // EUI pages (read December 2026, CR-15, IM-1): components/templates/page-template/,
 // components/forms/selection/button-group/ (EuiButtonGroup with legend and idSelected).
 // Under the list, the catalog has a control for the state of the demo data: with data, without
-// data (empty state ST-1) and loading (skeleton ST-4). The real plugin has no such control.
+// data (empty state ST-1) and loading (skeleton ST-4). The app "Haushaltsbuch" shows the same pages
+// without this control (`stateControl={false}`).
 import { useCallback, useMemo, useState } from 'react';
 import { EuiButtonGroup, EuiPageTemplate, EuiTitle, EuiSpacer } from '@elastic/eui';
 import { formatCount } from '../format';
@@ -60,17 +61,19 @@ function DemoListPage<T extends object>({
   items,
   state,
   changeState,
+  stateControl,
   ...details
 }: {
   config: ListConfig<T>;
   items: T[];
   state: DemoState;
   changeState: (state: DemoState) => void;
+  stateControl: boolean;
 } & Pick<ListPageProps<T>, 'onOpenItem' | 'openItemId' | 'renderDetails'>) {
   return (
     <>
       <ListPage config={config} items={state === 'loading' ? [] : items} isLoading={state === 'loading'} {...details} />
-      <DemoStateControl state={state} onChange={changeState} />
+      {stateControl && <DemoStateControl state={state} onChange={changeState} />}
     </>
   );
 }
@@ -84,7 +87,16 @@ function parseSubPath(subPath?: string): { id?: string; tab?: string } {
   return { id: id || undefined, tab: tab || undefined };
 }
 
-export function BuchungenPage({ subPath, pageHash = BUCHUNGEN_HASH }: { subPath?: string; pageHash?: string }) {
+export function BuchungenPage({
+  subPath,
+  pageHash = BUCHUNGEN_HASH,
+  stateControl = true,
+}: {
+  subPath?: string;
+  pageHash?: string;
+  /** `false` in the app "Haushaltsbuch": no control "Zustand im Katalog". */
+  stateControl?: boolean;
+}) {
   const { items, store, state, changeState } = useDemoList<Buchung>(demoBuchungen);
   const regeln = useMemo(demoRegeln, []);
   // The hash holds the open row and its tab, so that a reload shows the same details (PG-3).
@@ -115,6 +127,7 @@ export function BuchungenPage({ subPath, pageHash = BUCHUNGEN_HASH }: { subPath?
       items={items}
       state={state}
       changeState={changeState}
+      stateControl={stateControl}
       onOpenItem={openItem}
       openItemId={open?.id}
       renderDetails={(onResult) =>
@@ -145,8 +158,10 @@ export function DetailsPage({ subPath }: { subPath?: string }) {
   return <BuchungenPage subPath={subPath} pageHash={DETAILS_HASH} />;
 }
 
-export function RegelnPage() {
+export function RegelnPage({ stateControl = true }: { subPath?: string; stateControl?: boolean }) {
   const { items, store, state, changeState } = useDemoList<Regel>(demoRegeln);
   const config = useMemo(() => regelnConfig(store), [items]); // The actions read the current items.
-  return <DemoListPage config={config} items={items} state={state} changeState={changeState} />;
+  return (
+    <DemoListPage config={config} items={items} state={state} changeState={changeState} stateControl={stateControl} />
+  );
 }

@@ -469,7 +469,7 @@ export function ListTable<T extends object>({
   );
 
   // ---- Count line: only the count, or the selection with the bulk actions (TB-2 to TB-6) ----
-  const noun = total === 1 ? texts.singular : texts.plural;
+  const noun = total === 1 ? texts.singular : texts.pluralDative ?? texts.plural;
   const first = safePageIndex * pageSize + 1;
   const last = first + pageItems.length - 1;
   const countText =

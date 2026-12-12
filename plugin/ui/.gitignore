@@ -3,3 +3,5 @@ node_modules/
 dist/
 # The entry page of Vite. plugin/.gitignore ignores *.html for generated reports.
 !index.html
+# A local book for the page "Bericht" (tools/export_report_ui.py). It holds real book data.
+src/data/local.json

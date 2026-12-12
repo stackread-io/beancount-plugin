@@ -1,0 +1,109 @@
+// Reads the text of a local book (src/data/local.json, PT-0). No EUI component (IM-1).
+// tools/export_report_ui.py writes the file. It has the shape of the type `Book` (types.ts).
+// The page shows the error of a file that cannot be read in its error banner (E-16).
+import type { Book, CategoryGroup, CategoryKind, LoadError } from './types';
+
+export type LocalBookResult = { book: Book } | { error: LoadError };
+
+const KINDS: readonly CategoryKind[] = ['expense', 'income'];
+const GROUPS: readonly CategoryGroup[] = ['Einnahmen', 'Fixkosten', 'Variabel', 'Sparen und Kredit'];
+
+type Check = (value: unknown) => boolean;
+type Shape = Record<string, Check>;
+
+const isNumber: Check = (value) => typeof value === 'number' && Number.isFinite(value);
+const isText: Check = (value) => typeof value === 'string';
+const isWhole = (from: number, to: number): Check => (value) =>
+  Number.isInteger(value) && (value as number) >= from && (value as number) <= to;
+const isDate: Check = (value) =>
+  typeof value === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(value) && !Number.isNaN(Date.parse(value));
+const isOneOf = (values: readonly string[]): Check => (value) => values.includes(value as string);
+const isListOf = (check: Check, length?: number): Check => (value) =>
+  Array.isArray(value) && (length === undefined || value.length === length) && value.every(check);
+const isOptional = (check: Check): Check => (value) => value === undefined || check(value);
+const isObject = (value: unknown): value is Record<string, unknown> =>
+  typeof value === 'object' && value !== null && !Array.isArray(value);
+
+const YEAR = isWhole(1900, 9999);
+const MONTH = isWhole(1, 12);
+
+const CATEGORY: Shape = {
+  account: isText,
+  label: isText,
+  kind: isOneOf(KINDS),
+  group: isOneOf(GROUPS),
+  budget: isListOf(isNumber, 12),
+};
+const TRANSACTION: Shape = { date: isDate, account: isText, payee: isText, amount: isNumber };
+const SCHEDULE: Shape = {
+  account: isText,
+  payee: isText,
+  amount: isNumber,
+  day: isWhole(1, 31),
+  months: isListOf(MONTH),
+  year: isOptional(YEAR),
+};
+const NOTE: Shape = { account: isText, month: MONTH, text: isText };
+
+const BOOK: Shape = { year: YEAR, today: isDate, openingBalance: isNumber, overdraftLimit: isNumber };
+const LISTS: Record<string, Shape> = {
+  categories: CATEGORY,
+  transactions: TRANSACTION,
+  schedules: SCHEDULE,
+  notes: NOTE,
+};
+
+/** The first key of the object that does not pass its check, or `null`. */
+function firstWrongKey(value: Record<string, unknown>, shape: Shape): string | null {
+  return Object.keys(shape).find((key) => !shape[key](value[key])) ?? null;
+}
+
+/** The first entry that does not match the type `Book`, or `null`. */
+function firstWrongEntry(value: Record<string, unknown>): string | null {
+  const key = firstWrongKey(value, BOOK);
+  if (key) return key;
+  for (const [list, shape] of Object.entries(LISTS)) {
+    const items = value[list];
+    if (!Array.isArray(items)) return list;
+    for (const [index, item] of items.entries()) {
+      if (!isObject(item)) return `${list}[${index}]`;
+      const wrong = firstWrongKey(item, shape);
+      if (wrong) return `${list}[${index}].${wrong}`;
+    }
+  }
+  return null;
+}
+
+/**
+ * The line of a syntax error of `JSON.parse`, from 1. The browsers tell the place in different
+ * ways: "(line 5 column 3)", "at line 5 column 3", "at position 123" or a part of the text around
+ * the error ("Unexpected token ',', ...\"1,2,,3],\"... is not valid JSON"). A text that ends too
+ * early has its error in the last line. `null` when the message has no place.
+ */
+export function errorLine(text: string, message: string): number | null {
+  const line = /line (\d+)/.exec(message);
+  if (line) return Number(line[1]);
+  const position = /position (\d+)/.exec(message);
+  if (position) return text.slice(0, Number(position[1])).split('\n').length;
+  if (/end of/i.test(message)) return text.trimEnd().split('\n').length;
+  // The quoted part has the error near its middle. Use it only when the text has it once.
+  const part = /, (?:\.\.\.)?"([\s\S]+)"(?:\.\.\.)? is not valid JSON$/.exec(message)?.[1];
+  if (part && text.indexOf(part) >= 0 && text.indexOf(part) === text.lastIndexOf(part)) {
+    return text.slice(0, text.indexOf(part) + Math.floor(part.length / 2)).split('\n').length;
+  }
+  return null;
+}
+
+/** Read the text of `local.json`: the book, or the error for the error banner. */
+export function parseLocalBook(text: string): LocalBookResult {
+  let value: unknown;
+  try {
+    value = JSON.parse(text);
+  } catch (error) {
+    return { error: { line: errorLine(text, error instanceof Error ? error.message : '') } };
+  }
+  // A file with a list or a single value in place of the book has no entry to name.
+  if (!isObject(value)) return { error: { line: null } };
+  const entry = firstWrongEntry(value);
+  return entry ? { error: { line: null, entry } } : { book: value as unknown as Book };
+}

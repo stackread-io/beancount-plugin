@@ -15,7 +15,7 @@ The end user sees the product on these surfaces:
 | Tool message | Strings that an MCP tool returns, mostly errors and summaries (`plugin/mcp/beancount_mcp/*.py`) | "The book has no transactions yet." |
 | HTML report | `plugin/mcp/beancount_mcp/reporting.py`, `charts.py`, `theme.py` | `/beancount:report html` |
 | Excel workbook | `reporting.py` | Sheet names, column titles |
-| Report UI prototype | `plugin/report-ui-prototype/` (branch `claude/wonderful-feynman-036dsc`) | Tabs "Ausgaben", "Prognose" |
+| Report UI | `plugin/ui/`: the app "Haushaltsbuch" with the page "Bericht" (ADR [0007](../../../dev/adr/0007-report-in-plugin-ui.md)) | Tabs "Ausgaben", "Prognose" |
 
 ## Test
 
