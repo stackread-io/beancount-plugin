@@ -29,6 +29,7 @@ nav:
   - Quick start: quick-start/claude-desktop.md
   - Learn: learn.md
   - Guides:
+      - guides/try-the-plugin-with-a-testbuch.md
       - guides/import-a-bank-statement.md
       - guides/import-a-bank-austria-export.md
       - guides/import-a-receipt.md

@@ -119,6 +119,8 @@ a folder in the place that you selected. The folder holds the files of your book
 
 Next steps:
 
+- Try the commands on a book with example data:
+  [Try the plugin with a Testbuch](../guides/try-the-plugin-with-a-testbuch.md).
 - Import a statement or a receipt with `/beancount:ingest <file>`.
 - Make a report with `/beancount:report`.
 

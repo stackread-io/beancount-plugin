@@ -18,6 +18,7 @@ categorisation rules, the history of changes, and where the plugin and your data
 
 One task in each guide:
 
+- [Try the plugin with a Testbuch](guides/try-the-plugin-with-a-testbuch.md)
 - [Import a bank statement](guides/import-a-bank-statement.md) (CSV, OFX, QFX)
 - [Import a Bank Austria export](guides/import-a-bank-austria-export.md)
 - [Import a receipt](guides/import-a-receipt.md)

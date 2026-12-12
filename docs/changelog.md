@@ -24,6 +24,8 @@ The changes of the plugin that you can see, for each release. The newest release
   [`starter_chart`](reference/mcp-tools.md#starter_chart).
 - A Testbuch for a small business: a book with example data in its own directory, with dates up
   to the last full month. See [`create_demo_book`](reference/mcp-tools.md#create_demo_book).
+- The guide [Try the plugin with a Testbuch](guides/try-the-plugin-with-a-testbuch.md): try
+  the commands on example data, then go back to your own book.
 
 ### Changed
 
