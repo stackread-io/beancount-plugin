@@ -118,10 +118,16 @@ table layout, health and badge (eui.elastic.co/docs/components, read December 20
 - **PG-1** Build each page from the page template of the prototype: a page header with the title,
   an optional description of one sentence and the actions on the right side, then the content.
   The page header has one primary action at maximum.
-- **PG-2** Show one row of breadcrumbs per page. The last item is the current page and is not a
-  link. If there are many items, collapse the center items.
-- **PG-3** Use tabs to divide the content of one page. Tabs do not change the main navigation or the
-  breadcrumbs. Keep the selected tab in the URL hash, so that a reload shows the same tab. Use the
+  - Exception: a page that is fully empty shows only `EuiPageTemplate.EmptyPrompt`, without a
+    page header (ST-3).
+- **PG-2** Do not show a row of breadcrumbs. The page title and the current link of the side
+  menu tell the user the place ([PT-11](../design/patterns.md#pt-11-app-frame)). A sub-page has a
+  link back to its parent page above its title: "Zurück zu (Seite)".
+- **PG-15** An address that matches no page shows the empty state "Seite nicht gefunden" with
+  one action that opens an existing page (ST-1). Do not show an empty page, and do not open a
+  different page without a message.
+- **PG-3** Use tabs to divide the content of one page. Tabs do not change the main navigation.
+  Keep the selected tab in the URL hash, so that a reload shows the same tab. Use the
   medium size. Use the small size only in popovers and small panels.
   - Also keep in the URL hash the selected view of a button group that replaces the content of a
     tab, and the period of a panel (FL-8).
@@ -168,4 +174,12 @@ table layout, health and badge (eui.elastic.co/docs/components, read December 20
 - **PG-12** Text has a contrast of 4.5:1 at minimum. Controls and the marks that carry a meaning
   have a contrast of 3:1 at minimum (WCAG 2.1 AA). The user can reach each control with the
   keyboard, and the focus is visible. A dialog keeps the focus inside it and gives the focus back
-  when it closes.
+  when it closes. These limits apply in each display mode (PG-14).
+- **PG-14** The app has four display modes: the light mode and the dark mode, each with and
+  without the high contrast mode. Each view must be correct in each display mode: each chart,
+  each status color and each custom style.
+  - Use only tokens of the theme (AP-15). A fixed color value is correct in one display mode
+    only.
+  - A test computes the contrast of each status color in each display mode (HS-9).
+  - Look at each new or changed view in the light mode, in the dark mode and in the high
+    contrast mode before the review.

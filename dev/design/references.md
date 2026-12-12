@@ -141,6 +141,13 @@ The run folder is not on `main`.
   `EuiPageTemplate` with `.Sidebar`, `.Header` and `.Section`, not plain `EuiPage`.
   `EuiSideNav` takes `items`, a `heading` and `mobileTitle`. On small screens it becomes an
   accordion. Do not mix linked and not linked root items.
+- **REF-E9 Header and display modes** (`eui.elastic.co/docs/components/layout/header/`,
+  `/docs/utilities/provider/`, read 2026-12-12). `EuiHeaderLogo` shows only the Elastic logo. A
+  popover of the header (user, book) opens from an `EuiHeaderSectionItemButton`; in a fixed
+  header it needs `repositionOnScroll`. `EuiProvider` takes `colorMode` and `highContrastMode`;
+  both default to the system setting, and `forced-colors` overrides `highContrastMode`. The
+  "Complex side nav" of `EuiSideNav` has more than one top-level section and nested items
+  (`forceOpen`, `emphasize`, `icon`).
 
 ## Enforcement of design rules: diagram-design
 
