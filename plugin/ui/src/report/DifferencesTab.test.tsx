@@ -143,7 +143,7 @@ describe('tab "Unterschiede"', () => {
     ).toBeInTheDocument();
     // The related transactions of the month: date, payee and amount with cents.
     const section = within(details).getByRole('button', { name: 'Buchungen im Oktober 2026' });
-    await userEvent.click(section);
+    // The section has rows, so it is open at first (PT-8).
     expect(section).toHaveAttribute('aria-expanded', 'true');
     const table = within(details).getByRole('table');
     expect(headers(table)).toEqual(['Datum', 'Empfänger', 'Betrag']);

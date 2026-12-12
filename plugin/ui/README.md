@@ -232,6 +232,8 @@ usable (`type="push"`, H-11). Example: `BuchungenPage` in `src/catalog/ListDemoP
    back to the link of the row after the flyout closes (PG-12).
 5. Fill `overview`: `status`, at most 3 more `keyFacts` (BU-5), `reason` with value tokens
    (`{ value }`), `fields` and `related` sections. Format each value with `src/format.ts` (F-13).
+   Set `initialIsOpen` on the first related section when it has entries
+   ([PT-8](../../dev/design/patterns.md#pt-8-detail-flyout-from-a-list)).
 6. Give more tabs in `tabs`: 6 tabs at maximum, "Übersicht" included (BU-6). Keep the selected tab
    in the hash with `selectedTabId` and `onTabChange`, for example `#buchungen/b-60/verlauf`
    (PG-3).
@@ -241,6 +243,10 @@ The focus goes to the title when the flyout opens. Escape closes the flyout when
 the flyout or on no element. Escape in the list, for example in a filter popover, stays with the
 list. Below the breakpoint `l` of EUI, the flyout covers the list, and EUI closes it on each Escape.
 `DetailFlyout` calls `onClose` once for one Escape.
+
+An open related section gets the height of its content from a CSS rule of `DetailFlyout`
+(`relatedSectionClass`), not from the measurement of `EuiAccordion`. Under `StrictMode` of React 18
+(`npm run dev`), EUI 124 loses this measurement and gives the content the height 0.
 
 ## Use GroupedTrendTable
 

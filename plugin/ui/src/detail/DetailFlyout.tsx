@@ -9,7 +9,8 @@
 //     with a border; each tab with id and aria-controls, the content as its tabpanel; no href:
 //     the page writes the selected tab into the hash with onTabChange, PG-3)
 //   components/containers/accordion/ (one EuiAccordion for each related section, with an id and
-//     buttonContent, EuiSpacer between the sections)
+//     buttonContent, EuiSpacer between the sections; initialIsOpen opens a section when it is
+//     first rendered; EuiAccordion sets the height of the content from its own measurement)
 //   components/display/description-list/ (key facts in a row; the field table as type "column")
 //   components/display/health/, components/display/badge/ (status and value tokens)
 // Rules: H-11 (push flyout), PG-3 and BU-6 (tabs, 6 at maximum, medium size), BU-5 (4 key facts
@@ -18,6 +19,7 @@
 // and a noun), PG-12 (keyboard, Escape, the focus goes back to the row), F-13 (the caller formats
 // each value with format.ts).
 import { useCallback, useEffect, useId, useRef, useState, type ReactNode } from 'react';
+import { css } from '@emotion/css';
 import {
   EuiAccordion,
   EuiBadge,
@@ -78,8 +80,22 @@ export interface RelatedSection {
   /** The title with the count: "5 weitere Buchungen bei Supermarkt Nord". */
   title: string;
   content: ReactNode;
+  /** Opens the section when the flyout opens. Open the first section that has entries (PT-8). */
   initialIsOpen?: boolean;
 }
+
+// EuiAccordion measures its content with EuiResizeObserver and sets the result as the block size
+// of the content wrapper, in its style attribute. Under StrictMode of React 18 (src/mount.tsx,
+// only in `npm run dev`), EUI 124 disconnects this observer in the second run of the effects and
+// does not connect it again. The measurement then stays 0, and an open section shows no content.
+// This rule gives an open section the height of its content without the measurement of EUI. A
+// closed section keeps the block size 0 of EUI. The opacity still changes with a transition; the
+// height changes at once.
+export const relatedSectionClass = css`
+  &.euiAccordion-isOpen > .euiAccordion__childWrapper {
+    block-size: auto !important;
+  }
+`;
 
 /** The content of the tab "Übersicht", from top to bottom. */
 export interface DetailOverview {
@@ -226,6 +242,7 @@ function Overview({ overview }: { overview: DetailOverview }) {
               <EuiSpacer size="s" />
               <EuiAccordion
                 id={section.id}
+                className={relatedSectionClass}
                 buttonContent={section.title}
                 initialIsOpen={section.initialIsOpen}
                 paddingSize="s"

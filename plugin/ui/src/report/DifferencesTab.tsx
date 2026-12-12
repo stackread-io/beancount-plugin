@@ -126,6 +126,8 @@ export function DifferenceDetails({ book, difference, historyHref, onClose }: Di
             {
               id: `${difference.id}-buchungen`,
               title: sectionTitle,
+              // PT-8: the first related section is open when it has entries.
+              initialIsOpen: transactions.length > 0,
               content:
                 transactions.length > 0 ? (
                   <TransactionsTable items={transactions} caption={sectionTitle} />

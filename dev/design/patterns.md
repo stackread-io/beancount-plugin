@@ -141,6 +141,8 @@ pattern. They are examples, not a model to copy.
   `onOpenItem` of `ListTable` or `ListPage`. Use it as
   [`plugin/ui/README.md`](../../plugin/ui/README.md#use-detailflyout) tells. Model: REF-E4. Demo:
   `#buchungen` and `#details` on the catalog page.
+- **Related sections:** each section is collapsible. The first section is open at first when it
+  has entries. Each other section is closed at first.
 - **Reason sentence:** plain text with value tokens. A value token is a hollow badge; a screen
   reader reads it as plain text. The sentence has no rule yet (spec #41, Q10).
 - **Keyboard and focus:** a link in the row, Escape and the close button "Details schließen". The
