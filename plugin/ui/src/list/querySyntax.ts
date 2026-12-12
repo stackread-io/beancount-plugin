@@ -115,8 +115,8 @@ function fieldName(title: string): string {
 
 /**
  * The fields of the search syntax of a list. Each column with text, a status, tags, a number, an
- * amount or a date is a field. A filter without a column is a field with the name of its label.
- * A list needs no other configuration (spec #81).
+ * amount (also a whole or a signed amount), a date or a month is a field. A filter without a
+ * column is a field with the name of its label. A list needs no other configuration (spec #81).
  */
 export function queryFields<T>(config: ListConfig<T>): Array<QueryField<T>> {
   const fields: Array<QueryField<T>> = [];
@@ -143,10 +143,13 @@ export function queryFields<T>(config: ListConfig<T>): Array<QueryField<T>> {
         add(column.name, column.field, 'string');
         break;
       case 'amount':
+      case 'wholeAmount':
+      case 'signedAmount':
       case 'number':
         add(column.name, column.field, 'number');
         break;
       case 'date':
+      case 'month': // The value "2026-11" is the ISO form of a month.
         add(column.name, column.field, 'date');
         break;
       default:

@@ -3,6 +3,8 @@
 //
 // The hash has two parts: the path of the page ("#buchungen/b-60") and, after "?", the parameter
 // "q" with the search text. The router of the catalog reads only the path (`splitHashQuery`).
+// The router of the app gives a page the part after "?" in its sub path (the page "Bericht" reads
+// "?jahr=" from it); a list page removes it. `writeHashQuery` and `keepHashQuery` keep only "q".
 
 /** "#buchungen/b-60?q=betrag%3E100" → the path "#buchungen/b-60" and the search text "betrag>100". */
 export function splitHashQuery(hash: string): { path: string; query: string } {

@@ -55,6 +55,10 @@ change extends an existing component that all lists use.
 - A push flyout has no focus trap and no dialog role. The build moves the focus to the title,
   closes on Escape and gives the focus back to the link.
 - With the flyout open, the toolbar wraps. The build checks the toolbar (TB-2).
+- Spec #81 and ticket #83 planned this ADR as `0006-list-query-syntax.md`. `main` took the numbers
+  0006 to 0008 during the build. This ADR has the next free number, 0009.
+- The lists of the page "Bericht" use the search syntax too. A whole amount and a signed amount
+  are number fields; a month column is a date field.
 
 ## Sources
 

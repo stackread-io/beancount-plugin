@@ -82,10 +82,24 @@ function fieldFormat<T>(config: ListConfig<T>, field: QueryField<T>): ReactEleme
       </>
     );
   }
+  if (type === 'wholeAmount' || type === 'signedAmount') {
+    return (
+      <>
+        Betrag: {code('120')} oder {code('1.234,56')}.
+      </>
+    );
+  }
   if (field.kind === 'number') {
     return (
       <>
         Zahl: {code('12')} oder {code('12,5')}.
+      </>
+    );
+  }
+  if (type === 'month') {
+    return (
+      <>
+        Monat: {code('11.2026')}. Jahr: {code('2026')}.
       </>
     );
   }
@@ -131,7 +145,7 @@ export function syntaxExamples<T>(config: ListConfig<T>, fields: Array<QueryFiel
     const exact = numberField.valueOf(first) as number;
     // A whole number toward 0, so that the example finds the first item. "|| 0" removes "-0".
     const value = Math.trunc(exact) || 0;
-    const isAmount = columnType(config, numberField) === 'amount';
+    const isAmount = ['amount', 'wholeAmount', 'signedAmount'].includes(columnType(config, numberField) ?? '');
     const shown = isAmount ? formatWholeAmount(value) : formatCount(value);
     const [operator, words] = exact < 0 ? ['<=', 'kleiner oder gleich'] : ['>=', 'größer oder gleich'];
     examples.push({
