@@ -13,6 +13,9 @@ import {
   formatLongDate,
   dayTimestamp,
   formatMonth,
+  formatSignedAmount,
+  formatShortMonth,
+  formatAxisAmount,
 } from './format';
 
 describe('formatAmount (F-1, F-2, F-7)', () => {
@@ -135,5 +138,56 @@ describe('formatMonthRange (F-9, F-10)', () => {
   it('writes a range of months with an en dash without spaces', () => {
     expect(formatMonthRange('2026-01', '2026-12')).toBe('Jänner–Dezember 2026');
     expect(formatMonthRange('2025-11', '2026-02')).toBe('November 2025–Februar 2026');
+  });
+});
+
+describe('formatSignedAmount (F-4, F-2, F-5, F-7)', () => {
+  it('always shows the sign of a difference in whole euros', () => {
+    expect(formatSignedAmount(120)).toBe(`+120${NBSP}€`);
+    expect(formatSignedAmount(-80)).toBe(`${MINUS}80${NBSP}€`);
+    expect(formatSignedAmount(0)).toBe(`±0${NBSP}€`);
+  });
+  it('uses the minus sign U+2212, not the hyphen', () => {
+    expect(formatSignedAmount(-80)).toBe('−80 €');
+    expect(formatSignedAmount(-80)).not.toContain('-');
+  });
+  it('shows a value that rounds to zero as "±0 €"', () => {
+    expect(formatSignedAmount(-0.4)).toBe(`±0${NBSP}€`);
+    expect(formatSignedAmount(0.004, 2)).toBe(`±0,00${NBSP}€`);
+  });
+  it('gives 2 decimal places for exact values', () => {
+    expect(formatSignedAmount(1234.5, 2)).toBe(`+1.234,50${NBSP}€`);
+    expect(formatSignedAmount(-80.25, 2)).toBe(`${MINUS}80,25${NBSP}€`);
+  });
+});
+
+describe('formatShortMonth (F-9)', () => {
+  it('gives the Austrian short forms', () => {
+    const months = Array.from({ length: 12 }, (_, i) => formatShortMonth(`2026-${String(i + 1).padStart(2, '0')}`));
+    expect(months).toEqual([
+      'Jän.', 'Feb.', 'März', 'Apr.', 'Mai', 'Juni', 'Juli', 'Aug.', 'Sep.', 'Okt.', 'Nov.', 'Dez.',
+    ]);
+  });
+  it('accepts a full date', () => {
+    expect(formatShortMonth('2026-01-15')).toBe('Jän.');
+  });
+});
+
+describe('formatAxisAmount (F-5, D-15)', () => {
+  it('shows whole euros below 1.000', () => {
+    expect(formatAxisAmount(750)).toBe(`750${NBSP}€`);
+    expect(formatAxisAmount(-412.4)).toBe(`${MINUS}412${NBSP}€`);
+    expect(formatAxisAmount(0)).toBe(`0${NBSP}€`);
+  });
+  it('shows thousands as "Tsd." with one decimal place at maximum', () => {
+    expect(formatAxisAmount(12000)).toBe(`12${NBSP}Tsd.${NBSP}€`);
+    expect(formatAxisAmount(1500)).toBe(`1,5${NBSP}Tsd.${NBSP}€`);
+    expect(formatAxisAmount(-1000)).toBe(`${MINUS}1${NBSP}Tsd.${NBSP}€`);
+    expect(formatAxisAmount(999.6)).toBe(`1${NBSP}Tsd.${NBSP}€`);
+  });
+  it('shows millions as "Mio."', () => {
+    expect(formatAxisAmount(3_400_000)).toBe(`3,4${NBSP}Mio.${NBSP}€`);
+    expect(formatAxisAmount(3_364_726)).toBe(`3,4${NBSP}Mio.${NBSP}€`);
+    expect(formatAxisAmount(999_960)).toBe(`1${NBSP}Mio.${NBSP}€`);
   });
 });

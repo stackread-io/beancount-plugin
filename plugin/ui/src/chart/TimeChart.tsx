@@ -1,0 +1,519 @@
+// TimeChart: the base of each chart over time (pattern PT-12). One typed configuration object sets
+// the series, the bands, the reference lines and the markers. The theme, the title and the
+// accessible text are set here once, so each chart over time looks and behaves the same (D-1).
+// EUI pages (read December 2026, CR-15, IM-1):
+//   dataviz/ (the charts are one system), dataviz/theming/ (Settings baseTheme with LIGHT_THEME or
+//   DARK_THEME), dataviz/types/time-series/ (xScaleType "time"; a line for small changes),
+//   dataviz/types/categorical/ (bars), dataviz/accessibility-features/ (ariaLabelledBy,
+//   ariaDescribedBy, ariaUseDefaultSummary={false}; ariaLabelHeadingLevel applies only to
+//   ariaLabel, so the visible heading gets its level here), dataviz/sizing/ (horizontal format,
+//   legend under the chart), dataviz/dashboard-good-practices/ (panel header, titles),
+//   components/display/title/, components/navigation/link/, components/display/icon/.
+// Rules: D-1 and D-1a (one system: the same panel, palette, fonts and grid), D-2 and CR-7 (theme of
+// the library, only the margins change), D-3 (no decoration: no axis titles, no time range bar),
+// D-6a (panel header: bold title, subtitle, a link with verb and noun and an arrow icon at the
+// upper right), D-7 and D-14 (the title tells measure, unit, period and split,
+// so the axes have no title), D-12 and D-12a (two levels on the time axis), D-15 and F-5 (short
+// amounts on the value axis through format.ts), D-17 (legend only from 2 entries), D-23 (the
+// average dark, its value light in the same hue; a budget or plan dark, neutral and dashed),
+// D-24 and D-37 (a projected part in the hue of its series, with a texture or a dash and its own
+// name in the legend), D-27 (horizontal format), D-29 (the legend stays under the
+// chart at each width), D-31 to D-33 (accessible name, heading
+// level and description), D-35 (texture on projected bars), D-36 and CR-4 (each band, reference
+// line and marker has a text label, not only a color), A-10 (a count is text, not a colored
+// badge), F-13 (the caller formats each text; the axes use format.ts).
+import { useId, type ReactNode } from 'react';
+import {
+  AnnotationDomainType,
+  Axis,
+  BarSeries,
+  Chart,
+  DARK_THEME,
+  LIGHT_THEME,
+  LineAnnotation,
+  LineSeries,
+  Position,
+  RectAnnotation,
+  ScaleType,
+  Settings,
+  TextureShape,
+  Tooltip,
+  type RecursivePartial,
+  type Theme,
+} from '@elastic/charts';
+import {
+  EuiFlexGroup,
+  EuiFlexItem,
+  EuiIcon,
+  EuiLink,
+  EuiPanel,
+  EuiScreenReaderOnly,
+  EuiSpacer,
+  EuiText,
+  EuiTitle,
+  shade,
+  tint,
+  useEuiTheme,
+  type IconType,
+} from '@elastic/eui';
+import { dayTimestamp, formatAxisAmount, formatDate, formatMonth, formatShortMonth, formatWholeAmount } from '../format';
+
+/** One value: an ISO date ("2026-11-18", or "2026-11" for a month) and an amount in euro. */
+export interface TimePoint {
+  date: string;
+  value: number;
+}
+
+/**
+ * The look of a series (D-23):
+ * - `normal`: the color of the palette.
+ * - `light`: a light line of the hue, for the values next to their average.
+ * - `dark`: a dark line of the hue, for the average.
+ * - `neutral`: a dark neutral color, for a budget or a plan. Use it with `dashedLine`.
+ */
+export type SeriesTone = 'normal' | 'light' | 'dark' | 'neutral';
+
+export interface TimeSeries {
+  /** A unique id in the chart. */
+  id: string;
+  /** The name in the legend and in the tooltip, for example "Ausgegeben". */
+  label: string;
+  /** `bar` for amounts per period, `line` for small changes (C-4), `dashedLine` for a plan. */
+  type: 'bar' | 'line' | 'dashedLine';
+  /** The values in date order. */
+  data: TimePoint[];
+  /** The index of the hue in the palette of the theme. Default: the order of the series. */
+  hue?: number;
+  tone?: SeriesTone;
+  /**
+   * The values from this date on are projected (D-37): the same hue, with a texture (bars) or a
+   * dash (lines), and their own name in the legend, for example "Erwartet bis Monatsende".
+   */
+  projected?: { from: string; label: string };
+}
+
+/** A band above or below a threshold, from a date on (D-36). */
+export interface TimeBand {
+  side: 'above' | 'below';
+  threshold: number;
+  /** The first date of the band. Without a date, the band covers the whole time axis. */
+  from?: string;
+  /** The text label of the band, for example "Über Plan" (D-36, CR-4). */
+  label: string;
+}
+
+/** A horizontal line at a value, or a vertical line at a date, with a text label (D-36). */
+export type ReferenceLine =
+  | { axis: 'value'; value: number; label: string }
+  | { axis: 'time'; date: string; label: string };
+
+/** A vertical marker at a date with an icon and a text label (D-36). */
+export interface TimeMarker {
+  date: string;
+  /** The text label, for example "Plan überschritten am 18.11.2026". */
+  label: string;
+  /** An EUI icon. Default: "flag". */
+  icon?: IconType;
+  /** A count as text, for example "8 Überschreitungen" (CR-4, A-10). Above the plot, it replaces the label. */
+  count?: string;
+}
+
+export interface TimeChartProps {
+  /** Visible title with the measure, the unit, the period and the split (D-7). It is the accessible name. */
+  title: string;
+  /** The heading level of the title (D-32). Default: 2. */
+  titleLevel?: 2 | 3 | 4;
+  /** Optional subtitle under the title in regular text (D-6a), for example "Jänner–Dezember 2026". */
+  subtitle?: string;
+  /** Optional link at the upper right of the header: verb and noun, for example "Verlauf ansehen" (D-6a, CR-2). */
+  link?: { label: string; href: string };
+  /** The main message of the chart in one or two sentences (D-33). Screen readers read it. */
+  description: string;
+  series: TimeSeries[];
+  /** The unit of the time axis: one value per day or per month. */
+  unit: 'day' | 'month';
+  bands?: TimeBand[];
+  referenceLines?: ReferenceLine[];
+  markers?: TimeMarker[];
+  /**
+   * The text line under the chart (CR-4, D-36). Without it, the line shows the label of each band.
+   * With it, name each band in this text.
+   */
+  explanation?: string;
+  /** The range of the value axis. Default: the range of the data. */
+  valueDomain?: { min: number; max: number };
+  /** The format of the value axis. Default: `formatAxisAmount()` (F-5). The tooltip shows whole euros. */
+  valueFormat?: (value: number) => string;
+  /** The height of the plot in pixels. A time series needs a horizontal format (D-27). */
+  height?: number;
+  /** `false` when the page already puts the chart into a panel. Default: `true`. */
+  panel?: boolean;
+}
+
+/** The labels of the legend entries: each series and each projected part. */
+export function legendEntries(series: TimeSeries[]): string[] {
+  return series.flatMap((item) => (item.projected ? [item.label, item.projected.label] : [item.label]));
+}
+
+/** The date of a timestamp of the time axis, as an ISO date "2026-11-18". */
+function isoDate(timestamp: number): string {
+  return new Date(timestamp).toISOString().slice(0, 10);
+}
+
+interface Part {
+  id: string;
+  name: string;
+  points: { x: number; y: number }[];
+  projected: boolean;
+}
+
+/** Split a series into its actual part and its projected part (D-37). */
+function splitSeries(item: TimeSeries): Part[] {
+  const points = item.data.map((point) => ({ date: point.date, x: dayTimestamp(point.date), y: point.value }));
+  if (!item.projected) return [{ id: item.id, name: item.label, points, projected: false }];
+  const from = dayTimestamp(item.projected.from);
+  const actual = points.filter((point) => point.x < from);
+  let projected = points.filter((point) => point.x >= from);
+  // A projected line starts at the last actual value, so the two parts touch.
+  if (item.type !== 'bar' && actual.length > 0) projected = [actual[actual.length - 1], ...projected];
+  return [
+    { id: item.id, name: item.label, points: actual, projected: false },
+    { id: `${item.id}-projected`, name: item.projected.label, points: projected, projected: true },
+  ];
+}
+
+export function TimeChart({
+  title,
+  titleLevel = 2,
+  subtitle,
+  link,
+  description,
+  series,
+  unit,
+  bands = [],
+  referenceLines = [],
+  markers = [],
+  explanation,
+  valueDomain,
+  valueFormat = formatAxisAmount,
+  height = 280,
+  panel = true,
+}: TimeChartProps) {
+  const { colorMode, euiTheme } = useEuiTheme();
+  const titleId = useId();
+  const descriptionId = useId();
+  const baseTheme = colorMode === 'DARK' ? DARK_THEME : LIGHT_THEME;
+  const palette = baseTheme.colors.vizColors ?? [];
+  const Heading = `h${titleLevel}` as const;
+
+  // D-17: a legend only for 2 entries or more. It is under the chart at each width (D-29).
+  const showLegend = legendEntries(series).length >= 2;
+  // D-36: room above the plot for the labels of the markers and the date lines. Room at the right
+  // for the labels of the value lines. No other theme value changes (D-2).
+  const hasTopLabels = markers.length > 0 || referenceLines.some((line) => line.axis === 'time');
+  const hasRightLabels = referenceLines.some((line) => line.axis === 'value');
+  const theme: RecursivePartial<Theme> = {
+    chartMargins: { top: hasTopLabels ? 28 : 0, right: hasRightLabels ? 56 : 0 },
+  };
+
+  const colorOf = (item: TimeSeries, index: number): string => {
+    if (item.tone === 'neutral') return euiTheme.colors.darkShade;
+    const hue = palette[(item.hue ?? index) % Math.max(palette.length, 1)] ?? euiTheme.colors.primary;
+    // D-23: the average has more contrast to the background than its values. On a dark
+    // background, the lighter color has more contrast.
+    const strong = colorMode === 'DARK' ? tint : shade;
+    const weak = colorMode === 'DARK' ? shade : tint;
+    if (item.tone === 'light') return weak(hue, 0.45);
+    if (item.tone === 'dark') return strong(hue, 0.35);
+    return hue;
+  };
+
+  const tooltipHeader = ({ value }: { value: unknown }) =>
+    unit === 'month' ? formatMonth(isoDate(Number(value))) : formatDate(isoDate(Number(value)));
+
+  const legendItems: LegendItem[] = series.flatMap((item, index) => {
+    const color = colorOf(item, index);
+    const shape = item.type === 'bar' ? 'bar' : 'line';
+    const main = { label: item.label, color, shape, pattern: item.type === 'dashedLine' } as const;
+    return item.projected ? [main, { label: item.projected.label, color, shape, pattern: true }] : [main];
+  });
+
+  const seriesElements = series.flatMap((item, index) => {
+    const color = colorOf(item, index);
+    return splitSeries(item).map((part) => {
+      const common = {
+        id: part.id,
+        name: part.name,
+        data: part.points,
+        xAccessor: 'x',
+        yAccessors: ['y'],
+        xScaleType: ScaleType.Time,
+        yScaleType: ScaleType.Linear,
+        timeZone: 'UTC',
+        color,
+        // F-5: the tooltip shows whole euros: "2.812 €", not the short value of the axis.
+        tickFormat: formatWholeAmount,
+      };
+      if (item.type === 'bar') {
+        return (
+          <BarSeries
+            key={part.id}
+            {...common}
+            // The actual and the projected part share one slot of the time axis: they have no
+            // common date, so the stack puts each bar at its full width on its date.
+            stackAccessors={['x']}
+            // D-35, D-37: the projected bars have a light fill with a texture in the same hue.
+            barSeriesStyle={
+              part.projected
+                ? {
+                    rect: {
+                      opacity: 0.25,
+                      texture: { shape: TextureShape.Line, rotation: 45, spacing: 5, stroke: color, strokeWidth: 1.5, opacity: 1 },
+                    },
+                  }
+                : undefined
+            }
+          />
+        );
+      }
+      const dashed = item.type === 'dashedLine' || part.projected;
+      return (
+        <LineSeries
+          key={part.id}
+          {...common}
+          lineSeriesStyle={{
+            line: { strokeWidth: 2, ...(dashed ? { dash: [6, 4] } : {}) },
+            ...(dashed || item.tone === 'neutral' ? { point: { visible: 'never' as const } } : {}),
+          }}
+        />
+      );
+    });
+  });
+
+  const chart = (
+    <>
+      {/* D-6a: the bold title at the upper left, the link at the upper right. */}
+      <EuiFlexGroup gutterSize="m" alignItems="flexStart" justifyContent="spaceBetween" responsive={false}>
+        <EuiFlexItem>
+          <EuiTitle size="xs">
+            <Heading id={titleId}>{title}</Heading>
+          </EuiTitle>
+          {subtitle && (
+            <EuiText size="s">
+              <p>{subtitle}</p>
+            </EuiText>
+          )}
+        </EuiFlexItem>
+        {link && (
+          <EuiFlexItem grow={false}>
+            <EuiText size="s">
+              <EuiLink href={link.href}>
+                {link.label} <EuiIcon type="arrowRight" size="s" aria-hidden />
+              </EuiLink>
+            </EuiText>
+          </EuiFlexItem>
+        )}
+      </EuiFlexGroup>
+      <EuiScreenReaderOnly>
+        <p id={descriptionId}>{description}</p>
+      </EuiScreenReaderOnly>
+      <EuiSpacer size="s" />
+      <div style={{ height }}>
+        <Chart>
+          <Settings
+            // D-2: the chart theme of the library for the light and the dark mode. The app loads the
+            // CSS file of the same mode (plugin/ui/README.md).
+            baseTheme={baseTheme}
+            theme={theme}
+            // D-31, D-33: the visible title is the name, the hidden text is the description.
+            ariaLabelledBy={titleId}
+            ariaDescribedBy={descriptionId}
+            ariaUseDefaultSummary={false}
+            // TimeChart draws its own legend under the chart (TimeLegend): it shows the dash and the
+            // texture of each entry, so a projected part differs from its series without color
+            // (CR-4, D-37). The legend of the library shows only a colored dot, and in React
+            // StrictMode it stays at the right side.
+            showLegend={false}
+            // The labels of the time axis in German: "November 2026" (F-9, F-10).
+            locale="de-AT"
+          />
+          {/* F-8, F-10: the date in the tooltip as "18.11.2026" or "November 2026". */}
+          <Tooltip headerFormatter={tooltipHeader} />
+          {bands.map((band, index) => (
+            <RectAnnotation
+              key={`band-${index}`}
+              id={`band-${index}`}
+              // The band goes from the threshold to the top (above) or to the bottom (below) of the
+              // value axis, from its date to the end of the time axis.
+              dataValues={[
+                {
+                  coordinates: {
+                    ...(band.side === 'above' ? { y0: band.threshold } : { y1: band.threshold }),
+                    ...(band.from ? { x0: dayTimestamp(band.from) } : {}),
+                  },
+                  details: band.label,
+                },
+              ]}
+            />
+          ))}
+          {referenceLines.map((line, index) => (
+            <LineAnnotation
+              key={`reference-${index}`}
+              id={`reference-${index}`}
+              domainType={line.axis === 'value' ? AnnotationDomainType.YDomain : AnnotationDomainType.XDomain}
+              dataValues={[
+                { dataValue: line.axis === 'value' ? line.value : dayTimestamp(line.date), details: line.label },
+              ]}
+              style={{ line: { stroke: euiTheme.colors.darkShade, strokeWidth: 1, opacity: 1 } }}
+              // The library draws a label only with a marker, so the label is the marker.
+              marker={
+                <EuiText size="xs">
+                  <span>{line.label}</span>
+                </EuiText>
+              }
+              markerPosition={line.axis === 'value' ? Position.Right : Position.Top}
+            />
+          ))}
+          {markers.map((marker, index) => (
+            <LineAnnotation
+              key={`marker-${index}`}
+              id={`marker-${index}`}
+              domainType={AnnotationDomainType.XDomain}
+              dataValues={[{ dataValue: dayTimestamp(marker.date), details: marker.label }]}
+              marker={<EuiIcon type={marker.icon ?? 'flag'} aria-hidden />}
+              markerBody={
+                <EuiText size="xs">
+                  <span>{marker.count ?? marker.label}</span>
+                </EuiText>
+              }
+              markerPosition={Position.Top}
+            />
+          ))}
+          {unit === 'day' ? (
+            // D-12, D-12a: two levels on the time axis, the days and under them the month.
+            <Axis id="time" position={Position.Bottom} timeAxisLayerCount={2} gridLine={{ visible: true }} />
+          ) : (
+            // F-9: the short month names "Jän.", "März" through format.ts. The library ignores a
+            // tick format on an axis with two levels (its default), so this axis has one level. The
+            // year is the only context: the title tells it (D-7, D-14).
+            <Axis
+              id="time"
+              position={Position.Bottom}
+              timeAxisLayerCount={0}
+              gridLine={{ visible: true }}
+              tickFormat={(value: number) => formatShortMonth(isoDate(value))}
+            />
+          )}
+          <Axis
+            id="value"
+            position={Position.Left}
+            tickFormat={valueFormat}
+            gridLine={{ visible: true }}
+            domain={valueDomain}
+          />
+          {seriesElements}
+        </Chart>
+      </div>
+      {showLegend && <TimeLegend entries={legendItems} />}
+      <Notes explanation={explanation} bands={bands} markers={markers} />
+    </>
+  );
+
+  return panel ? <EuiPanel hasBorder>{chart}</EuiPanel> : <div>{chart}</div>;
+}
+
+interface LegendItem {
+  label: string;
+  color: string;
+  shape: 'bar' | 'line';
+  /** A dash (line) or a texture (bar). */
+  pattern: boolean;
+}
+
+/** D-17, D-37, CR-4: the legend under the chart. Each entry shows the color and the line style or fill. */
+function TimeLegend({ entries }: { entries: LegendItem[] }) {
+  const patternId = useId();
+  return (
+    <>
+      <EuiSpacer size="s" />
+      <EuiFlexGroup gutterSize="m" responsive={false} wrap component="ul" aria-label="Legende">
+        {entries.map((entry, index) => (
+          <EuiFlexItem key={index} grow={false} component="li">
+            <EuiText size="xs">
+              <span>
+                <svg width="16" height="10" aria-hidden="true" style={{ marginRight: 4, verticalAlign: 'middle' }}>
+                  {entry.shape === 'line' ? (
+                    <line
+                      x1="0"
+                      y1="5"
+                      x2="16"
+                      y2="5"
+                      stroke={entry.color}
+                      strokeWidth="2"
+                      strokeDasharray={entry.pattern ? '4 2' : undefined}
+                    />
+                  ) : entry.pattern ? (
+                    <>
+                      <defs>
+                        <pattern
+                          id={`${patternId}-${index}`}
+                          width="4"
+                          height="4"
+                          patternUnits="userSpaceOnUse"
+                          patternTransform="rotate(45)"
+                        >
+                          <line x1="0" y1="0" x2="0" y2="4" stroke={entry.color} strokeWidth="1.5" />
+                        </pattern>
+                      </defs>
+                      <rect width="16" height="10" fill={entry.color} fillOpacity="0.25" />
+                      <rect width="16" height="10" fill={`url(#${patternId}-${index})`} />
+                    </>
+                  ) : (
+                    <rect width="16" height="10" fill={entry.color} />
+                  )}
+                </svg>
+                {entry.label}
+              </span>
+            </EuiText>
+          </EuiFlexItem>
+        ))}
+      </EuiFlexGroup>
+    </>
+  );
+}
+
+/** CR-4, D-36: the text line under the chart explains the bands and the markers without color. */
+function Notes({
+  explanation,
+  bands,
+  markers,
+}: {
+  explanation?: string;
+  bands: TimeBand[];
+  markers: TimeMarker[];
+}) {
+  const items: ReactNode[] = [];
+  if (explanation) items.push(<span>{explanation}</span>);
+  else bands.forEach((band) => items.push(<span>{band.label}</span>));
+  markers.forEach((marker) =>
+    items.push(
+      <span>
+        <EuiIcon type={marker.icon ?? 'flag'} size="s" aria-hidden /> {marker.label}
+        {marker.count ? `: ${marker.count}` : ''}
+      </span>,
+    ),
+  );
+  if (items.length === 0) return null;
+  return (
+    <>
+      <EuiSpacer size="s" />
+      <EuiFlexGroup gutterSize="m" responsive={false} wrap>
+        {items.map((item, index) => (
+          <EuiFlexItem key={index} grow={false}>
+            <EuiText size="xs">{item}</EuiText>
+          </EuiFlexItem>
+        ))}
+      </EuiFlexGroup>
+    </>
+  );
+}

@@ -2,7 +2,8 @@
 // No EUI page: this module has no EUI component (dev/design-standard/implementation.md, IM-1).
 //
 // Rules: F-1 (amount "1.234,56 €"), F-2 (minus sign U+2212), F-4 (sign of a change),
-// F-7 (no-break space before the unit), F-8 (date "07.12.2026"), F-9 ("Jänner"),
+// F-5 (whole euros, "Tsd." and "Mio." on axes), F-7 (no-break space before the unit),
+// F-8 (date "07.12.2026"), F-9 ("Jänner", "Jän."),
 // F-13 (one function for each type of value), F-14 (no de-AT number format).
 
 /** Minus sign U+2212 (F-2). */
@@ -32,6 +33,15 @@ const MONTHS = [
   'Juli', 'August', 'September', 'Oktober', 'November', 'Dezember',
 ] as const;
 
+// F-9: the short forms of the month names on axes and in narrow columns.
+const SHORT_MONTHS = [
+  'Jän.', 'Feb.', 'März', 'Apr.', 'Mai', 'Juni',
+  'Juli', 'Aug.', 'Sep.', 'Okt.', 'Nov.', 'Dez.',
+] as const;
+
+// F-5: "3,4 Mio. €": one decimal place at maximum.
+const shortFormat = new Intl.NumberFormat('de-DE', { maximumFractionDigits: 1 });
+
 /** Replace the hyphen-minus of Intl with the minus sign U+2212 (F-2). */
 function withMinusSign(text: string): string {
   return text.replace(/-/g, MINUS);
@@ -51,6 +61,29 @@ export function formatAmount(value: number): string {
 /** Amount in whole euros for charts, metrics and summaries: "1.012 €", "−412 €" (F-1, F-5). */
 export function formatWholeAmount(value: number): string {
   return withMinusSign(wholeAmountFormat.format(noNegativeZero(value, 0)));
+}
+
+/**
+ * Difference with a sign: "+120 €", "−80 €", "±0 €" (F-4, F-2, F-7). Whole euros by default
+ * (F-5); `digits` 2 gives "+120,50 €" for tables with exact values.
+ */
+export function formatSignedAmount(value: number, digits: 0 | 2 = 0): string {
+  const rounded = noNegativeZero(value, digits);
+  const text = digits === 2 ? formatAmount(Math.abs(rounded)) : formatWholeAmount(Math.abs(rounded));
+  if (rounded === 0) return `±${text}`;
+  return `${rounded > 0 ? '+' : MINUS}${text}`;
+}
+
+/**
+ * Amount on a value axis (F-5, D-15): whole euros below 1.000 ("750 €"), then "Tsd." and "Mio."
+ * with one decimal place at maximum: "12 Tsd. €", "3,4 Mio. €", "−1,5 Tsd. €".
+ */
+export function formatAxisAmount(value: number): string {
+  const size = Math.abs(value);
+  if (Math.round(size) < 1000) return formatWholeAmount(value);
+  // 999.960 € rounds to "1.000 Tsd. €": show it as "1 Mio. €".
+  const [divisor, unit] = Math.round(size / 100) < 10_000 ? [1000, 'Tsd.'] : [1_000_000, 'Mio.'];
+  return withMinusSign(`${shortFormat.format(noNegativeZero(value / divisor, 1))}${NBSP}${unit}${NBSP}€`);
 }
 
 /** Count or whole number: "1.234", "−12" (F-1, F-2). */
@@ -111,6 +144,11 @@ export function formatLongDate(value: string | Date): string {
 export function formatMonth(value: string | Date): string {
   const { year, month } = dateParts(value);
   return `${MONTHS[month - 1]} ${year}`;
+}
+
+/** Short month name on an axis or in a narrow column: "Jän.", "März", "Dez." (F-9). */
+export function formatShortMonth(value: string | Date): string {
+  return SHORT_MONTHS[dateParts(value).month - 1];
 }
 
 /**

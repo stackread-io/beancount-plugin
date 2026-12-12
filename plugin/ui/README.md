@@ -1,11 +1,11 @@
 # plugin/ui: reusable EUI components
 
-This package holds one reusable React component for each of the patterns PT-7 to PT-11
+This package holds one reusable React component for each of the patterns PT-7 to PT-12
 ([`dev/design/patterns.md`](../../dev/design/patterns.md)). Each component applies the
 [design standard](../../dev/design-standard.md) and the
 [language standard](../../dev/language-standard.md) once. A catalog page shows each component with
 demo data. The decisions are in spec #41 and
-[ADR 0005](../../dev/adr/0005-eui-component-library.md).
+[ADR 0005](../../dev/adr/0005-eui-component-library.md). `TimeChart` (PT-12) comes from spec #73.
 
 The end user does not see this package yet. It has no real book data.
 
@@ -16,7 +16,7 @@ Run these commands in `plugin/ui/`:
 | Command | Result |
 | --- | --- |
 | `npm ci` | Installs the dependencies from `package-lock.json`. |
-| `npm run dev` | Starts the catalog page on <http://localhost:5173/#rahmen>. The lists are on `#buchungen` and `#regeln`, the grouped table with trend on `#trend`. `#details` opens the details of the newest transaction. |
+| `npm run dev` | Starts the catalog page on <http://localhost:5173/#rahmen>. The lists are on `#buchungen` and `#regeln`, the grouped table with trend on `#trend`, the four time charts on `#zeitverlauf`. `#details` opens the details of the newest transaction. |
 | `npm test` | Runs the unit tests (Vitest, Testing Library). |
 | `npm run build` | Runs the type check, then builds the catalog page into `dist/`. |
 
@@ -41,8 +41,9 @@ Run these commands in `plugin/ui/`:
 | `src/trend/ChangeIndicator.tsx` | `ChangeIndicator` (PT-7): the change with an arrow icon and the text of `formatChangeOrNew()`. |
 | `src/detail/DetailFlyout.tsx` | `DetailFlyout` (PT-8): push flyout with title, date, header actions, tabs, key facts, reason sentence with value tokens, field table, related sections, one primary action in the footer. |
 | `src/event/EventDetailPage.tsx` | `EventDetailPage` (PT-9): title sentence, status badge, one primary action, tabs, facts, chart panel, history panel. |
-| `src/event/ThresholdChart.tsx` | `ThresholdChart` (PT-9): actual and plan over time, a band above the threshold and a marker. |
-| `src/format.ts` | Shared format functions for amounts, whole amounts, counts, count ranges, changes, changes or "Neu", dates, long dates, months and ranges of months (F-13), and `dayTimestamp()` for the x values of a time chart. |
+| `src/event/ThresholdChart.tsx` | `ThresholdChart` (PT-9): actual and plan over time, a band above the threshold and a marker. A configuration of `TimeChart`. |
+| `src/chart/TimeChart.tsx` | `TimeChart` (PT-12): a panel with a header, one chart over time, a legend from 2 entries and a text line. One configuration object sets the series, the bands, the reference lines and the markers. |
+| `src/format.ts` | Shared format functions for amounts, whole amounts, signed differences (`formatSignedAmount()`), amounts on an axis (`formatAxisAmount()`), counts, count ranges, changes, changes or "Neu", dates, long dates, months, short months (`formatShortMonth()`) and ranges of months (F-13), and `dayTimestamp()` for the x values of a time chart. |
 | `src/i18n.ts` | German texts for the English defaults of EUI (CR-1). |
 | `src/catalog/` | The catalog page. It follows `location.hash`. `catalogPages` in `Catalog.tsx` maps each hash to its page. The part of the hash after `/` goes to the page as `subPath`, for example the tab in `#ereignis/plan`. |
 | `src/demo/` | Demo data, the demo menu, the list configurations "Buchungen" and "Regeln" and the grouped table "Ausgaben nach Empfänger" of the catalog page. |
@@ -154,6 +155,43 @@ error without `ariaLabel` or `ariaDescription`.
    (PG-3).
 5. Give `ThresholdChart` a title with the measure, the unit and the period (D-7), a description
    with the main message (D-33) and a text that explains the band without color (CR-4, D-36).
+
+## Use TimeChart
+
+`TimeChart` (PT-12) shows each chart over time. Do not build a new chart over time with
+`@elastic/charts`: write a configuration of `TimeChart`. Examples: `src/catalog/TimeChartPage.tsx`
+(4 charts) and `src/event/ThresholdChart.tsx`.
+
+1. Import the CSS file of `@elastic/charts` for the color mode, as step 1 of
+   [Use EventDetailPage and ThresholdChart](#use-eventdetailpage-and-thresholdchart) tells.
+2. Write a `title` with the measure, the unit, the period and the split (D-7), for example
+   "Ausgaben in € je Monat, 2026: ausgegeben, erwartet und Budget". The axes have no title. Give a
+   `description` with the main message in one or two sentences (D-33). Set `titleLevel` when the
+   page needs a level other than 2 (D-32).
+3. Set `unit`: `day` for one value per day (ISO date "2026-11-18"), `month` for one value per
+   month ("2026-11").
+4. Give one entry in `series` for each series. Set `type`:
+   - `bar` for amounts per period, `line` for small changes (C-4), `dashedLine` for a plan.
+   - For a budget or a plan, set `tone: 'neutral'` with `dashedLine` (D-23).
+   - For a value and its average, give both the same `hue`. Set `tone: 'light'` on the value and
+     `tone: 'dark'` on the average (D-23).
+   - For projected values, set `projected` with the first projected date and a name for the
+     legend, for example "Erwartet bis Monatsende" (D-37).
+5. Optional: give `bands` (`above` or `below` a threshold, from a date), `referenceLines` (at a
+   value or at a date) and `markers` (date, icon, label, optional count as text). Give each one a
+   text label (D-36). The text line under the chart shows the label of each band. If you give an
+   `explanation`, it replaces the band labels: name each band in it (CR-4).
+6. Optional: give `subtitle` and a `link` with verb and noun, for example "Verlauf ansehen"
+   (D-6a, CR-2).
+7. Format each text with `src/format.ts` before you give it to the chart (F-13). The value axis
+   uses `formatAxisAmount()` ("12 Tsd. €") and the tooltip uses `formatWholeAmount()` (F-5). Give
+   `valueFormat` only for a different axis format.
+8. Set `panel={false}` only when the page already puts the chart into a panel, for example
+   `EventDetailPage`.
+
+The legend comes from `TimeChart`, not from `@elastic/charts`. It shows the line style and the
+texture of each entry, so a projected part differs from its series without color (CR-4). The
+legend of the library stays at the right side in React `StrictMode` (`npm run dev`).
 
 ## Add a component
 

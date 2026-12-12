@@ -16,6 +16,7 @@ export const catalogMenu: MenuConfig = {
         { label: 'Details', hash: '#details' },
         { label: 'Verlauf nach Gruppe', hash: '#trend' },
         { label: 'Ereignis', hash: '#ereignis' },
+        { label: 'Zeitverlauf', hash: '#zeitverlauf' },
       ],
     },
   ],
