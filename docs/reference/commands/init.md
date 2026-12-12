@@ -3,13 +3,13 @@
 ## What it does
 
 `/beancount:init` creates a local book and offers a starter chart of accounts. It asks you for
-the directory of the book before it creates the book.
+the folder of the book before it creates the book.
 
 ## When to reach for it
 
 Type `/beancount:init [name] [currency]`. Use this once, when you start with the plugin, or when
-you want a second book in a different directory. For a book that already exists in a different
-directory, use [`/beancount:location`](location.md).
+you want a second book in a different folder. For a book that already exists in a different
+folder, use [`/beancount:location`](location.md).
 
 | Argument | Meaning | Default |
 | --- | --- | --- |
@@ -24,27 +24,30 @@ directory, use [`/beancount:location`](location.md).
 ## The setup
 
 1. The plugin shows where the book goes. If a book exists there, the command skips to step 4.
-2. You give the directory. The default is `~/.beancount/main`. Any local directory works. See
+2. You give the folder. The default is `~/.beancount/main`, a hidden folder. Any local
+   folder works, for example `Documents/Beancount`. See
    [Location of your data](../../learn.md#location-of-your-data).
-3. The plugin creates the book: a git repository of `.beancount` files. If you gave a directory,
-   the plugin saves it as the location of the book.
-4. You select the language of the starter chart: `de-AT` (German names, Austrian terms) or `en`.
+3. The plugin creates the book: a folder of `.beancount` files with a history. If you gave a
+   folder, the plugin saves it as the location of the book.
+4. You select the language of the starter chart: German (Austria), code `de-AT`, with German
+   account names and Austrian terms, or English, code `en`.
    Claude shows the accounts. You remove the accounts that you do not want. Then Claude opens
    the other accounts. You can decline the chart.
 
-`/beancount:init` does not overwrite files. If the directory already has files with the names of
+`/beancount:init` does not overwrite files. If the folder already has files with the names of
 the files of a book, the command stops and shows the names.
 
 ## It's working if
 
 - Claude shows the location, the currency and the number of accounts of the new book.
-- The directory has the file `main.beancount` and a `.git` directory.
+- The folder has the file `main.beancount` and a hidden `.git` folder. The `.git`
+  folder holds the history.
 
 ## Where it fits
 
 A setup that runs once. Next, import a statement with [`/beancount:ingest`](ingest.md). To
-change the directory later, use [`/beancount:location`](location.md).
+change the folder later, use [`/beancount:location`](location.md).
 
-MCP tools: [`book_location`](../mcp-tools.md#book_location),
+Details for the curious (MCP tools): [`book_location`](../mcp-tools.md#book_location),
 [`create_book`](../mcp-tools.md#create_book), [`starter_chart`](../mcp-tools.md#starter_chart),
 [`open_accounts`](../mcp-tools.md#open_accounts), [`book_status`](../mcp-tools.md#book_status).

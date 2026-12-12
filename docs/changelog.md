@@ -24,6 +24,8 @@ The changes of the plugin that you can see, for each release. The newest release
 
 ### Changed
 
+- [Learn](learn.md) and the command pages use plain words. Learn tells how to make a backup of
+  the book and how to show hidden folders.
 - The documentation for end users moved to `docs/`. The [index](README.md) links to each page.
 - The [README of the repository](https://github.com/b0r1sp/beancount-plugin#readme) is a landing
   page with a section for users and a section for developers.

@@ -3,21 +3,24 @@
 The concepts of the plugin, in learning order. Each section starts with a problem and gives the
 concept that solves it. Read the sections in order: a section uses only the concepts before it.
 
-For the steps of one task, see the [Guides](README.md#guides). For each command, MCP tool and
-environment variable, see the [Reference](README.md#reference).
+For the steps of one task, see the [Guides](README.md#guides). For each command, see the
+[Reference](README.md#reference).
 
 ## What the plugin does for you
 
 You want to know where your money goes. A bank app shows one account at a time. A spreadsheet
-needs hours of typing each month, and one wrong formula changes each total. A chat with an LLM is
-fast, but an LLM can invent a number or change an amount.
+needs hours of typing each month, and one wrong formula changes each total. A chat with an AI is
+fast, but an AI can invent a number or change an amount.
+
+The AI in your chat with Claude is an **LLM** (large language model): the AI model of Claude. It
+reads and writes text. It does not calculate reliably.
 
 The plugin gives you a book of all your accounts, and you keep it in a chat with Claude:
 
 - You import a bank statement or a receipt, or you write a payment in your own words.
 - Claude selects the accounts. You check each proposal before it goes into the book.
-- [Beancount](https://github.com/beancount/beancount), an open-source bookkeeping program,
-  checks each entry and calculates each number. The LLM calculates nothing.
+- [Beancount](https://github.com/beancount/beancount), a free bookkeeping program, checks each
+  entry and calculates each number. The LLM calculates nothing.
 - The book is a set of text files on your computer. Each change is in a history, and you can
   undo it.
 
@@ -41,6 +44,8 @@ The groceries payment is one transaction with two postings:
   Assets:Bank:Checking      -54.20 EUR
 ```
 
+You do not type these lines. Claude proposes them, and you check them.
+
 The accounts have five kinds. The first part of the name gives the kind:
 
 | Kind | Holds | Example |
@@ -53,8 +58,7 @@ The accounts have five kinds. The first part of the name gives the kind:
 
 The list of accounts is the **chart of accounts**. An account must be open before a transaction
 can use it. [`/beancount:init`](reference/commands/init.md) offers a starter chart of accounts
-in German (Austria) or English. The MCP tool [`starter_chart`](reference/mcp-tools.md#starter_chart)
-makes it.
+in German (Austria) or English.
 
 <details>
 <summary>More about the notation</summary>
@@ -63,7 +67,7 @@ This notation is the text format of Beancount. A `*` after the date marks a sett
 transaction. A `!` marks a transaction that you must check (see
 [Proposal and preview](#proposal-and-preview)). The first text is the payee, the second text is
 the description. The Beancount site has an
-[introduction to journal entries](https://beancount.io/de/blog/2025/09/02/journal-entries-in-beancount).
+[introduction to journal entries](https://beancount.io/blog/2025/09/02/journal-entries-in-beancount).
 
 </details>
 
@@ -72,14 +76,14 @@ Next: [the book](#the-book) keeps these transactions.
 ## The book
 
 You want your numbers in one place, readable without a special program, and not on a server of
-a different company.
+a different company. A server is a computer on the internet that keeps data for many people.
 
-The **book** is a Beancount ledger: a directory of plain text files with the extension
+The **book** is a folder of plain text files on your computer. The files have the extension
 `.beancount`. The file `main.beancount` is the start file. It includes the other files. You can
-open each file in a text editor. The book is on your computer, in a directory that you select.
+open each file in a text editor. You select the folder of the book.
 
-The book is also a git repository. git is a program that records each version of a set of files.
-Thus, the book has a [history](#git-history-and-undo).
+The plugin also keeps a history of the book with **git**. git is a free program that saves each
+version of a set of files. Thus, the book has a [history](#git-history-and-undo).
 
 You create the book with [`/beancount:init`](reference/commands/init.md):
 
@@ -87,8 +91,8 @@ You create the book with [`/beancount:init`](reference/commands/init.md):
 /beancount:init Household EUR
 ```
 
-The plugin creates the directory with `main.beancount`, the files that it includes, and a
-`.git` directory.
+The plugin creates the folder with `main.beancount` and the files that it includes. It also
+creates a hidden folder `.git`. This folder holds the history.
 
 Next: [Beancount checks](#beancount-does-the-bookkeeping-not-the-llm) each change of the book.
 The [location of your data](#location-of-your-data) tells where the book is.
@@ -98,46 +102,46 @@ The [location of your data](#location-of-your-data) tells where the book is.
 An LLM can calculate a wrong total, or change a digit of an amount when it copies a row. In a
 book, one wrong number makes each total after it wrong.
 
-**Beancount and the code of the plugin process all transactions deterministically.** The same
-input always gives the same result. The LLM does not do these steps:
+**Beancount and the plugin process all transactions by fixed rules.** The same input always
+gives the same result. The LLM does not do these steps:
 
-- **Validation.** `bean-check` examines each change before the server records it. If a
-  transaction does not balance, or if an account is not open, the server rejects the change. The
-  book does not change.
-- **Calculation.** Balances, totals, currency conversions and reports come from Beancount
-  (`bean-query`). The LLM does not calculate a number.
-- **Statement import.** The plugin reads CSV, OFX, QFX and Bank Austria `.xls` statements with
-  its own parser. The rows do not go through the LLM. Thus, the LLM cannot change an amount or a
-  date.
-- **History.** git records each accepted change. You can see each change and
+- **Check.** Beancount checks each change before the plugin saves it. If a transaction does not
+  add up to zero, or if an account is not open, the plugin rejects the change. The book does not
+  change.
+- **Calculation.** Balances, totals, currency conversions and reports come from Beancount. The
+  LLM does not calculate a number.
+- **Statement import.** The plugin reads the statement files of your bank itself. The rows do not
+  go through the LLM. Thus, the LLM cannot change an amount or a date.
+- **History.** The plugin saves each accepted change in the history. You can see each change and
   [undo it](#git-history-and-undo).
 
-For example, a transaction with a posting to the account `Expenses:Food:Groceries` before you
-open this account is rejected. The book does not change. The tool
-[`add_transactions`](reference/mcp-tools.md#add_transactions) returns "REJECTED — ledger left
-unchanged." and the error of `bean-check`.
+For example, Claude proposes a payment to the account `Expenses:Food:Groceries`, but this
+account is not open. The plugin rejects the payment. The book does not change. Claude shows you
+the message "REJECTED — ledger left unchanged." and the reason from Beancount.
 
 Next: if the LLM does not calculate, [what does it do](#the-role-of-the-llm-a-translator)?
 
 ## The role of the LLM: a translator
 
-Beancount needs exact entries in its own syntax. You want to write "I paid 54.20 EUR for
+Beancount needs exact entries in its own format. You want to write "I paid 54.20 EUR for
 groceries", or give a bank statement as it is.
 
-Claude is a translator between you and the MCP tools of the plugin. An MCP tool is a function
-that Claude can call. The [MCP tools](reference/mcp-tools.md) are in the Reference.
+Claude is a translator between you and the plugin. The plugin has a set of functions, for example
+"read a statement" or "add a transaction". Claude calls these functions for you. Such a function
+is an **MCP tool**: a function of the plugin that Claude calls. MCP (Model Context Protocol) is
+the standard way for Claude to talk to a plugin.
 
 1. Claude reads your request, for example "I paid 54.20 EUR for groceries" or a bank statement.
 2. Claude changes the request into a call to an MCP tool.
 3. Beancount and the plugin do the work and send back a result.
 4. Claude changes the result into words for you.
 
-Claude also selects the accounts (for example `Expenses:Food:Groceries`). For a text
-description or a receipt, Claude writes the proposed entry. Beancount then checks the entry.
-Claude cannot record an entry that Beancount rejects.
+Claude also selects the accounts, for example `Expenses:Food:Groceries`. For a text description
+or a receipt, Claude writes the proposed entry. Beancount then checks the entry. Claude cannot
+save an entry that Beancount rejects.
 
 The plugin does not send data to a server. The book stays on your computer. Claude sees only the
-data that it reads for you, for example a statement summary or a query result.
+data that it reads for you, for example a statement summary or the answer to a question.
 
 The [README](https://github.com/b0r1sp/beancount-plugin#readme) shows this flow in the architecture image.
 
@@ -150,15 +154,12 @@ Claude can select a wrong account, or read a wrong date on a receipt. You want t
 before it goes into the book.
 
 The plugin first makes a **proposal**. A proposal does not change the book. Claude shows you the
-proposal: this is the **preview**. Only after you agree does the plugin write the entries. The
-plugin tells Claude to show you each proposal before the server writes it.
+proposal: this is the **preview**. Only after you agree does the plugin write the entries.
 
-- For a statement, [`propose_transactions`](reference/mcp-tools.md#propose_transactions) makes a
-  summary: the counts, the date range, the flagged rows and each payee one time. After you agree,
-  [`commit_proposal`](reference/mcp-tools.md#commit_proposal) writes it.
-- For a receipt,
-  [`propose_receipt_transaction`](reference/mcp-tools.md#propose_receipt_transaction) makes the
-  proposed entry. A value that Claude is not sure of is **flagged**, not filled in.
+- For a statement, the plugin makes a summary: the counts, the date range, the rows to check and
+  each payee one time. After you agree, the plugin writes all rows as one change.
+- For a receipt, the plugin makes the proposed entry. A value that Claude is not sure of is
+  **flagged**, not filled in. Claude asks you about it.
 
 A transaction that you must still check has the flag `!` in place of `*`. The report and
 [Fava](#fava) show it as pending.
@@ -175,45 +176,48 @@ import.
 Each month, the same payees are on your statement: the supermarket, the power company, the rent.
 You do not want to select the same account for them each month.
 
-A **categorisation rule** puts the rows of one counterparty on one account. A rule compares the
-IBAN of the counterparty, the name of the payee or the booking text. The rules are Beancount
-entries in the file `rules.beancount` of the book.
+A **categorisation rule** puts the rows of one counterparty on one account. The counterparty is
+the person or company on the other side of a payment. A rule compares the IBAN (the bank account
+number) of the counterparty, the name of the payee or the booking text. The plugin keeps the
+rules in the file `rules.beancount` of the book.
 
-If no rule applies, the plugin looks at the **earlier transactions** of the book (source
-`history`): the account that you used for the same counterparty before. The summary of an import shows the source of each proposed
-account. An account that you select in the preview has priority over the rules and the earlier transactions.
+If no rule applies, the plugin looks at the **earlier transactions** of the book: the account
+that you used for the same counterparty before. The summary of an import shows the source of each
+proposed account. An account that you select in the preview has priority over the rules and the
+earlier transactions.
 
 For example, you select `Expenses:Food:Groceries` for the payee BILLA in the preview. Claude asks
 whether to keep your accounts as rules. You agree. On the next import, BILLA has the proposed
 account `Expenses:Food:Groceries`, with the source `rule`.
 
-You can also ask Claude in your own words, for example "show my rules" or "put each payment to
-PAYPAL Spotify on `Expenses:Communication:Subscriptions`". The kinds of rules and their priority are in the
-entry of [`add_rule`](reference/mcp-tools.md#add_rule). The sources of a proposed account are in
-the entry of [`propose_transactions`](reference/mcp-tools.md#propose_transactions).
-[`list_rules`](reference/mcp-tools.md#list_rules) and
-[`remove_rule`](reference/mcp-tools.md#remove_rule) show and remove rules.
+You can also ask Claude in your own words, for example "show my rules", "remove the rule for
+BILLA" or "put each payment to PAYPAL Spotify on `Expenses:Communication:Subscriptions`".
 
-Next: each new rule is a change of the book, and [git records it](#git-history-and-undo).
+Next: each new rule is a change of the book, and [the history records it](#git-history-and-undo).
+
+Details for the curious: the kinds of rules and their priority are in the Reference, entry
+[`add_rule`](reference/mcp-tools.md#add_rule).
 
 ## Git history and undo
 
 You imported the wrong statement, or into the wrong account. You want the book as it was before,
 without a search for each wrong line.
 
-Each change of the book is one **commit** in the git history: an import, an entry, a new
-account, a rule. A commit has an id, a date and a message. To **undo** a change, the plugin
-reverts its commit. The revert is a new commit. The old change stays in the history, and you can
-see it.
+git saves each change of the book in the history: an import, an entry, a new account, a rule.
+Such a saved change is a **commit**. Each change has an id (a short code such as `3f2a9c1`), a
+date and a message. To **undo** a change, the plugin **reverts** it: it adds a new change that
+takes the old change back. The old change stays in the history, and you can see it.
 
 For example, you type [`/beancount:undo`](reference/commands/undo.md). Claude shows the recent
-commits. You select the import of yesterday. The plugin reverts it, and
+changes. You select the import of yesterday. The plugin takes it back, and
 [`/beancount:status`](reference/commands/status.md) shows the numbers without the import.
 
-The steps are in the guide [Undo a change](guides/undo-a-change.md). The MCP tools are
-[`history`](reference/mcp-tools.md#history) and [`revert`](reference/mcp-tools.md#revert).
+The steps are in the guide [Undo a change](guides/undo-a-change.md).
 
-The book is a git repository of text files. To make a backup, push the repository to a remote.
+The history is no backup: it is in the same folder as the book. To make a backup, copy the folder
+of the book to a second disk. You can also keep the book in a folder that iCloud Drive, OneDrive
+or Dropbox copies. Include the hidden `.git` folder: it holds the history. See
+[how to show hidden folders](#location-of-your-data).
 
 Next: the plugin needs a program on your computer. See
 [where the plugin works](#where-the-plugin-works).
@@ -222,8 +226,8 @@ Next: the plugin needs a program on your computer. See
 
 You want to know if the plugin works in your Claude app.
 
-The MCP server of the plugin runs on your computer. The Claude desktop app starts it. Thus, the
-plugin works in these places:
+The part of the plugin that does the work runs on your computer. The Claude desktop app starts
+it. Thus, the plugin works in these places:
 
 - Cowork in the Claude desktop app, on your computer.
 - The **Code** tab of the Claude desktop app.
@@ -237,15 +241,24 @@ Next: [what the plugin installs](#what-the-plugin-installs) on your computer.
 
 ## What the plugin installs
 
-You do not want a second Python installation, or a change to a Beancount that you already use.
+You do not want a change to the programs that are already on your computer.
+
+The plugin keeps its own copy of Beancount and of the programs that Beancount needs, in its own
+folder. It does not change other programs on your computer. If Beancount is already on your
+computer, the plugin does not use it and does not change it. The two copies can read the same
+book.
+
+<details>
+<summary>Details for the curious</summary>
 
 - On the first start, uv installs Beancount (`beancount`, with `bean-check`), `beanquery`
   (`bean-query`), `openpyxl` and `mcp`. The versions are in `plugin/pyproject.toml`.
 - uv puts these packages in a private virtual environment in the plugin directory
   (`plugin/.venv`). It does not change the Python installation of your computer.
-- If Beancount is already on your computer, the plugin does not use it and does not change it.
-  The book is plain Beancount text. Thus, the two versions can read the same book.
+- The book is plain Beancount text. Thus, a Beancount that you already use can read it.
 - `uvx fava` gets [Fava](#fava) separately.
+
+</details>
 
 Next: [where your data is](#location-of-your-data).
 
@@ -255,13 +268,25 @@ You want to know which files the plugin writes, and where, for example for a bac
 
 | Data | Location |
 |---|---|
-| The book (a git repository of `.beancount` files) | Default: `~/.beancount/main`. On Windows: `C:\Users\<you>\.beancount\main`. You can select a different directory: see the guide [Use a different directory for the book](guides/use-a-different-directory.md). |
-| Reports | `<book>/reports/`. Git ignores the report files (`*.html`, `*.xlsx`). |
-| Statements and import proposals before the import | `<book>/.git/beancount-imports/`. Git does not commit these files. |
-| The saved directory of the book | `~/.beancount/config.json` |
-| Receipt photos and PDF files | `~/.beancount/receipts/<sha256>`. These files are outside the book. Thus, they do not make the git history large. |
+| The book (a folder of `.beancount` files with its history) | Default: `~/.beancount/main`. On Windows: `C:\Users\<you>\.beancount\main`. You can select a different folder: see the guide [Use a different directory for the book](guides/use-a-different-directory.md). |
+| Reports | `<book>/reports/`. The history does not save the report files (`*.html`, `*.xlsx`). |
+| Statements and import proposals before the import | `<book>/.git/beancount-imports/`. The history does not save these files. |
+| The saved folder of the book | `~/.beancount/config.json` |
+| Receipt photos and PDF files | `~/.beancount/receipts/`. These files are outside the book. Thus, they do not make the history large. |
 
-The command [`/beancount:location`](reference/commands/location.md) shows the directory of the
+`~` is your home folder, for example `/Users/<you>` on macOS. A folder with a name that starts
+with a dot, such as `.beancount` or `.git`, is **hidden**. Finder and Explorer do not show it.
+To show hidden folders:
+
+| System | Step |
+| --- | --- |
+| macOS Finder | Press Cmd+Shift+. (dot). Press it again to hide them. |
+| Windows Explorer | Select **View** > **Show** > **Hidden items**. |
+
+Keep the book in a visible folder, for example `Documents/Beancount`. Then you find the book
+easily, and a backup of your documents includes it.
+
+The command [`/beancount:location`](reference/commands/location.md) shows the folder of the
 book.
 
 Next: [Fava](#fava) shows the book in a browser.
