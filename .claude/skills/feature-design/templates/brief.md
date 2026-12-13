@@ -7,7 +7,7 @@ Request of the developer (verbatim): "<…>"
 
 - UI class: K<0|1|2|3>
 - Reason: <answer to the test in classify.md>
-- Surfaces: <chat answer | tool message | HTML report | Excel workbook | report UI prototype>
+- Surfaces: <chat answer | tool message | HTML report | Excel workbook | report UI>
 - Logic part (PT-0): <yes, what | no>
 
 ## Context (step 2)

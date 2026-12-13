@@ -126,8 +126,8 @@ Use this command in the root directory of the repository:
 uv run --project plugin --group test pytest tests
 ```
 
-To run all checks (tests, UI standards checker, builds of the report UI and of `plugin/ui`,
-tests of `plugin/ui`, build of the docs site), use:
+To run all checks (tests, UI standards checker, build and tests of `plugin/ui`, build of the
+docs site), use:
 
 ```bash
 tools/check.sh
