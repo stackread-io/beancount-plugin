@@ -398,7 +398,9 @@ tools/                            anonymizers, Testbuch generator, acceptance te
                                   local book for `npm run dev` of plugin/ui, see plugin/ui/README.md,
                                   "Show a local book"),
                                   UI standard checks, check.sh (all checks of the CI; --page checks the shipped
-                                  page), mkdocs_hooks.py (docs site)
+                                  page), mkdocs_hooks.py (docs site),
+                                  proto_sampling_server.py (the test server of the spike for MCP sampling,
+                                  dev/adr/0011-mcp-sampling-in-the-claude-desktop-app.md)
 mkdocs.yml                        configuration of the docs site (docs/ on GitHub Pages)
 .github/workflows/                CI: tests.yml (tools/check.sh, with --page for a pull request to main), pages.yml (docs site)
 .github/ISSUE_TEMPLATE/           issue forms: bug.yml, feature.yml, config.yml
