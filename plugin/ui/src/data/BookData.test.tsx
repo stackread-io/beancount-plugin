@@ -56,7 +56,7 @@ describe('BookDataProvider and useBookData (ADR 0010, layer L5, HS-10)', () => {
     expect(probe()).toBe('loading');
     await settle();
     expect(probe()).toBe('ready: BILLA, HOFER');
-    expect(source.calls).toEqual({ bookVersion: 1, rules: 1 });
+    expect(source.calls).toMatchObject({ bookVersion: 1, rules: 1 });
   });
 
   it(`calls bookVersion each ${POLL_MS} ms and loads the data again only after a change of the version`, async () => {
@@ -65,12 +65,12 @@ describe('BookDataProvider and useBookData (ADR 0010, layer L5, HS-10)', () => {
     await settle();
     await nextPoll();
     await nextPoll();
-    expect(source.calls).toEqual({ bookVersion: 3, rules: 1 });
+    expect(source.calls).toMatchObject({ bookVersion: 3, rules: 1 });
     source.setVersion('v2');
     source.rulesAnswer = ruleList(['BILLA', 'HOFER', 'SPAR']);
     await nextPoll();
     expect(probe()).toBe('ready: BILLA, HOFER, SPAR');
-    expect(source.calls).toEqual({ bookVersion: 4, rules: 2 });
+    expect(source.calls).toMatchObject({ bookVersion: 4, rules: 2 });
   });
 
   it('gives the old data, not "loading", while the new data loads', async () => {

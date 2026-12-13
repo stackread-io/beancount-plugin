@@ -13,6 +13,16 @@ export interface BookVersion {
   build: string;
 }
 
+/** One posting of a transaction. */
+export interface PostingEntry {
+  /** The full account, for example Expenses:Food. */
+  account: string;
+  /** The units of the posting as a decimal string, with a point and without groups: "-64.37". Empty when the book gives the posting no number. */
+  amount: string;
+  /** The currency of the amount. Empty when `amount` is empty. */
+  currency: string;
+}
+
 /** One rule that the book uses. */
 export interface RuleEntry {
   /** What the pattern is compared with: the narration, the IBAN or the payee. */
@@ -60,14 +70,44 @@ export interface SkippedRule {
   reason: "unknown_kind" | "bad_pattern" | "bad_iban" | "bad_account" | "account_not_open" | "other";
 }
 
+/** One transaction of the book. */
+export interface TransactionEntry {
+  /** An id of the transaction. It stays the same between loads while the transaction does not change. It does not depend on the place in the book. */
+  id: string;
+  /** The date, as an ISO date. */
+  date: string;
+  /** The flag: "*" for booked, "!" for open, or a different flag. */
+  flag: string;
+  /** The payee. Empty when the transaction has none. */
+  payee: string;
+  /** The narration. Empty when the transaction has none. */
+  narration: string;
+  /** The tags without "#", in alphabetical order. */
+  tags: Array<string>;
+  /** The place in the book: the file, relative to the directory of the book, and the line. */
+  where: string;
+  /** The postings, in the order of the book. */
+  postings: Array<PostingEntry>;
+}
+
+/** The result of the tool `list_transactions`. */
+export interface TransactionList {
+  /** The first operating currency of the book. Empty when the book sets none. */
+  operating_currency: string;
+  /** The transactions of the period, in the order of the date. */
+  transactions: Array<TransactionEntry>;
+}
+
 /** The result of each tool that the browser page can call. */
 export interface ToolResults {
   book_version: BookVersion;
   list_rules: RuleList;
+  list_transactions: TransactionList;
 }
 
 /** The arguments of each tool that the browser page can call. */
 export interface ToolArguments {
   book_version: Record<string, never>;
   list_rules: Record<string, never>;
+  list_transactions: { date_from?: string; date_to?: string };
 }

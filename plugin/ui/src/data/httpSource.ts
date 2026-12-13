@@ -7,4 +7,5 @@ import type { DataSource } from './DataSource';
 export const httpSource: DataSource = {
   bookVersion: () => callTool('book_version'),
   rules: () => callTool('list_rules'),
+  transactions: () => callTool('list_transactions'),
 };
