@@ -21,7 +21,7 @@
 // tooltip with its accessible name), CR-4 and A-10 (the selected row has a line at its start and
 // `aria-current`, not only a color), AP-15 (spacing and colors from the theme), ST-1 (empty
 // state), F-1, F-2 and F-13 (each amount through src/format.ts).
-import { useEffect, useMemo, useRef, useState, type FocusEvent, type KeyboardEvent, type MouseEvent, type ReactNode } from 'react';
+import { useEffect, useId, useMemo, useRef, useState, type FocusEvent, type KeyboardEvent, type MouseEvent, type ReactNode } from 'react';
 import {
   EuiBadge,
   EuiButtonIcon,
@@ -121,7 +121,6 @@ export function ancestorIds(rows: TreeTableRow[], id: string, path: string[] = [
 
 // PG-5 and PG-7: an amount stays on one line, with digits of equal width.
 const AMOUNT_STYLE = { fontVariantNumeric: 'tabular-nums' } as const;
-const BOLD = { fontWeight: 600 } as const;
 
 export function TreeTable({ rows, texts, selectedId, rowHref, onSelect }: TreeTableProps) {
   const { euiTheme } = useEuiTheme();
@@ -130,12 +129,16 @@ export function TreeTable({ rows, texts, selectedId, rowHref, onSelect }: TreeTa
   const [focusRingId, setFocusRingId] = useState<string | undefined>(undefined);
   const rowRefs = useRef(new Map<string, HTMLTableRowElement>());
 
-  // A selected row is never hidden: open each row above it.
+  // A new selection is never hidden: open each row above it. The effect runs only when the
+  // selection changes, so the user can close a row above the selected row afterwards.
+  const rowsRef = useRef(rows);
+  rowsRef.current = rows;
   useEffect(() => {
     if (selectedId === undefined) return;
-    const above = ancestorIds(rows, selectedId);
+    const above = ancestorIds(rowsRef.current, selectedId);
     setCollapsed((current) => (above.some((id) => current.has(id)) ? new Set([...current].filter((id) => !above.includes(id))) : current));
-  }, [rows, selectedId]);
+  }, [selectedId]);
+  const idPrefix = useId();
 
   const visible = useMemo(() => visibleRows(rows, collapsed), [rows, collapsed]);
   const has = (id: string | undefined) => id !== undefined && visible.some((item) => item.row.id === id);
@@ -158,6 +161,7 @@ export function TreeTable({ rows, texts, selectedId, rowHref, onSelect }: TreeTa
     setFocusedId(id);
     rowRefs.current.get(id)?.focus();
   };
+  const selectable = rowHref !== undefined || onSelect !== undefined;
   const select = (row: TreeTableRow) => {
     const href = rowHref?.(row);
     if (href !== undefined) window.location.assign(href);
@@ -183,6 +187,8 @@ export function TreeTable({ rows, texts, selectedId, rowHref, onSelect }: TreeTa
         else focusRow(parentId);
       },
       Enter: () => select(row),
+      // Space selects the row as Enter does, and it does not scroll the page.
+      ' ': () => select(row),
     };
     const action = actions[event.key];
     if (!action || event.altKey || event.ctrlKey || event.metaKey) return;
@@ -200,7 +206,6 @@ export function TreeTable({ rows, texts, selectedId, rowHref, onSelect }: TreeTa
     select(row);
   };
 
-  // PG-12: the focus shows on the row, with the focus tokens of the theme.
   // PG-12: the focus shows on the row, with the focus tokens of the theme. A css prop on
   // EuiTableRow replaces the styles of EUI, so the row gets an inline style while it has the
   // focus of the keyboard.
@@ -245,7 +250,7 @@ export function TreeTable({ rows, texts, selectedId, rowHref, onSelect }: TreeTa
           {visible.map(({ row, level, isParent }, index) => {
             const open = isParent && !collapsed.has(row.id);
             const selected = row.id === selectedId;
-            const bold = level === 1 ? BOLD : undefined;
+            const bold = level === 1 ? { fontWeight: euiTheme.font.weight.bold } : undefined;
             const href = rowHref?.(row);
             const toggleLabel = open ? texts.collapse(row.name) : texts.expand(row.name);
             return (
@@ -257,7 +262,8 @@ export function TreeTable({ rows, texts, selectedId, rowHref, onSelect }: TreeTa
                 aria-current={selected ? 'true' : undefined}
                 isSelected={selected}
                 tabIndex={row.id === tabStopId ? 0 : -1}
-                onClick={(event: MouseEvent<HTMLTableRowElement> | KeyboardEvent<HTMLTableRowElement>) => onRowClick(event, row)}
+                // Without an address and without onSelect, a click does nothing: the row is not clickable.
+                onClick={selectable ? (event: MouseEvent<HTMLTableRowElement> | KeyboardEvent<HTMLTableRowElement>) => onRowClick(event, row) : undefined}
                 onKeyDown={(event: KeyboardEvent<HTMLTableRowElement>) => onKeyDown(event, index)}
                 onFocus={(event: FocusEvent<HTMLTableRowElement>) => onRowFocus(event, row.id)}
                 onBlur={() => setFocusRingId(undefined)}
@@ -266,6 +272,9 @@ export function TreeTable({ rows, texts, selectedId, rowHref, onSelect }: TreeTa
                 <EuiTableRowCell
                   setScopeRow
                   textOnly={false}
+                  // The name of the row header: the token, the name and the badge, without the
+                  // arrow button. The row has `aria-expanded` (PT-14).
+                  aria-labelledby={`${idPrefix}${row.id}`}
                   mobileOptions={{ header: texts.nameColumn }}
                   style={{ position: 'relative' }}
                 >
@@ -318,15 +327,28 @@ export function TreeTable({ rows, texts, selectedId, rowHref, onSelect }: TreeTa
                             aria-label={toggleLabel}
                             // N-5: the tree has one tab stop. The arrow keys open and close a row.
                             tabIndex={-1}
-                            onClick={() => setOpen(row.id, !open)}
+                            onClick={() => {
+                              setOpen(row.id, !open);
+                              // N-5: only a row has the focus, so the keys work after a click.
+                              focusRow(row.id);
+                            }}
                           />
                         </EuiToolTip>
                       )}
                     </span>
+                    <span id={`${idPrefix}${row.id}`} style={{ display: 'contents' }}>
                     {row.token !== undefined && <span style={{ flexShrink: 0, display: 'inline-flex' }}>{row.token}</span>}
                     <span data-tree-name="" style={{ ...bold, minInlineSize: 0, overflowWrap: 'anywhere' }}>
                       {href !== undefined ? (
-                        <EuiLink href={href} color="text" tabIndex={-1} onClick={() => onSelect?.(row)}>
+                        <EuiLink
+                          href={href}
+                          color="text"
+                          tabIndex={-1}
+                          onClick={() => {
+                            focusRow(row.id);
+                            onSelect?.(row);
+                          }}
+                        >
                           {row.name}
                         </EuiLink>
                       ) : (
@@ -338,6 +360,7 @@ export function TreeTable({ rows, texts, selectedId, rowHref, onSelect }: TreeTa
                         <EuiBadge color="default">{row.badge}</EuiBadge>
                       </span>
                     )}
+                    </span>
                   </div>
                 </EuiTableRowCell>
                 <EuiTableRowCell align="right" textOnly={false} mobileOptions={{ header: texts.amountColumn }}>

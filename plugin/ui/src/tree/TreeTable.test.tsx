@@ -2,6 +2,8 @@ import { describe, expect, it, vi } from 'vitest';
 import { act, fireEvent, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { MINUS, NBSP } from '../format';
+import { EuiContext, EuiProvider } from '@elastic/eui';
+import { euiI18nMapping } from '../i18n';
 import { renderWithEui } from '../test/renderWithEui';
 import { TreeTable, ancestorIds, visibleRows, type TreeTableProps, type TreeTableRow } from './TreeTable';
 
@@ -43,8 +45,14 @@ function renderTree(change: Partial<TreeTableProps> = {}) {
   return renderWithEui(<TreeTable rows={rows} texts={texts} {...change} />);
 }
 
+/** The providers of renderWithEui, for a rerender that keeps the state of the tree. */
+const withEui = (ui: React.ReactElement) => (
+  <EuiProvider colorMode="light">
+    <EuiContext i18n={{ mapping: euiI18nMapping }}>{ui}</EuiContext>
+  </EuiProvider>
+);
 const subject = (name: string, root: ParentNode = document) => [...root.querySelectorAll<HTMLElement>(`[data-test-subj="${name}"]`)];
-const row = (name: string) => screen.getByRole('rowheader', { name: new RegExp(`^${name}`) }).closest('tr')!;
+const row = (name: string) => screen.getByRole('rowheader', { name: new RegExp(`^${name}( Geschlossen)?$`) }).closest('tr')!;
 const rowNames = () =>
   within(screen.getByRole('treegrid'))
     .getAllByRole('rowheader')
@@ -240,6 +248,42 @@ describe('TreeTable (PT-14)', () => {
     expect(onSelect).toHaveBeenCalledTimes(2);
   });
 
+  it('gives the focus back to the row after a click on its link or its arrow button (N-5)', async () => {
+    const user = userEvent.setup();
+    renderTree({ rowHref: (item) => `#tree/${item.id}` });
+    await user.click(within(row('Girokonto')).getByRole('link', { name: 'Girokonto' }));
+    expect(row('Girokonto')).toHaveFocus();
+    await user.keyboard('{ArrowDown}');
+    expect(row('Altes Sparbuch')).toHaveFocus();
+    await user.click(screen.getByRole('button', { name: 'Bank zuklappen' }));
+    expect(row('Bank')).toHaveFocus();
+    await user.keyboard('{ArrowDown}');
+    expect(row('Depot')).toHaveFocus();
+  });
+
+  it('selects a row with Space, and keeps a parent closed when the rows change', async () => {
+    const user = userEvent.setup();
+    const onSelect = vi.fn();
+    const { rerender } = renderTree({ onSelect, selectedId: 'giro' });
+    act(() => row('Depot').focus());
+    await user.keyboard(' ');
+    expect(onSelect).toHaveBeenCalledTimes(1);
+    await user.click(screen.getByRole('button', { name: 'Bank zuklappen' }));
+    rerender(withEui(<TreeTable rows={[...rows]} texts={texts} onSelect={onSelect} selectedId="giro" />));
+    expect(row('Bank')).toHaveAttribute('aria-expanded', 'false');
+  });
+
+  it('names a row header with its token, its name and its badge, without the arrow button', () => {
+    renderTree();
+    expect(screen.getByRole('rowheader', { name: 'Bank' })).toBeInTheDocument();
+    expect(screen.getByRole('rowheader', { name: 'Altes Sparbuch Geschlossen' })).toBeInTheDocument();
+  });
+
+  it('is not clickable without an address and without onSelect', () => {
+    renderTree();
+    expect(row('Bank')).not.toHaveClass('euiTableRow-isClickable');
+  });
+
   it('marks the selected row with `aria-current`, the selected background and a line (CR-4)', () => {
     renderTree({ selectedId: 'giro' });
     expect(row('Girokonto')).toHaveAttribute('aria-current', 'true');
@@ -255,7 +299,8 @@ describe('TreeTable (PT-14)', () => {
     const { rerender } = renderTree();
     await user.click(screen.getByRole('button', { name: 'Konten zuklappen' }));
     expect(rowNames()).not.toContain('Girokonto');
-    rerender(<TreeTable rows={rows} texts={texts} selectedId="giro" />);
+    rerender(withEui(<TreeTable rows={rows} texts={texts} selectedId="giro" />));
+    expect(row('Konten')).toHaveAttribute('aria-expanded', 'true');
     expect(row('Girokonto')).toHaveAttribute('aria-current', 'true');
   });
 

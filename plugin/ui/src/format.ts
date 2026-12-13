@@ -97,6 +97,7 @@ const unitsFormat = new Intl.NumberFormat('de-DE', { maximumFractionDigits: 4 })
 /**
  * Units with the code of their currency or commodity after the number: "12 FONDS",
  * "1.234,56 USD", "−3 FONDS" (F-6, F-2, F-7). The UI does not convert the units.
+ * The number keeps the decimal places that it has, 4 at maximum: a commodity has no fixed number.
  */
 export function formatUnits(value: number, code: string): string {
   return `${withMinusSign(unitsFormat.format(noNegativeZero(value, 4)))}${NBSP}${code}`;

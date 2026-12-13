@@ -481,7 +481,9 @@ The tree has one tab stop. The arrow keys, Home and End move the focus between t
 right and the left arrow open and close a parent (N-5). The tree shows all rows on one page
 (PG-13). All parents are open at first, and the tree opens the rows above the selected row.
 
-The token of a row is in the accessible name of its row header: "Vermögen Girokonto". In the
+The accessible name of a row header is its token, its name and its badge: "Vermögen Altes
+Sparbuch Geschlossen". The arrow button is not in that name: the row has `aria-expanded`. When the
+user closes a row above the selected row, no visible row has `aria-current`. In the
 dark mode, `AccountToken` uses the `dark` fill of `EuiToken`: the `light` fill gives the icon less
 than 3:1 against the row (PG-12).
 
