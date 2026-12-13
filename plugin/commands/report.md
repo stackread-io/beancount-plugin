@@ -1,34 +1,42 @@
 ---
-description: Generate a financial report from the book — a styled HTML page and/or an Excel workbook (balance sheet, income statement, transactions).
-argument-hint: "[html|excel|both] [as-of date YYYY-MM-DD] [period start YYYY-MM-DD]"
+description: Open the report of the book in the browser, or make an Excel workbook with the balance sheet and the income statement.
+argument-hint: "[excel] [as-of date YYYY-MM-DD] [period start YYYY-MM-DD]"
 ---
 
-Generate a report from the user's Beancount book. Arguments: `$ARGUMENTS`
-(first token = format: `html`, `excel`/`xlsx`, or `both` — default `both`; second token = optional
-as-of date `YYYY-MM-DD`, default today; third token = optional first day of the income statement
-`YYYY-MM-DD`, default 1 January of the as-of year).
+Show the report of the user's Beancount book. Arguments: `$ARGUMENTS`
+(first token = `excel` or `xlsx` for the Excel workbook, else the page in the browser; the next
+tokens apply only to the workbook: second token = optional as-of date `YYYY-MM-DD`, default
+today; third token = optional first day of the income statement `YYYY-MM-DD`, default 1 January
+of the as-of year).
 
-1. Confirm the book has data by calling `book_status`. If it's empty, tell the user to
-   `/beancount:ingest` some data first, and stop.
+1. Call `book_status`. If there is no book, tell the user to run `/beancount:init`. If the book
+   is empty, tell the user to import data with `/beancount:ingest`. In both cases, stop.
 
-2. Generate the requested format(s) by calling `generate_report`:
-   - HTML → `generate_report(format="html", as_of=<date or "">, period_start=<date or "">)`
-   - Excel → `generate_report(format="xlsx", as_of=<date or "">, period_start=<date or "">)`
-   - `both` → call it twice.
+2. Select the branch from the first token:
+   - `excel` or `xlsx`: go to step 4 (the Excel workbook).
+   - No argument, or each other first token (for example `html`): go to step 3 (the page in
+     the browser). The plugin makes no HTML file any more. The page replaces it.
 
-3. Each call returns a file path (under the book's `reports/` folder). Report the exact path(s) to
-   the user.
-   - For the **HTML** report, offer to open it in the browser, and if the user is on a desktop,
-     you may open it with the OS's opener: `open "<path>"` (macOS), `xdg-open "<path>"` (Linux) or
-     `start "" "<path>"` (Windows).
-   - For the **Excel** report, tell them it has four sheets: Balance sheet, Income statement,
-     Transactions, and To check (the entries flagged `!`, waiting for an answer).
-   - The income statement covers the period only (year to date unless a start was given); the
-     balance sheet is cumulative, and carries earlier years' profit as an Equity row
-     "Retained earnings (before <period start>)". Amounts with no price into the book's currency are listed as
-     "not converted" and are in no total — if there are any, say so and name them.
+3. **The page in the browser.** Call `open_ui`. Answer in German with these exact sentences.
+   `<Name>` is the name of the book from `book_status`. `<URL>` is `url` from the result.
+   - `opened` is true: "Die Seite ist im Browser offen. Sie zeigt das Buch <Name> und bleibt
+     aktuell, solange die Claude-App läuft." Do not give the URL.
+   - `opened` is false: "Der Browser hat sich nicht geöffnet. Öffne diese Adresse: <URL>" Then:
+     "Die Seite zeigt das Buch <Name> und bleibt aktuell, solange die Claude-App läuft."
+   - The page has no balance sheet and no income statement. If the user wants them, offer the
+     Excel workbook: `/beancount:report excel`.
+   Then stop. Do not do step 4.
 
-4. Give a short written summary of the headline numbers (net worth, net income for the period)
-   drawn from `book_status` so they get the gist without opening the file.
+4. **The Excel workbook.** Call
+   `generate_report(format="xlsx", as_of=<date or "">, period_start=<date or "">)`.
+   - Give the user the exact path that the tool returns.
+   - Tell them that the workbook has four sheets: Balance sheet, Income statement, Transactions,
+     and To check (the entries flagged `!`, waiting for an answer).
+   - The income statement covers the period only (year to date unless a start was given). The
+     balance sheet is cumulative. It carries the profit of the earlier years as an Equity row
+     "Retained earnings (before <period start>)". An amount with no price into the currency of
+     the book is listed as "not converted" and is in no total. If there are such amounts, name
+     them.
+   - Give the net worth and the net income of the period from `book_status`.
 
-Keep it concise. Do not recompute the numbers yourself — the server's report is the source of truth.
+Keep it concise. Take each number from the tools. Do not calculate a number yourself.

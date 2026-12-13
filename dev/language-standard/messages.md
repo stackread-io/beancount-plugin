@@ -59,6 +59,9 @@ Tell what went wrong and what the user can do.
   with a contact link if applicable), a primary button to the start page, and under it an empty
   button with a back arrow: "Go back". Error pages stop the task. Use them only when no other
   pattern is possible.
+  Variant: when the start page has the same error, or the app cannot render, the error page has
+  no button to the start page and no button "Go back". It keeps the frame and the page header. It
+  has one button only when the button can help, for example "Seite neu laden".
 - **E-16** Error banner. Use a callout in the danger color with a warning icon at the top of the
   page. The title is the problem (E-12). The body gives the cause (E-13) and the recommendation
   (E-14). If there is a clear action, add a button in the danger color under the body, for example

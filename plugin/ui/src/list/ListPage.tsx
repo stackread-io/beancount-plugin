@@ -6,7 +6,9 @@
 // Rules: PG-1 (title, description of one sentence, actions on the right), CR-8, S-9 and BU-4
 // (empty buttons, then secondary buttons, then one primary button at the right end), B-1, B-6 and
 // BU-5 (optional metric row, each metric in its own panel, 4 at maximum), AP-1 (accepted
-// conflict, ADR 0005), PG-3 (the search text is in the URL hash: "#buchungen?q=betrag%3E100").
+// conflict, ADR 0005), PG-3 (the search text is in the URL hash: "#buchungen?q=betrag%3E100"),
+// ST-3 (the empty state of a list without rows is in the center of the page: the guidelines tab
+// of the page template, "When to center content", `alignment="center"` on the page section).
 //
 // EuiPageHeader renders `rightSideItems` from right to left. ListPage gives it one flex group in
 // the order of S-9, so the order on the screen and the order of the keyboard are the same.
@@ -115,6 +117,7 @@ export function ListPage<T extends object>({
   renderDetails,
 }: ListPageProps<T>) {
   const metrics = config.metrics && !isLoading ? config.metrics(items) : [];
+  const isEmpty = !isLoading && items.length === 0;
   // One toast list for the header actions and the table (ST-6).
   const [showResult, toastList] = useResultToast();
   // The search text is in the URL hash after "?q=", so that a reload and a link keep the search
@@ -137,7 +140,9 @@ export function ListPage<T extends object>({
         description={config.description}
         rightSideItems={config.headerActions ? [<HeaderButtons key="actions" actions={config.headerActions} onResult={showResult} />] : undefined}
       />
-      <EuiPageTemplate.Section>
+      {/* ST-3, page template guidelines: a list without rows is an empty page. Its empty state is
+          in the center of the page, vertically and horizontally. */}
+      <EuiPageTemplate.Section alignment={isEmpty ? 'center' : 'top'} grow={isEmpty}>
         {metrics.length > 0 && (
           <>
             <MetricRow metrics={metrics} />

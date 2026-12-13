@@ -45,8 +45,9 @@ the files of a book, the command stops and shows the names.
 
 ## Where it fits
 
-A setup that runs once. Next, import a statement with [`/beancount:ingest`](ingest.md). To
-change the folder later, use [`/beancount:location`](location.md).
+A setup that runs once. Next, import a statement with [`/beancount:ingest`](ingest.md). To see
+the book in the browser, use [`/beancount:report`](report.md). To change the folder later, use
+[`/beancount:location`](location.md).
 
 Details for the curious (MCP tools): [`book_location`](../mcp-tools.md#book_location),
 [`create_book`](../mcp-tools.md#create_book), [`starter_chart`](../mcp-tools.md#starter_chart),

@@ -153,9 +153,9 @@ describe('App "Haushaltsbuch": pages', () => {
     );
   });
 
-  it('shows the list of transactions with the title "Journal" and "Regeln", without the control of the catalog', () => {
+  it('shows the list of transactions with the title "Journal" and "Regeln", without the control of the catalog', async () => {
     renderApp('#buchungen');
-    expect(screen.getByRole('heading', { name: 'Journal', level: 1 })).toBeInTheDocument();
+    expect(await screen.findByRole('heading', { name: 'Journal', level: 1 })).toBeInTheDocument();
     expect(screen.queryByRole('heading', { name: 'Buchungen', level: 1 })).toBeNull();
     expect(currentLinks()).toEqual(['Journal']);
     expect(screen.queryByText('Zustand im Katalog')).not.toBeInTheDocument();
@@ -164,19 +164,29 @@ describe('App "Haushaltsbuch": pages', () => {
     expect(screen.queryByText('Zustand im Katalog')).not.toBeInTheDocument();
   });
 
-  it('keeps "Journal" current while the details of a transaction are open', () => {
-    renderApp('#buchungen/b-60/verlauf');
-    expect(currentLinks()).toEqual(['Journal']);
-    expect(screen.getByRole('heading', { name: 'Journal', level: 1 })).toBeInTheDocument();
+  it('shows the rules of the demo source on the page "Regeln" without a source (spec #71)', async () => {
+    renderApp('#regeln');
+    expect(await screen.findByText('1–13 von 13 Regeln')).toBeInTheDocument();
+    expect(screen.getAllByText('Fehler')).toHaveLength(2);
+    expect(screen.getByText('Auto:Versicherung')).toBeInTheDocument();
+    expect(screen.getByText('Wohnen:Versicherung')).toBeInTheDocument();
+    expect(screen.queryByText('Die Verbindung zum Buch ist unterbrochen')).not.toBeInTheDocument();
   });
 
-  it('opens a list with its search text and an open row: "#buchungen/b-60?q=…" (spec #81, Q7)', async () => {
+  it('keeps "Journal" current while the details of a transaction are open', async () => {
+    renderApp('#buchungen/demo-58');
+    expect(await screen.findByRole('heading', { name: 'Journal', level: 1 })).toBeInTheDocument();
+    expect(currentLinks()).toEqual(['Journal']);
+  });
+
+  it('opens a list with its search text and an open row: "#buchungen/demo-58?q=…" (spec #81, Q7)', async () => {
     // Queries by selector: a query by role in the full app is slow in jsdom.
     const flyout = () => document.querySelector('.euiFlyout');
     const search = () => document.querySelector<HTMLInputElement>('input[type="search"][aria-label="Buchungen durchsuchen"]');
-    renderApp('#buchungen/b-60?q=status%3Aoffen');
+    renderApp('#buchungen/demo-58?q=status%3Aoffen');
+    // The list shows after the first load of the data.
+    expect(await screen.findByText('1–10 von 10 Buchungen')).toBeInTheDocument();
     expect(search()).toHaveValue('status:offen');
-    expect(screen.getByText('1–10 von 10 Buchungen')).toBeInTheDocument();
     await waitFor(() => expect(flyout()).not.toBeNull());
     // The row closes; the search text stays in the hash and in the field.
     fireEvent.click(flyout()!.querySelector('button[aria-label="Details schließen"]')!);
@@ -184,6 +194,13 @@ describe('App "Haushaltsbuch": pages', () => {
     expect(window.location.hash).toBe('#buchungen?q=status%3Aoffen');
     expect(search()).toHaveValue('status:offen');
     expect(screen.getByText('1–10 von 10 Buchungen')).toBeInTheDocument();
+  });
+
+  it('shows the transactions of the demo source on the page "Buchungen" without a source (spec #71)', async () => {
+    renderApp('#buchungen');
+    expect(await screen.findByText('1–25 von 63 Buchungen')).toBeInTheDocument();
+    expect(screen.getByText('Umbuchung')).toBeInTheDocument();
+    expect(screen.getByText('Mehrere Kategorien')).toBeInTheDocument();
   });
 
   it('splits the hash into the page and the rest, also with a year and no tab', () => {

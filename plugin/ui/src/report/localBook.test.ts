@@ -1,7 +1,11 @@
 import { describe, expect, it } from 'vitest';
+import type { ReportBook } from '../api/types.gen';
+import { demoReportBook, demoSource } from '../data/demoSource';
 import { demoHousehold } from '../demo/haushalt';
+import { FakeSource } from '../test/fakeSource';
+import toolResultText from '../test/report_book.json?raw';
 import { loadReportData } from './loadBook';
-import { errorLine, parseLocalBook } from './localBook';
+import { bookOfResult, errorLine, parseLocalBook } from './localBook';
 import type { Book } from './types';
 
 /** A small local book in the shape that tools/export_report_ui.py writes. No real book data. */
@@ -110,21 +114,22 @@ describe('errorLine', () => {
   });
 });
 
-describe('loadReportData', () => {
+describe('demoReportBook: the book of the report of the demo source', () => {
   it('gives the demo household without a local file', async () => {
-    expect(await loadReportData(async () => null)).toEqual({ books: [demoHousehold()], isDemo: true });
+    expect(await demoReportBook(async () => null)).toEqual({ book: demoHousehold(), isDemo: true });
     // The unit tests do not read src/data/local.json.
-    expect(await loadReportData()).toEqual({ books: [demoHousehold()], isDemo: true });
+    expect(await demoReportBook()).toEqual({ book: demoHousehold(), isDemo: true });
+    expect(await demoSource.reportBook()).toEqual({ book: demoHousehold(), isDemo: true });
   });
 
   it('gives the local book of a valid file, not as demo data', async () => {
-    expect(await loadReportData(async () => fileText())).toEqual({ books: [localBook()], isDemo: false });
+    expect(await demoReportBook(async () => fileText())).toEqual({ book: localBook(), isDemo: false });
   });
 
   it('gives the demo household and the error of a broken file', async () => {
     const broken = fileText().replace('"today":', '"today"');
-    expect(await loadReportData(async () => broken)).toEqual({
-      books: [demoHousehold()],
+    expect(await demoReportBook(async () => broken)).toEqual({
+      book: demoHousehold(),
       isDemo: true,
       loadError: { line: 3 },
     });
@@ -132,15 +137,62 @@ describe('loadReportData', () => {
 
   it('gives the demo household and the entry of a file with a different shape', async () => {
     const text = changed((book) => delete book.categories[0].label);
-    expect(await loadReportData(async () => text)).toEqual({
-      books: [demoHousehold()],
+    expect(await demoReportBook(async () => text)).toEqual({
+      book: demoHousehold(),
       isDemo: true,
       loadError: { line: null, entry: 'categories[0].label' },
     });
   });
 
   it('gives the demo household and an error when the file cannot be loaded', async () => {
-    const data = await loadReportData(() => Promise.reject(new Error('network')));
-    expect(data).toEqual({ books: [demoHousehold()], isDemo: true, loadError: { line: null } });
+    const answer = await demoReportBook(() => Promise.reject(new Error('network')));
+    expect(answer).toEqual({ book: demoHousehold(), isDemo: true, loadError: { line: null } });
+  });
+});
+
+describe('loadReportData', () => {
+  it('reads the book through the data layer: one book, with the source of the data', async () => {
+    const source = new FakeSource();
+    source.reportAnswer = { book: localBook(), isDemo: false };
+    expect(await loadReportData(source)).toEqual({ books: [localBook()], isDemo: false });
+    expect(source.calls.reportBook).toBe(1);
+    source.reportAnswer = { book: demoHousehold(), isDemo: true, loadError: { line: 3 } };
+    expect(await loadReportData(source)).toEqual({ books: [demoHousehold()], isDemo: true, loadError: { line: 3 } });
+  });
+});
+
+describe('one contract for the tool report_book and the file local.json (ADR 0011)', () => {
+  // src/test/report_book.json is the result of the tool for a book of the Python tests:
+  // tests/test_report_book.py compares the file with the tool.
+  const result: ReportBook = JSON.parse(toolResultText) as ReportBook;
+
+  it('reads the result of the tool with the reader of local.json', () => {
+    const parsed = parseLocalBook(toolResultText);
+    expect(parsed).toEqual({ book: bookOfResult(result) });
+    expect(result.account).toBe('Assets:Bank:Giro');
+    expect(result.transactions.length).toBeGreaterThan(0);
+    expect(result.notes.length).toBeGreaterThan(0);
+  });
+
+  it('gives a schedule of each year no `year`: the tool gives null, the file has no key', () => {
+    expect(result.schedules.map((schedule) => schedule.year)).toEqual([2026, null, null]);
+    const { schedules } = bookOfResult(result);
+    expect(schedules.map((schedule) => 'year' in schedule)).toEqual([true, false, false]);
+    expect(schedules[0].year).toBe(2026);
+    // The forecast reads `year === undefined` as "each year".
+    expect(schedules[1].year).toBeUndefined();
+  });
+
+  it('has the generated type of the tool: each key of the page type is a key of the result', () => {
+    // A compile-time check: the result of the tool is a book of the page after bookOfResult().
+    const book: Book = bookOfResult(result);
+    const keys: Array<keyof ReportBook> = ['account', 'year', 'today', 'openingBalance', 'overdraftLimit', 'categories', 'transactions', 'schedules', 'notes'];
+    expect(Object.keys(result).sort()).toEqual([...keys].sort());
+    expect(book.account).toBe(result.account);
+  });
+
+  it('names a year of a schedule that is not a year and not null', () => {
+    const wrong = { ...result, schedules: [{ ...result.schedules[0], year: 'x' }] };
+    expect(parseLocalBook(JSON.stringify(wrong))).toEqual({ error: { line: null, entry: 'schedules[0].year' } });
   });
 });

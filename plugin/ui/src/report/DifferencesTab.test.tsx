@@ -7,7 +7,7 @@ import { NBSP } from '../format';
 import { findItemLink } from '../list/columns';
 import { stubChartSize } from '../test/chartSize';
 import { renderWithEui } from '../test/renderWithEui';
-import { REPORT_HASH, ReportPage } from './ReportPage';
+import { REPORT_HASH, ReportView } from './ReportPage';
 import type { Book, ReportData } from './types';
 
 stubChartSize();
@@ -25,9 +25,9 @@ function Harness({ data, start }: { data: ReportData; start: string }) {
       <button type="button" onClick={() => setHash('#bericht/unterschiede')}>
         Test: Unterschiede
       </button>
-      <ReportPage
+      <ReportView
         subPath={hash.slice(REPORT_HASH.length + 1)}
-        load={() => Promise.resolve(data)}
+        data={data}
         onNavigate={setHash}
       />
     </>
