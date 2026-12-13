@@ -162,8 +162,9 @@ proposal: this is the **preview**. Only after you agree does the plugin write th
 - For a receipt, the plugin makes the proposed entry. A value that Claude is not sure of is
   **flagged**, not filled in. Claude asks you about it.
 
-A transaction that you must still check has the flag `!` in place of `*`. The report and
-[Fava](#fava) show it as pending.
+A transaction that you must still check has the flag `!` in place of `*`.
+[The page in the browser](#the-page-in-the-browser) shows it as "Offen" in the list "Buchungen".
+[Fava](#fava) shows it as pending.
 
 For example, you type [`/beancount:ingest`](reference/commands/ingest.md) with a statement of 42
 rows. Claude shows: 42 rows, 1 to 30 November, 2 flagged rows, 11 payees with their proposed

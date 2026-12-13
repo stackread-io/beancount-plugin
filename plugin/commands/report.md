@@ -14,8 +14,8 @@ of the as-of year).
 
 2. Select the branch from the first token:
    - `excel` or `xlsx`: go to step 4 (the Excel workbook).
-   - No argument or `html`: go to step 3 (the page in the browser). The plugin makes no HTML
-     file any more. The page replaces it.
+   - No argument, or each other first token (for example `html`): go to step 3 (the page in
+     the browser). The plugin makes no HTML file any more. The page replaces it.
 
 3. **The page in the browser.** Call `open_ui`. Answer in German with these exact sentences.
    `<Name>` is the name of the book from `book_status`. `<URL>` is `url` from the result.

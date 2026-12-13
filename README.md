@@ -2,8 +2,9 @@
 
 This plugin makes Claude a bookkeeper in the Claude desktop app. Claude imports bank statements
 and receipts into a [Beancount](https://github.com/beancount/beancount) book. You see the book on
-a page in your browser, or as an Excel workbook. The book is a set of plain text files in a git repository on your computer.
-Beancount checks each transaction before the plugin writes it. You can undo each change.
+a page in your browser, or as an Excel workbook. The book is a set of plain text files in a git
+repository on your computer. Beancount checks each transaction before the plugin writes it, and
+you can undo each change.
 
 ![Architecture: Claude translates requests into MCP tool calls; Beancount validates and calculates on your computer](dev/architecture-v4.png)
 

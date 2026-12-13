@@ -614,7 +614,7 @@ def generate_report(format: str = "xlsx", as_of: str = "", period_start: str = "
     The workbook has the sheets Balance sheet, Income statement, Transactions
     and To check. For the report in the browser, call `open_ui`, not this tool.
 
-    format: 'xlsx'. This is the only format.
+    format: 'xlsx' (or 'excel'). This is the only format.
     as_of: balance-sheet date, YYYY-MM-DD (default today).
     period_start: first day of the income statement, YYYY-MM-DD (default
     1 January of the as_of year — the income statement is year to date).

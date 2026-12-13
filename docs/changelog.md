@@ -33,8 +33,6 @@ The changes of the plugin that you can see, for each release. The newest release
 
 ### Changed
 
-- [`/beancount:report`](reference/commands/report.md) opens the page in the browser. For the Excel
-  workbook, type `/beancount:report excel`.
 - [`/beancount:init`](reference/commands/init.md) recommends `/beancount:report` to see the book in
   the browser, in place of Fava. The guide
   [Examine the book in Fava](guides/examine-the-book-in-fava.md) stays.
