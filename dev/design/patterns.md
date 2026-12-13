@@ -26,13 +26,13 @@ The workflow that uses this catalog: `.claude/skills/feature-design/SKILL.md`.
 | PT-12 | Time chart | Each chart over time: amounts per month against a budget, a balance with a forecast, a value and its average | `plugin/ui/src/chart/TimeChart.tsx` | REF-E5 |
 | PT-13 | Year grid | A grid of categories × the months of one year: booked amounts, budget and differences, with sums | `plugin/ui/src/grid/MonthGrid.tsx` | — |
 | PT-14 | Tree table | A hierarchy of rows with an amount for each row: the chart of accounts with balances | `plugin/ui/src/tree/TreeTable.tsx` | REF-B4, REF-A8, REF-Y8 |
-| PT-15 | Timeline of events | A short list of dated events, the newest first: the `event` directives of the book | Planned: `plugin/ui/src/konten/` (spec #133) | REF-B2, REF-E10 |
+| PT-15 | Timeline of events | A short list of dated events, the newest first: the `event` directives of the book | `plugin/ui/src/konten/EreignissePage.tsx` (spec #133) | REF-B2, REF-E10 |
 
 PT-7 to PT-14 are reusable components in the package [`plugin/ui/`](../../plugin/ui/README.md)
 (spec #41, [ADR 0005](../adr/0005-eui-component-library.md); PT-12 and PT-13: spec #73,
 [ADR 0007](../adr/0007-report-in-plugin-ui.md)). PT-7 to PT-14 are built. The lists of PT-2, PT-4,
-PT-5 and PT-6 use PT-10. PT-14 comes from spec #133. PT-15 is planned: spec #133 builds it
-([ADR 0011](../adr/0011-accounts-tree-journal-events.md)).
+PT-5 and PT-6 use PT-10. PT-14 and PT-15 come from spec #133
+([ADR 0011](../adr/0011-accounts-tree-journal-events.md)). PT-15 is built.
 The reference IDs are in [`references.md`](references.md). They show where an earlier run saw the
 pattern. They are examples, not a model to copy.
 
@@ -192,7 +192,7 @@ filters, statuses and actions.
      `feld:wert`, for example `empfänger:supermarkt betrag<-50` (H-28 to H-34,
      [ADR 0009](../adr/0009-list-query-syntax.md)). Under the field, the link "Suchsyntax
      anzeigen" opens the syntax reference in a push flyout (H-21). `ListPage` keeps the search
-     text in the URL hash (`#buchungen?q=…`, PG-3; see
+     text in the URL hash (`#konten/journal?q=…`, PG-3; see
      [`plugin/ui/README.md`](../../plugin/ui/README.md#search-text-in-the-url)).
   2. Count line: "1–25 von 45 Buchungen" (TB-2), or the bulk actions "2 ausgewählt" (TB-4 to TB-6).
   3. Table: check boxes on the left (TB-1), row actions on the right, 2 visible at maximum (PG-10,
@@ -361,27 +361,30 @@ one page: pagination cuts the groups apart (PG-13).
 
 ## PT-15: Timeline of events
 
-A short list of dated events. The timeline shows all items on one page. It has no pagination, no
-search and no filter. A list that can become long, or that needs a search or a filter, uses
-PT-10 (TB-7 to TB-9).
+A short list of dated events. The timeline shows all items on one page. It has no pagination and
+no search. Its only filter is the filter for the type of the event. A list that can become long,
+or that needs a search or more filters, uses PT-10 (TB-7 to TB-9).
 
 - **Structure:** from top to bottom:
   1. Page header with the title and a description of one sentence (PG-1).
-  2. Count line: "12 Ereignisse" (TB-2).
-  3. `EuiTimeline` with an accessible name. One `EuiTimelineItem` for each event, the newest
+  2. Optional: the filter "Art" with the types of the events and "Filter zurücksetzen" (FL-9),
+     when the list has more than one type. The address keeps the filter (PG-3).
+  3. Count line: "12 Ereignisse" (TB-2). With a filter: "2 von 12 Ereignissen".
+  4. `EuiTimeline` with an accessible name. One `EuiTimelineItem` for each event, the newest
      first (PG-9). An item has an icon on the left side and the event on the right side: the date
      (F-8), the type and the description.
-  4. Empty state in place of the timeline (ST-1).
+  5. Empty state in place of the timeline (ST-1). A list without an event: the empty state
+     replaces the whole page (ST-3).
 - **Icons and content:** the size of an icon and the wrapper of the content are in the row
   "Timeline of events" of [IM-1](../design-standard/implementation.md#16-implementation-in-this-repository).
   An icon that carries a meaning has an accessible name, and the text of the item tells the same
   meaning (CR-4, A-10).
-- **Base:** planned in `plugin/ui/src/konten/` (spec #133,
+- **Base:** `EreignissePage` in `plugin/ui/src/konten/EreignissePage.tsx` (spec #133,
   [ADR 0011](../adr/0011-accounts-tree-journal-events.md)). Model: REF-B2. The EUI page of the
   timeline points to `EuiCommentList` for logged actions (REF-E10): an event of the book is not
   a logged action.
-- **Rules:** `pages` (PG-1, PG-9, TB-2, TB-7 to TB-9), `numbers` (F-8), `text` (A-10), `flows` (ST-1),
-  `implementation` (CR-15, IM-1).
+- **Rules:** `pages` (PG-1, PG-3, PG-9, TB-2, TB-7 to TB-9), `numbers` (F-8), `text` (A-10), `flows`
+  (FL-9, ST-1 to ST-3), `implementation` (CR-15, IM-1).
 - **Typical decisions:** Can the list become long? Then use PT-10. Does the icon tell the type of
   the event, or is it the same for each item? Which text tells the difference to a different
   list of the same book?

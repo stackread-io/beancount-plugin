@@ -2,7 +2,8 @@
 // No EUI page: this module has no EUI component (dev/design-standard/implementation.md, IM-1).
 //
 // Rules: F-1 (amount "1.234,56 €"), F-2 (minus sign U+2212), F-4 (sign of a change),
-// F-5 (whole euros, "Tsd." and "Mio." on axes), F-7 (no-break space before the unit),
+// F-5 (whole euros, "Tsd." and "Mio." on axes), F-6 (the code of a different currency after the
+// number), F-7 (no-break space before the unit),
 // F-8 (date "07.12.2026"), F-9 ("Jänner", "Jän."),
 // F-13 (one function for each type of value), F-14 (no de-AT number format).
 
@@ -58,6 +59,28 @@ export function formatAmount(value: number): string {
   return withMinusSign(amountFormat.format(noNegativeZero(value, 2)));
 }
 
+/** The currency of a book. An amount in it shows with the euro sign (F-1). */
+export const BOOK_CURRENCY = 'EUR';
+
+// F-6: a number of units keeps its decimal places, 6 at maximum.
+const unitsFormat = new Intl.NumberFormat('de-DE', { minimumFractionDigits: 0, maximumFractionDigits: 6 });
+const unitsWithCentsFormat = new Intl.NumberFormat('de-DE', { minimumFractionDigits: 2, maximumFractionDigits: 6 });
+
+/**
+ * Units of a posting with their currency or commodity (F-6, F-7): "1.234,56 €" for euro, else the
+ * number, a no-break space and the code: "1.234,56 USD", "450 USD", "12 FONDS", "−0,125 FONDS".
+ * A whole number has no decimal places; each other number has 2 at minimum. The UI does not
+ * convert a currency.
+ */
+export function formatUnits(value: number, currency: string): string {
+  if (currency === BOOK_CURRENCY) return formatAmount(value);
+  // Round first, so that a rest of the floating point ("3.0000000000000004") is a whole number.
+  const units = noNegativeZero(Math.round(value * 1e6) / 1e6, 6);
+  const format = Number.isInteger(units) ? unitsFormat : unitsWithCentsFormat;
+  // The minus sign only for the number: a code can have a hyphen ("BRK-B").
+  return `${withMinusSign(format.format(units))}${NBSP}${currency}`;
+}
+
 /** Amount in whole euros for charts, metrics and summaries: "1.012 €", "−412 €" (F-1, F-5). */
 export function formatWholeAmount(value: number): string {
   return withMinusSign(wholeAmountFormat.format(noNegativeZero(value, 0)));
@@ -89,18 +112,6 @@ export function formatAxisAmount(value: number): string {
 /** Count or whole number: "1.234", "−12" (F-1, F-2). */
 export function formatCount(value: number): string {
   return withMinusSign(countFormat.format(noNegativeZero(value, 0)));
-}
-
-// F-6: the units of an account that is not in euro. A share of a fund can have decimal places.
-const unitsFormat = new Intl.NumberFormat('de-DE', { maximumFractionDigits: 4 });
-
-/**
- * Units with the code of their currency or commodity after the number: "12 FONDS",
- * "1.234,56 USD", "−3 FONDS" (F-6, F-2, F-7). The UI does not convert the units.
- * The number keeps the decimal places that it has, 4 at maximum: a commodity has no fixed number.
- */
-export function formatUnits(value: number, code: string): string {
-  return `${withMinusSign(unitsFormat.format(noNegativeZero(value, 4)))}${NBSP}${code}`;
 }
 
 /** Range of counts with an en dash without spaces: "1–25", "1.001–1.025" (F-10, F-13). */
