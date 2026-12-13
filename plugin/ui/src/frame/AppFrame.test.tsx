@@ -1,9 +1,10 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { fireEvent, render, screen, waitFor, within } from '@testing-library/react';
+import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { EuiContext, EuiPageTemplate, useEuiTheme } from '@elastic/eui';
 import { euiI18nMapping } from '../i18n';
 import { renderWithEui } from '../test/renderWithEui';
+import { stubSystem } from '../test/systemSettings';
 import { AppFrame, CHANGELOG_URL, DOCS_URL, type AppFrameProps } from './AppFrame';
 import { COLOR_MODE_STORAGE_KEY, DisplayProvider, HIGH_CONTRAST_STORAGE_KEY } from './display';
 import type { MenuConfig } from './menu';
@@ -279,23 +280,6 @@ const LIGHT_ON = 'Helle Ansicht einschalten';
 const CONTRAST_ON = 'Hohen Kontrast einschalten';
 const CONTRAST_OFF = 'Hohen Kontrast ausschalten';
 
-/** The system settings of the test: the media queries that match. */
-function stubSystem(...matching: string[]) {
-  vi.spyOn(window, 'matchMedia').mockImplementation(
-    (query: string) =>
-      ({
-        matches: matching.includes(query),
-        media: query,
-        onchange: null,
-        addListener: () => {},
-        removeListener: () => {},
-        addEventListener: () => {},
-        removeEventListener: () => {},
-        dispatchEvent: () => false,
-      }) as MediaQueryList,
-  );
-}
-
 describe('AppFrame display modes (PG-14)', () => {
   beforeEach(() => window.localStorage.clear());
   afterEach(() => {
@@ -347,7 +331,6 @@ describe('AppFrame display modes (PG-14)', () => {
     const user = userEvent.setup();
     const first = renderFrameWithDisplay();
     await user.click(header().getByRole('button', { name: CONTRAST_ON }));
-    expect(modes()).not.toBe('LIGHT false');
     expect(modes()).toBe('LIGHT preferred');
     expect(header().getByRole('button', { name: CONTRAST_OFF })).toBeInTheDocument();
     expect(header().queryByRole('button', { name: CONTRAST_ON })).toBeNull();
@@ -421,10 +404,12 @@ describe('AppFrame display modes (PG-14)', () => {
   it('operates a toggle with the keyboard (PG-12)', async () => {
     const user = userEvent.setup();
     renderFrameWithDisplay();
-    header().getByRole('button', { name: DARK_ON }).focus();
+    act(() => header().getByRole('button', { name: DARK_ON }).focus());
     await user.keyboard('{Enter}');
     expect(modes()).toBe('DARK false');
     expect(header().getByRole('button', { name: LIGHT_ON })).toHaveFocus();
+    // The focus shows the tooltip. Wait for it, so that the test ends without an open update.
+    expect(await screen.findByRole('tooltip')).toHaveTextContent(LIGHT_ON);
   });
 
   it('shows the toggles without a DisplayProvider, and a click then changes nothing', async () => {

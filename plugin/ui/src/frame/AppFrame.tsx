@@ -14,7 +14,8 @@
 // style, not only a color), CR-2 (names of controls), A-11 (an icon button has a tooltip with its
 // name; the button of a popover has none), A-13 and A-4 (a link that leaves the app opens a new tab
 // with rel="noreferrer"), L-22 (the slash command in code format inside the sentence), PG-12
-// (keyboard), PG-14 (display modes), A-12 (a toggle that names its action), AP-15 and B-7 (only theme tokens), V-11 and the glossary ("Haushaltsbuch").
+// (keyboard), PG-14 (display modes), A-12 (a toggle that names its action), AP-15 and B-7 (only
+// theme tokens), V-11 and the glossary ("Haushaltsbuch").
 // Display modes (PG-14): 2 toggles change the color mode and the high contrast mode. The label
 // of a toggle names the action, so it has no aria-pressed (A-12, header page: use isSelected only
 // when the text does not change between the states). The state comes from useEuiTheme().
@@ -127,7 +128,7 @@ function BookButton({ bookName }: { bookName: string }) {
     <EuiPopover
       aria-label={BOOKS_TITLE}
       // The anchor and the button get narrower with the header section: a long name is cut.
-      css={{ minInlineSize: 0, maxInlineSize: '100%' }}
+      style={{ minInlineSize: 0, maxInlineSize: '100%' }}
       isOpen={isOpen}
       closePopover={close}
       anchorPosition="downLeft"
@@ -207,10 +208,13 @@ export function AppFrame({ menu, currentHash, homeHash, bookName, children }: Ap
       {/* EuiHeader renders a div. The role makes it the banner landmark of the page (PG-12). */}
       <EuiHeader theme="default" position="fixed" role="banner">
         {/* On a small screen, the left section gets narrower and the name of the book gets
-            shorter, so each control of the right section stays visible. The css prop replaces
-            the styles of EUI on a section and on a section item, so it repeats the flex layout. */}
-        <EuiHeaderSection css={{ display: 'flex', minInlineSize: 0, flexShrink: 1 }}>
-          <EuiHeaderSectionItem css={{ display: 'flex', alignItems: 'center', flexShrink: 0 }}>
+            shorter, so each control of the right section stays visible. The style prop adds to
+            the styles of EUI. A section item has no style prop, and its css prop replaces the
+            styles of EUI, so the css of an item repeats them. */}
+        <EuiHeaderSection style={{ minInlineSize: 0, flexShrink: 1 }}>
+          <EuiHeaderSectionItem
+            css={{ position: 'relative', display: 'flex', alignItems: 'center', flexShrink: 0 }}
+          >
             {/* EuiHeaderLogo shows only the Elastic logo in EUI 124, so the logo is a header link.
                 The icon stands for the logo until the project has one (spec #131, Q8). */}
             <EuiHeaderLink iconType="documents" href={homeHash}>
@@ -219,6 +223,7 @@ export function AppFrame({ menu, currentHash, homeHash, bookName, children }: Ap
           </EuiHeaderSectionItem>
           <EuiHeaderSectionItem
             css={{
+              position: 'relative',
               borderInlineStart: euiTheme.border.thin,
               marginInlineStart: euiTheme.size.s,
               paddingInlineStart: euiTheme.size.s,

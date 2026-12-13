@@ -2,6 +2,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { act, render, screen } from '@testing-library/react';
 import { useEuiTheme } from '@elastic/eui';
 import { CHART_STYLES_ATTRIBUTE } from '../chart/ChartStyles';
+import { stubSystem } from '../test/systemSettings';
 import {
   COLOR_MODE_STORAGE_KEY,
   DisplayProvider,
@@ -31,23 +32,6 @@ const renderProvider = () =>
       <Probe />
     </DisplayProvider>,
   );
-
-/** The system settings of the test: the media queries that match. */
-function stubSystem(...matching: string[]) {
-  vi.spyOn(window, 'matchMedia').mockImplementation(
-    (query: string) =>
-      ({
-        matches: matching.includes(query),
-        media: query,
-        onchange: null,
-        addListener: () => {},
-        removeListener: () => {},
-        addEventListener: () => {},
-        removeEventListener: () => {},
-        dispatchEvent: () => false,
-      }) as MediaQueryList,
-  );
-}
 
 const chartStyles = () =>
   [...document.head.querySelectorAll(`style[${CHART_STYLES_ATTRIBUTE}]`)].map((element) =>
@@ -151,6 +135,20 @@ describe('chart styles of DisplayProvider (D-2)', () => {
     expect(chartStyles()).toEqual(['light']);
     unmount();
     expect(chartStyles()).toEqual([]);
+  });
+
+  it('puts the text of the CSS file of the color mode into the style element', () => {
+    const text = () => document.head.querySelector(`style[${CHART_STYLES_ATTRIBUTE}]`)!.textContent!;
+    renderProvider();
+    const light = text();
+    act(() => display.setColorMode('dark'));
+    const dark = text();
+    // Both files have the layout rules of the tooltip. Only the dark file has the dark background.
+    expect(light).toContain('.echTooltip');
+    expect(dark).toContain('.echTooltip');
+    expect(dark).not.toBe(light);
+    expect(dark).toContain('background-color:#050f21');
+    expect(light).not.toContain('background-color:#050f21');
   });
 
   it('loads the dark chart styles on a system in the dark mode', () => {

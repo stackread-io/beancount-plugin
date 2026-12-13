@@ -51,11 +51,11 @@ Run these commands in `plugin/ui/`:
 | `src/event/EventDetailPage.tsx` | `EventDetailPage` (PT-9): optional link back to the parent page (PG-2), title sentence, status badge, one optional primary action, tabs, facts, chart panel, history panel. |
 | `src/event/ThresholdChart.tsx` | `ThresholdChart` (PT-9): actual and plan over time, a band above the threshold and a marker. A configuration of `TimeChart`. |
 | `src/chart/TimeChart.tsx` | `TimeChart` (PT-12): a panel with a header, one chart over time, a legend from 2 entries and a text line. One configuration object sets the series, the bands, the reference lines and the markers. |
+| `src/chart/ChartStyles.tsx` | `ChartStyles`: loads the CSS file of `@elastic/charts` for the active color mode. `DisplayProvider` renders it. |
 | `src/grid/MonthGrid.tsx` | `MonthGrid` (PT-13): a grid of rows × the 12 months of one year on a custom `EuiTable`, with year columns, group rows with sums, a footer row, a count line and an optional popover with terms. `sumRows()` gives the sums of some rows. |
 | `src/format.ts` | Shared format functions for amounts, whole amounts, signed differences (`formatSignedAmount()`), amounts on an axis (`formatAxisAmount()`), counts, count ranges, changes, changes or "Neu", dates, long dates, months, month names without the year (`formatMonthName()`), short months (`formatShortMonth()`) and ranges of months (F-13), and `dayTimestamp()` for the x values of a time chart. |
 | `src/i18n.ts` | German texts for the English defaults of EUI (CR-1). |
 | `src/mount.tsx` | `mount()`: the shared start of the two pages with `DisplayProvider` and the German texts. |
-| `src/chart/ChartStyles.tsx` | `ChartStyles`: loads the CSS file of `@elastic/charts` for the active color mode. `DisplayProvider` renders it. |
 | `src/app/` | The app "Haushaltsbuch". `App.tsx` follows `location.hash`; `appPages` maps the first part of a hash to its page, and `resolveHash()` finds the link of the side menu for a hash. A hash without a page shows "Seite nicht gefunden" (PG-15). `menu.ts` has the side menu: 5 sections with 11 links (spec #131, Q7). The pages "Journal" and "Regeln" use `BuchungenPage` and `RegelnPage` of `src/catalog/ListDemoPage.tsx` without the control "Zustand im Katalog". |
 | `src/report/` | The page "Jahresbericht" (PT-1) and its model (PT-0). See [The report folder](#the-report-folder). |
 | `src/catalog/` | The catalog page. It follows `location.hash`. `catalogPages` in `Catalog.tsx` maps each hash to its page. The part of the hash after `/` goes to the page as `subPath`, for example the tab in `#ereignis/plan`. |
@@ -195,8 +195,9 @@ the high contrast mode. `DisplayProvider` (`src/frame/display.tsx`) sets them on
   the choice in `localStorage`: `beancount-plugin.display.colorMode` (`light` or `dark`) and
   `beancount-plugin.display.highContrast` (`true` or `false`). If the storage is blocked, the
   choice stays until the page closes.
-- **Forced colors:** the system setting `forced-colors` overrides the high contrast mode. The
-  toggle then says "Hohen Kontrast ausschalten", and a click does not change the display.
+- **Forced colors:** with the system setting `forced-colors`, the toggle says "Hohen Kontrast
+  ausschalten", and a click does not change the display. The rule is in the row "Display modes"
+  of [`implementation.md`](../../dev/design-standard/implementation.md).
 - **Charts:** `ChartStyles` (`src/chart/ChartStyles.tsx`) puts the text of
   `theme_only_light.css` or `theme_only_dark.css` of `@elastic/charts` into one style element. The
   tooltip, the legend and the annotation markers of a chart get their colors from this file.
@@ -206,9 +207,8 @@ Rules for a component:
 
 1. Read the active modes from `useEuiTheme()`: `colorMode` (`LIGHT` or `DARK`) and
    `highContrastMode` (`false`, `preferred` or `forced`).
-2. Use only theme tokens for colors (AP-15). A fixed color value is correct in one mode only.
-3. Look at each new or changed view in each of the four display modes (PG-14).
-4. `src/list/statusContrast.test.tsx` computes the contrast of the status dot and of the status
+2. Apply PG-14 of [`pages.md`](../../dev/design-standard/pages.md) to each new or changed view.
+3. `src/list/statusContrast.test.tsx` computes the contrast of the status dot and of the status
    badge in each of the four display modes (HS-9). Add each new status color to it.
 
 The unit tests of a component render in the light mode (`src/test/renderWithEui.tsx`). A test of
