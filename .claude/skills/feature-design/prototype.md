@@ -6,8 +6,8 @@ and for each open question about logic. For class K1, write the texts into the p
 
 ## Branch
 
-1. Start from the branch with the report UI prototype:
-   `git switch -c proto/<YYYY-MM-DD>-<slug> origin/claude/wonderful-feynman-036dsc`.
+1. Start from `main`: `git fetch origin main && git switch -c proto/<YYYY-MM-DD>-<slug> origin/main`.
+   The report UI is in `plugin/ui/`.
 2. If the session may push only to one branch, ask the developer where the prototype goes.
 3. Commit the run folder `dev/design/runs/<YYYY-MM-DD>-<slug>/` on the same branch.
 4. Do not merge the branch into `main`. The ADR names the branch (step 8).
@@ -21,18 +21,20 @@ and for each open question about logic. For class K1, write the texts into the p
 
 ### UI prototype
 
-- **Sub-shape A (preferred):** put the variants into an existing page of
-  `plugin/report-ui-prototype/`, for example as a tab of `src/report/Report.tsx`. Real header, real
-  data shape, real density.
-- **Sub-shape B:** a new page only if no existing page can hold it. Add the page to
-  `src/router.ts` with a hash such as `#konto-prototyp`.
+- **Sub-shape A (preferred):** put the variants into an existing page of `plugin/ui/`: a tab of
+  the page "Bericht" (`plugin/ui/src/report/`) or a page of the catalog (`catalogPages` in
+  `plugin/ui/src/catalog/Catalog.tsx`). Real header, real data shape, real density.
+- **Sub-shape B:** a new page only if no existing page can hold it. Add the page to `appPages` in
+  `plugin/ui/src/app/App.tsx` with a hash such as `#konto-prototyp`.
 - Build up to 3 variants that differ in structure: layout, hierarchy of information, primary
   action. Variants that differ only in color or text are not variants.
 - Select the variant with the search parameter before the hash:
-  `http://localhost:5173/?variant=B#ausgaben`. Add a small switch bar at the lower edge that the
-  production build does not show (`import.meta.env.DEV`).
-- Use the demo data in `src/data/demo.ts`. To look at a real book, use
-  `tools/export_report_ui.py`; its output `src/data/local.json` is in `.gitignore` and never goes
+  `http://localhost:5173/?variant=B#bericht/ausgaben`. Add a small switch bar at the lower edge
+  that the production build does not show (`import.meta.env.DEV`).
+- Use the demo data in `plugin/ui/src/demo/`. The hashes of the pages are in
+  [`plugin/ui/README.md`, "Commands"](../../../plugin/ui/README.md#commands), the files in
+  ["Contents"](../../../plugin/ui/README.md#contents). To look at a real book, follow
+  ["Show a local book"](../../../plugin/ui/README.md#show-a-local-book). The local book never goes
   into a commit.
 - Each variant follows the design standard and the language standard. A prototype is not an exception. Use the components of
   section 16 (`dev/design-standard/implementation.md`).
@@ -53,7 +55,7 @@ and for each open question about logic. For class K1, write the texts into the p
 1. Run the brief check of `AGENTS.md`: start `npm run dev`, open the changed page, read the
    console, select the changed feature once.
 2. Render and look:
-   `node tools/ui_look.mjs "http://localhost:5173/?variant=A#ausgaben" <scratch>/a.png`.
+   `node tools/ui_look.mjs "http://localhost:5173/?variant=A#bericht/ausgaben" <scratch>/a.png`.
    The script writes a screenshot at scale 1. It reports console errors, horizontal overflow,
    text wider than its element (`cutText`), text that a container clips (`clippedText`) and
    controls without a name. The header of `tools/ui_look.mjs` gives the details. The script does

@@ -12,10 +12,10 @@ The workflow that uses this catalog: `.claude/skills/feature-design/SKILL.md`.
 | ID | Pattern | Use for | Base in the code | Seen in (examples) |
 | --- | --- | --- | --- | --- |
 | PT-0 | Function without a view | Logic, MCP tool, command | `plugin/mcp/beancount_mcp/server.py`, `plugin/commands/` | — |
-| PT-1 | Overview page | Account, period, net worth | `src/report/Report.tsx`, `BalanceChart.tsx` | REF-A2 |
+| PT-1 | Overview page | Account, period, net worth | `plugin/ui/src/report/ReportPage.tsx`, `plugin/ui/src/report/balanceChart.ts` | REF-A2 |
 | PT-2 | Review list | Proposals, imports, matches | `propose_transactions`, `commit_proposal` | REF-A3, REF-Y2, REF-Y3 |
 | PT-3 | Mapping form with preview | Columns of a CSV file | `plugin/mcp/beancount_importers/` | REF-A3, REF-Y1 |
-| PT-4 | Planned items with status | Recurring payments, forecast | `src/report/ForecastTab.tsx` | REF-A4, REF-Y5 |
+| PT-4 | Planned items with status | Recurring payments, forecast | `plugin/ui/src/report/ForecastTab.tsx` | REF-A4, REF-Y5 |
 | PT-5 | Rule editor with matches | Categorisation rules | `plugin/mcp/beancount_mcp/rules.py` | REF-A6 |
 | PT-6 | Check result and reconciliation | Data checks, balance against the bank | `assess_book`, `bean-check`, `balance` entries | REF-A5, REF-Y4 |
 | PT-7 | Grouped table with trend | Spending by payee or category, with a trend and examples | `plugin/ui/src/trend/GroupedTrendTable.tsx` | REF-E3 |
@@ -26,7 +26,6 @@ The workflow that uses this catalog: `.claude/skills/feature-design/SKILL.md`.
 | PT-12 | Time chart | Each chart over time: amounts per month against a budget, a balance with a forecast, a value and its average | `plugin/ui/src/chart/TimeChart.tsx` | REF-E5 |
 | PT-13 | Year grid | A grid of categories × the months of one year: booked amounts, budget and differences, with sums | `plugin/ui/src/grid/MonthGrid.tsx` | — |
 
-`src/…` paths are in `plugin/report-ui-prototype/` on branch `claude/wonderful-feynman-036dsc`.
 PT-7 to PT-13 are reusable components in the package [`plugin/ui/`](../../plugin/ui/README.md)
 (spec #41, [ADR 0005](../adr/0005-eui-component-library.md); PT-12 and PT-13: spec #73,
 [ADR 0007](../adr/0007-report-in-plugin-ui.md)). PT-7 to PT-13 are built. The lists of PT-2, PT-4,
@@ -49,8 +48,9 @@ pattern. They are examples, not a model to copy.
 - **Structure:** page header with title, period (FL-8) and one primary action (PG-1). Row 1: the
   chart that answers the primary goal, full width (B-3, B-4, D-27). Row 2: a card with tabs that
   holds the detail tables (PG-3). Metrics only if they answer a question of B-1 (AP-1, BU-5).
-- **Base:** `Report.tsx` (one chart at full width, then one card with tabs; the chart follows the
-  tab), `BalanceChart.tsx` (daily balance with forecast, overdraft limit, today), `YearGrid.tsx`.
+- **Base:** `ReportPage.tsx` (one chart at full width, then one card with tabs; the chart follows
+  the tab), `balanceChart.ts` (daily balance with forecast, overdraft limit, today),
+  `YearGridTab.tsx`, all in `plugin/ui/src/report/`.
 - **Rules:** `charts`, `pages`, `numbers`, `flows` (empty state, loading).
 - **Typical decisions:** primary goal (balance, spending, plan against actual), period and
   horizon, which tabs, metrics yes or no.
@@ -83,7 +83,7 @@ pattern. They are examples, not a model to copy.
 - **Structure:** a list of upcoming payments in date order: date, payee, account, amount, status
   (due, overdue, paid, skipped) and the running balance. A control for the horizon. In the chart of
   PT-1: the forecast as a dashed line. The list uses PT-10.
-- **Base:** `ForecastTab.tsx`, `Schedule` in `src/data/types.ts`, `custom "schedule"` entries,
+- **Base:** `ForecastTab.tsx`, `Schedule` in `types.ts`, both in `plugin/ui/src/report/`, `custom "schedule"` entries,
   research in `docs/research/plan-forecast-variance.md` (beanahead as model).
 - **Rules:** `pages`, `status` (HS for the status), `numbers`, `charts`.
 - **Typical decisions:** Tolerance for amount and date when a real transaction matches a planned
@@ -282,8 +282,8 @@ shows all rows on one page: pagination cuts the groups apart (PG-13, an exceptio
 - **Base:** `MonthGrid` in `plugin/ui/src/grid/`, on a custom `EuiTable`. Not `EuiDataGrid`: it
   cuts amounts
   ([ADR 0007](../adr/0007-report-in-plugin-ui.md), Q3b). Use it as
-  [`plugin/ui/README.md`](../../plugin/ui/README.md#use-monthgrid) tells. Layout reference:
-  `YearGrid.tsx` of the prototype. Demo: `#monatsraster` on the catalog page.
+  [`plugin/ui/README.md`](../../plugin/ui/README.md#use-monthgrid) tells. Use in the app:
+  `plugin/ui/src/report/YearGridTab.tsx`. Demo: `#monatsraster` on the catalog page.
 - **Rules:** `pages` (PG-3 to PG-9, PG-13, TB-2), `numbers` (F-1 to F-5, F-9, F-13), `help` (H-4,
   H-25 to H-27), `text` (A-2, A-10), `flows` (ST-1), `implementation` (CR-15, IM-1).
 - **Typical decisions:** Which groups, and does a single group need a group row? Which views does
