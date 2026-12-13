@@ -1179,6 +1179,26 @@ class Ledger:
                 "created_rules_file": not existed, "added_include": not included,
             }
 
+    def edit_files(self, plan, message: str) -> CommitResult:
+        """Replace files of the book under the write lock, validate, commit.
+
+        ``plan()`` runs INSIDE the lock, so the text it reads is the text it
+        replaces; it returns ``{file name relative to the book: new text}``.
+        The caller composes the new text from checked values, never from
+        caller text, which is why this bypasses the configuration gate.
+        """
+        with self.write_lock():
+            changes = plan()
+            backups = {name: (self.root / name).read_text() for name in changes}
+            try:
+                for name, content in changes.items():
+                    self._write_atomic(self.root / name, content)
+                self.validate()
+                return self._commit(message, sorted(changes))
+            except BaseException:
+                self._restore(backups)
+                raise
+
     def upgrade_template(self) -> CommitResult | None:
         """Bring an existing book up to the template ``init`` writes today.
 
