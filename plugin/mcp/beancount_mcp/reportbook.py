@@ -1,6 +1,6 @@
 """The book of the report: the result of the tool `report_book`.
 
-The page "Bericht" of the browser page (plugin/ui) reads this result (ADR 0011, layer L2).
+The page "Jahresbericht" of the browser page (plugin/ui) reads this result (ADR 0011, layer L2).
 The command tools/export_report_ui.py calls the same function and writes the result as a file.
 The Pydantic models are the contract with the page: tools/gen_ui_types.py writes the
 TypeScript types from them. Add a field for a new need. Do not change a field.

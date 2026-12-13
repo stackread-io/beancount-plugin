@@ -190,7 +190,7 @@ describe('page "Regeln" with the rules of the book (spec #71)', () => {
     await poll();
     await screen.findByText(CONNECTION_LOST_TITLE);
     goTo('#buchungen');
-    expect(screen.getByRole('heading', { name: 'Buchungen', level: 1 })).toBeInTheDocument();
+    expect(screen.getByRole('heading', { name: 'Journal', level: 1 })).toBeInTheDocument();
     goTo('#regeln');
     expect(await screen.findByText('1–2 von 2 Regeln')).toBeInTheDocument();
     expect(banner()).toBeInTheDocument();

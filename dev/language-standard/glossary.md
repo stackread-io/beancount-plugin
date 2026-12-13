@@ -14,6 +14,10 @@ This module gives the German term for each target group.
 - Use the same term in all UI text for one target group (V-11).
 - Write the terms in German (Austria), in sentence case (CR-1, L-1).
 
+"Plan for a period" and "Way to a goal" are two things. For "Private" and "Projektmanager", the
+first is "Budget" and the second is "Plan". Do not use "Plan" for the amounts of a period in
+their UI text.
+
 The UI does not select a term yet. Spec #12 brings the terms into the UI.
 
 ## Terms of the target groups
@@ -39,6 +43,11 @@ Its heading is the German name of the target group.
 | Balance of the booked transactions | Gebucht | Gebucht | Gebucht |
 | Note on a transaction or a difference (`narration`, metadata) | Notiz | Kommentar | Anmerkung |
 | Kinds of a rule: the rule matches the IBAN, the payee or the note (`narration`) | IBAN, Empfänger, Notiz | IBAN, Lieferant, Kommentar | IBAN, Lieferant, Anmerkung |
+| Way to a goal: steps and amounts over more than one period | Plan | Plan | Zielplan |
+| List of all transactions in the order of their dates | Journal | Journal | Journal |
+| List of all accounts of the book (`open`) | Kontenplan | Kontenplan | Kontenplan |
+| Dated events of the book that are not transactions (`event`) | Ereignisse | Ereignisse | Ereignisse |
+| Payment that repeats at a fixed interval | Dauerauftrag | Dauerauftrag | Dauerauftrag |
 
 ## Add a term
 

@@ -3,21 +3,21 @@
 // EUI pages (CR-15, IM-1): utilities/provider/, utilities/i18n/, dataviz/theming/.
 import { StrictMode, type ReactNode } from 'react';
 import { createRoot } from 'react-dom/client';
-import { EuiContext, EuiProvider } from '@elastic/eui';
-import { EuiThemeBorealis } from '@elastic/eui-theme-borealis';
-// The layout rules of @elastic/charts (legend, tooltip, annotation markers). Without them a chart
-// stays empty. EUI already gives the other styles, so the file "theme_only" is enough. Both pages
-// have only the light mode, so they load only the light file.
-import '@elastic/charts/dist/theme_only_light.css';
+import { EuiContext } from '@elastic/eui';
+import { DisplayProvider } from './frame/display';
 import { euiI18nMapping } from './i18n';
 
-/** Render a page into the element "root" with the theme and the German texts of EUI. */
+/**
+ * Render a page into the element "root" with the theme, the display modes and the German texts of
+ * EUI. DisplayProvider holds EuiProvider and loads the CSS file of @elastic/charts for the active
+ * color mode (src/chart/ChartStyles.tsx).
+ */
 export function mount(page: ReactNode): void {
   createRoot(document.getElementById('root')!).render(
     <StrictMode>
-      <EuiProvider theme={EuiThemeBorealis} colorMode="light">
+      <DisplayProvider>
         <EuiContext i18n={{ mapping: euiI18nMapping }}>{page}</EuiContext>
-      </EuiProvider>
+      </DisplayProvider>
     </StrictMode>,
   );
 }

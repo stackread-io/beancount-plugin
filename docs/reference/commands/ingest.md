@@ -60,7 +60,7 @@ where it is. See the [changelog](../../changelog.md).
   rows.
 - [`/beancount:status`](status.md) shows the new change in the recent changes.
 - Rows that the file could not settle have the flag `!`. The page of
-  [`/beancount:report`](report.md) shows them as "Offen" in the list "Buchungen". The Excel
+  [`/beancount:report`](report.md) shows them as "Offen" in its list "Journal". The Excel
   workbook lists them on the sheet To check.
 
 ## Where it fits

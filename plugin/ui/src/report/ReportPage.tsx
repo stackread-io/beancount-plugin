@@ -1,4 +1,4 @@
-// Page "Bericht" (PT-1) of the app "Haushaltsbuch": the warning for a low balance under the page
+// Page "Jahresbericht" (PT-1) of the app "Haushaltsbuch": the warning for a low balance under the page
 // header, the chart of the selected tab in panel 1, the tabs in panel 2. Put it into AppFrame
 // (PT-11) as a child.
 // The page reads the book only through the data layer (ADR 0011, layer L6): no fetch and no tool
@@ -19,7 +19,7 @@
 // components/containers/panel/; see src/chart/TimeChart.tsx for the chart and
 // src/report/YearGridTab.tsx for the content of the tabs "Ausgaben" and "Einnahmen".
 // Rules: AP-1, B-1, B-3 and B-5a (no metric row: the chart that answers the primary goal is first),
-// PG-1 (title and a description of one sentence), PG-2 (breadcrumbs in AppFrame), PG-3 (tabs of
+// PG-1 (title and a description of one sentence), PG-2 (no breadcrumbs; the event page of a difference has the link "Zurück zu Jahresbericht"), V-11 (the title is the menu label, spec #131, R5), PG-3 (tabs of
 // size "m", the tab and the view of its button group in the hash "#bericht/<tab>/<view>"), FL-8 (the year in the page header, a select only
 // for more years, the selected year in the hash; the horizon of the forecast in the chart panel,
 // exception Q7 of spec #73), E-20, T-2, CR-2 and A-4 (warning callout on each tab when the expected
@@ -72,9 +72,8 @@ import type { Book, CategoryKind, ReportData } from './types';
 import { YearGridTab } from './YearGridTab';
 
 export const REPORT_HASH = '#bericht';
-
-/** The title of the page while it has no book: the skeleton and the states without data. */
-const PAGE_TITLE = 'Bericht';
+/** The title of the page. It is also the label of its link in the side menu (V-11). */
+export const REPORT_TITLE = 'Jahresbericht';
 
 /**
  * The tabs of the page, in their order. A tab with a `kind` shows the chart of its kind. The tab
@@ -100,8 +99,6 @@ export interface ForecastState {
 
 /** The last part of the hash of the event page of a difference. */
 export const HISTORY_SEGMENT = 'verlauf';
-/** The breadcrumb of the event page of a difference. */
-const HISTORY_CRUMB = 'Verlauf';
 
 /** The empty state of a tab without a booked amount (ST-1, ST-2: the action is only in the chat). */
 const NO_BOOKED = {
@@ -115,7 +112,7 @@ const NO_BOOKED = {
   },
 } as const;
 
-// "Bericht wird geladen": the skeleton label of src/i18n.ts is for a plural ("Buchungen werden
+// "Jahresbericht wird geladen": the skeleton label of src/i18n.ts is for a plural ("Buchungen werden
 // geladen"), so the page sets the singular form for its skeleton.
 const SKELETON_MAPPING = {
   ...euiI18nMapping,
@@ -189,19 +186,6 @@ export function forecastHash({ view, months }: ForecastState, year?: number): st
   return reportHash(FORECAST_TAB, year, `${view}/${months}`);
 }
 
-/**
- * The breadcrumbs of the page "Bericht" after the app name (PG-2). On the event page of a
- * difference, "Bericht" is a link back to the open row, and "Verlauf" is the current page.
- */
-export function reportCrumbs(pageLabel: string, subPath?: string): Array<{ label: string; hash?: string }> {
-  const { tab, year } = parseReportPath(subPath);
-  const segments = reportSegments(subPath);
-  if (tab !== 'unterschiede' || segments.length !== 2 || segments[1] !== HISTORY_SEGMENT) {
-    return [{ label: pageLabel }];
-  }
-  return [{ label: pageLabel, hash: differenceHash(year, segments[0]) }, { label: HISTORY_CRUMB }];
-}
-
 export interface ReportPageProps {
   /** The part of the hash after "#bericht/": the tab and the year. */
   subPath?: string;
@@ -228,10 +212,10 @@ export function ReportPage({ subPath, onNavigate }: ReportPageProps) {
   if (report.status === 'loading') {
     return (
       <>
-        <EuiPageTemplate.Header pageTitle={PAGE_TITLE} />
+        <EuiPageTemplate.Header pageTitle={REPORT_TITLE} />
         <EuiPageTemplate.Section>
           <EuiContext i18n={{ mapping: SKELETON_MAPPING }}>
-            <EuiSkeletonRectangle isLoading contentAriaLabel={PAGE_TITLE} width="100%" height={320} borderRadius="m" />
+            <EuiSkeletonRectangle isLoading contentAriaLabel={REPORT_TITLE} width="100%" height={320} borderRadius="m" />
           </EuiContext>
         </EuiPageTemplate.Section>
       </>
@@ -240,7 +224,7 @@ export function ReportPage({ subPath, onNavigate }: ReportPageProps) {
   if (hasNoData(report)) {
     return (
       <>
-        <EuiPageTemplate.Header pageTitle={PAGE_TITLE} />
+        <EuiPageTemplate.Header pageTitle={REPORT_TITLE} />
         <PageState state={report} />
       </>
     );
@@ -280,8 +264,8 @@ export function ReportView({ data, subPath, onNavigate = setLocationHash }: Repo
     [onNavigate, hashYear],
   );
 
-  // A row that the book does not have leaves the hash, so that the hash and the breadcrumbs of
-  // the app agree with the page (PG-2, PG-3).
+  // A row that the book does not have leaves the hash, so that the hash agrees with the page
+  // (PG-3).
   const wantedId = parsed.tab === 'unterschiede' ? reportSegments(subPath)[0] : undefined;
   const unknownId = wantedId !== undefined && !differenceItems.some((item) => item.id === wantedId);
   useEffect(() => {
@@ -312,6 +296,7 @@ export function ReportView({ data, subPath, onNavigate = setLocationHash }: Repo
         difference={eventDifference}
         differences={differenceItems}
         hash={differenceHash(hashYear, eventDifference.id, true)}
+        backLink={{ label: `Zurück zu ${REPORT_TITLE}`, href: differenceHash(hashYear, eventDifference.id) }}
       />
     );
   }
@@ -345,7 +330,7 @@ export function ReportView({ data, subPath, onNavigate = setLocationHash }: Repo
   return (
     <>
       <EuiPageTemplate.Header
-        pageTitle={`Bericht ${book.year}`}
+        pageTitle={`${REPORT_TITLE} ${book.year}`}
         description={`Buchungen bis ${formatLongDate(bookedUntil(book))}.`}
         rightSideItems={rightSideItems}
       />
