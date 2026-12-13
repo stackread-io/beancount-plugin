@@ -280,6 +280,7 @@ You want to know which files the plugin writes, and where, for example for a bac
 | Reports | `<book>/reports/`. The history does not save the report files (`*.html`, `*.xlsx`). |
 | Statements and import proposals before the import | `<book>/.git/beancount-imports/`. The history does not save these files. |
 | Drafts of a plan | `<book>/.plugin/plans/`, one file for each draft. The history does not save these files. |
+| Tasks for Claude: the messages that you wrote on a draft | `<book>/.plugin/tasks/`, one file for each task. The history does not save these files. |
 | A Testbuch | Default: `~/.beancount/demo-<target group>`, for example `~/.beancount/demo-small-business`. See the guide [Try the plugin with a Testbuch](guides/try-the-plugin-with-a-testbuch.md). |
 | The saved folder of the book | `~/.beancount/config.json` |
 | Receipt photos and PDF files | `~/.beancount/receipts/`. These files are outside the book. Thus, they do not make the history large. |

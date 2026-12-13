@@ -260,6 +260,7 @@ history of the book does not save it. The decision is in
 | Path in the book folder | Content | Module | Contract |
 | --- | --- | --- | --- |
 | `.plugin/plans/<id>.json` | One draft of a plan: the chat and the proposal | `plugin/mcp/beancount_mcp/plans.py` | The Pydantic model `PlanDraft` |
+| `.plugin/tasks/<id>.json` | One task for Claude: a message of the end user on a draft | `plugin/mcp/beancount_mcp/tasks.py` | The Pydantic model `ClaudeTask` |
 
 Rules for a new kind of file:
 
@@ -267,6 +268,9 @@ Rules for a new kind of file:
 - Use a Pydantic model as the contract of the file.
 - Call `Ledger.ignore_working_state()` before the first write. A book from before the ignore
   rule gets the rule in one commit of its own.
+- Replace a file with `os.replace` of a temporary file whose name starts with a dot. The tool
+  `working_state_version` then changes its value: it reads the inode, the time and the size of
+  each file in `.plugin/`, and it skips each name that starts with a dot.
 
 ## Test data from real exports
 

@@ -29,6 +29,8 @@ The changes of the plugin that you can see, for each release. The newest release
 - Drafts of a plan: Claude can store a proposal for a plan as a draft, list the drafts and
   delete one. A draft does not change the book. See
   [`save_plan_proposal`](reference/mcp-tools.md#save_plan_proposal).
+- The command [`/beancount:inbox`](reference/commands/inbox.md): Claude runs the messages that
+  you wrote for it on a draft of a plan, and stores a question or a proposal on the draft.
 
 ### Changed
 

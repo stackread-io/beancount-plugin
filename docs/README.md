@@ -38,6 +38,7 @@ One entry for each command that you type in the chat:
 - [`/beancount:status`](reference/commands/status.md): show the net worth and the recent changes.
 - [`/beancount:assess`](reference/commands/assess.md): examine the book for trends and gaps.
 - [`/beancount:undo`](reference/commands/undo.md): revert a change.
+- [`/beancount:inbox`](reference/commands/inbox.md): let Claude run the messages that you wrote on a draft of a plan.
 
 ## Advanced (needs a terminal)
 
