@@ -9,7 +9,8 @@
 // (values only through src/format.ts), C-18 to C-20 (sparkline), F-4 and CR-4 (change with an icon
 // and a text), HS-3 (a warning status tells where the user repairs the object: `tooltip`), F-5
 // (whole euros for the sum of a category in a period), F-9 and F-10 (month with its year), PG-5
-// and H-4 (help of a column: a question-mark icon with a tooltip).
+// and H-4 (help of a column: a question-mark icon with a tooltip), F-12 (a text cell with a
+// tooltip: the short name of an account in the cell, the full account in the tooltip).
 import {
   EuiBadge,
   EuiFlexGroup,
@@ -101,10 +102,13 @@ export function StatusCell<T>({
   value,
   status,
   colors,
+  item,
 }: {
   value: unknown;
   status: StatusConfig<T>;
   colors: SeverityColors;
+  /** The item of the row, for a tooltip that depends on the item (`StatusConfig.tooltip`). */
+  item?: T;
 }) {
   const entry = status.values[String(value)];
   if (!entry) return <>{String(value ?? '')}</>;
@@ -116,10 +120,11 @@ export function StatusCell<T>({
         {entry.label}
       </EuiHealth>
     );
-  if (!entry.tooltip) return mark;
+  const tooltip = (item !== undefined ? status.tooltip?.(item) : undefined) ?? entry.tooltip;
+  if (!tooltip) return mark;
   // The tooltip needs an element that the keyboard reaches (tooltip page, PG-12).
   return (
-    <EuiToolTip content={entry.tooltip}>
+    <EuiToolTip content={tooltip}>
       <span tabIndex={0}>{mark}</span>
     </EuiToolTip>
   );
@@ -170,8 +175,8 @@ export function toEuiColumn<T extends object>(
     case 'status':
       return {
         ...base,
-        render: (value: unknown) =>
-          status ? <StatusCell value={value} status={status} colors={colors} /> : String(value ?? ''),
+        render: (value: unknown, item: T) =>
+          status ? <StatusCell value={value} status={status} colors={colors} item={item} /> : String(value ?? ''),
       };
     case 'tags':
       return {
@@ -215,6 +220,24 @@ export function toEuiColumn<T extends object>(
               {String(value ?? '')}
             </EuiLink>
           ),
+        };
+      }
+      if (column.tooltip) {
+        const { tooltip } = column;
+        // F-12: the cell shows a short text, the tooltip shows the full text. The tooltip needs an
+        // element that the keyboard reaches (tooltip page, PG-12).
+        return {
+          ...base,
+          render: (value: unknown, item: T) => {
+            const text = String(value ?? '');
+            const content = tooltip(item);
+            if (!content || !text) return text;
+            return (
+              <EuiToolTip content={content}>
+                <span tabIndex={0}>{text}</span>
+              </EuiToolTip>
+            );
+          },
         };
       }
       return { ...base, textOnly: true };

@@ -1,0 +1,271 @@
+// One provider and one hook give each page the data of the book, the states of the page and the
+// reload after a change of the book (ADR 0010, layer L5). No EUI component.
+// Rules: HS-10 (a page keeps its data current: it loads the data again without a click after a
+// change of the source, it keeps the last data when the source gives no answer, and the error
+// banner shows only while the page shows data), ST-4 (a skeleton only for the first load), ST-7
+// (no toast when the data loads again), E-15 (the first load failed: an error state), E-16 (the
+// connection is lost after the first load: one error banner).
+//
+// How it works:
+// - `BookDataProvider` calls `source.bookVersion()` when it mounts, then each `POLL_MS` while the
+//   tab is visible, and at once when a hidden tab shows again.
+// - A different `build` in an answer means that the files of the page changed: the provider
+//   loads the page again.
+// - `useBookData(key, load)` loads the data of one page after the first answer and again after
+//   each change of `version`. The provider keeps the last data of each key, also while no page
+//   uses the key. So a page that the end user opens again shows its data at once.
+// - No answer: the provider keeps the data. A page with data shows it, and the banner shows.
+//   A page without data shows the error state, and the banner does not show.
+// - The server refuses a call, or a tool gives an error: the page shows the error state of this
+//   kind. The provider drops the data of the key, because the page cannot tell how old it is.
+//   The load runs again with each answer of `bookVersion`, until it gives data.
+import {
+  createContext,
+  useContext,
+  useEffect,
+  useLayoutEffect,
+  useMemo,
+  useReducer,
+  useRef,
+  type Dispatch,
+  type ReactNode,
+} from 'react';
+import { ToolError, type ToolErrorKind } from '../api/client';
+import type { DataSource } from './DataSource';
+
+export type { ToolErrorKind } from '../api/client';
+
+/** The time between two calls of `bookVersion`, in milliseconds (ADR 0010, Q20). */
+export const POLL_MS = 5000;
+
+/** The state of the data of one page. */
+export type BookData<T> =
+  /** The first load runs. The page shows a skeleton (ST-4). */
+  | { status: 'loading' }
+  /** The book directory has no book. The page shows the empty state "Noch kein Buch". */
+  | { status: 'noBook' }
+  /** The page has no data, and the load failed. The page shows the error state of `kind`. */
+  | { status: 'error'; kind: ToolErrorKind }
+  /** The data of the page. After a lost connection, it is the last data. */
+  | { status: 'ready'; data: T };
+
+interface Entry {
+  /** The last data of the key. */
+  data?: unknown;
+  /** The version of the book that `data` or `error` belongs to. */
+  version: string;
+  /** The server refused the load of this version, or the tool gave an error. */
+  error?: Exclude<ToolErrorKind, 'noAnswer'>;
+}
+
+interface State {
+  /** The last answer of `bookVersion`. `null` before the first answer. */
+  book: { hasBook: boolean; version: string } | null;
+  /** The last call got no answer. */
+  connectionLost: boolean;
+  /** The last call of `bookVersion` was refused, or the tool gave an error. */
+  pollError: Exclude<ToolErrorKind, 'noAnswer'> | null;
+  /** The data of each key. */
+  entries: Record<string, Entry>;
+  /** The number of mounted hooks whose page shows data. */
+  shown: number;
+}
+
+type Action =
+  | { type: 'version'; hasBook: boolean; version: string }
+  | { type: 'loaded'; key: string; version: string; data: unknown }
+  | { type: 'failed'; key?: string; version?: string; kind: ToolErrorKind }
+  | { type: 'shown'; delta: 1 | -1 };
+
+/** The version of an entry whose load failed and runs again. No book has this version. */
+const RETRY = '\u0000retry';
+
+const INITIAL: State = { book: null, connectionLost: false, pollError: null, entries: {}, shown: 0 };
+
+function reduce(state: State, action: Action): State {
+  switch (action.type) {
+    case 'version': {
+      const same = state.book?.hasBook === action.hasBook && state.book.version === action.version;
+      const failed = Object.values(state.entries).some((entry) => entry.error && entry.version !== RETRY);
+      if (same && !state.connectionLost && state.pollError === null && !failed) return state;
+      // A load that failed runs again with each answer of bookVersion. The page keeps its error
+      // state until the load gives data.
+      const entries = failed
+        ? Object.fromEntries(
+            Object.entries(state.entries).map(([key, entry]) => [key, entry.error ? { ...entry, version: RETRY } : entry]),
+          )
+        : state.entries;
+      return {
+        ...state,
+        book: same ? state.book : { hasBook: action.hasBook, version: action.version },
+        connectionLost: false,
+        pollError: null,
+        // Without a book, the data of the old book is not the data of the page.
+        entries: action.hasBook ? entries : {},
+      };
+    }
+    case 'loaded':
+      return {
+        ...state,
+        entries: { ...state.entries, [action.key]: { data: action.data, version: action.version } },
+      };
+    case 'failed': {
+      // No answer: keep the data. The banner or the error state tells the problem.
+      if (action.kind === 'noAnswer') return state.connectionLost ? state : { ...state, connectionLost: true };
+      if (action.key === undefined || action.version === undefined) return { ...state, pollError: action.kind };
+      return {
+        ...state,
+        entries: { ...state.entries, [action.key]: { version: action.version, error: action.kind } },
+      };
+    }
+    case 'shown':
+      return { ...state, shown: state.shown + action.delta };
+  }
+}
+
+function errorKind(error: unknown): ToolErrorKind {
+  const kind = error instanceof ToolError ? error.kind : 'tool';
+  // E-12, L-15: the page does not show the message of a tool. The message goes to the console.
+  if (kind === 'tool') console.error(error);
+  return kind;
+}
+
+interface BookContext {
+  source: DataSource;
+  state: State;
+  dispatch: Dispatch<Action>;
+}
+
+const Context = createContext<BookContext | null>(null);
+
+export interface BookDataProviderProps {
+  /** The source of the data: `httpSource` in the built page, `demoSource` in `npm run dev`. */
+  source: DataSource;
+  /** Called when the files of the page changed. The default loads the page again. */
+  onNewBuild?: () => void;
+  children: ReactNode;
+}
+
+function reloadPage(): void {
+  window.location.reload();
+}
+
+export function BookDataProvider({ source, onNewBuild = reloadPage, children }: BookDataProviderProps) {
+  const [state, dispatch] = useReducer(reduce, INITIAL);
+
+  useEffect(() => {
+    let stopped = false;
+    let busy = false;
+    let build: string | null = null;
+    const poll = async () => {
+      // A hidden tab does not call the server. It calls at once when it shows again.
+      if (stopped || busy || document.visibilityState !== 'visible') return;
+      busy = true;
+      try {
+        const answer = await source.bookVersion();
+        if (stopped) return;
+        // A different build: the plugin got an update. The page loads its new files.
+        if (build !== null && build !== answer.build) {
+          onNewBuild();
+          return;
+        }
+        build = answer.build;
+        dispatch({ type: 'version', hasBook: answer.has_book, version: answer.version });
+      } catch (error) {
+        if (!stopped) dispatch({ type: 'failed', kind: errorKind(error) });
+      } finally {
+        busy = false;
+      }
+    };
+    void poll();
+    const timer = window.setInterval(poll, POLL_MS);
+    document.addEventListener('visibilitychange', poll);
+    return () => {
+      stopped = true;
+      window.clearInterval(timer);
+      document.removeEventListener('visibilitychange', poll);
+    };
+  }, [source, onNewBuild]);
+
+  const context = useMemo(() => ({ source, state, dispatch }), [source, state]);
+  return <Context.Provider value={context}>{children}</Context.Provider>;
+}
+
+function useBook(): BookContext {
+  const context = useContext(Context);
+  if (!context) throw new Error('useBookData and useConnectionLost need a BookDataProvider.');
+  return context;
+}
+
+function dataOf<T>(
+  state: Pick<State, 'pollError' | 'book' | 'connectionLost'>,
+  entry: Entry | undefined,
+): BookData<T> {
+  if (state.pollError) return { status: 'error', kind: state.pollError };
+  if (state.book && !state.book.hasBook) return { status: 'noBook' };
+  if (entry?.error) return { status: 'error', kind: entry.error };
+  if (entry) return { status: 'ready', data: entry.data as T };
+  if (state.connectionLost) return { status: 'error', kind: 'noAnswer' };
+  return { status: 'loading' };
+}
+
+/**
+ * The data of one page, with its states and the reload after a change of the book.
+ *
+ * `key` names the data in the provider, for example "rules". Two different loads need two
+ * different keys. `load` reads the data from the source: `(source) => source.rules()`.
+ *
+ * After a change of the book, the hook gives the old data until the new data is there: the page
+ * shows no skeleton and keeps its search, its sort and its open row (HS-10, ST-7).
+ */
+export function useBookData<T>(key: string, load: (source: DataSource) => Promise<T>): BookData<T> {
+  const { source, state, dispatch } = useBook();
+  const entry = state.entries[key];
+  const version = state.book?.hasBook ? state.book.version : null;
+  // Load after the first answer of bookVersion and after each change of the version. A failed
+  // load runs again with the next answer of bookVersion. After a lost connection, wait for the
+  // next answer.
+  const needsLoad = version !== null && !state.connectionLost && state.pollError === null && entry?.version !== version;
+  const loadRef = useRef(load);
+  loadRef.current = load;
+
+  useEffect(() => {
+    if (!needsLoad || version === null) return;
+    let stopped = false;
+    loadRef.current(source).then(
+      (data) => {
+        if (!stopped) dispatch({ type: 'loaded', key, version, data });
+      },
+      (error: unknown) => {
+        if (!stopped) dispatch({ type: 'failed', key, version, kind: errorKind(error) });
+      },
+    );
+    return () => {
+      stopped = true;
+    };
+  }, [needsLoad, version, source, key, dispatch]);
+
+  const { pollError, book, connectionLost } = state;
+  const data = useMemo(
+    () => dataOf<T>({ pollError, book, connectionLost }, entry),
+    [pollError, book, connectionLost, entry],
+  );
+  // The banner shows only while a page shows data (HS-10). A layout effect: the banner and the
+  // error state of a page without data never show in the same frame.
+  const showsData = data.status === 'ready';
+  useLayoutEffect(() => {
+    if (!showsData) return;
+    dispatch({ type: 'shown', delta: 1 });
+    return () => dispatch({ type: 'shown', delta: -1 });
+  }, [showsData, dispatch]);
+  return data;
+}
+
+/**
+ * True when the server gave no answer to the last call and the page shows data: the app shows
+ * the error banner (E-16, HS-10). A page without data shows the error state and no banner.
+ */
+export function useConnectionLost(): boolean {
+  const { state } = useBook();
+  return state.connectionLost && state.shown > 0;
+}
