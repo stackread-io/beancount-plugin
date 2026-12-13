@@ -620,17 +620,18 @@ describe('AppFrame header on a small screen (spec #131, A3)', () => {
       await user.click(header().getByRole('button', { name: USER_BUTTON }));
       const popover = await screen.findByRole('dialog', { name: 'Benutzermenü' });
       const menu = within(popover).getByRole('menu');
-      expect([...menu.children].map((row) => row.textContent)).toEqual([
+      expect(within(menu).getAllByRole('menuitem').map((item) => item.textContent)).toEqual([
         DARK_ON,
         CONTRAST_ON,
-        'Sprache: Deutsch (Österreich)',
         'Änderungen ansehen(öffnet einen neuen Tab)',
         'Dokumentation öffnen(öffnet einen neuen Tab)',
         'Einstellungen öffnen',
       ]);
-      // The language is text, not a control: the app has one language.
+      // The language is text, not a control: the app has one language. A menu holds only items,
+      // so the text is in the popover and outside the menu.
       const language = within(popover).getByText('Sprache: Deutsch (Österreich)');
       expect(language.closest('a, button')).toBeNull();
+      expect(menu).not.toContainElement(language);
       expect(within(popover).getAllByRole('menuitem')).toHaveLength(5);
       // The two links leave the app (A-13, A-4).
       const changelog = within(popover).getByRole('menuitem', { name: /^Änderungen ansehen/ });

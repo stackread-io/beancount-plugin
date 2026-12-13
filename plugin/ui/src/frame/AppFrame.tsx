@@ -11,7 +11,7 @@
 //   components/display/tooltip/ (disableScreenReaderOutput when the content repeats the name)
 //   components/navigation/buttons/button/ (EuiButtonEmpty with iconSide="right")
 //   components/navigation/context-menu/ (EuiContextMenuPanel with items inside EuiPopover; the
-//   selected item has aria-current="true"; a panel takes content that is not an item)
+//   selected item has aria-current="true")
 //   components/display/avatar/ (name gives the initials, the accessible label and a tooltip;
 //   initials overrides the initials; size="s"; not interactive)
 // Rules: PG-2 (no breadcrumbs), CR-4 (the current link has aria-current="page" and the selected
@@ -215,21 +215,6 @@ function UserMenu({ userName, settingsHash, isSmall }: { userName: string; setti
         {label}
       </EuiContextMenuItem>
     )),
-    // The app has one language, so this row is text and not a control (spec #12 adds the choice).
-    // It has the spacing and the text size of an item. A plain element takes no css prop.
-    <div
-      key="language"
-      style={{
-        display: 'flex',
-        alignItems: 'center',
-        gap: euiTheme.size.s,
-        minBlockSize: euiTheme.size.xl,
-        paddingInline: euiTheme.size.s,
-      }}
-    >
-      <EuiIcon type="globe" size="m" aria-hidden="true" />
-      <EuiText size="s">Sprache: {LANGUAGE_NAME}</EuiText>
-    </div>,
     <EuiContextMenuItem key="changelog" icon="clock" href={CHANGELOG_URL} target="_blank" rel="noreferrer" onClick={close}>
       {CHANGELOG_LABEL}
     </EuiContextMenuItem>,
@@ -265,6 +250,13 @@ function UserMenu({ userName, settingsHash, isSmall }: { userName: string; setti
             </EuiContextMenuItem>,
           ]}
         />
+        {/* The app has one language, so the language is text and not a control (spec #12 adds
+            the choice). The text is outside the list with role="menu": a menu holds only items. */}
+        {isSmall && (
+          <EuiPopoverFooter paddingSize="s">
+            <EuiText size="s">Sprache: {LANGUAGE_NAME}</EuiText>
+          </EuiPopoverFooter>
+        )}
       </EuiPopover>
     </EuiHeaderSectionItem>
   );

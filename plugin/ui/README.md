@@ -35,7 +35,7 @@ Run these commands in `plugin/ui/`:
 
 | Path | Content |
 | --- | --- |
-| `src/frame/AppFrame.tsx` | `AppFrame` (PT-11): one header and the side menu. The header has the logo link, the book button, the two toggles of the display modes, the language control, two links that leave the app and the user menu. Below the breakpoint `m`, the header shows only the logo link, the book button and the user menu. The user menu then also has the toggles, the language and the two links. No breadcrumbs. |
+| `src/frame/AppFrame.tsx` | `AppFrame` (PT-11): one header and the side menu. The header has the logo link, the book button, the two toggles of the display modes, the language control, two links that leave the app and the user menu. Below the breakpoint `m`, the user menu holds the controls that the header does not show ([PT-11](../../dev/design/patterns.md#pt-11-app-frame)). No breadcrumbs. |
 | `src/frame/display.tsx` | `DisplayProvider`: `EuiProvider` with the color mode and the high contrast mode of the user. `useDisplay()` changes the modes. See [Display modes](#display-modes). |
 | `src/frame/menu.ts` | Types of the menu configuration (`MenuConfig`, `MenuGroup` for one section with its `icon`, `MenuLink`) and `menuLinks()`. |
 | `src/list/ListTable.tsx` | `ListTable` (PT-10): toolbar, count line, table, pagination, empty states, row and bulk actions, expandable rows. A tab uses it without a page header. |
@@ -194,8 +194,7 @@ the high contrast mode. `DisplayProvider` (`src/frame/display.tsx`) sets them on
 
 - **First value:** each mode follows the system setting (`prefers-color-scheme`,
   `prefers-contrast`) until the user selects a value.
-- **Choice of the user:** the two toggles of the header call `useDisplay()`. Below the breakpoint
-  `m`, the user menu has the two toggles. The provider saves
+- **Choice of the user:** the two toggles of the header call `useDisplay()`. The provider saves
   the choice in `localStorage`: `beancount-plugin.display.colorMode` (`light` or `dark`) and
   `beancount-plugin.display.highContrast` (`true` or `false`). If the storage is blocked, the
   choice stays until the page closes.
