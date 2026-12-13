@@ -23,6 +23,7 @@ from mcp.types import ToolAnnotations
 
 from .ledger import Ledger, LedgerError
 from . import assessment, charts, demo_books, instructions, plans, proposals, receipts, reporting, rules
+from . import debts
 
 BOOK_ENV = "BEANCOUNT_BOOK"
 
@@ -597,6 +598,56 @@ def remove_rule(kind: str, pattern: str) -> str:
     commit. A rule written elsewhere in the book is named, not removed."""
     out = rules.remove(_require(_book()), kind, pattern)
     return json.dumps(out, indent=1)
+
+
+# ------------------------------------------------------------------ debts ----
+@mcp.tool(**_tool("List debts", 'read', destructive=False, idempotent=True))
+def list_debts() -> str:
+    """List each debt of the book: balance, interest rate and minimum payment.
+
+    A debt is an open `Liabilities` account that owes an amount today. An
+    account with a balance of 0 is not in the list. Returns JSON: for each debt
+    the `account`, the short `name`, the `balance` as a positive amount, the
+    `interest_rate` (percent for a year) and the `minimum_payment` (for a
+    month). A value that the book does not have is `null`, and `missing` names
+    it. `text` has each value in the format for the person, and `message` is a
+    summary in German. Show these texts. Do not format the numbers yourself.
+
+    Ask the person for a missing value, then set it with `set_debt_data`.
+    """
+    return json.dumps(debts.list_debts(_require(_book())), indent=1, ensure_ascii=False)
+
+
+# Not destructive: a new value replaces the old one, as `add_rule` replaces a
+# rule, and `revert` brings the old value back. Not idempotent: each first call
+# makes a new preview, and a preview is written one time only.
+@mcp.tool(**_tool("Set the data of a debt", 'write', destructive=False, idempotent=False))
+def set_debt_data(
+    account: str = "", interest_rate: str = "", minimum_payment: str = "", proposal_id: str = "",
+) -> str:
+    """Set the interest rate and the minimum payment of one debt, in two calls.
+
+    First call: give `account` (an open `Liabilities` account; `list_debts`
+    names each one that owes an amount) and one or both values. `interest_rate` is the rate of a year in
+    percent, from 0 to 100, for example "4,5". `minimum_payment` is the amount
+    of a month in the currency of the account, 0 or more, for example "150".
+    An empty value does not change. This call writes NOTHING. It returns the
+    change as a preview (`message`, `entry_before`, `entry_after`) and a
+    `proposal_id`.
+
+    Second call: after the person agreed, give only that `proposal_id`. The
+    tool writes the values as metadata `zinssatz:` and `mindestrate:` of the
+    `open` entry of the account, checks the book with bean-check and makes
+    ONE commit. `revert` with that commit removes the values again.
+
+    A value outside its range is refused, and the message names the range.
+    """
+    book = _require(_book())
+    if proposal_id.strip():
+        result = debts.commit(book, proposal_id)
+    else:
+        result = debts.propose(book, account, interest_rate, minimum_payment)
+    return json.dumps(result, indent=1, ensure_ascii=False)
 
 
 # ------------------------------------------------------------ plan drafts ----
