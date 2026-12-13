@@ -20,6 +20,7 @@ else the licence classifier. The project link is the source repository, else `Ho
 | Package | Licence | Project |
 | --- | --- | --- |
 | `mcp` | MIT | <https://github.com/modelcontextprotocol/python-sdk> |
+| `pydantic` | MIT | <https://github.com/pydantic/pydantic> |
 | `beancount` | GPL-2.0-only | <https://github.com/beancount/beancount> |
 | `beanquery` | GNU General Public License v2 (GPLv2) | <https://github.com/beancount/beanquery> |
 | `openpyxl` | MIT | <https://foss.heptapod.net/openpyxl/openpyxl> |

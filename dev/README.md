@@ -250,6 +250,24 @@ To read a Testbuch in Fava, use this command:
 uvx fava plugin/mcp/beancount_mcp/demo/small-business/main.beancount
 ```
 
+## Working state of a book
+
+The working state of a book is the folder `.plugin/` in the book folder. It holds files of the
+plugin that are not data of the book. The `.gitignore` of the book names `.plugin/`, so the
+history of the book does not save it. The decision is in
+[ADR 0011](adr/0011-plan-from-a-chat-with-claude.md), section "Storage".
+
+| Path in the book folder | Content | Module | Contract |
+| --- | --- | --- | --- |
+| `.plugin/plans/<id>.json` | One draft of a plan: the chat and the proposal | `plugin/mcp/beancount_mcp/plans.py` | The Pydantic model `PlanDraft` |
+
+Rules for a new kind of file:
+
+- Put it into a folder of its own in `.plugin/`.
+- Use a Pydantic model as the contract of the file.
+- Call `Ledger.ignore_working_state()` before the first write. A book from before the ignore
+  rule gets the rule in one commit of its own.
+
 ## Test data from real exports
 
 `tools/anonymize_bank_austria.py` makes test data from real Bank Austria exports. Run it on your
