@@ -1,0 +1,546 @@
+{
+ "account": "Assets:Bank:Giro",
+ "year": 2026,
+ "today": "2026-11-25",
+ "openingBalance": 10600.0,
+ "overdraftLimit": 0.0,
+ "categories": [
+  {
+   "account": "Assets:Sparkonto",
+   "label": "Sparkonto",
+   "kind": "expense",
+   "group": "Sparen und Kredit",
+   "budget": [
+    0.0,
+    0.0,
+    0.0,
+    0.0,
+    0.0,
+    0.0,
+    0.0,
+    0.0,
+    0.0,
+    0.0,
+    0.0,
+    0.0
+   ]
+  },
+  {
+   "account": "Expenses:Freizeit",
+   "label": "Freizeit",
+   "kind": "expense",
+   "group": "Variabel",
+   "budget": [
+    0.0,
+    0.0,
+    0.0,
+    0.0,
+    0.0,
+    0.0,
+    0.0,
+    0.0,
+    0.0,
+    0.0,
+    0.0,
+    0.0
+   ]
+  },
+  {
+   "account": "Expenses:Lebensmittel",
+   "label": "Lebensmittel",
+   "kind": "expense",
+   "group": "Variabel",
+   "budget": [
+    0.0,
+    0.0,
+    400.0,
+    430.5,
+    0.0,
+    0.0,
+    0.0,
+    0.0,
+    0.0,
+    0.0,
+    0.0,
+    0.0
+   ]
+  },
+  {
+   "account": "Expenses:Reisen",
+   "label": "Reisen",
+   "kind": "expense",
+   "group": "Fixkosten",
+   "budget": [
+    0.0,
+    0.0,
+    0.0,
+    0.0,
+    0.0,
+    0.0,
+    0.0,
+    0.0,
+    0.0,
+    0.0,
+    0.0,
+    0.0
+   ]
+  },
+  {
+   "account": "Expenses:Wohnen:Energie",
+   "label": "Energie",
+   "kind": "expense",
+   "group": "Fixkosten",
+   "budget": [
+    85.0,
+    0.0,
+    0.0,
+    0.0,
+    0.0,
+    0.0,
+    0.0,
+    0.0,
+    0.0,
+    0.0,
+    0.0,
+    0.0
+   ]
+  },
+  {
+   "account": "Expenses:Wohnen:Miete",
+   "label": "Miete",
+   "kind": "expense",
+   "group": "Fixkosten",
+   "budget": [
+    0.0,
+    0.0,
+    0.0,
+    0.0,
+    0.0,
+    0.0,
+    0.0,
+    0.0,
+    0.0,
+    0.0,
+    0.0,
+    0.0
+   ]
+  },
+  {
+   "account": "Income:Gehalt",
+   "label": "Gehalt",
+   "kind": "income",
+   "group": "Einnahmen",
+   "budget": [
+    2100.0,
+    0.0,
+    0.0,
+    0.0,
+    0.0,
+    0.0,
+    0.0,
+    0.0,
+    0.0,
+    0.0,
+    0.0,
+    0.0
+   ]
+  }
+ ],
+ "transactions": [
+  {
+   "date": "2026-01-02",
+   "account": "Assets:Sparkonto",
+   "payee": "Sparkonto",
+   "amount": 200.0
+  },
+  {
+   "date": "2026-01-03",
+   "account": "Expenses:Wohnen:Miete",
+   "payee": "Hausverwaltung",
+   "amount": 950.0
+  },
+  {
+   "date": "2026-01-12",
+   "account": "Expenses:Lebensmittel",
+   "payee": "Supermarkt Nord",
+   "amount": 310.0
+  },
+  {
+   "date": "2026-01-20",
+   "account": "Expenses:Wohnen:Energie",
+   "payee": "Stadtwerke",
+   "amount": 80.0
+  },
+  {
+   "date": "2026-01-28",
+   "account": "Income:Gehalt",
+   "payee": "Arbeitgeber GmbH",
+   "amount": 2100.0
+  },
+  {
+   "date": "2026-02-02",
+   "account": "Assets:Sparkonto",
+   "payee": "Sparkonto",
+   "amount": 200.0
+  },
+  {
+   "date": "2026-02-03",
+   "account": "Expenses:Wohnen:Miete",
+   "payee": "Hausverwaltung",
+   "amount": 950.0
+  },
+  {
+   "date": "2026-02-12",
+   "account": "Expenses:Lebensmittel",
+   "payee": "Supermarkt Nord",
+   "amount": 310.0
+  },
+  {
+   "date": "2026-02-20",
+   "account": "Expenses:Wohnen:Energie",
+   "payee": "Stadtwerke",
+   "amount": 80.0
+  },
+  {
+   "date": "2026-02-28",
+   "account": "Income:Gehalt",
+   "payee": "Arbeitgeber GmbH",
+   "amount": 2100.0
+  },
+  {
+   "date": "2026-03-02",
+   "account": "Assets:Sparkonto",
+   "payee": "Sparkonto",
+   "amount": 200.0
+  },
+  {
+   "date": "2026-03-03",
+   "account": "Expenses:Wohnen:Miete",
+   "payee": "Hausverwaltung",
+   "amount": 950.0
+  },
+  {
+   "date": "2026-03-12",
+   "account": "Expenses:Lebensmittel",
+   "payee": "Supermarkt Nord",
+   "amount": 310.0
+  },
+  {
+   "date": "2026-03-20",
+   "account": "Expenses:Wohnen:Energie",
+   "payee": "Stadtwerke",
+   "amount": 80.0
+  },
+  {
+   "date": "2026-03-28",
+   "account": "Income:Gehalt",
+   "payee": "Arbeitgeber GmbH",
+   "amount": 2100.0
+  },
+  {
+   "date": "2026-04-02",
+   "account": "Assets:Sparkonto",
+   "payee": "Sparkonto",
+   "amount": 200.0
+  },
+  {
+   "date": "2026-04-03",
+   "account": "Expenses:Wohnen:Miete",
+   "payee": "Hausverwaltung",
+   "amount": 950.0
+  },
+  {
+   "date": "2026-04-12",
+   "account": "Expenses:Lebensmittel",
+   "payee": "Supermarkt Nord",
+   "amount": 310.0
+  },
+  {
+   "date": "2026-04-20",
+   "account": "Expenses:Wohnen:Energie",
+   "payee": "Stadtwerke",
+   "amount": 80.0
+  },
+  {
+   "date": "2026-04-28",
+   "account": "Income:Gehalt",
+   "payee": "Arbeitgeber GmbH",
+   "amount": 2100.0
+  },
+  {
+   "date": "2026-05-02",
+   "account": "Assets:Sparkonto",
+   "payee": "Sparkonto",
+   "amount": 200.0
+  },
+  {
+   "date": "2026-05-03",
+   "account": "Expenses:Wohnen:Miete",
+   "payee": "Hausverwaltung",
+   "amount": 950.0
+  },
+  {
+   "date": "2026-05-12",
+   "account": "Expenses:Lebensmittel",
+   "payee": "Supermarkt Nord",
+   "amount": 310.0
+  },
+  {
+   "date": "2026-05-20",
+   "account": "Expenses:Wohnen:Energie",
+   "payee": "Stadtwerke",
+   "amount": 80.0
+  },
+  {
+   "date": "2026-05-28",
+   "account": "Income:Gehalt",
+   "payee": "Arbeitgeber GmbH",
+   "amount": 2100.0
+  },
+  {
+   "date": "2026-06-02",
+   "account": "Assets:Sparkonto",
+   "payee": "Sparkonto",
+   "amount": 200.0
+  },
+  {
+   "date": "2026-06-03",
+   "account": "Expenses:Wohnen:Miete",
+   "payee": "Hausverwaltung",
+   "amount": 950.0
+  },
+  {
+   "date": "2026-06-12",
+   "account": "Expenses:Lebensmittel",
+   "payee": "Supermarkt Nord",
+   "amount": 310.0
+  },
+  {
+   "date": "2026-06-20",
+   "account": "Expenses:Wohnen:Energie",
+   "payee": "Stadtwerke",
+   "amount": 80.0
+  },
+  {
+   "date": "2026-06-28",
+   "account": "Income:Gehalt",
+   "payee": "Arbeitgeber GmbH",
+   "amount": 2100.0
+  },
+  {
+   "date": "2026-07-02",
+   "account": "Assets:Sparkonto",
+   "payee": "Sparkonto",
+   "amount": 200.0
+  },
+  {
+   "date": "2026-07-03",
+   "account": "Expenses:Wohnen:Miete",
+   "payee": "Hausverwaltung",
+   "amount": 950.0
+  },
+  {
+   "date": "2026-07-12",
+   "account": "Expenses:Lebensmittel",
+   "payee": "Supermarkt Nord",
+   "amount": 310.0
+  },
+  {
+   "date": "2026-07-20",
+   "account": "Expenses:Wohnen:Energie",
+   "payee": "Stadtwerke",
+   "amount": 80.0
+  },
+  {
+   "date": "2026-07-28",
+   "account": "Income:Gehalt",
+   "payee": "Arbeitgeber GmbH",
+   "amount": 2100.0
+  },
+  {
+   "date": "2026-08-02",
+   "account": "Assets:Sparkonto",
+   "payee": "Sparkonto",
+   "amount": 200.0
+  },
+  {
+   "date": "2026-08-03",
+   "account": "Expenses:Wohnen:Miete",
+   "payee": "Hausverwaltung",
+   "amount": 950.0
+  },
+  {
+   "date": "2026-08-12",
+   "account": "Expenses:Lebensmittel",
+   "payee": "Supermarkt Nord",
+   "amount": 310.0
+  },
+  {
+   "date": "2026-08-20",
+   "account": "Expenses:Wohnen:Energie",
+   "payee": "Stadtwerke",
+   "amount": 80.0
+  },
+  {
+   "date": "2026-08-28",
+   "account": "Income:Gehalt",
+   "payee": "Arbeitgeber GmbH",
+   "amount": 2100.0
+  },
+  {
+   "date": "2026-09-02",
+   "account": "Assets:Sparkonto",
+   "payee": "Sparkonto",
+   "amount": 200.0
+  },
+  {
+   "date": "2026-09-03",
+   "account": "Expenses:Wohnen:Miete",
+   "payee": "Hausverwaltung",
+   "amount": 950.0
+  },
+  {
+   "date": "2026-09-12",
+   "account": "Expenses:Lebensmittel",
+   "payee": "Supermarkt Nord",
+   "amount": 310.0
+  },
+  {
+   "date": "2026-09-20",
+   "account": "Expenses:Wohnen:Energie",
+   "payee": "Stadtwerke",
+   "amount": 80.0
+  },
+  {
+   "date": "2026-09-28",
+   "account": "Income:Gehalt",
+   "payee": "Arbeitgeber GmbH",
+   "amount": 2100.0
+  },
+  {
+   "date": "2026-10-02",
+   "account": "Assets:Sparkonto",
+   "payee": "Sparkonto",
+   "amount": 200.0
+  },
+  {
+   "date": "2026-10-03",
+   "account": "Expenses:Wohnen:Miete",
+   "payee": "Hausverwaltung",
+   "amount": 950.0
+  },
+  {
+   "date": "2026-10-12",
+   "account": "Expenses:Lebensmittel",
+   "payee": "Supermarkt Nord",
+   "amount": 310.0
+  },
+  {
+   "date": "2026-10-17",
+   "account": "Expenses:Lebensmittel",
+   "payee": "Supermarkt Nord",
+   "amount": 45.5
+  },
+  {
+   "date": "2026-10-20",
+   "account": "Expenses:Wohnen:Energie",
+   "payee": "Stadtwerke",
+   "amount": 80.0
+  },
+  {
+   "date": "2026-10-28",
+   "account": "Income:Gehalt",
+   "payee": "Arbeitgeber GmbH",
+   "amount": 2100.0
+  },
+  {
+   "date": "2026-11-02",
+   "account": "Assets:Sparkonto",
+   "payee": "Sparkonto",
+   "amount": 200.0
+  },
+  {
+   "date": "2026-11-03",
+   "account": "Expenses:Wohnen:Miete",
+   "payee": "Hausverwaltung",
+   "amount": 950.0
+  },
+  {
+   "date": "2026-11-12",
+   "account": "Expenses:Lebensmittel",
+   "payee": "Supermarkt Nord",
+   "amount": 310.0
+  },
+  {
+   "date": "2026-11-18",
+   "account": "Expenses:Freizeit",
+   "payee": "Kino",
+   "amount": 24.0
+  },
+  {
+   "date": "2026-11-20",
+   "account": "Expenses:Wohnen:Energie",
+   "payee": "Stadtwerke",
+   "amount": 80.0
+  },
+  {
+   "date": "2026-11-25",
+   "account": "Expenses:Freizeit",
+   "payee": "Gasthaus",
+   "amount": 60.0
+  }
+ ],
+ "schedules": [
+  {
+   "account": "Expenses:Reisen",
+   "payee": "Reisebüro",
+   "amount": 600.0,
+   "day": 15,
+   "months": [
+    7
+   ],
+   "year": 2026
+  },
+  {
+   "account": "Expenses:Wohnen:Energie",
+   "payee": "Energie",
+   "amount": 240.0,
+   "day": 20,
+   "months": [
+    1,
+    4,
+    7,
+    10
+   ],
+   "year": null
+  },
+  {
+   "account": "Expenses:Wohnen:Miete",
+   "payee": "Hausverwaltung",
+   "amount": 950.0,
+   "day": 3,
+   "months": [
+    1,
+    2,
+    3,
+    4,
+    5,
+    6,
+    7,
+    8,
+    9,
+    10,
+    11,
+    12
+   ],
+   "year": null
+  }
+ ],
+ "notes": [
+  {
+   "account": "Expenses:Lebensmittel",
+   "month": 10,
+   "text": "Familienfeier mit 20 Gästen"
+  }
+ ]
+}

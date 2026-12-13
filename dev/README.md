@@ -376,6 +376,7 @@ plugin/.mcp.json                  starts the server with `uv run`
 plugin/pyproject.toml             Python package (beancount-mcp)
 plugin/mcp/beancount_mcp/         the MCP server
 plugin/mcp/beancount_mcp/webui.py the HTTP entry point of the server for the page in the browser
+plugin/mcp/beancount_mcp/reportbook.py the book of the report: the tool report_book and tools/export_report_ui.py
 plugin/mcp/beancount_mcp/demo/    Testbücher, one directory for each target group
 plugin/mcp/beancount_importers/   bank importers (Bank Austria), also as beangulp importers
 plugin/commands/                  slash commands
@@ -384,8 +385,9 @@ plugin/ui/                        the app "Haushaltsbuch", reusable EUI componen
 tests/                            tests and anonymized test data (tests/fixtures/)
 tools/                            anonymizers, Testbuch generator, acceptance test for real exports,
                                   gen_ui_types.py (the TypeScript types of plugin/ui from the MCP tools),
-                                  export_report_ui.py (a local book for the report of plugin/ui, see
-                                  plugin/ui/README.md, "Show a local book"),
+                                  export_report_ui.py (a command that writes the result of reportbook.py as a
+                                  local book for `npm run dev` of plugin/ui, see plugin/ui/README.md,
+                                  "Show a local book"),
                                   UI standard checks, check.sh (all checks of the CI), mkdocs_hooks.py (docs site)
 mkdocs.yml                        configuration of the docs site (docs/ on GitHub Pages)
 .github/workflows/                CI: tests.yml (tools/check.sh), pages.yml (docs site)
