@@ -142,6 +142,24 @@ The run folder is not on `main`.
   `EuiSideNav` takes `items`, a `heading` and `mobileTitle`. On small screens it becomes an
   accordion. Do not mix linked and not linked root items.
 
+## Local web servers
+
+Source: the source code on GitHub, read 2026-12-11 (run `dev/design/runs/2026-12-11-ui-in-browser/`).
+
+- **REF-L1 Fava, start and protection** (`github.com/beancount/fava`, `src/fava/cli.py`,
+  `application.py`). `fava ledger.beancount` listens on `localhost:5000`; the CLI maps `localhost`
+  to `127.0.0.1`. `_trusted_hosts` allows only requests for localhost, against DNS rebinding.
+  `--read-only` refuses each request that is not GET (401). No CSRF token and no login found.
+- **REF-L2 Fava, change of the ledger** (`src/fava/json_api.py`, `pyproject.toml`). The endpoint
+  `get_changed` (`/<bfile>/api/changed`) returns `ledger.changed()`; each response has `mtime`.
+  Fava depends on `watchfiles`. The frontend build is not in git: a build hook runs `npm` when
+  the wheel is built (`hatch_build.py`).
+- **REF-L3 Jupyter Server, local protection** (`github.com/jupyter-server/jupyter_server`,
+  `serverapp.py`, `base/handlers.py`, `auth/login.py`). Default `ip` is `localhost`. A token in the
+  URL (`?token=`) or in the header `Authorization: token` gives an `httponly` cookie. `check_host`
+  answers 403 for a Host header that is not local. `xsrf_cookies: True` checks each request that
+  is not GET, HEAD or OPTIONS.
+
 ## Enforcement of design rules: diagram-design
 
 Source: `github.com/cathrynlavery/diagram-design`, version 2.6 (installed plugin and `AGENTS.md`),

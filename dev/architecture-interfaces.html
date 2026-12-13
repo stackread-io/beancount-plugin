@@ -1,0 +1,170 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Components and interfaces</title>
+  <link href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&family=Geist:wght@400;500;600&family=Geist+Mono:wght@400;500;600&family=Noto+Serif:ital@0;1&display=swap" rel="stylesheet">
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+    :root {
+      --color-paper: #f5f5f5; --color-ink: #2d3142; --color-muted: #4f5d75; --color-accent: #bf4520;
+      --font-sans: 'Geist', system-ui, sans-serif;
+      --font-serif: 'Instrument Serif', 'Noto Serif', serif;
+      --font-mono: 'Geist Mono', ui-monospace, monospace;
+    }
+    body { font-family: var(--font-sans); background: var(--color-paper); color: var(--color-ink); padding: 3rem 2rem; }
+    .frame { max-width: 1320px; margin: 0 auto; }
+    .diagram-container { width: 100%; overflow-x: auto; margin: 1rem 0 0.5rem; }
+    .eyebrow { font-family: var(--font-mono); font-size: 0.66rem; font-weight: 500; letter-spacing: 0.18em; text-transform: uppercase; color: var(--color-muted); margin-bottom: 0.5rem; }
+    h1 { font-family: var(--font-serif); font-size: clamp(1.5rem, 2.4vw + 0.75rem, 2rem); font-weight: 400; letter-spacing: -0.02em; line-height: 1.15; margin-bottom: 1rem; }
+    h2 { font-family: var(--font-serif); font-size: 1.5rem; font-weight: 400; letter-spacing: -0.01em; margin: 3rem 0 0.5rem; }
+    p, li { font-size: 0.9rem; line-height: 1.55; max-width: 84ch; }
+    p { margin-top: 0.5rem; }
+    ol, ul { margin: 0.5rem 0 0 1.25rem; }
+    code { font-family: var(--font-mono); font-size: 0.82em; }
+    table { border-collapse: collapse; margin-top: 1rem; font-size: 0.82rem; }
+    th, td { text-align: left; vertical-align: top; padding: 0.4rem 1rem 0.4rem 0; border-bottom: 1px solid rgba(45,49,66,0.12); max-width: 44ch; }
+    th { font-family: var(--font-mono); font-size: 0.68rem; letter-spacing: 0.08em; text-transform: uppercase; color: var(--color-muted); font-weight: 500; }
+    .status { color: var(--color-muted); }
+    svg { width: 100%; min-width: 1280px; display: block; }
+    @media print { .diagram-container { overflow-x: visible; } svg { min-width: 0; } }
+  </style>
+</head>
+<body>
+  <div class="frame">
+    <p class="eyebrow">Architecture · beancount-plugin</p>
+    <h1>Components and interfaces</h1>
+    <p class="status">Built by spec #71. The Claude task inbox (I3) is planned (Q15).</p>
+    <p>Two entry points, one process, one contract. The Claude desktop app and the browser page call the same MCP tools (I1). Only the Claude desktop app holds the Claude login of the user (I2). The browser page holds only a session cookie for the local page. Each write goes through the ledger (I4). A task for Claude goes through the inbox (I3).</p>
+<div class="diagram-container">
+<svg viewBox="0 0 1280 700" xmlns="http://www.w3.org/2000/svg" role="img" aria-labelledby="components-title components-desc">
+<title id="components-title">Components and interfaces</title>
+<desc id="components-desc">You use two entry points, the Claude desktop app and a browser page; both call the same MCP tools of one beancount-mcp process, which writes the book through the ledger and keeps tasks for Claude in an inbox; only the Claude desktop app holds the Claude login.</desc>
+<defs>
+<marker id="components-arrow" markerWidth="8" markerHeight="6" refX="7" refY="3" orient="auto"><polygon points="0 0, 8 3, 0 6" fill="#4f5d75"/></marker>
+<marker id="components-arrow-accent" markerWidth="8" markerHeight="6" refX="7" refY="3" orient="auto"><polygon points="0 0, 8 3, 0 6" fill="#bf4520"/></marker>
+<marker id="components-arrow-link" markerWidth="8" markerHeight="6" refX="7" refY="3" orient="auto"><polygon points="0 0, 8 3, 0 6" fill="#2e5aa8"/></marker>
+<marker id="components-arrow-open" markerWidth="8" markerHeight="6" refX="7" refY="3" orient="auto"><polyline points="0 0, 8 3, 0 6" fill="none" stroke="#4f5d75" stroke-width="1.2"/></marker>
+</defs>
+<rect width="100%" height="100%" fill="#f5f5f5"/>
+<rect x="232" y="32" width="240" height="120" rx="8" fill="rgba(45,49,66,0.02)" stroke="rgba(45,49,66,0.10)" stroke-width="0.8"/>
+<rect x="248" y="36" width="96" height="12" rx="2" fill="#f5f5f5"/>
+<text x="296" y="45" fill="#5a6580" font-size="7" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle" letter-spacing="0.14em">ANTHROPIC CLOUD</text>
+<rect x="232" y="168" width="1008" height="440" rx="8" fill="rgba(45,49,66,0.02)" stroke="rgba(45,49,66,0.10)" stroke-width="0.8"/>
+<rect x="248" y="172" width="88" height="12" rx="2" fill="#f5f5f5"/>
+<text x="292" y="181" fill="#5a6580" font-size="7" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle" letter-spacing="0.14em">YOUR COMPUTER</text>
+<rect x="520" y="200" width="456" height="384" rx="8" fill="rgba(45,49,66,0.02)" stroke="rgba(45,49,66,0.10)" stroke-width="0.8"/>
+<rect x="536" y="204" width="160" height="12" rx="2" fill="#f5f5f5"/>
+<text x="616" y="213" fill="#5a6580" font-size="7" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle" letter-spacing="0.14em">ONE PROCESS · beancount-mcp</text>
+<path d="M 152,376 H 176 Q 184,376 184,368 V 288 Q 184,280 192,280 H 246" fill="none" stroke="#4f5d75" stroke-width="1.2" marker-end="url(#components-arrow)"/>
+<path d="M 152,408 H 176 Q 184,408 184,416 V 512 Q 184,520 192,520 H 246" fill="none" stroke="#4f5d75" stroke-width="1.2" marker-end="url(#components-arrow)"/>
+<line x1="352" y1="240" x2="352" y2="138" stroke="#2e5aa8" stroke-width="1.2" marker-end="url(#components-arrow-link)"/>
+<line x1="456" y1="280" x2="550" y2="280" stroke="#4f5d75" stroke-width="1.2" marker-end="url(#components-arrow)"/>
+<line x1="456" y1="520" x2="550" y2="520" stroke="#4f5d75" stroke-width="1.2" marker-end="url(#components-arrow)"/>
+<line x1="640" y1="480" x2="640" y2="322" stroke="#4f5d75" stroke-width="1.2" marker-end="url(#components-arrow)"/>
+<line x1="728" y1="280" x2="766" y2="280" stroke="#4f5d75" stroke-width="1.2" marker-end="url(#components-arrow)"/>
+<path d="M 728,300 H 740 Q 748,300 748,308 V 512 Q 748,520 756,520 H 766" fill="none" stroke="#4f5d75" stroke-width="1.2" marker-end="url(#components-arrow)"/>
+<line x1="944" y1="280" x2="1038" y2="280" stroke="#4f5d75" stroke-width="1.2" marker-end="url(#components-arrow)"/>
+<rect x="192" y="322" width="36" height="12" rx="2" fill="#f5f5f5"/>
+<text x="210" y="331" fill="#5a6580" font-size="8" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle" letter-spacing="0.06em">CHAT</text>
+<rect x="192" y="458" width="40" height="12" rx="2" fill="#f5f5f5"/>
+<text x="212" y="467" fill="#5a6580" font-size="8" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle" letter-spacing="0.06em">CLICK</text>
+<rect x="362" y="196" width="96" height="12" rx="2" fill="#f5f5f5"/>
+<text x="410" y="205" fill="#2e5aa8" font-size="8" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle" letter-spacing="0.06em">I2 · YOUR LOGIN</text>
+<rect x="469" y="262" width="68" height="12" rx="2" fill="#f5f5f5"/>
+<text x="503" y="271" fill="#5a6580" font-size="8" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle" letter-spacing="0.06em">I1 · STDIO</text>
+<rect x="471" y="502" width="64" height="12" rx="2" fill="#f5f5f5"/>
+<text x="503" y="511" fill="#5a6580" font-size="8" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle" letter-spacing="0.06em">I1 · HTTP</text>
+<rect x="650" y="394" width="68" height="12" rx="2" fill="#f5f5f5"/>
+<text x="684" y="403" fill="#5a6580" font-size="8" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle" letter-spacing="0.06em">SAME TOOLS</text>
+<rect x="758" y="394" width="68" height="12" rx="2" fill="#f5f5f5"/>
+<text x="792" y="403" fill="#5a6580" font-size="8" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle" letter-spacing="0.06em">I3 · TASKS</text>
+<rect x="953" y="262" width="76" height="12" rx="2" fill="#f5f5f5"/>
+<text x="991" y="271" fill="#5a6580" font-size="8" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle" letter-spacing="0.06em">I4 · COMMIT</text>
+<rect x="248" y="72" width="208" height="64" rx="6" fill="#f5f5f5"/>
+<rect x="248" y="72" width="208" height="64" rx="6" fill="rgba(45,49,66,0.03)" stroke="rgba(45,49,66,0.30)" stroke-width="1"/>
+<rect x="256" y="78" width="28" height="12" rx="2" fill="transparent" stroke="rgba(45,49,66,0.40)" stroke-width="0.8"/>
+<text x="270" y="87" fill="#2d3142" font-size="7" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle" letter-spacing="0.08em">LLM</text>
+<text x="352" y="112" fill="#2d3142" font-size="12" font-weight="600" font-family="'Geist', system-ui, sans-serif" text-anchor="middle">Anthropic API</text>
+<text x="352" y="127" fill="#4f5d75" font-size="9" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle">Claude models</text>
+<rect x="32" y="360" width="120" height="64" rx="6" fill="#f5f5f5"/>
+<rect x="32" y="360" width="120" height="64" rx="6" fill="rgba(79,93,117,0.10)" stroke="#5a6580" stroke-width="1"/>
+<rect x="40" y="366" width="32" height="12" rx="2" fill="transparent" stroke="rgba(45,49,66,0.40)" stroke-width="0.8"/>
+<text x="56" y="375" fill="#5a6580" font-size="7" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle" letter-spacing="0.08em">USER</text>
+<text x="92" y="400" fill="#2d3142" font-size="12" font-weight="600" font-family="'Geist', system-ui, sans-serif" text-anchor="middle">You</text>
+<text x="92" y="415" fill="#4f5d75" font-size="9" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle">end user</text>
+<rect x="248" y="240" width="208" height="80" rx="6" fill="#f5f5f5"/>
+<rect x="248" y="240" width="208" height="80" rx="6" fill="rgba(45,49,66,0.03)" stroke="rgba(45,49,66,0.30)" stroke-width="1"/>
+<rect x="256" y="246" width="48" height="12" rx="2" fill="transparent" stroke="rgba(45,49,66,0.40)" stroke-width="0.8"/>
+<text x="280" y="255" fill="#2d3142" font-size="7" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle" letter-spacing="0.08em">ENTRY 1</text>
+<text x="352" y="278" fill="#2d3142" font-size="12" font-weight="600" font-family="'Geist', system-ui, sans-serif" text-anchor="middle">Claude desktop app</text>
+<text x="352" y="293" fill="#4f5d75" font-size="9" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle">chat · commands · skill</text>
+<text x="352" y="306" fill="#4f5d75" font-size="9" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle">holds your Claude login</text>
+<rect x="248" y="480" width="208" height="80" rx="6" fill="#f5f5f5"/>
+<rect x="248" y="480" width="208" height="80" rx="6" fill="#ffffff" stroke="#2d3142" stroke-width="1"/>
+<rect x="256" y="486" width="48" height="12" rx="2" fill="transparent" stroke="rgba(45,49,66,0.40)" stroke-width="0.8"/>
+<text x="280" y="495" fill="#2d3142" font-size="7" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle" letter-spacing="0.08em">ENTRY 2</text>
+<text x="352" y="518" fill="#2d3142" font-size="12" font-weight="600" font-family="'Geist', system-ui, sans-serif" text-anchor="middle">Browser page</text>
+<text x="352" y="533" fill="#4f5d75" font-size="9" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle">plugin/ui · EUI</text>
+<text x="352" y="546" fill="#4f5d75" font-size="9" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle">holds only a session cookie</text>
+<rect x="552" y="240" width="176" height="80" rx="6" fill="#f5f5f5"/>
+<rect x="552" y="240" width="176" height="80" rx="6" fill="rgba(191,69,32,0.08)" stroke="#bf4520" stroke-width="1"/>
+<rect x="560" y="246" width="20" height="12" rx="2" fill="transparent" stroke="rgba(45,49,66,0.40)" stroke-width="0.8"/>
+<text x="570" y="255" fill="#bf4520" font-size="7" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle" letter-spacing="0.08em">I1</text>
+<text x="640" y="288" fill="#2d3142" font-size="12" font-weight="600" font-family="'Geist', system-ui, sans-serif" text-anchor="middle">MCP tools</text>
+<text x="640" y="303" fill="#4f5d75" font-size="9" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle">one contract · JSON</text>
+<rect x="552" y="480" width="176" height="80" rx="6" fill="#f5f5f5"/>
+<rect x="552" y="480" width="176" height="80" rx="6" fill="#ffffff" stroke="#2d3142" stroke-width="1"/>
+<rect x="560" y="486" width="48" height="12" rx="2" fill="transparent" stroke="rgba(45,49,66,0.40)" stroke-width="0.8"/>
+<text x="584" y="495" fill="#2d3142" font-size="7" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle" letter-spacing="0.08em">ENTRY 2</text>
+<text x="640" y="518" fill="#2d3142" font-size="12" font-weight="600" font-family="'Geist', system-ui, sans-serif" text-anchor="middle">HTTP endpoint</text>
+<text x="640" y="533" fill="#4f5d75" font-size="9" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle">127.0.0.1 · token</text>
+<text x="640" y="546" fill="#4f5d75" font-size="9" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle">Host · Origin check</text>
+<rect x="768" y="240" width="176" height="80" rx="6" fill="#f5f5f5"/>
+<rect x="768" y="240" width="176" height="80" rx="6" fill="#ffffff" stroke="#2d3142" stroke-width="1"/>
+<rect x="776" y="246" width="20" height="12" rx="2" fill="transparent" stroke="rgba(45,49,66,0.40)" stroke-width="0.8"/>
+<text x="786" y="255" fill="#2d3142" font-size="7" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle" letter-spacing="0.08em">I4</text>
+<text x="856" y="278" fill="#2d3142" font-size="12" font-weight="600" font-family="'Geist', system-ui, sans-serif" text-anchor="middle">Ledger</text>
+<text x="856" y="293" fill="#4f5d75" font-size="9" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle">write lock · bean-check</text>
+<text x="856" y="306" fill="#4f5d75" font-size="9" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle">git commit</text>
+<rect x="768" y="480" width="176" height="80" rx="6" fill="#f5f5f5"/>
+<rect x="768" y="480" width="176" height="80" rx="6" fill="#ffffff" stroke="#2d3142" stroke-width="1"/>
+<rect x="776" y="486" width="72" height="12" rx="2" fill="transparent" stroke="rgba(45,49,66,0.40)" stroke-width="0.8"/>
+<text x="812" y="495" fill="#2d3142" font-size="7" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle" letter-spacing="0.08em">I3 · PLANNED</text>
+<text x="856" y="518" fill="#2d3142" font-size="12" font-weight="600" font-family="'Geist', system-ui, sans-serif" text-anchor="middle">Claude task inbox</text>
+<text x="856" y="533" fill="#4f5d75" font-size="9" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle">tasks for Claude</text>
+<text x="856" y="546" fill="#4f5d75" font-size="9" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle">status for the page</text>
+<rect x="1040" y="240" width="168" height="80" rx="6" fill="#f5f5f5"/>
+<rect x="1040" y="240" width="168" height="80" rx="6" fill="rgba(45,49,66,0.05)" stroke="#4f5d75" stroke-width="1"/>
+<rect x="1048" y="246" width="36" height="12" rx="2" fill="transparent" stroke="rgba(45,49,66,0.40)" stroke-width="0.8"/>
+<text x="1066" y="255" fill="#4f5d75" font-size="7" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle" letter-spacing="0.08em">FILES</text>
+<text x="1124" y="288" fill="#2d3142" font-size="12" font-weight="600" font-family="'Geist', system-ui, sans-serif" text-anchor="middle">Book directory</text>
+<text x="1124" y="303" fill="#4f5d75" font-size="9" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle">*.beancount · .git</text>
+<line x1="40" y1="636" x2="1240" y2="636" stroke="rgba(45,49,66,0.10)" stroke-width="0.8"/>
+<text x="40" y="664" fill="#4f5d75" font-size="8" font-family="'Geist Mono', ui-monospace, monospace" letter-spacing="0.14em">LEGEND</text>
+<rect x="120" y="654" width="20" height="14" rx="3" fill="rgba(191,69,32,0.08)" stroke="#bf4520" stroke-width="1"/>
+<text x="148" y="664" fill="#4f5d75" font-size="9" font-family="'Geist', system-ui, sans-serif">The one interface</text>
+<rect x="264" y="654" width="20" height="14" rx="3" fill="#ffffff" stroke="#2d3142" stroke-width="1"/>
+<text x="292" y="664" fill="#4f5d75" font-size="9" font-family="'Geist', system-ui, sans-serif">From this plugin</text>
+<rect x="403" y="654" width="20" height="14" rx="3" fill="rgba(45,49,66,0.03)" stroke="rgba(45,49,66,0.30)" stroke-width="1"/>
+<text x="431" y="664" fill="#4f5d75" font-size="9" font-family="'Geist', system-ui, sans-serif">Claude: app or model</text>
+<rect x="563" y="654" width="20" height="14" rx="3" fill="rgba(45,49,66,0.05)" stroke="#4f5d75" stroke-width="1"/>
+<text x="591" y="664" fill="#4f5d75" font-size="9" font-family="'Geist', system-ui, sans-serif">Data on disk</text>
+<line x1="681" y1="661" x2="709" y2="661" stroke="#4f5d75" stroke-width="1.2" marker-end="url(#components-arrow)"/>
+<text x="717" y="664" fill="#4f5d75" font-size="9" font-family="'Geist', system-ui, sans-serif">Local call</text>
+<line x1="797" y1="661" x2="825" y2="661" stroke="#2e5aa8" stroke-width="1.2" marker-end="url(#components-arrow-link)"/>
+<text x="833" y="664" fill="#4f5d75" font-size="9" font-family="'Geist', system-ui, sans-serif">Call to the cloud</text>
+</svg>
+</div>
+    <table>
+      <tr><th>Interface</th><th>Contract</th><th>Who calls it</th><th>Credentials</th></tr>
+      <tr><td>I1 · MCP tools</td><td>The tools of <code>beancount-mcp</code> with JSON results. The one contract for both entry points.</td><td>The Claude desktop app over stdio. The browser page over HTTP on <code>127.0.0.1</code>.</td><td>stdio: none, a local child process. HTTP: a token in the URL, then a session cookie; local Host and Origin only.</td></tr>
+      <tr><td>I2 · Claude login</td><td>The connection of the Claude desktop app to the Anthropic API.</td><td>Only the Claude desktop app.</td><td>Your Claude login. The plugin never sees it.</td></tr>
+      <tr><td>I3 · Claude tasks</td><td>Create a task for Claude, read its status, complete it. Three tools of I1.</td><td>The browser page creates and reads. Claude lists and completes.</td><td>The same as I1.</td></tr>
+      <tr><td>I4 · Book</td><td>Each write: write lock, bean-check, one commit in the history of the book. Each undo: <code>revert</code>.</td><td>Only the ledger of <code>beancount-mcp</code>.</td><td>Local files.</td></tr>
+    </table>
+
+  </div>
+</body>
+</html>

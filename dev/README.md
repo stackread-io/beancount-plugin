@@ -42,6 +42,29 @@ To call a skill, type its slash command in the chat: `/develop`, `/feature-desig
 An agent with skill support also starts each skill without the slash command when the request
 matches the `description` of the skill. Usually, `feature-design` starts from step 2 of `develop`.
 
+## Architecture
+
+The end user has two equal entry points: Claude in the chat and the browser page of
+[`plugin/ui`](../plugin/ui/README.md). Both call the same MCP tools of one `beancount-mcp` process
+on the computer of the end user. Beancount checks each write. The decisions are in
+[spec #71](https://github.com/b0r1sp/beancount-plugin/issues/71).
+[ADR 0010](adr/0010-browser-ui-on-the-mcp-server.md) records the decisions, the interfaces I1 to
+I4 and the layers of the code.
+
+![Architecture: Claude in the chat and the browser page call the same MCP tools; Beancount checks and calculates on the computer of the end user](architecture-v4.png)
+
+Each diagram has an HTML source and a PNG with the same name. The column "State" tells which spec
+builds the part.
+
+| Diagram | Shows | State |
+| --- | --- | --- |
+| [Architecture](architecture-v4.png) ([source](architecture.html)) | The parts of the plugin and the flow of a request. | Spec #71 |
+| [Components and interfaces](architecture-interfaces.png) ([source](architecture-interfaces.html)) | The two entry points, the one process and the interfaces I1 to I4. A table gives the contract, the callers and the credentials of each interface. | Spec #71. I3 (tasks for Claude): planned |
+| [Sequence: open the page and read the book](sequence-open-and-read.png) ([source](sequence-open-and-read.html)) | `/beancount:report` calls `open_ui`, the browser gets a session cookie, the page reads with the MCP tools over HTTP. | Spec #71 |
+| [Sequence: a change in the chat](sequence-change-in-chat.png) ([source](sequence-change-in-chat.html)) | Claude writes after a yes, the page polls `book_version` and loads its data again. | Spec #71 |
+| [Sequence: write from the browser](sequence-write-from-browser.png) ([source](sequence-write-from-browser.html)) | A click writes one commit, and the toast offers the undo. | Planned: a later spec (spec #71, Q7) |
+| [Sequence: an action that needs Claude](sequence-claude-task.png) ([source](sequence-claude-task.html)) | The page stores a task, and Claude runs it in the chat with the login of the end user. | Planned: a later spec (spec #71, Q15) |
+
 ## Install for development
 
 You want to run the plugin from your clone in Claude Code, to test a change before a release. The
@@ -336,6 +359,8 @@ dev/language-standard.md          language standard for all text, modules in dev
 dev/design/                       pattern catalog and research references of the design workflow
 dev/adr/                          architecture decision records
 dev/architecture.html             source of the architecture diagram (dev/architecture-v4.png)
+dev/architecture-interfaces.html  source of the diagram of the components and interfaces (dev/architecture-interfaces.png)
+dev/sequence-*.html               sources of the sequence diagrams, one for each use case (dev/sequence-*.png)
 dev/workflow.html                 source of the workflow diagram (dev/workflow.png)
 .claude/skills/develop/           development workflow for each change (AFK pattern)
 .claude/skills/feature-design/    design phase of develop for visible changes
