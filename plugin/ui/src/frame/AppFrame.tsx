@@ -1,4 +1,4 @@
-// AppFrame: the frame of each page (pattern PT-11, ADR 0009).
+// AppFrame: the frame of each page (pattern PT-11, ADR 0010).
 // EUI pages (read December 2026, CR-15, IM-1):
 //   components/layout/header/ (EuiHeader with position="fixed" and theme="default";
 //   EuiHeaderSectionItemButton for an icon button)

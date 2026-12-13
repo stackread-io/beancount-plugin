@@ -1,7 +1,8 @@
 // Catalog pages "Buchungen", "Details" and "Regeln": ListPage (PT-10) with demo data. A row of
 // "Buchungen" opens its details in DetailFlyout (PT-8); the hash keeps the open row:
 // "#buchungen/b-60", and its tab: "#buchungen/b-60/verlauf". "#details" opens the newest
-// transaction.
+// transaction. The search text stays in the hash after "?q=" when the row or the tab changes:
+// "#buchungen/b-60?q=status%3Aoffen" (PG-3).
 // EUI pages (read December 2026, CR-15, IM-1): components/templates/page-template/,
 // components/forms/selection/button-group/ (EuiButtonGroup with legend and idSelected).
 // Under the list, the catalog has a control for the state of the demo data: with data, without
@@ -11,6 +12,7 @@ import { useCallback, useMemo, useState } from 'react';
 import { EuiButtonGroup, EuiPageTemplate, EuiTitle, EuiSpacer } from '@elastic/eui';
 import { formatCount } from '../format';
 import { findItemLink } from '../list/columns';
+import { keepHashQuery } from '../list/hashQuery';
 import { ListPage } from '../list/ListPage';
 import type { ListPageProps } from '../list/ListPage';
 import type { ActionResult, ListConfig } from '../list/types';
@@ -69,7 +71,7 @@ function DemoListPage<T extends object>({
   state: DemoState;
   changeState: (state: DemoState) => void;
   stateControl: boolean;
-} & Pick<ListPageProps<T>, 'onOpenItem' | 'openItemId' | 'renderDetails'>) {
+} & Pick<ListPageProps<T>, 'onOpenItem' | 'openItemId' | 'onCloseItem' | 'renderDetails'>) {
   return (
     <>
       <ListPage config={config} items={state === 'loading' ? [] : items} isLoading={state === 'loading'} {...details} />
@@ -81,9 +83,13 @@ function DemoListPage<T extends object>({
 export const BUCHUNGEN_HASH = '#buchungen';
 export const DETAILS_HASH = '#details';
 
-/** "b-60/verlauf" → the open row "b-60" and the tab "verlauf" (PG-3). */
+/**
+ * "b-60/verlauf" → the open row "b-60" and the tab "verlauf" (PG-3). The app "Haushaltsbuch" gives
+ * the sub path with the search text ("b-60?q=status%3Aoffen"); the part after "?" is not a part of
+ * the path (spec #81, Q7).
+ */
 function parseSubPath(subPath?: string): { id?: string; tab?: string } {
-  const [id, tab] = (subPath ?? '').split('/');
+  const [id, tab] = (subPath ?? '').split('?')[0].split('/');
   return { id: id || undefined, tab: tab || undefined };
 }
 
@@ -121,7 +127,7 @@ export function BuchungenPage({
 
   const setHash = (parts: Array<string | undefined>) => {
     setUseNewest(false);
-    window.location.hash = [pageHash, ...parts.filter(Boolean)].join('/');
+    window.location.hash = keepHashQuery([pageHash, ...parts.filter(Boolean)].join('/'));
   };
   const openItem = useCallback((item: Buchung) => setHash([item.id]), [pageHash]);
   const close = useCallback(() => setHash([]), [pageHash]);
@@ -136,6 +142,7 @@ export function BuchungenPage({
       stateControl={stateControl}
       onOpenItem={openItem}
       openItemId={open?.id}
+      onCloseItem={close}
       renderDetails={(onResult) =>
         open && (
           <BuchungDetails

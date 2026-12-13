@@ -163,7 +163,14 @@ export function DifferencesTab({ book, items, openId, onOpen, historyHref }: Dif
   const open = items.find((item) => item.id === openId);
   return (
     <>
-      <ListTable config={config} items={items} onOpenItem={(item) => onOpen(item.id)} openItemId={open?.id} />
+      {/* onCloseItem: the syntax reference of the search field closes the details first (H-11). */}
+      <ListTable
+        config={config}
+        items={items}
+        onOpenItem={(item) => onOpen(item.id)}
+        openItemId={open?.id}
+        onCloseItem={() => onOpen(undefined)}
+      />
       {open && (
         <DifferenceDetails
           book={book}
