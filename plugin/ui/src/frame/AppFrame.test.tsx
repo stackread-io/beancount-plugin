@@ -1,9 +1,11 @@
-import { describe, expect, it } from 'vitest';
-import { fireEvent, screen, waitFor, within } from '@testing-library/react';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { EuiPageTemplate } from '@elastic/eui';
+import { EuiContext, EuiPageTemplate, useEuiTheme } from '@elastic/eui';
+import { euiI18nMapping } from '../i18n';
 import { renderWithEui } from '../test/renderWithEui';
 import { AppFrame, CHANGELOG_URL, DOCS_URL, type AppFrameProps } from './AppFrame';
+import { COLOR_MODE_STORAGE_KEY, DisplayProvider, HIGH_CONTRAST_STORAGE_KEY } from './display';
 import type { MenuConfig } from './menu';
 
 const menu: MenuConfig = {
@@ -131,14 +133,21 @@ describe('AppFrame header', () => {
     expect(header().queryAllByRole('button', { name: /menü/i })).toHaveLength(0);
   });
 
-  it('shows the logo link, the book button and the two links, in this order', () => {
+  it('shows the logo link, the book button, the two toggles and the two links, in this order', () => {
     renderFrame();
     expect(header().getByRole('link', { name: 'Beancount' })).toHaveAttribute('href', '#rahmen');
     expect(header().getByRole('button', { name: BOOK_BUTTON })).toHaveTextContent('Haushalt Muster');
     const controls = [...banner().querySelectorAll('a, button')].map(
       (control) => control.getAttribute('aria-label') ?? control.textContent,
     );
-    expect(controls).toEqual(['Beancount', BOOK_BUTTON, 'Änderungen ansehen', 'Dokumentation öffnen']);
+    expect(controls).toEqual([
+      'Beancount',
+      BOOK_BUTTON,
+      'Dunkle Ansicht einschalten',
+      'Hohen Kontrast einschalten',
+      'Änderungen ansehen',
+      'Dokumentation öffnen',
+    ]);
   });
 
   it('has no breadcrumbs and no search field (PG-2, PT-11)', () => {
@@ -185,6 +194,10 @@ describe('AppFrame header', () => {
     expect(header().getByRole('link', { name: 'Beancount' })).toHaveFocus();
     await user.tab();
     expect(header().getByRole('button', { name: BOOK_BUTTON })).toHaveFocus();
+    await user.tab();
+    expect(header().getByRole('button', { name: 'Dunkle Ansicht einschalten' })).toHaveFocus();
+    await user.tab();
+    expect(header().getByRole('button', { name: 'Hohen Kontrast einschalten' })).toHaveFocus();
     await user.tab();
     expect(header().getByRole('link', { name: 'Änderungen ansehen' })).toHaveFocus();
     await user.tab();
@@ -238,5 +251,186 @@ describe('AppFrame book button', () => {
     await user.click(header().getByRole('button', { name: BOOK_BUTTON }));
     const again = await screen.findByRole('dialog', { name: 'Haushaltsbücher' });
     expect(within(again).getByRole('option')).toHaveAttribute('aria-selected', 'true');
+  });
+});
+
+/** The frame inside DisplayProvider, as mount() renders the app. The probe shows the active modes. */
+function renderFrameWithDisplay() {
+  function Probe() {
+    const { colorMode, highContrastMode } = useEuiTheme();
+    return <p data-test-subj="modes">{`${colorMode} ${String(highContrastMode)}`}</p>;
+  }
+  return render(
+    <DisplayProvider>
+      <EuiContext i18n={{ mapping: euiI18nMapping }}>
+        <AppFrame menu={menu} currentHash="#listen" homeHash="#rahmen" bookName="Haushalt Muster">
+          <EuiPageTemplate.Section>
+            <Probe />
+          </EuiPageTemplate.Section>
+        </AppFrame>
+      </EuiContext>
+    </DisplayProvider>,
+  );
+}
+
+const modes = () => document.querySelector('[data-test-subj="modes"]')!.textContent;
+const DARK_ON = 'Dunkle Ansicht einschalten';
+const LIGHT_ON = 'Helle Ansicht einschalten';
+const CONTRAST_ON = 'Hohen Kontrast einschalten';
+const CONTRAST_OFF = 'Hohen Kontrast ausschalten';
+
+/** The system settings of the test: the media queries that match. */
+function stubSystem(...matching: string[]) {
+  vi.spyOn(window, 'matchMedia').mockImplementation(
+    (query: string) =>
+      ({
+        matches: matching.includes(query),
+        media: query,
+        onchange: null,
+        addListener: () => {},
+        removeListener: () => {},
+        addEventListener: () => {},
+        removeEventListener: () => {},
+        dispatchEvent: () => false,
+      }) as MediaQueryList,
+  );
+}
+
+describe('AppFrame display modes (PG-14)', () => {
+  beforeEach(() => window.localStorage.clear());
+  afterEach(() => {
+    vi.restoreAllMocks();
+    window.localStorage.clear();
+  });
+
+  it('shows the dark mode and "Helle Ansicht einschalten" on a system in the dark mode', () => {
+    stubSystem('(prefers-color-scheme: dark)');
+    renderFrameWithDisplay();
+    expect(modes()).toBe('DARK false');
+    expect(header().getByRole('button', { name: LIGHT_ON })).toBeInTheDocument();
+    expect(header().queryByRole('button', { name: DARK_ON })).toBeNull();
+  });
+
+  it('shows "Hohen Kontrast ausschalten" on a system that prefers more contrast', () => {
+    stubSystem('(prefers-contrast: more)');
+    renderFrameWithDisplay();
+    expect(modes()).toBe('LIGHT preferred');
+    expect(header().getByRole('button', { name: CONTRAST_OFF })).toBeInTheDocument();
+  });
+
+  it('switches to the dark mode, changes the label and keeps the mode after a new mount', async () => {
+    const user = userEvent.setup();
+    const first = renderFrameWithDisplay();
+    expect(modes()).toBe('LIGHT false');
+    await user.click(header().getByRole('button', { name: DARK_ON }));
+    expect(modes()).toBe('DARK false');
+    expect(header().getByRole('button', { name: LIGHT_ON })).toBeInTheDocument();
+    expect(header().queryByRole('button', { name: DARK_ON })).toBeNull();
+    expect(window.localStorage.getItem(COLOR_MODE_STORAGE_KEY)).toBe('dark');
+    first.unmount();
+    renderFrameWithDisplay();
+    expect(modes()).toBe('DARK false');
+    expect(header().getByRole('button', { name: LIGHT_ON })).toBeInTheDocument();
+  });
+
+  it('switches back to the light mode', async () => {
+    const user = userEvent.setup();
+    window.localStorage.setItem(COLOR_MODE_STORAGE_KEY, 'dark');
+    renderFrameWithDisplay();
+    await user.click(header().getByRole('button', { name: LIGHT_ON }));
+    expect(modes()).toBe('LIGHT false');
+    expect(header().getByRole('button', { name: DARK_ON })).toBeInTheDocument();
+    expect(window.localStorage.getItem(COLOR_MODE_STORAGE_KEY)).toBe('light');
+  });
+
+  it('switches the high contrast on, changes the label and keeps the mode after a new mount', async () => {
+    const user = userEvent.setup();
+    const first = renderFrameWithDisplay();
+    await user.click(header().getByRole('button', { name: CONTRAST_ON }));
+    expect(modes()).not.toBe('LIGHT false');
+    expect(modes()).toBe('LIGHT preferred');
+    expect(header().getByRole('button', { name: CONTRAST_OFF })).toBeInTheDocument();
+    expect(header().queryByRole('button', { name: CONTRAST_ON })).toBeNull();
+    expect(window.localStorage.getItem(HIGH_CONTRAST_STORAGE_KEY)).toBe('true');
+    first.unmount();
+    renderFrameWithDisplay();
+    expect(modes()).toBe('LIGHT preferred');
+    expect(header().getByRole('button', { name: CONTRAST_OFF })).toBeInTheDocument();
+  });
+
+  it('switches the high contrast off', async () => {
+    const user = userEvent.setup();
+    window.localStorage.setItem(HIGH_CONTRAST_STORAGE_KEY, 'true');
+    renderFrameWithDisplay();
+    await user.click(header().getByRole('button', { name: CONTRAST_OFF }));
+    expect(modes()).toBe('LIGHT false');
+    expect(header().getByRole('button', { name: CONTRAST_ON })).toBeInTheDocument();
+    expect(window.localStorage.getItem(HIGH_CONTRAST_STORAGE_KEY)).toBe('false');
+  });
+
+  it('changes the two modes independently', async () => {
+    const user = userEvent.setup();
+    renderFrameWithDisplay();
+    await user.click(header().getByRole('button', { name: CONTRAST_ON }));
+    await user.click(header().getByRole('button', { name: DARK_ON }));
+    expect(modes()).toBe('DARK preferred');
+    await user.click(header().getByRole('button', { name: CONTRAST_OFF }));
+    expect(modes()).toBe('DARK false');
+  });
+
+  it('gives no toggle the attribute aria-pressed, in each state (A-12)', async () => {
+    const user = userEvent.setup();
+    renderFrameWithDisplay();
+    expect(banner().querySelector('[aria-pressed]')).toBeNull();
+    await user.click(header().getByRole('button', { name: DARK_ON }));
+    await user.click(header().getByRole('button', { name: CONTRAST_ON }));
+    expect(banner().querySelector('[aria-pressed]')).toBeNull();
+  });
+
+  it('shows a different icon for each mode that the click switches on', async () => {
+    const user = userEvent.setup();
+    renderFrameWithDisplay();
+    // EUI loads an icon after the first render. The path of the drawing identifies the icon.
+    const icon = (name: string) => header().getByRole('button', { name }).querySelector('svg path')?.getAttribute('d');
+    await waitFor(() => expect(icon(DARK_ON)).toBeTruthy());
+    await waitFor(() => expect(icon(CONTRAST_ON)).toBeTruthy());
+    const moon = icon(DARK_ON);
+    const contrast = icon(CONTRAST_ON);
+    await user.click(header().getByRole('button', { name: DARK_ON }));
+    await waitFor(() => expect(icon(LIGHT_ON)).toBeTruthy());
+    await waitFor(() => expect(icon(LIGHT_ON)).not.toBe(moon));
+    expect(icon(CONTRAST_ON)).toBe(contrast);
+    expect(new Set([moon, contrast, icon(LIGHT_ON)]).size).toBe(3);
+  });
+
+  it('shows a tooltip with the name of each toggle, and the new name after a click (A-11)', async () => {
+    renderFrameWithDisplay();
+    fireEvent.mouseOver(header().getByRole('button', { name: DARK_ON }));
+    expect(await screen.findByRole('tooltip')).toHaveTextContent(DARK_ON);
+    fireEvent.click(header().getByRole('button', { name: DARK_ON }));
+    fireEvent.mouseOut(header().getByRole('button', { name: LIGHT_ON }));
+    await waitFor(() => expect(screen.queryByRole('tooltip')).toBeNull());
+    fireEvent.mouseOver(header().getByRole('button', { name: LIGHT_ON }));
+    expect(await screen.findByRole('tooltip')).toHaveTextContent(LIGHT_ON);
+    fireEvent.mouseOut(header().getByRole('button', { name: LIGHT_ON }));
+    await waitFor(() => expect(screen.queryByRole('tooltip')).toBeNull());
+    fireEvent.mouseOver(header().getByRole('button', { name: CONTRAST_ON }));
+    expect(await screen.findByRole('tooltip')).toHaveTextContent(CONTRAST_ON);
+  });
+
+  it('operates a toggle with the keyboard (PG-12)', async () => {
+    const user = userEvent.setup();
+    renderFrameWithDisplay();
+    header().getByRole('button', { name: DARK_ON }).focus();
+    await user.keyboard('{Enter}');
+    expect(modes()).toBe('DARK false');
+    expect(header().getByRole('button', { name: LIGHT_ON })).toHaveFocus();
+  });
+
+  it('shows the toggles without a DisplayProvider, and a click then changes nothing', async () => {
+    const user = userEvent.setup();
+    renderFrame();
+    await user.click(header().getByRole('button', { name: DARK_ON }));
+    expect(header().getByRole('button', { name: DARK_ON })).toBeInTheDocument();
   });
 });

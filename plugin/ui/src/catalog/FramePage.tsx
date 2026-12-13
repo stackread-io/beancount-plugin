@@ -17,6 +17,7 @@ export function FramePage() {
           <ul>
             <li>Die Kopfzeile beginnt mit dem Logo und der Schaltfläche mit dem Namen des Haushaltsbuchs.</li>
             <li>Die Schaltfläche öffnet die Liste der Haushaltsbücher. Im Katalog heißt sie „Katalog“.</li>
+            <li>Zwei Schaltflächen der Kopfzeile schalten die dunkle Ansicht und den hohen Kontrast ein und aus.</li>
             <li>Die Kopfzeile endet mit den Links „Änderungen ansehen“ und „Dokumentation öffnen“.</li>
             <li>Das Seitenmenü zeigt Bereiche mit einem Symbol und ihre Links. Ein Bereich ist kein Link.</li>
             <li>Der aktuelle Link ist hervorgehoben. Der Rahmen hat keinen Seitenpfad und keine Suche.</li>
