@@ -141,6 +141,30 @@ To start the server with a test book:
 BEANCOUNT_BOOK=/tmp/testbook uv run beancount-mcp
 ```
 
+### Open the page "Haushaltsbuch" from a clone
+
+The tool `open_ui` serves the built page of `plugin/ui` to the browser, from the same process
+([ADR 0010](adr/0010-browser-ui-on-the-mcp-server.md)). The code is in
+`plugin/mcp/beancount_mcp/webui.py`.
+
+1. Build the page. In `plugin/ui`, run `npm ci` and `npm run build`. The result is
+   `plugin/ui/dist/`. Git ignores it.
+2. Start an MCP client on the clone, for example Claude Code with `--plugin-dir`
+   ([Install for development](#install-for-development)).
+3. Ask the client to call `open_ui`. The browser opens the page.
+
+`open_ui` uses the first directory that has an `index.html`: `plugin/mcp/beancount_mcp/webui/`
+(the package data), then `plugin/ui/dist/`. After a new build, load the page again. The process
+does not need a restart.
+
+To get the address without a browser, set
+[`BEANCOUNT_UI_NO_BROWSER`](../docs/reference/environment.md#beancount_ui_no_browser). The tests in
+`tests/test_webui.py` do this.
+
+A tool that the page calls must be in the list `HTTP_TOOLS` of `server.py`. The list holds only
+tools that read. Each tool in the list returns a Pydantic model and needs an entry in
+`HTTP_TOOL_ARGUMENTS` of `tests/test_webui.py`.
+
 ## Tests
 
 Use this command in the root directory of the repository:

@@ -1,6 +1,6 @@
 # MCP tools
 
-The MCP server of the plugin has 24 tools. Claude calls them for you. You select a command or
+The MCP server of the plugin has 26 tools. Claude calls them for you. You select a command or
 ask in your own words. You do not call a tool yourself.
 
 Each tool that changes the book first checks the result with `bean-check`. If the check fails,
@@ -35,9 +35,11 @@ the book does not change. If it passes, git records the change as a commit. Conc
 | Report | [`generate_report`](#generate_report) | No. It writes a file to `<book>/reports/`. |
 | History | [`history`](#history) | No |
 | History | [`revert`](#revert) | Yes |
+| Browser page | [`open_ui`](#open_ui) | No |
+| Browser page | [`book_version`](#book_version) | No |
 
 Each tool except `book_location`, `set_book_location`, `create_book`, `create_demo_book`,
-`book_status` and `starter_chart` needs a book. Without a book, the tool stops with the message
+`book_status`, `starter_chart` and `book_version` needs a book. Without a book, the tool stops with the message
 "No book at <directory>. Create one with `create_book` (or the /beancount:init command)."
 
 ### Prompt and resource
@@ -519,3 +521,44 @@ with a conflict (the plugin cancels it); the book is not valid after the revert.
 the book does not change.
 
 Concept: [Git history and undo](../learn.md#git-history-and-undo)
+
+## `open_ui`
+
+Opens the page "Haushaltsbuch" in the browser of your computer. The page only reads the book.
+
+No parameters.
+
+On the first call, the tool starts a local web server in the MCP server of the plugin. The web
+server uses a free port of `127.0.0.1`. Thus, only your computer can get to the page. The web
+server stops when the Claude desktop app stops the plugin.
+
+Returns two values:
+
+| Value | Meaning |
+| --- | --- |
+| `opened` | `true` when the browser opened the page. `false` when no browser opened, or when [`BEANCOUNT_UI_NO_BROWSER`](environment.md#beancount_ui_no_browser) is set. |
+| `url` | An address of the page, for the case that the browser did not open. It works one time, for 10 minutes, on your computer only. |
+
+An address that you used before shows the message "Diese Adresse gilt nicht mehr". Then ask
+Claude to open the page again.
+
+Errors: no book in the directory, or the files of the page are missing.
+
+Concept: [Where the plugin works](../learn.md#where-the-plugin-works)
+
+## `book_version`
+
+Gives the version of the files of the book and of the page "Haushaltsbuch". The page calls this
+tool to see a change of the book. Claude does not need it to answer you.
+
+No parameters.
+
+Returns three values:
+
+| Value | Meaning |
+| --- | --- |
+| `has_book` | `false` when the directory has no book. This is not an error. |
+| `version` | A text that changes with each change of a file of the book. The folders `.git` and `reports` and the load cache of Beancount do not count. |
+| `build` | A text that changes with each change of the files of the page. |
+
+Concept: [The book](../learn.md#the-book)
