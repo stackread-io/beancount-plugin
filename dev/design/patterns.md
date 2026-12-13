@@ -183,8 +183,13 @@ filters, statuses and actions.
 - **Structure:** `ListPage` has the page header (title, optional description of one sentence,
   actions with one primary button at the right end, CR-8, PG-1), an optional metric row and
   `ListTable`. `ListTable` has, from top to bottom:
-  1. Toolbar: search field, filter buttons with the count of options, "Filter zurücksetzen" when a
-     filter is active (FL-9), "Spalten auswählen".
+  1. Toolbar: search field, filter buttons with the count of options, "Filter zurücksetzen" when
+     the search is not empty (FL-9), "Spalten auswählen". The search field reads the search syntax
+     `feld:wert`, for example `empfänger:supermarkt betrag<-50` (H-28 to H-34,
+     [ADR 0009](../adr/0009-list-query-syntax.md)). Under the field, the link "Suchsyntax
+     anzeigen" opens the syntax reference in a push flyout (H-21). `ListPage` keeps the search
+     text in the URL hash (`#buchungen?q=…`, PG-3; see
+     [`plugin/ui/README.md`](../../plugin/ui/README.md#search-text-in-the-url)).
   2. Count line: "1–25 von 45 Buchungen" (TB-2), or the bulk actions "2 ausgewählt" (TB-4 to TB-6).
   3. Table: check boxes on the left (TB-1), row actions on the right, 2 visible at maximum (PG-10,
      BU-7), 25 rows (CR-9).
@@ -201,7 +206,8 @@ filters, statuses and actions.
   [`plugin/ui/README.md`](../../plugin/ui/README.md#add-a-list-for-a-new-data-type). Model: the
   structure of REF-E6 and REF-E7, not their code.
 - **Rules:** `pages` (TB-1 to TB-12, PG-4 to PG-11, S-9), `flows` (FL-1 to FL-3, FL-9, ST-1 to
-  ST-6), `status` (HS-0 to HS-5), `numbers` (F-13).
+  ST-6), `status` (HS-0 to HS-5), `numbers` (F-13), `help` (H-11, H-16, H-20b, H-21, H-22, H-24, H-28 to H-34), `messages` (E-12 to
+  E-14, E-17), `prevention` (P-2, P-6).
 - **Typical decisions:** Which columns and which filters? Which bulk actions? Does the data type
   show the metric row? Show it only if it answers the primary goal of the page (B-1). Each metric
   has its own panel (B-6), 4 at maximum (BU-5). This is an accepted conflict with AP-1
@@ -210,7 +216,7 @@ filters, statuses and actions.
 
 ## PT-11: App frame
 
-Spec #131 changed this pattern ([ADR 0009](../adr/0009-app-frame-one-header-five-sections.md)).
+Spec #131 changed this pattern ([ADR 0010](../adr/0010-app-frame-one-header-five-sections.md)).
 
 - **Structure:** one fixed `EuiHeader` with `theme="default"`: the header is white in the light
   mode and has a line below it. Then `EuiPageTemplate` with

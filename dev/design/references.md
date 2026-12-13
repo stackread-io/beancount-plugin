@@ -129,7 +129,7 @@ The run folder is not on `main`.
   search; light: breadcrumbs, one link). A side menu with a heading, groups with bold titles and
   the current link in blue. The title is a sentence with the value. A grid of facts (actual,
   expected, duration, status). A chart with a threshold band and a marker. A history panel.
-  Pattern PT-9. Model of PT-11 until ADR 0009 (REF-E9).
+  Pattern PT-9. Model of PT-11 until ADR 0010 (REF-E9).
 - **REF-E6 List page** (Cases). Page header with a secondary and a primary button, an optional
   row of 4 counts, a search field, filter buttons with counts, "Showing 3 of 3", "Columns", a
   table with check boxes, badges, status, severity and a "…" menu. Pattern PT-10.

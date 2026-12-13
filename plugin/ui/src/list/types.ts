@@ -52,7 +52,10 @@ export interface ListColumn<T> {
    * number, a `date` column an ISO date, a `month` column an ISO month.
    */
   field: keyof T & string;
-  /** The column title. Keep it short (PG-5). */
+  /**
+   * The column title. Keep it short (PG-5). In lowercase, it is also the name of the field in the
+   * search syntax: "Empfänger" gives `empfänger` (H-28). Give each column its own title.
+   */
   name: string;
   type: ColumnType;
   /**
@@ -105,7 +108,11 @@ export interface StatusConfig<T> {
   values: Record<string, StatusValue>;
 }
 
-/** One filter button of the toolbar. The options come from the values of the field. */
+/**
+ * One filter button of the toolbar. The options come from the values of the field. The button
+ * writes the clause of its field into the search text. Without a column for the field, the label
+ * in lowercase is the name of the field in the search syntax.
+ */
 export interface ListFilter<T> {
   field: keyof T & string;
   label: string;
@@ -194,7 +201,11 @@ export interface ListTexts {
    * "1–12 von 12 Unterschieden".
    */
   pluralDative?: string;
-  /** Placeholder and accessible name of the search field: "Buchungen durchsuchen". */
+  /**
+   * The accessible name of the search field: "Buchungen durchsuchen" (H-18). The placeholder is
+   * the first example of the search syntax (H-20b). An empty list has no example; then this text
+   * is also the placeholder.
+   */
   searchPlaceholder: string;
   /** Empty state when the data type has no items yet (ST-1, ST-2). */
   firstUse: { title: string; body: string; action?: HeaderAction };

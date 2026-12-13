@@ -1,5 +1,5 @@
-import { describe, expect, it, vi } from 'vitest';
-import { fireEvent, screen, within } from '@testing-library/react';
+import { afterEach, describe, expect, it, vi } from 'vitest';
+import { act, fireEvent, screen, within } from '@testing-library/react';
 import { EuiPageTemplate } from '@elastic/eui';
 import { renderWithEui } from '../test/renderWithEui';
 import { HeaderButtons, ListPage, MetricRow } from './ListPage';
@@ -120,5 +120,67 @@ describe('ListPage metric row (B-1, B-6, BU-5)', () => {
     vi.spyOn(console, 'error').mockImplementation(() => undefined);
     const five = ['A', 'B', 'C', 'D', 'E'].map((label) => ({ label, value: '1' }));
     expect(() => renderWithEui(<MetricRow metrics={five} />)).toThrow(/4 metrics at maximum/);
+  });
+});
+
+describe('ListPage search text in the URL hash (spec #81 Q7, PG-3)', () => {
+  const searchBox = () => screen.getByRole('searchbox', { name: 'Einträge durchsuchen' }) as HTMLInputElement;
+  const type = (value: string) => fireEvent.change(searchBox(), { target: { value } });
+
+  afterEach(() => {
+    window.history.replaceState(null, '', window.location.pathname);
+  });
+
+  it('shows the search text of the hash in the field and filters the table', () => {
+    window.location.hash = '#eintraege?q=name%3Azweite';
+    renderPage(config());
+    expect(searchBox()).toHaveValue('name:zweite');
+    expect(screen.getByText('1 von 1 Eintrag')).toBeInTheDocument();
+    expect(screen.getByText('Zweite')).toBeInTheDocument();
+    expect(screen.queryByText('Erste')).not.toBeInTheDocument();
+  });
+
+  it('writes each change of the search text into "?q=" with history.replaceState', () => {
+    window.location.hash = '#eintraege';
+    renderPage(config());
+    const replaceState = vi.spyOn(window.history, 'replaceState');
+    const entries = window.history.length;
+    type('name:erste');
+    expect(window.location.hash).toBe('#eintraege?q=name%3Aerste');
+    expect(searchBox()).toHaveValue('name:erste');
+    type('name>1');
+    expect(window.location.hash).toBe('#eintraege?q=name%3E1');
+    expect(replaceState).toHaveBeenCalledTimes(2);
+    expect(window.history.length).toBe(entries);
+    replaceState.mockRestore();
+  });
+
+  it('removes "?q=" for an empty search text and with "Filter zurücksetzen"', () => {
+    window.location.hash = '#eintraege?q=name%3Aerste';
+    renderPage(config());
+    type('');
+    expect(window.location.hash).toBe('#eintraege');
+    type('erste');
+    expect(window.location.hash).toBe('#eintraege?q=erste');
+    fireEvent.click(screen.getByRole('button', { name: 'Filter zurücksetzen' }));
+    expect(window.location.hash).toBe('#eintraege');
+    expect(searchBox()).toHaveValue('');
+  });
+
+  it('follows a change of the hash, for example the "back" button of the browser', () => {
+    window.location.hash = '#eintraege?q=name%3Aerste';
+    renderPage(config());
+    act(() => {
+      window.location.hash = '#eintraege?q=name%3Azweite';
+      window.dispatchEvent(new HashChangeEvent('hashchange'));
+    });
+    expect(searchBox()).toHaveValue('name:zweite');
+    expect(screen.getByText('Zweite')).toBeInTheDocument();
+    act(() => {
+      window.location.hash = '#eintraege';
+      window.dispatchEvent(new HashChangeEvent('hashchange'));
+    });
+    expect(searchBox()).toHaveValue('');
+    expect(screen.getByText('1–2 von 2 Einträge')).toBeInTheDocument();
   });
 });

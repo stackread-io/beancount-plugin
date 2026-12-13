@@ -1,4 +1,4 @@
-# ADR 0009: App frame with one header and a side menu of five sections
+# ADR 0010: App frame with one header and a side menu of five sections
 
 Status: accepted, 2026-12-12. Changes decision 4 of
 [ADR 0005](0005-eui-component-library.md): one header row, no breadcrumbs.
