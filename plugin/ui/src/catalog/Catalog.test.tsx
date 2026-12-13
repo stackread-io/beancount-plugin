@@ -58,6 +58,8 @@ describe('Catalog', () => {
     expect(screen.getByText('Der Rahmen jeder Seite: eine Kopfzeile und das Seitenmenü.')).toBeInTheDocument();
     expect(screen.getByText(/Der Rahmen hat keinen Seitenpfad und keine Suche\./)).toBeInTheDocument();
     expect(screen.getByText(/„Zurück zu \(Seite\)“/)).toBeInTheDocument();
+    expect(screen.getByText(/Die Kopfzeile endet mit dem Benutzermenü\./)).toBeInTheDocument();
+    expect(screen.getByText(/„Sprache wählen“/)).toBeInTheDocument();
   });
 
   it('shows the details of the newest transaction at #details (PT-8)', () => {
