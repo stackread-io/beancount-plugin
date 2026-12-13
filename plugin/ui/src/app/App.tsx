@@ -5,21 +5,29 @@
 // Rules: PG-2 (breadcrumbs "Haushaltsbuch › Bericht", the last item is not a link; the event page
 // of a difference adds "Verlauf"), PG-3 (a page
 // gets the rest of the hash, for example its tab), ST-1 and CR-2 (empty state with one action of
-// verb and noun), V-13 (tell the real cause).
+// verb and noun), V-13 (tell the real cause), E-16 (one error banner at the top of the page).
 // The app follows location.hash, so a reload shows the same page.
+// The pages read the book through the data layer (ADR 0010, layer L5): `source` is the HTTP
+// source in the built page (src/main.tsx) and the demo source in `npm run dev` and in the tests.
 import { useEffect, useState, type ComponentType } from 'react';
 import { EuiButton, EuiPageTemplate } from '@elastic/eui';
-import { BuchungenPage, RegelnPage } from '../catalog/ListDemoPage';
+import { BuchungenPage } from '../catalog/ListDemoPage';
+import { BookDataProvider } from '../data/BookData';
+import type { DataSource } from '../data/DataSource';
+import { demoSource } from '../data/demoSource';
 import { AppFrame } from '../frame/AppFrame';
 import { menuLinks } from '../frame/menu';
 import { REPORT_HASH, reportCrumbs, ReportPage } from '../report/ReportPage';
+import { ConnectionBanner } from './ConnectionBanner';
 import { APP_HOME, appMenu } from './menu';
+import { RegelnPage } from './RegelnPage';
 
-// The pages "Buchungen" and "Regeln" use the list configurations of src/demo/ (spec #73, Q2).
+// The page "Regeln" shows the rules of the book (spec #71). The page "Buchungen" uses the list
+// configuration of src/demo/ (spec #73, Q2) until it reads the book.
 const appPages: Record<string, ComponentType<{ subPath?: string }>> = {
   [REPORT_HASH]: ReportPage,
   '#buchungen': ({ subPath }) => <BuchungenPage subPath={subPath} stateControl={false} />,
-  '#regeln': () => <RegelnPage stateControl={false} />,
+  '#regeln': RegelnPage,
 };
 
 /**
@@ -53,7 +61,14 @@ function NotFoundPage() {
   );
 }
 
-export function App() {
+export interface AppProps {
+  /** The source of the data of the book. The default is the demo data. */
+  source?: DataSource;
+  /** Called when the files of the page changed. The default loads the page again. */
+  onNewBuild?: () => void;
+}
+
+export function App({ source = demoSource, onNewBuild }: AppProps) {
   const [hash, setHash] = useState(currentHash);
 
   useEffect(() => {
@@ -71,13 +86,16 @@ export function App() {
   const pageCrumbs = page === REPORT_HASH && link ? reportCrumbs(pageLabel, subPath) : [{ label: pageLabel }];
 
   return (
-    <AppFrame
-      menu={appMenu}
-      currentHash={link?.hash ?? page}
-      homeHash={APP_HOME}
-      breadcrumbs={[{ label: appMenu.heading, hash: APP_HOME }, ...pageCrumbs]}
-    >
-      {Page ? <Page subPath={subPath} /> : <NotFoundPage />}
-    </AppFrame>
+    <BookDataProvider source={source} onNewBuild={onNewBuild}>
+      <AppFrame
+        menu={appMenu}
+        currentHash={link?.hash ?? page}
+        homeHash={APP_HOME}
+        breadcrumbs={[{ label: appMenu.heading, hash: APP_HOME }, ...pageCrumbs]}
+        banner={<ConnectionBanner />}
+      >
+        {Page ? <Page subPath={subPath} /> : <NotFoundPage />}
+      </AppFrame>
+    </BookDataProvider>
   );
 }

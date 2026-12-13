@@ -12,6 +12,8 @@
 #
 # Steps:
 #   1. Tests: uv run --project plugin --group test pytest tests -q
+#      Generated types of the browser client: tools/gen_ui_types.py --check. It fails when
+#      plugin/ui/src/api/types.gen.ts is older than the schemas of the tools of HTTP_TOOLS.
 #   2. Text rules of the design and language standards: tools/check_ui_standard.py --all
 #      (also plugin/ui/src)
 #   3. Build of the report UI, if plugin/report-ui-prototype/package.json exists on this branch.
@@ -34,7 +36,7 @@ while [ $# -gt 0 ]; do
       [ $# -ge 2 ] || { echo "--look needs a URL." >&2; exit 2; }
       looks+=("$2"); shift 2 ;;
     -h|--help)
-      sed -n '2,25p' "$0" | sed 's/^# \{0,1\}//'; exit 0 ;;
+      sed -n '2,27p' "$0" | sed 's/^# \{0,1\}//'; exit 0 ;;
     *)
       echo "Unknown argument: $1. See tools/check.sh --help." >&2; exit 2 ;;
   esac
@@ -49,6 +51,7 @@ run() {  # run <name> <command...>
 
 step "1/5 Tests"
 run "tests" uv run --project plugin --group test pytest tests -q
+run "gen_ui_types" uv run --project plugin python tools/gen_ui_types.py --check
 
 step "2/5 Text rules of the design and language standards"
 run "check_ui_standard" uv run --project plugin python tools/check_ui_standard.py --all
