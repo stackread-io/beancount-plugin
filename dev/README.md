@@ -53,7 +53,7 @@ I4 and the layers of the code.
 
 ![Architecture: Claude in the chat and the browser page call the same MCP tools; Beancount checks and calculates on the computer of the end user](architecture-v4.png)
 
-Each diagram has an HTML source and a PNG with the same name. The column "State" tells which spec
+Each diagram has an HTML source and a PNG. The column "State" tells which spec
 builds the part.
 
 | Diagram | Shows | State |

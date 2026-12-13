@@ -124,7 +124,7 @@ from its own load matrix.
 | [`charts.md`](design-standard/charts.md) | 9, 10 | D, C | Each chart, metric or sparkline |
 | [`flows.md`](design-standard/flows.md) | 18, 19 | ST, FL | Empty states, loading, toasts, confirmations, flows with steps, periods, filters |
 | [`prevention.md`](design-standard/prevention.md) | 7 | P | Input, import, forms, checks |
-| [`status.md`](design-standard/status.md) | 14, 15 | HS, N | Status, health, severity, checks, trees |
+| [`status.md`](design-standard/status.md) | 14, 15 | HS, N | Status, health, severity, checks, data that changes outside the page, trees |
 | [`implementation.md`](design-standard/implementation.md) | 16 | IM | Each prototype and each code change in the UI |
 
 Typical combinations (modules of the language standard in brackets):
