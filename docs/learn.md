@@ -258,7 +258,8 @@ book.
 <summary>Details for the curious</summary>
 
 - On the first start, uv installs Beancount (`beancount`, with `bean-check`), `beanquery`
-  (`bean-query`), `openpyxl`, `mcp` and `dulwich`. The versions are in `plugin/pyproject.toml`.
+  (`bean-query`), `openpyxl`, `mcp`, `uvicorn`, `starlette` and `dulwich`. The versions are in
+  `plugin/pyproject.toml`.
 - `dulwich` keeps the history of the book in the hidden `.git` folder. A git program on your
   computer can read the same history.
 - uv puts these packages in a private virtual environment in the plugin folder

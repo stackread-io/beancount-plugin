@@ -12,8 +12,11 @@ The book is a directory on this machine, chosen in this order:
 """
 from __future__ import annotations
 
+import asyncio
 import json
 import os
+import subprocess
+import sys
 import sysconfig
 from datetime import date
 from pathlib import Path
@@ -23,8 +26,10 @@ from mcp.types import ToolAnnotations
 
 from .ledger import Ledger, LedgerError
 from . import assessment, charts, demo_books, instructions, proposals, receipts, reporting, rules
+from . import webui
 
 BOOK_ENV = "BEANCOUNT_BOOK"
+NO_BROWSER_ENV = "BEANCOUNT_UI_NO_BROWSER"
 
 mcp = FastMCP("beancount", instructions=instructions.SERVER_INSTRUCTIONS)
 
@@ -785,6 +790,90 @@ def revert(commit: str) -> str:
     return f"Reverted {commit} → {res.commit}"
 
 
+# ---------------------------------------------- the page in the browser -----
+#
+# The page "Haushaltsbuch" (plugin/ui) runs in the browser of this computer. It
+# calls the tools of HTTP_TOOLS over the HTTP entry point of this process
+# (webui.py, ADR 0010). A tool for the page returns a Pydantic model: the model
+# is the contract with the page.
+@mcp.tool(**_tool("Version of the book", 'read', destructive=False, idempotent=True))
+def book_version() -> webui.BookVersion:
+    """Give the version of the book's files and of the browser page.
+
+    The browser page calls this tool to see a change of the book. `version`
+    changes with each change of a file of the book. `build` changes with the
+    files of the page. `has_book` is false when no book exists: this is data,
+    not an error. You do not need this tool to answer the user.
+    """
+    ledger = _book()
+    has_book = ledger.exists()
+    return webui.BookVersion(
+        has_book=has_book,
+        version=webui.book_version(ledger.root) if has_book else "",
+        build=webui.build_id(),
+    )
+
+
+# The tools that the browser page can call. Only tools that read the book
+# (ADR 0010). Each tool here needs arguments in tests/test_webui.py.
+HTTP_TOOLS = [book_version]
+
+
+_OPEN_BROWSER = "import sys, webbrowser; sys.exit(0 if webbrowser.open(sys.argv[1]) else 1)"
+BROWSER_SECONDS = 10
+
+
+def _open_in_browser(url: str) -> bool:
+    """Open `url` in the browser. True when the browser started.
+
+    A helper process calls the module webbrowser, with no stream of this
+    process: a browser command inherits stdout, and stdout is the stdio
+    transport. A browser command that does not return (a browser in the
+    terminal, or BROWSER without "&") keeps the helper alive: it counts as started.
+    """
+    try:
+        helper = subprocess.Popen(
+            [sys.executable, "-c", _OPEN_BROWSER, url], stdin=subprocess.DEVNULL,
+            stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+    except OSError:
+        return False
+    try:
+        return helper.wait(BROWSER_SECONDS) == 0
+    except subprocess.TimeoutExpired:
+        return True
+
+
+@mcp.tool(**_tool("Open the book in the browser", 'read', destructive=False, idempotent=False))
+async def open_ui() -> webui.OpenUi:
+    """Open the page "Haushaltsbuch" in the browser of this computer.
+
+    The page shows the current book: the report and the lists of transactions
+    and rules. It stays current while this server runs. It only reads the book.
+
+    `opened` true: the page is open. Tell the user that. Do not give the URL.
+    `opened` false: the browser did not open. Give the user `url` to open.
+    `url` works one time, for 10 minutes, on this computer only. For a new URL,
+    call this tool again.
+    """
+    _require(_book())
+    directory = webui.page_dir()
+    if directory is None:
+        raise LedgerError(
+            f"The page is not built: no index.html in {webui.PACKAGE_PAGE} or in "
+            f"{webui.CLONE_PAGE}. In a clone, run `npm ci` and `npm run build` in "
+            f"plugin/ui. In an installed plugin, update the plugin."
+        )
+    ui = await webui.start(HTTP_TOOLS, directory)
+    opened = False
+    if not os.environ.get(NO_BROWSER_ENV, "").strip():
+        # The browser gets its own URL: a token works one time.
+        browser_url = ui.new_url()
+        opened = await asyncio.to_thread(_open_in_browser, browser_url)
+        if not opened:
+            ui.discard_url(browser_url)
+    return webui.OpenUi(opened=opened, url=ui.new_url())
+
+
 # ------------------------------------------------- how to keep the books ----
 #
 # The portable instruction pack (instructions.py). Offered as a PROMPT, which
@@ -822,9 +911,17 @@ def _put_scripts_on_path() -> None:
         os.environ["PATH"] = scripts + os.pathsep + os.environ.get("PATH", "")
 
 
+async def _serve() -> None:
+    """Serve stdio. When stdio ends, stop the HTTP entry point before the process ends."""
+    try:
+        await mcp.run_stdio_async()
+    finally:
+        await webui.stop()
+
+
 def main() -> None:
     _put_scripts_on_path()
-    mcp.run()
+    asyncio.run(_serve())
 
 
 if __name__ == "__main__":

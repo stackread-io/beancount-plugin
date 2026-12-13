@@ -40,6 +40,10 @@ classifiers = [
 # Keep in step with mcp/requirements.txt.
 dependencies = [
   "mcp>=1.28,<2",
+  # The HTTP entry point for the page in the browser (webui.py) imports both.
+  # mcp installs them too. The lower bounds are the bounds of mcp.
+  "uvicorn>=0.31.1,<1",
+  "starlette>=0.27,<2",
   "beancount>=3.2.3,<4",
   "beanquery>=0.2.0,<1",
   "openpyxl>=3.1.5,<4",
