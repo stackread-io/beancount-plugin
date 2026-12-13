@@ -13,6 +13,7 @@ import { EuiButton, EuiPageTemplate } from '@elastic/eui';
 import { BuchungenPage, RegelnPage } from '../catalog/ListDemoPage';
 import { AppFrame } from '../frame/AppFrame';
 import { menuLinks, type MenuLink } from '../frame/menu';
+import { EREIGNISSE_HASH, EreignissePage } from '../konten/EreignissePage';
 import { REPORT_HASH, REPORT_TITLE, ReportPage } from '../report/ReportPage';
 import { APP_HOME, appMenu } from './menu';
 import { PlannedPage } from './PlannedPage';
@@ -25,6 +26,8 @@ import { plannedPages, type PlannedPageConfig } from './planned';
 export const BOOK_NAME = 'Haushaltsbuch';
 
 // The page of each first part of the hash. A page gets the rest of the hash as subPath (PG-3).
+// A page of a section has a key of 2 parts, for example "#konten/ereignisse": the section itself
+// has no page. A key of 2 parts wins against a key of 1 part.
 // The pages "Journal" and "Regeln" use the list configurations of src/demo/ (spec #73, Q2).
 // A link of the menu without a page here has an entry in plannedPages (planned.ts) until its
 // page exists.
@@ -32,7 +35,22 @@ const appPages: Record<string, ComponentType<{ subPath?: string }>> = {
   [REPORT_HASH]: ReportPage,
   '#buchungen': ({ subPath }) => <BuchungenPage subPath={subPath} stateControl={false} title="Journal" />,
   '#regeln': () => <RegelnPage stateControl={false} />,
+  [EREIGNISSE_HASH]: EreignissePage,
 };
+
+/**
+ * The key of `appPages` for a hash, and the rest of the hash for the page.
+ * "#konten/ereignisse?art=Wohnort" → the page "#konten/ereignisse" and the sub path "?art=Wohnort".
+ * A hash below a page of 2 parts has no page: "#konten/ereignisse/2026" (PG-15).
+ */
+function findPage(hash: string): { page: string; subPath?: string } | undefined {
+  const queryStart = hash.indexOf('?');
+  const path = queryStart < 0 ? hash : hash.slice(0, queryStart);
+  const query = queryStart < 0 ? '' : hash.slice(queryStart);
+  if (path.includes('/') && Object.hasOwn(appPages, path)) return { page: path, subPath: query === '' ? undefined : query };
+  const split = splitHash(hash);
+  return Object.hasOwn(appPages, split.page) ? split : undefined;
+}
 
 /**
  * "#bericht/einnahmen?jahr=2025" → the page "#bericht" and the sub path "einnahmen?jahr=2025".
@@ -73,12 +91,13 @@ export function resolveHash(hash: string): ResolvedHash {
   const planned = Object.hasOwn(plannedPages, path) ? plannedPages[path] : undefined;
   const plannedLink = planned ? links.find((item) => item.hash === path) : undefined;
   if (planned && plannedLink) return { link: plannedLink, page, subPath, hasPage: false, planned };
-  const hasPage = Object.hasOwn(appPages, page);
-  const link = hasPage
+  const found = findPage(hash);
+  const link = found
     ? (links.find((item) => path === item.hash || path.startsWith(`${item.hash}/`)) ??
-      links.find((item) => splitHash(item.hash).page === page))
+      links.find((item) => splitHash(item.hash).page === found.page))
     : undefined;
-  return { link, page, subPath, hasPage: hasPage && link !== undefined };
+  if (found && link) return { link, page: found.page, subPath: found.subPath, hasPage: true };
+  return { link: undefined, page, subPath, hasPage: false };
 }
 
 function currentHash(): string {

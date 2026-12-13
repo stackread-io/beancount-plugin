@@ -18,14 +18,20 @@ function cause({ line, entry }: LoadError): string {
   return 'Die Datei local.json hat einen Fehler.';
 }
 
-export function LoadErrorBanner({ error }: { error: LoadError }) {
+export interface LoadErrorBannerProps {
+  error: LoadError;
+  /** The subject of the last sentence: what shows the demo household (V-11). Default: the report. */
+  shownBy?: string;
+}
+
+export function LoadErrorBanner({ error, shownBy = 'der Bericht' }: LoadErrorBannerProps) {
   return (
     <>
       <EuiCallOut
         color="danger"
         iconType="warning"
         title="Das Buch kann nicht gelesen werden"
-        text={`${cause(error)} Exportiere das Buch erneut. Bis dahin zeigt der Bericht das Testbuch.`}
+        text={`${cause(error)} Exportiere das Buch erneut. Bis dahin zeigt ${shownBy} das Testbuch.`}
       />
       <EuiSpacer size="l" />
     </>

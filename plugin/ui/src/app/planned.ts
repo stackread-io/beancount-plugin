@@ -46,12 +46,6 @@ export const plannedPages: Readonly<Record<string, PlannedPageConfig>> = {
       ['Bis dahin zeigst du die Konten im Chat mit ', { command: '/beancount:status' }, ' an.'],
     ],
   },
-  '#konten/ereignisse': {
-    sentences: [
-      ['Diese Seite zeigt die Ereignisse des Haushaltsbuchs.'],
-      ['Bis dahin fragst du im Chat nach den Ereignissen.'],
-    ],
-  },
   '#plan/neu': {
     sentences: [
       ['Auf dieser Seite legst du einen Plan für ein Ziel an.'],

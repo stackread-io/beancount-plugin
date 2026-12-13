@@ -222,6 +222,40 @@ describe('App "Haushaltsbuch": pages', () => {
   });
 });
 
+describe('App "Haushaltsbuch": page "Ereignisse" (spec #133, R7)', () => {
+  it('shows the 5 events of the demo data at #konten/ereignisse and marks the link', async () => {
+    renderApp('#konten/ereignisse');
+    expect(await screen.findByText('5 Ereignisse')).toBeInTheDocument();
+    expect(screen.getByRole('heading', { name: 'Ereignisse', level: 1 })).toBeInTheDocument();
+    expect(within(screen.getByRole('list', { name: 'Ereignisse, die neuesten zuerst' })).getAllByRole('listitem')).toHaveLength(5);
+    expect(currentLinks()).toEqual(['Ereignisse']);
+    expect(screen.queryByText('Ereignisse ist noch nicht verfügbar')).toBeNull();
+  });
+
+  it('follows the filter "Art" in the hash, and "Filter zurücksetzen" removes it (FL-9, PG-3)', async () => {
+    renderApp('#konten/ereignisse?art=Wohnort');
+    expect(await screen.findByText('2 von 5 Ereignissen')).toBeInTheDocument();
+    expect(currentLinks()).toEqual(['Ereignisse']);
+    fireEvent.click(screen.getByRole('button', { name: 'Filter zurücksetzen' }));
+    goTo(window.location.hash);
+    expect(window.location.hash).toBe('#konten/ereignisse');
+    expect(screen.getByText('5 Ereignisse')).toBeInTheDocument();
+  });
+
+  it('has no planned page of "Ereignisse", and no page below it (PG-15)', () => {
+    expect(Object.keys(plannedPages)).not.toContain('#konten/ereignisse');
+    expect(resolveHash('#konten/ereignisse')).toMatchObject({
+      link: { label: 'Ereignisse' },
+      page: '#konten/ereignisse',
+      subPath: undefined,
+      hasPage: true,
+    });
+    expect(resolveHash('#konten/ereignisse?art=Wohnort')).toMatchObject({ subPath: '?art=Wohnort', hasPage: true });
+    expect(resolveHash('#konten/ereignisse/2026')).toMatchObject({ link: undefined, hasPage: false });
+    expect(resolveHash('#konten')).toMatchObject({ link: undefined, hasPage: false });
+  });
+});
+
 describe('App "Haushaltsbuch": page not found (PG-15)', () => {
   const expectNotFound = () => {
     expect(screen.getByRole('heading', { name: 'Seite nicht gefunden', level: 2 })).toBeInTheDocument();
@@ -261,7 +295,7 @@ describe('App "Haushaltsbuch": page not found (PG-15)', () => {
   });
 });
 
-// The 8 pages that a later spec builds (spec #131, R9): the label of the menu link, the hash, the
+// The 7 pages that a later spec builds (spec #131, R9): the label of the menu link, the hash, the
 // 2 sentences and the slash command of sentence 2.
 const PLANNED: Array<[label: string, hash: string, shows: string, untilThen: string, command?: string]> = [
   [
@@ -282,12 +316,6 @@ const PLANNED: Array<[label: string, hash: string, shows: string, untilThen: str
     'Diese Seite zeigt alle Konten mit ihrem Saldo.',
     'Bis dahin zeigst du die Konten im Chat mit /beancount:status an.',
     '/beancount:status',
-  ],
-  [
-    'Ereignisse',
-    '#konten/ereignisse',
-    'Diese Seite zeigt die Ereignisse des Haushaltsbuchs.',
-    'Bis dahin fragst du im Chat nach den Ereignissen.',
   ],
   [
     'Neuer Plan',
@@ -327,7 +355,7 @@ describe('App "Haushaltsbuch": pages that a later spec builds (ST-1, CR-10)', ()
 
   it('has one entry for each link of the menu without a page, and for no other hash', () => {
     const withoutPage = LINKS.map(([, hash]) => hash).filter((hash) => !resolveHash(hash).hasPage);
-    expect(withoutPage).toHaveLength(8);
+    expect(withoutPage).toHaveLength(7);
     expect(Object.keys(plannedPages).sort()).toEqual([...withoutPage].sort());
     expect(PLANNED.map(([, hash]) => hash).sort()).toEqual([...withoutPage].sort());
   });
