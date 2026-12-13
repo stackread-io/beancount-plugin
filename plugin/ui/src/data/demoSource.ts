@@ -1,4 +1,4 @@
-// The demo implementation of the data layer (ADR 0010, layer L5). No EUI component.
+// The demo implementation of the data layer (ADR 0011, layer L5). No EUI component.
 // `npm run dev` and the unit tests use it: they have no MCP server. The same data on each load.
 // No real book data (AGENTS.md). One exception for a developer: the report shows the local book
 // of src/data/local.json when the file exists. tools/export_report_ui.py writes the file. Git

@@ -175,7 +175,7 @@ def test_list_rules_gives_each_skipped_rule_with_a_reason(
 
 
 def test_list_rules_is_a_typed_result_of_the_tool(server):
-    """The page reads the result of list_rules as structured content (ADR 0010, Q24)."""
+    """The page reads the result of list_rules as structured content (ADR 0011, Q24)."""
     import asyncio
 
     [tool] = [t for t in asyncio.run(server.mcp.list_tools()) if t.name == "list_rules"]

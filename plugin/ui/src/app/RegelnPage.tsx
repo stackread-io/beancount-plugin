@@ -1,5 +1,5 @@
 // The page "Regeln" of the app "Haushaltsbuch": the rules of the book in a list (PT-10).
-// The page reads the book only through the data layer (ADR 0010, layer L6): no fetch and no tool
+// The page reads the book only through the data layer (ADR 0011, layer L6): no fetch and no tool
 // name here. It makes its rows from the data of the book (src/app/regeln.ts).
 // EUI pages (read December 2026, CR-15, IM-1): components/templates/page-template/ and its
 // guidelines tab (the loading state, the error state and the content keep the same page header),

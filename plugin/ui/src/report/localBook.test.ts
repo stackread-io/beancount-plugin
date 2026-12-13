@@ -161,7 +161,7 @@ describe('loadReportData', () => {
   });
 });
 
-describe('one contract for the tool report_book and the file local.json (ADR 0010)', () => {
+describe('one contract for the tool report_book and the file local.json (ADR 0011)', () => {
   // src/test/report_book.json is the result of the tool for a book of the Python tests:
   // tests/test_report_book.py compares the file with the tool.
   const result: ReportBook = JSON.parse(toolResultText) as ReportBook;

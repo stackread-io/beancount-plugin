@@ -1,4 +1,4 @@
-"""The HTTP entry point of the MCP server for the page "Haushaltsbuch" (ADR 0010, layer L3).
+"""The HTTP entry point of the MCP server for the page "Haushaltsbuch" (ADR 0011, layer L3).
 
 The MCP process serves Claude over stdio. This module adds a second entry point in the same
 process and the same event loop: an HTTP server on a free port of 127.0.0.1. It serves the files

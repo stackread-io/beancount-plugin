@@ -1,4 +1,4 @@
-"""tools/gen_ui_types.py: the TypeScript types of the browser client (ADR 0010, layer L4)."""
+"""tools/gen_ui_types.py: the TypeScript types of the browser client (ADR 0011, layer L4)."""
 import importlib.util
 import sys
 from pathlib import Path

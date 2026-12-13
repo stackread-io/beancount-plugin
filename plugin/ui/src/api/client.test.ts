@@ -28,7 +28,7 @@ afterEach(() => {
   vi.useRealTimers();
 });
 
-describe('callTool (ADR 0010, layer L4)', () => {
+describe('callTool (ADR 0011, layer L4)', () => {
   it('sends one POST /mcp with the tool and gives the typed structured content', async () => {
     const version = { has_book: true, version: 'v1', build: 'b1' };
     const fetchMock = stubFetch(answer({ jsonrpc: '2.0', id: 1, result: { structuredContent: version } }));

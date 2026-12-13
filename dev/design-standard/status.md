@@ -45,7 +45,7 @@ Use the same six levels and colors for both, everywhere in the product.
   - Give the status badge the named badge color of the level. HS-0 has no named color: use the
     gray `default` badge. The text of the badge reaches 4.5:1.
 - **HS-10** A page that shows data which changes outside the page keeps its data current
-  ([ADR 0010](../adr/0010-browser-ui-on-the-mcp-server.md), Q20, Q21). Example: Claude changes the
+  ([ADR 0011](../adr/0011-browser-ui-on-the-mcp-server.md), Q20, Q21). Example: Claude changes the
   book in the chat while the page is open.
   - Load the data again without a click when the source changes. Do not show a toast for this
     (ST-7).

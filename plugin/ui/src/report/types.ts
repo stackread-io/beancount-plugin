@@ -1,6 +1,6 @@
 // Types of the report data (PT-0): one book of a household for one year.
 // No EUI component (IM-1). The tool `report_book` gives the book: its Pydantic model is the one
-// source of the contract (ADR 0010, layer L2), and src/api/types.gen.ts has the generated types.
+// source of the contract (ADR 0011, layer L2), and src/api/types.gen.ts has the generated types.
 // This file gives them the names of the report and keeps the types that the tool does not give.
 // The amounts are in euro. The texts of a book are data, not UI text of this package.
 import type { ReportBook, ReportCategory, ReportNote, ReportSchedule, ReportTransaction } from '../api/types.gen';

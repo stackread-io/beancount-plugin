@@ -7,7 +7,7 @@
 // gets the rest of the hash, for example its tab), ST-1 and CR-2 (empty state with one action of
 // verb and noun), V-13 (tell the real cause), E-16 (one error banner at the top of the page).
 // The app follows location.hash, so a reload shows the same page.
-// The pages read the book through the data layer (ADR 0010, layer L5): `source` is the HTTP
+// The pages read the book through the data layer (ADR 0011, layer L5): `source` is the HTTP
 // source in the built page (src/main.tsx) and the demo source in `npm run dev` and in the tests.
 import { useEffect, useState, type ComponentType } from 'react';
 import { EuiButton, EuiPageTemplate } from '@elastic/eui';

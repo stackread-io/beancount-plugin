@@ -10,7 +10,7 @@ The package has two pages:
 
 | Page | Entry | Content |
 | --- | --- | --- |
-| `index.html` | `src/main.tsx` | The app "Haushaltsbuch": the page "Bericht" and the lists "Buchungen" and "Regeln" inside `AppFrame`. The lists "Buchungen" and "Regeln" show the transactions and the rules of the book ([Data of the book](#data-of-the-book), [The list "Buchungen"](#the-list-buchungen)). The page "Bericht" shows the book of the MCP tool `report_book`. In `npm run dev` it shows a demo household, or a local book ([Show a local book](#show-a-local-book)). The decisions are in spec #73, [ADR 0007](../../dev/adr/0007-report-in-plugin-ui.md) and [ADR 0010](../../dev/adr/0010-browser-ui-on-the-mcp-server.md). |
+| `index.html` | `src/main.tsx` | The app "Haushaltsbuch": the page "Bericht" and the lists "Buchungen" and "Regeln" inside `AppFrame`. The lists "Buchungen" and "Regeln" show the transactions and the rules of the book ([Data of the book](#data-of-the-book), [The list "Buchungen"](#the-list-buchungen)). The page "Bericht" shows the book of the MCP tool `report_book`. In `npm run dev` it shows a demo household, or a local book ([Show a local book](#show-a-local-book)). The decisions are in spec #73, [ADR 0007](../../dev/adr/0007-report-in-plugin-ui.md) and [ADR 0011](../../dev/adr/0011-browser-ui-on-the-mcp-server.md). |
 | `katalog.html` | `src/katalog.tsx` | The catalog page: each component with demo data. |
 
 The tool `open_ui` of the MCP server serves the built app to the browser of the end user
@@ -185,7 +185,7 @@ in a ticket session, undo the build: `git checkout -- ../mcp/beancount_mcp/webui
 ## Data of the book
 
 A page of the app reads the book through three layers
-([ADR 0010](../../dev/adr/0010-browser-ui-on-the-mcp-server.md), layers L4 to L6):
+([ADR 0011](../../dev/adr/0011-browser-ui-on-the-mcp-server.md), layers L4 to L6):
 
 | Layer | Path | Content |
 | --- | --- | --- |

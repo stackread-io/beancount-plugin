@@ -49,7 +49,7 @@ afterEach(() => {
   vi.restoreAllMocks();
 });
 
-describe('BookDataProvider and useBookData (ADR 0010, layer L5, HS-10)', () => {
+describe('BookDataProvider and useBookData (ADR 0011, layer L5, HS-10)', () => {
   it('gives "loading" for the first load, then the data', async () => {
     const source = new FakeSource();
     renderProbe(source);

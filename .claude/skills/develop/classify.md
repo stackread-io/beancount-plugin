@@ -14,7 +14,7 @@ The end user sees the product on these surfaces:
 | Chat answer | The text that Claude writes after a command (`plugin/commands/*.md`) or after an MCP tool | Result of `/beancount:status` |
 | Tool message | Strings that an MCP tool returns, mostly errors and summaries (`plugin/mcp/beancount_mcp/*.py`) | "The book has no transactions yet." |
 | Excel workbook | `plugin/mcp/beancount_mcp/reporting.py`, `theme.py` | `/beancount:report excel`: sheet names, column titles |
-| Report UI | `plugin/ui/`: the app "Haushaltsbuch" with the page "Bericht" (ADR [0007](../../../dev/adr/0007-report-in-plugin-ui.md)). The tool `open_ui` serves it to the browser of the end user (`/beancount:report`, ADR [0010](../../../dev/adr/0010-browser-ui-on-the-mcp-server.md)). | Tabs "Ausgaben", "Prognose" |
+| Report UI | `plugin/ui/`: the app "Haushaltsbuch" with the page "Bericht" (ADR [0007](../../../dev/adr/0007-report-in-plugin-ui.md)). The tool `open_ui` serves it to the browser of the end user (`/beancount:report`, ADR [0010](../../../dev/adr/0011-browser-ui-on-the-mcp-server.md)). | Tabs "Ausgaben", "Prognose" |
 
 ## Test
 

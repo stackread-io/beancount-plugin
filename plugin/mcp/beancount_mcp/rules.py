@@ -28,7 +28,7 @@ this module does. A broken rule is skipped and reported, never fatal: one typo
 must not stop an import.
 
 ``status`` gives the result of the tool ``list_rules`` as the Pydantic model
-``RuleList``. The model is the contract with the browser page (ADR 0010): a
+``RuleList``. The model is the contract with the browser page (ADR 0011): a
 new page adds a field and changes no existing field.
 """
 from __future__ import annotations

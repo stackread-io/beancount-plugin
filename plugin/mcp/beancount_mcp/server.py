@@ -801,7 +801,7 @@ def revert(commit: str) -> str:
 #
 # The page "Haushaltsbuch" (plugin/ui) runs in the browser of this computer. It
 # calls the tools of HTTP_TOOLS over the HTTP entry point of this process
-# (webui.py, ADR 0010). A tool for the page returns a Pydantic model: the model
+# (webui.py, ADR 0011). A tool for the page returns a Pydantic model: the model
 # is the contract with the page.
 @mcp.tool(**_tool("Version of the book", 'read', destructive=False, idempotent=True))
 def book_version() -> webui.BookVersion:
@@ -869,7 +869,7 @@ def report_book(year: int = 0, account: str = "") -> reportbook.ReportBook:
 
 
 # The tools that the browser page can call. Only tools that read the book
-# (ADR 0010). Each tool here needs arguments in tests/test_webui.py.
+# (ADR 0011). Each tool here needs arguments in tests/test_webui.py.
 HTTP_TOOLS = [book_version, list_rules, list_transactions, report_book]
 
 

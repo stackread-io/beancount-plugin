@@ -1,5 +1,5 @@
 // One provider and one hook give each page the data of the book, the states of the page and the
-// reload after a change of the book (ADR 0010, layer L5). No EUI component.
+// reload after a change of the book (ADR 0011, layer L5). No EUI component.
 // Rules: HS-10 (a page keeps its data current: it loads the data again without a click after a
 // change of the source, it keeps the last data when the source gives no answer, and the error
 // banner shows only while the page shows data), ST-4 (a skeleton only for the first load), ST-7
@@ -35,7 +35,7 @@ import type { DataSource } from './DataSource';
 
 export type { ToolErrorKind } from '../api/client';
 
-/** The time between two calls of `bookVersion`, in milliseconds (ADR 0010, Q20). */
+/** The time between two calls of `bookVersion`, in milliseconds (ADR 0011, Q20). */
 export const POLL_MS = 5000;
 
 /** The state of the data of one page. */
