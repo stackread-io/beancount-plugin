@@ -91,9 +91,12 @@ export function BuchungenPage({
   subPath,
   pageHash = BUCHUNGEN_HASH,
   stateControl = true,
+  title,
 }: {
   subPath?: string;
   pageHash?: string;
+  /** The page title, if it differs from the title of the list: the menu label of the page (V-11). */
+  title?: string;
   /** `false` in the app "Haushaltsbuch": no control "Zustand im Katalog". */
   stateControl?: boolean;
 }) {
@@ -111,7 +114,10 @@ export function BuchungenPage({
     changeState('data');
     return { message: `${formatCount(loaded.length)} Buchungen importiert` };
   };
-  const config = useMemo(() => buchungenConfig(store, onImport), [items]); // The actions read the current items.
+  const config = useMemo(() => {
+    const base = buchungenConfig(store, onImport);
+    return title === undefined ? base : { ...base, title };
+  }, [items, title]); // The actions read the current items.
 
   const setHash = (parts: Array<string | undefined>) => {
     setUseNewest(false);

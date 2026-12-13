@@ -1,14 +1,17 @@
 // Demo menu of the catalog page. No EUI component: a typed configuration for AppFrame (PT-11).
-// Links for components of later tickets of spec #41 open a "not available" page.
+// A link without a page in src/catalog/Catalog.tsx opens a "not available" page.
 import type { MenuConfig } from '../frame/menu';
 
 export const CATALOG_HOME = '#rahmen';
 
+/** The book button of the frame shows this name in the catalog. */
+export const CATALOG_NAME = 'Katalog';
+
 export const catalogMenu: MenuConfig = {
-  heading: 'Katalog',
   groups: [
     {
       title: 'Komponenten',
+      icon: 'package',
       links: [
         { label: 'Rahmen', hash: '#rahmen' },
         { label: 'Buchungen', hash: '#buchungen' },
