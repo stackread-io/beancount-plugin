@@ -9,7 +9,7 @@ Labels: `spec`. Language: English. No personal data, no real book data.
 ## Classification
 
 - UI class: K<0|1|2|3> — <reason from classify.md>
-- Surfaces: <chat answer | tool message | HTML report | Excel workbook | report UI prototype | none>
+- Surfaces: <chat answer | tool message | Excel workbook | report UI prototype | none>
 
 ## Design
 

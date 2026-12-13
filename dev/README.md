@@ -206,8 +206,7 @@ Coverage, both ways:
   `docs/reference/environment.md`. Write each name as one string literal in the code.
 - Each page names a command that exists. Each entry names a tool or a variable of the code.
 - Each dependency of `plugin/pyproject.toml` has a row in `THIRD_PARTY_LICENSES.md`, and each row
-  names a dependency. The licence of each row agrees with the installed metadata. Each `OFL-*.txt`
-  in `plugin/mcp/beancount_mcp/fonts/` has a row.
+  names a dependency. The licence of each row agrees with the installed metadata.
 
 Links:
 
@@ -367,7 +366,7 @@ contains a copy of each export.
 .claude-plugin/marketplace.json   marketplace entry
 AGENTS.md                         working rules for each agent (Claude, Codex, Cursor)
 CLAUDE.md                         imports AGENTS.md for Claude
-THIRD_PARTY_LICENSES.md           licences of the runtime packages, fonts and adapted texts
+THIRD_PARTY_LICENSES.md           licences of the runtime packages and adapted texts
 CONTRIBUTING.md                   how an outside developer proposes a change
 SECURITY.md                       how to report a security weakness privately
 CODE_OF_CONDUCT.md                code of conduct (Contributor Covenant 2.1)

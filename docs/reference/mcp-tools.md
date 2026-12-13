@@ -539,16 +539,19 @@ Concept: [Proposal and preview](../learn.md#proposal-and-preview)
 
 ## `generate_report`
 
-Makes a report from the book and writes it to `<book>/reports/`.
+Makes an Excel workbook from the book and writes it to `<book>/reports/`. The workbook has the
+sheets Balance sheet, Income statement, Transactions and To check. For the report in the browser,
+see [`open_ui`](#open_ui).
 
 | Parameter | Meaning | Default |
 | --- | --- | --- |
-| `format` | `html` (one page without external parts) or `xlsx` (a workbook with the sheets Balance sheet, Income statement, Transactions and To check). | `html` |
+| `format` | `xlsx` (or `excel`). This is the only format. | `xlsx` |
 | `as_of` | The date of the balance sheet, `YYYY-MM-DD`. | Today |
 | `period_start` | The first day of the income statement, `YYYY-MM-DD`. | 1 January of the year of `as_of` |
 
-Returns the path of the file, for example `<book>/reports/report-latest.html`. Error: an unknown
-format.
+Returns the path of the file, for example `<book>/reports/report-latest.xlsx`. Error: a format
+that does not exist. For `html`, the message names `open_ui` and `xlsx`: the plugin does not make
+an HTML report any more.
 
 Concept: [Beancount does the bookkeeping, not the LLM](../learn.md#beancount-does-the-bookkeeping-not-the-llm)
 
@@ -601,7 +604,7 @@ Claude to open the page again.
 
 Errors: no book in the directory, or the files of the page are missing.
 
-Concept: [Where the plugin works](../learn.md#where-the-plugin-works)
+Concept: [The page in the browser](../learn.md#the-page-in-the-browser)
 
 ## `book_version`
 
