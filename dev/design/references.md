@@ -51,6 +51,11 @@ as `actualbudget.org/docs`. Read 2026-12-07, REF-A7 read 2026-12-09.
   2026-12-09). The roadmap for new users sends a person who wants to try Actual without work or
   installation to the demo.
 
+- **REF-A8 Accounts** (`actualbudget.org/docs/tour/user-interface/`, `/docs/accounts/`,
+  `/docs/tour/accounts/`, read 2026-12-13). The sidebar lists the accounts with their balances
+  under "On budget", "Off budget" and "Closed Accounts". The account page has the balance under
+  the name, a filter, one search over all fields and a running balance toggle.
+
 ## YNAB
 
 Read 2026-12-07.
@@ -86,6 +91,11 @@ Read 2026-12-07.
   (`www.ynab.com/whats-new/effortlessly-import-your-apple-transactions-with-ynab`, 5 March 2024).
   Direct import of Apple Card, Apple Cash and Savings with Apple Card on iOS 17.4 and later. The
   transactions appear almost at once, ready to categorize. A release note; no rules for the UI.
+
+- **REF-Y8 Accounts and register** (`support.ynab.com/en_us/account-types-an-overview-BkmGM0qCq`,
+  `support.ynab.com/en_us/searching-transactions-a-guide-r1gxyQryj`, read 2026-12-13 through the
+  summaries of a search). Sidebar groups Cash, Credit, Loans, Tracking and Closed, each
+  collapsible. The register has a search field and an option for a running balance.
 
 ## Firefly III
 
@@ -149,6 +159,35 @@ The run folder is not on `main`.
   `highContrastMode`. The
   "Complex side nav" of `EuiSideNav` has more than one top-level section and nested items
   (`forceOpen`, `emphasize`, `icon`).
+
+- **REF-E10 Timeline, flyout sizes, tree view** (`eui.elastic.co/docs/components/display/timeline/`,
+  `/docs/components/containers/flyout/`, `/docs/components/navigation/tree-view/`, read
+  2026-12-13). `EuiTimeline` has no pagination and no virtualisation. Its page points to
+  `EuiCommentList` for logged actions. `EuiFlyout` has the sizes `s`, `m`, `l`; a push flyout is
+  an overlay below `pushMinBreakpoint`. Flyout sessions and child flyouts are beta in EUI 124.
+  A node of `EuiTreeView` has a `label` and no column for a number. EUI has no pattern for a tree
+  table.
+
+## Fava and Beancount
+
+Source: `github.com/beancount/fava` at commit `9370388` and
+`beancount.github.io/docs/beancount_language_syntax/`, read 2026-12-13.
+
+- **REF-B1 Journal** (`frontend/src/reports/journal/`, `src/fava/templates/_journal_table.html`).
+  One row for each entry, newest first. The journal does not show `commodity`, `event` and
+  `price`. A toggle button for each type; `open`, `close`, `pad`, postings and metadata are
+  hidden at first. The server sends pages of 1000 entries.
+- **REF-B2 Events** (`frontend/src/reports/events/`). One scatter plot, then one table for each
+  event type with the columns date and description. Beancount: `event` tracks the value of a
+  variable over time, with one value per type and day.
+- **REF-B3 Account page** (`frontend/src/reports/accounts/AccountReport.svelte`). The journal of
+  the account with the columns "Change" and "Balance", sub-accounts included. Two more views with
+  changes and balances per interval.
+- **REF-B4 Tree table** (`frontend/src/tree-table/`, `src/fava/help/options.md`). A toggle for
+  each parent. A collapsed node shows the sum with its children, an open node its own balance.
+  One column for each operating currency and one column "Other". Closed accounts are hidden by
+  default; an account with a balance always shows. A switch "At Cost", "At Market Value",
+  "Units".
 
 ## Enforcement of design rules: diagram-design
 
