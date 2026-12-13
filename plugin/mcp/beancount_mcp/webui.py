@@ -41,7 +41,8 @@ HOST = "127.0.0.1"
 TOKEN_SECONDS = 600
 STOP_SECONDS = 3
 
-# The built page as package data (ticket #149 fills it), else the build output of a clone.
+# The shipped page as package data (`npm run build:page` in plugin/ui writes it, git holds it),
+# else the build output of `npm run build` in a clone.
 PACKAGE_PAGE = Path(__file__).resolve().parent / "webui"
 CLONE_PAGE = Path(__file__).resolve().parents[2] / "ui" / "dist"
 
@@ -137,6 +138,19 @@ def build_id() -> str:
     return _files_digest(directory) if directory else ""
 
 
+class _PageFiles(StaticFiles):
+    """The files of the page. The browser must ask again before it uses a stored file.
+
+    The file names of the shipped page have no hash: a new build changes the same files. Without
+    this header, the browser can use a stored file of an old build.
+    """
+
+    def file_response(self, *args, **kwargs) -> Response:
+        response = super().file_response(*args, **kwargs)
+        response.headers["Cache-Control"] = "no-cache"
+        return response
+
+
 # ------------------------------------------------------------------------- endpoint ---
 class WebUi:
     """One HTTP endpoint: the page, the tools of the allowlist, the tokens and the session."""
@@ -194,7 +208,7 @@ class WebUi:
         for tool in tools:
             web.add_tool(tool)
         app = web.streamable_http_app()
-        app.router.routes.append(Mount("/", StaticFiles(directory=directory, html=True)))
+        app.router.routes.append(Mount("/", _PageFiles(directory=directory, html=True)))
         return _Gate(app, self)
 
     # -- tokens and session --

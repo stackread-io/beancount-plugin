@@ -31,12 +31,17 @@ else the licence classifier. The project link is the source repository, else `Ho
 
 ## Packages of plugin/ui
 
-The repository does not contain these packages. `npm ci` installs them from the npm registry into
-`plugin/ui/node_modules`. The table lists each entry of `dependencies` in
-[`plugin/ui/package.json`](plugin/ui/package.json). The plugin does not ship `plugin/ui` yet. Each
+`npm ci` installs these packages from the npm registry into `plugin/ui/node_modules`. The table
+lists each entry of `dependencies` in [`plugin/ui/package.json`](plugin/ui/package.json). Each
 installed package keeps its licence notice in its folder in `plugin/ui/node_modules`. The notice
 of the `@elastic` packages is `LICENSE.txt`: Elastic License 2.0 or Server Side Public License v1,
 and Apache License 2.0 for the files whose header states it.
+
+The shipped page is the build of `plugin/ui` in `plugin/mcp/beancount_mcp/webui/`. The files in
+its directory `assets/` contain the code of these packages and of the packages that they need. The
+file [`LICENSES.txt`](plugin/mcp/beancount_mcp/webui/LICENSES.txt) of the shipped page lists each
+package in the bundle with its version, its licence and the text of its licence notice. The build
+writes it ([The shipped page](plugin/ui/README.md#the-shipped-page)).
 
 | Package | Licence | Project |
 | --- | --- | --- |

@@ -143,13 +143,13 @@ session is archived.
 
 ### 12. Open the spec PR
 
-Bring the spec branch up to date with `main`. Run `tools/check.sh` and the path of the end user
-once. Open a ready PR from the spec branch to `main` with
+Bring the spec branch up to date with `main`. Build the shipped page and commit it when it
+changed. Run `tools/check.sh --page` and the path of the end user once. Open a ready PR from the spec branch to `main` with
 [`templates/spec-pr.md`](templates/spec-pr.md). Tell the developer that the PR is ready for review
 (`coordinate.md`).
 
-**Gate:** the spec PR exists, `tools/check.sh` passes on the spec branch, and the developer has
-the URL.
+**Gate:** the spec PR exists, `tools/check.sh --page` passes on the spec branch, and the developer
+has the URL.
 
 ## Phase C: with the developer, after the run
 

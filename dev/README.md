@@ -147,15 +147,17 @@ The tool `open_ui` serves the built page of `plugin/ui` to the browser, from the
 ([ADR 0010](adr/0010-browser-ui-on-the-mcp-server.md)). The code is in
 `plugin/mcp/beancount_mcp/webui.py`.
 
-1. Build the page. In `plugin/ui`, run `npm ci` and `npm run build`. The result is
-   `plugin/ui/dist/`. Git ignores it.
+1. To see the page of `main`, build nothing: git holds the built page in
+   `plugin/mcp/beancount_mcp/webui/`. To see a change of `plugin/ui/src/`, run `npm ci` and
+   `npm run build:page` in `plugin/ui`. Do not commit the result in a ticket session
+   ([The shipped page](../plugin/ui/README.md#the-shipped-page)).
 2. Start an MCP client on the clone, for example Claude Code with `--plugin-dir`
    ([Install for development](#install-for-development)).
 3. Ask the client to call `open_ui`. The browser opens the page.
 
 `open_ui` uses the first directory that has an `index.html`: `plugin/mcp/beancount_mcp/webui/`
-(the package data), then `plugin/ui/dist/`. After a new build, load the page again. The process
-does not need a restart.
+(the package data), then `plugin/ui/dist/` (the result of `npm run build`). After a new build,
+load the page again. The process does not need a restart.
 
 To get the address without a browser, set
 [`BEANCOUNT_UI_NO_BROWSER`](../docs/reference/environment.md#beancount_ui_no_browser). The tests in
@@ -181,6 +183,13 @@ tools/check.sh
 ```
 
 GitHub Actions runs `tools/check.sh` on Linux and macOS for each push.
+
+`tools/check.sh --page` also checks that the shipped page in `plugin/mcp/beancount_mcp/webui/` is
+not older than its sources in `plugin/ui/`. GitHub Actions uses `--page` for a pull request to
+`main`. A ticket session does not use it: the coordinator builds the page. The rules and the
+repair are in [`plugin/ui/README.md`](../plugin/ui/README.md#the-shipped-page).
+`tests/test_shipped_page.py` checks the directory that git holds: its files are package data, and
+`open_ui` serves them.
 
 Two checks keep the layers of the browser page apart
 ([ADR 0010](adr/0010-browser-ui-on-the-mcp-server.md)):
@@ -375,6 +384,7 @@ plugin/.mcp.json                  starts the server with `uv run`
 plugin/pyproject.toml             Python package (beancount-mcp)
 plugin/mcp/beancount_mcp/         the MCP server
 plugin/mcp/beancount_mcp/webui.py the HTTP entry point of the server for the page in the browser
+plugin/mcp/beancount_mcp/webui/   the shipped page: the build of plugin/ui in git (plugin/ui/README.md, "The shipped page")
 plugin/mcp/beancount_mcp/reportbook.py the book of the report: the tool report_book and tools/export_report_ui.py
 plugin/mcp/beancount_mcp/demo/    Testbücher, one directory for each target group
 plugin/mcp/beancount_importers/   bank importers (Bank Austria), also as beangulp importers
@@ -387,9 +397,10 @@ tools/                            anonymizers, Testbuch generator, acceptance te
                                   export_report_ui.py (a command that writes the result of reportbook.py as a
                                   local book for `npm run dev` of plugin/ui, see plugin/ui/README.md,
                                   "Show a local book"),
-                                  UI standard checks, check.sh (all checks of the CI), mkdocs_hooks.py (docs site)
+                                  UI standard checks, check.sh (all checks of the CI; --page checks the shipped
+                                  page), mkdocs_hooks.py (docs site)
 mkdocs.yml                        configuration of the docs site (docs/ on GitHub Pages)
-.github/workflows/                CI: tests.yml (tools/check.sh), pages.yml (docs site)
+.github/workflows/                CI: tests.yml (tools/check.sh, with --page for a pull request to main), pages.yml (docs site)
 .github/ISSUE_TEMPLATE/           issue forms: bug.yml, feature.yml, config.yml
 dev/                              documentation for developers
 dev/README.md                     entry for developers (this file)
