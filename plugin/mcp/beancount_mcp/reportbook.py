@@ -7,9 +7,10 @@ TypeScript types from them. Add a field for a new need. Do not change a field.
 
 `build()` reads the book and gives one year of one bank account:
 
-- account: the bank account. Default: the Assets account with the most transactions of the
-  year. Without a year, the year of the last transaction on an Assets account that is not after
-  the current date counts. Two accounts with the same number: the first in alphabetical order.
+- account: the bank account. Default: the open Assets account with the most transactions of the
+  year. Without a year, the 12 months up to the last transaction on an Assets account count.
+  A transaction after the current date does not count. Two accounts with the same number: the
+  first in alphabetical order. See `default_bank()`.
 - year, today: default for today: the date of the last transaction of the bank account that is
   not after the current date. Default for the year: the year of today. For a past year, today is
   after the year, so each month of the year is complete.
@@ -68,6 +69,10 @@ EXPENSE_GROUPS = {
     SAVINGS_GROUP: SAVINGS_GROUP,
     "Sparen & Kredit": SAVINGS_GROUP,
 }
+# The root of the accounts that can be the default bank account. The module uses the default
+# root names of Beancount (Assets, Liabilities, Equity, Income): a book with the options
+# name_assets and so on is not covered.
+ASSETS = "Assets"
 # A found monthly payment: each amount is within this part of the median.
 TOLERANCE = Decimal("0.10")
 # A found monthly payment: one payment in each of this number of complete months.
@@ -388,34 +393,38 @@ def labels_of(accounts: list[str]) -> dict[str, str]:
     }
 
 
-def default_bank(entries, assets: str, year: int | None, current: dt.date) -> str | None:
+def default_bank(entries, opens, year: int | None, current: dt.date) -> str | None:
     """The Assets account with the most transactions of the year, or None.
 
-    Without `year`, the year of the last transaction on an Assets account that is not after
-    `current` counts. If no Assets account has a transaction in the year, all years count.
+    Only an account with an open entry counts, and only a transaction that is not after
+    `current`. Without `year`, the 12 months up to the last such transaction count: at the start
+    of a year, the bank account of the year before stays. If no account has a transaction in
+    that time, all transactions up to `current` count, then all transactions. Two accounts with
+    the same number: the first in alphabetical order.
     """
     from beancount.core import data
 
-    by_year: dict[int, dict[str, int]] = defaultdict(lambda: defaultdict(int))
-    for entry in entries:
-        if not isinstance(entry, data.Transaction):
-            continue
-        for account in {p.account for p in entry.postings if p.account.split(":")[0] == assets}:
-            by_year[entry.date.year][account] += 1
-    if not by_year:
-        return None
-    if year is None:
-        booked = [entry.date.year for entry in entries
-                  if isinstance(entry, data.Transaction) and entry.date <= current
-                  and any(p.account.split(":")[0] == assets for p in entry.postings)]
-        year = max(booked, default=None)
-    counts = by_year.get(year) if year in by_year else None
-    if counts is None:
-        counts = defaultdict(int)
-        for of_year in by_year.values():
-            for account, count in of_year.items():
-                counts[account] += count
-    return min(counts, key=lambda account: (-counts[account], account))
+    dated = [
+        (entry.date, account)
+        for entry in entries if isinstance(entry, data.Transaction)
+        for account in sorted({p.account for p in entry.postings})
+        if account.split(":")[0] == ASSETS and account in opens
+    ]
+    booked = [item for item in dated if item[0] <= current]
+    if year is not None:
+        of_year = [item for item in booked if item[0].year == year]
+    elif booked:
+        last = max(date for date, _account in booked)
+        of_year = [item for item in booked if item[0] > last - dt.timedelta(days=365)]
+    else:
+        of_year = []
+    for items in (of_year, booked, dated):
+        if items:
+            counts: dict[str, int] = defaultdict(int)
+            for _date, account in items:
+                counts[account] += 1
+            return min(counts, key=lambda account: (-counts[account], account))
+    return None
 
 
 def build(path: str | Path, bank: str = "", *, year: int | None = None, today: dt.date | None = None,
@@ -441,14 +450,13 @@ def build(path: str | Path, bank: str = "", *, year: int | None = None, today: d
     opens = {entry.account: entry for entry in entries if isinstance(entry, data.Open)}
     bank = bank.strip()
     if not bank:
-        assets = _options.get("name_assets") or "Assets"
-        found = default_bank(entries, assets, year, min(today, current) if today else current)
+        found = default_bank(entries, opens, year, min(today, current) if today else current)
         if found is None:
             raise ReportBookError(
-                f"The book has no transaction on an {assets} account, so the report has no bank "
+                f"The book has no transaction on an {ASSETS} account, so the report has no bank "
                 f"account. Record a transaction or import a bank statement first.")
         bank = found
-        notes.append(f"The bank account is {bank}: the {assets} account with the most transactions.")
+        notes.append(f"The bank account is {bank}: the {ASSETS} account with the most transactions.")
     if bank not in opens:
         raise ReportBookError(
             f"The book has no account {bank}. Give a bank account that the book opens, "
@@ -498,7 +506,7 @@ def build(path: str | Path, bank: str = "", *, year: int | None = None, today: d
         own = (getattr(opens.get(account), "meta", None) or {}).get("gruppe")
         if own in EXPENSE_GROUPS:
             return EXPENSE_GROUPS[own]
-        if account.split(":")[0] in ("Assets", "Liabilities", "Equity"):
+        if account.split(":")[0] in (ASSETS, "Liabilities", "Equity"):
             return SAVINGS_GROUP
         return FIXED_GROUP if account in with_schedule else VARIABLE_GROUP
 

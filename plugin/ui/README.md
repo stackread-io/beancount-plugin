@@ -83,7 +83,7 @@ year. It reads the book through the data layer ([Data of the book](#data-of-the-
 | `types.ts` | The type `Book`: the year, `today` (the last booked day), the categories with a group and 12 budget values, the transactions, the schedules, the notes, the opening balance and the overdraft limit. The types come from the generated type `ReportBook` of the tool `report_book` (`src/api/types.gen.ts`). The file keeps the types that the tool does not give: `ReportData` holds one book for each year, `isDemo` and `loadError` (the type `LoadError`) for a `local.json` that cannot be read. |
 | `model.ts` | `categoryRows()` gives one row for each category with 12 month cells: budget, spent, expected by the end of the month (running month only) and difference. The row has the budget, the spent amount, the amount expected by the end of the year and the difference of the year. `monthTotals()` adds the rows of each month. The comment at the top of the file defines each value. |
 | `loadBook.ts` | `loadReportData(source)`: the data loader. It reads the book with `source.reportBook()` and gives `ReportData`. `ReportPage` calls it with `useBookData()`. |
-| `localBook.ts` | `parseLocalBook()`: reads the text of `local.json` and checks it against the type `Book`. It gives the book, or the line of a syntax error, or the first entry with a different form. `bookOfResult()` makes the book of the page from the result of the tool: a schedule of each year has `year: null` in the result and no `year` in the page. The result of the tool passes `parseLocalBook()`: `localBook.test.ts` checks it with `src/test/report_book.json`. |
+| `localBook.ts` | `parseLocalBook()`: reads the text of `local.json` and checks it against the type `Book`. It gives the book, or the line of a syntax error, or the first entry with a different form. `bookOfResult()` makes the book of the page from the result of the tool: a schedule of each year has `year: null` in the result and no `year` in the page. The result of the tool passes `parseLocalBook()`: `localBook.test.ts` checks it with `src/test/report_book.json`. After a change of the models of `plugin/mcp/beancount_mcp/reportbook.py`, write this file again: `uv run --project plugin python tests/report_books.py` in the root directory of the repository. |
 | `LoadErrorBanner.tsx` | `LoadErrorBanner`: the error banner "Der Bericht kann die Datei local.json nicht lesen" (E-16). Only the demo source gives this error. |
 | `monthChart.ts` | `monthChartConfig()`: the `TimeChart` configuration of the tabs "Ausgaben" and "Einnahmen", with the title (D-7) and the description (D-33). |
 | `monthGrid.ts` | `monthGridConfig()`: the `MonthGrid` configuration of the tabs "Ausgaben" and "Einnahmen" for one view. `gridViews()`, `parseGridView()` and `gridViewPath()` give the views and their part of the hash. The comment of `monthGridConfig()` tells when a month has no value, an arrow or a note. |
@@ -265,8 +265,7 @@ Rules:
 
 - Do not commit `src/data/local.json`. It holds real payees and amounts. `plugin/ui/.gitignore`
   ignores the file, and the tool refuses an output file that git does not ignore.
-- `npm run build` puts the local book into `dist/`. Do not publish a build that you made with a
-  local book.
+- `npm run build` does not put the local book into `dist/`. Only `npm run dev` reads the file.
 - Export the book again after each change of the book. The page does not read the book itself.
 
 The docstring of `plugin/mcp/beancount_mcp/reportbook.py` is the home of the details: the `custom`

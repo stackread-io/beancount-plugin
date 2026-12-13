@@ -147,12 +147,12 @@ export function demoTransactions(): TransactionList {
 /** Gives the text of `local.json`, or `null` when the file does not exist. */
 export type LocalBookSource = () => Promise<string | null>;
 
-// Vite finds the file at build time. The glob is empty without the file, so the build does not
-// need it. The unit tests do not read the file: a local book must not change their result.
-const localFiles: Record<string, () => Promise<string>> =
-  import.meta.env.MODE === 'test'
-    ? {}
-    : import.meta.glob<string>('./local.json', { query: '?raw', import: 'default' });
+// Only `npm run dev` reads the file. The built page reads the book of the MCP server, so the
+// build does not hold the file: real book data does not go into `dist/` (AGENTS.md). The unit
+// tests do not read the file: a local book must not change their result.
+const localFiles: Record<string, () => Promise<string>> = import.meta.env.DEV && import.meta.env.MODE !== 'test'
+  ? import.meta.glob<string>('./local.json', { query: '?raw', import: 'default' })
+  : {};
 
 const readLocalFile: LocalBookSource = async () => {
   const read = Object.values(localFiles)[0];

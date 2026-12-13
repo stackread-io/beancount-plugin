@@ -843,7 +843,8 @@ def report_book(year: int = 0, account: str = "") -> reportbook.ReportBook:
     and the notes on a difference.
 
     `account` is the bank account, for example Assets:Bank:Giro. Without it
-    the tool takes the Assets account with the most transactions of the year.
+    the tool takes the Assets account with the most transactions of the year;
+    without a year, of the 12 months up to the last transaction.
     `account` in the result names the account that the tool used. `year` is
     the year of the report; 0 gives the year of the last transaction of the
     bank account. `today` in the result is the last booked day.

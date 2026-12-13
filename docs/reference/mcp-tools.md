@@ -622,15 +622,15 @@ Concept: [The book](../learn.md#the-book)
 
 ## `report_book`
 
-Gives the data of the page "Bericht" for one bank account and one year: the transactions of the
+Gives the data of the report "Bericht" for one bank account and one year: the transactions of the
 bank account with their categories, the budget, the payments that come back and the notes. The
-page "Bericht" of the page "Haushaltsbuch" calls this tool. For a sum or a balance,
+page "Haushaltsbuch" calls this tool for its report "Bericht". For a sum or a balance,
 [`run_query`](#run_query) and [`balances`](#balances) give a shorter answer.
 
 | Parameter | Meaning | Default |
 | --- | --- | --- |
 | `year` | The year of the report, for example `2026`. | `0`: the year of the last transaction of the bank account that is not after today |
-| `account` | The bank account, for example `Assets:Bank:Giro`. | Empty: the Assets account with the most transactions of the year |
+| `account` | The bank account, for example `Assets:Bank:Giro`. | Empty: the Assets account with the most transactions of `year`. Without `year`, the 12 months up to the last transaction on an Assets account count. A transaction after today does not count. |
 
 Returns these values:
 

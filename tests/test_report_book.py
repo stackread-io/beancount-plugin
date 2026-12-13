@@ -310,6 +310,33 @@ def test_the_default_bank_account_follows_the_year(write_book):
     assert run(path, bank="", today=None, year=2023).model.account == BANK
 
 
+def test_the_default_bank_account_does_not_count_a_transaction_after_the_current_date(write_book):
+    """Assets:Sparkonto has 7 planned transactions after the current date, Giro has 3 booked ones."""
+    text = (ACCOUNTS + monthly(2026, range(1, 4), 3, "Hausverwaltung", "Expenses:Wohnen:Miete", "950.00")
+            + monthly(2026, range(6, 13), 2, "Sparen", "Expenses:Freizeit", "50.00", bank="Assets:Sparkonto"))
+    book = run(write_book(text), bank="", today=None, current=dt.date(2026, 4, 10)).model
+    assert (book.account, book.year, book.today) == (BANK, 2026, "2026-03-03")
+    assert len(book.transactions) == 3
+
+
+def test_the_default_bank_account_stays_at_the_start_of_a_year(write_book):
+    """Giro has 12 transactions in 2025. A different account has the one transaction of 2026."""
+    text = (ACCOUNTS + monthly(2025, range(1, 13), 3, "Hausverwaltung", "Expenses:Wohnen:Miete", "900.00")
+            + txn("2026-01-05", "Sparen", "Expenses:Freizeit", "50.00", bank="Assets:Sparkonto"))
+    book = run(write_book(text), bank="", today=None, current=dt.date(2026, 1, 10)).model
+    assert (book.account, book.year) == (BANK, 2025)
+    # With the year 2026, the account with the most transactions of 2026.
+    assert run(write_book(text), bank="", today=None, year=2026,
+               current=dt.date(2026, 1, 10)).model.account == "Assets:Sparkonto"
+
+
+def test_the_default_bank_account_has_an_open_entry(write_book):
+    text = ACCOUNTS.replace("2024-01-01 open Assets:Bank:Giro EUR\n", "") + txn(
+        "2026-02-03", "Hausverwaltung", "Expenses:Wohnen:Miete", "950.00")
+    with pytest.raises(reportbook.ReportBookError, match="no transaction on an Assets account"):
+        reportbook.build(write_book(text))
+
+
 def test_two_accounts_with_the_same_number_give_the_first_in_alphabetical_order(write_book):
     text = (ACCOUNTS + "2024-01-01 open Assets:Bank:Anderes EUR\n"
             + txn("2026-02-03", "Hausverwaltung", "Expenses:Wohnen:Miete", "950.00")
