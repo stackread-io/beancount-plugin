@@ -1,7 +1,7 @@
 // Reads the text of a local book (src/data/local.json, PT-0). No EUI component (IM-1).
 // tools/export_report_ui.py writes the file. It has the shape of the type `Book` (types.ts).
 // The result of the tool `report_book` passes the same reader: one contract for the file and the
-// tool (ADR 0010). The page shows the error of a file that cannot be read in its error banner
+// tool (ADR 0011). The page shows the error of a file that cannot be read in its error banner
 // (E-16).
 import type { ReportBook } from '../api/types.gen';
 import type { Book, CategoryGroup, CategoryKind, LoadError } from './types';

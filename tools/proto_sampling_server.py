@@ -1,4 +1,4 @@
-"""Test server for MCP sampling (spike, ADR 0011). Not a part of the plugin.
+"""Test server for MCP sampling (spike, ADR 0012). Not a part of the plugin.
 
 The server answers one question: does an MCP client, for example the Claude desktop app, give a
 model answer to a server that sends `sampling/createMessage`? It has two tools:
@@ -11,7 +11,7 @@ Start (stdio):
 
     uv run --project plugin python tools/proto_sampling_server.py
 
-The test protocol for the developer is in dev/adr/0011-mcp-sampling-in-the-claude-desktop-app.md.
+The test protocol for the developer is in dev/adr/0012-mcp-sampling-in-the-claude-desktop-app.md.
 The server reads no book and writes no file.
 """
 from __future__ import annotations

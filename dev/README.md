@@ -48,7 +48,7 @@ The end user has two equal entry points: Claude in the chat and the browser page
 [`plugin/ui`](../plugin/ui/README.md). Both call the same MCP tools of one `beancount-mcp` process
 on the computer of the end user. Beancount checks each write. The decisions are in
 [spec #71](https://github.com/b0r1sp/beancount-plugin/issues/71).
-[ADR 0010](adr/0010-browser-ui-on-the-mcp-server.md) records the decisions, the interfaces I1 to
+[ADR 0011](adr/0011-browser-ui-on-the-mcp-server.md) records the decisions, the interfaces I1 to
 I4 and the layers of the code.
 
 ![Architecture: Claude in the chat and the browser page call the same MCP tools; Beancount checks and calculates on the computer of the end user](architecture-v4.png)
@@ -144,7 +144,7 @@ BEANCOUNT_BOOK=/tmp/testbook uv run beancount-mcp
 ### Open the page "Haushaltsbuch" from a clone
 
 The tool `open_ui` serves the built page of `plugin/ui` to the browser, from the same process
-([ADR 0010](adr/0010-browser-ui-on-the-mcp-server.md)). The code is in
+([ADR 0011](adr/0011-browser-ui-on-the-mcp-server.md)). The code is in
 `plugin/mcp/beancount_mcp/webui.py`.
 
 1. To see the page of `main`, build nothing: git holds the built page in
@@ -192,7 +192,7 @@ repair are in [`plugin/ui/README.md`](../plugin/ui/README.md#the-shipped-page).
 `open_ui` serves them.
 
 Two checks keep the layers of the browser page apart
-([ADR 0010](adr/0010-browser-ui-on-the-mcp-server.md)):
+([ADR 0011](adr/0011-browser-ui-on-the-mcp-server.md)):
 
 - `tools/gen_ui_types.py --check` fails when `plugin/ui/src/api/types.gen.ts` is older than the
   schemas of the tools of `HTTP_TOOLS`. `tools/check.sh` runs it in step 1. After a change of
@@ -400,7 +400,7 @@ tools/                            anonymizers, Testbuch generator, acceptance te
                                   UI standard checks, check.sh (all checks of the CI; --page checks the shipped
                                   page), mkdocs_hooks.py (docs site),
                                   proto_sampling_server.py (the test server of the spike for MCP sampling,
-                                  dev/adr/0011-mcp-sampling-in-the-claude-desktop-app.md)
+                                  dev/adr/0012-mcp-sampling-in-the-claude-desktop-app.md)
 mkdocs.yml                        configuration of the docs site (docs/ on GitHub Pages)
 .github/workflows/                CI: tests.yml (tools/check.sh, with --page for a pull request to main), pages.yml (docs site)
 .github/ISSUE_TEMPLATE/           issue forms: bug.yml, feature.yml, config.yml

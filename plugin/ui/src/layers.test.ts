@@ -1,4 +1,4 @@
-// The check "a page has no fetch" (ADR 0010, spec #71 Q28): only the client (src/api/) calls
+// The check "a page has no fetch" (ADR 0011, spec #71 Q28): only the client (src/api/) calls
 // `fetch`, and only the client and the data layer (src/data/) call `callTool`.
 import { describe, expect, it } from 'vitest';
 
@@ -50,7 +50,7 @@ export function layerFindings(file: string, text: string): string[] {
   return [...callFindings, ...importFindings];
 }
 
-describe('layers of the app (ADR 0010)', () => {
+describe('layers of the app (ADR 0011)', () => {
   it('finds no fetch( outside src/api/ and no callTool( outside src/api/ and src/data/', () => {
     const files = Object.entries(SOURCES);
     expect(files.length).toBeGreaterThan(50);

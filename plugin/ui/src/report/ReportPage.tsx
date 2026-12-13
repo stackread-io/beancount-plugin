@@ -1,7 +1,7 @@
 // Page "Bericht" (PT-1) of the app "Haushaltsbuch": the warning for a low balance under the page
 // header, the chart of the selected tab in panel 1, the tabs in panel 2. Put it into AppFrame
 // (PT-11) as a child.
-// The page reads the book only through the data layer (ADR 0010, layer L6): no fetch and no tool
+// The page reads the book only through the data layer (ADR 0011, layer L6): no fetch and no tool
 // name here. `ReportPage` has the states of the data (ST-4: a skeleton for the first load; E-15:
 // the state of a page without data keeps the page header, src/app/PageState.tsx; HS-10 and ST-7:
 // after a change of the book the page shows the new data without a skeleton and without a toast).

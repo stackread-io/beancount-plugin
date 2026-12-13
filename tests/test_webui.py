@@ -282,7 +282,7 @@ def test_only_the_tools_of_the_allowlist_are_on_http(server, testbuch, page):
 
 
 def test_each_http_tool_reads_only(server):
-    """The allowlist has only tools that do not change the book (ADR 0010)."""
+    """The allowlist has only tools that do not change the book (ADR 0011)."""
     registered = {tool.name: tool for tool in asyncio.run(server.mcp.list_tools())}
     for tool in server.HTTP_TOOLS:
         assert registered[tool.__name__].annotations.readOnlyHint, tool.__name__

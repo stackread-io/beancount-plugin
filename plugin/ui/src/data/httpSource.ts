@@ -1,4 +1,4 @@
-// The HTTP implementation of the data layer (ADR 0010, layer L5). No EUI component.
+// The HTTP implementation of the data layer (ADR 0011, layer L5). No EUI component.
 // It reads the book of the MCP server on this computer. Each method is one tool of the allowlist
 // `HTTP_TOOLS`. The built page uses it (src/main.tsx).
 import { callTool } from '../api/client';

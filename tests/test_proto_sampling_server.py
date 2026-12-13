@@ -1,4 +1,4 @@
-"""tools/proto_sampling_server.py: the test server for MCP sampling (spike, ADR 0011).
+"""tools/proto_sampling_server.py: the test server for MCP sampling (spike, ADR 0012).
 
 A fake client stands in for the Claude desktop app. It runs in this process, on memory streams,
 with or without a sampling callback. One test starts the server as a process over stdio, with

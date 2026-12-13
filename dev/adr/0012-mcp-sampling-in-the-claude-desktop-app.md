@@ -1,10 +1,10 @@
-# ADR 0011: MCP sampling in the Claude desktop app
+# ADR 0012: MCP sampling in the Claude desktop app
 
 Status: proposed, 2026-12-13. Spec #71, decision Q16. Ticket #150.
 
 ## Context
 
-[ADR 0010](0010-browser-ui-on-the-mcp-server.md) plans interface I3: an action of the browser page
+[ADR 0011](0011-browser-ui-on-the-mcp-server.md) plans interface I3: an action of the browser page
 that needs Claude, for example "read a receipt". The plugin has no Claude login (I2). Decision Q15
 selects a task inbox as the executor behind I3: the page stores a task, and the end user starts
 it with one command in the chat.

@@ -1,4 +1,4 @@
-// The data layer of the app "Haushaltsbuch" (ADR 0010, layer L5). No EUI component.
+// The data layer of the app "Haushaltsbuch" (ADR 0011, layer L5). No EUI component.
 // A page reads the book only through this interface and the hook `useBookData`
 // (src/data/BookData.tsx). A page has no fetch and no tool name: src/layers.test.ts checks it.
 // A result holds data of the book, not the form of a page: the page makes its rows.

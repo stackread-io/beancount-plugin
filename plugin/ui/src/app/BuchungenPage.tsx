@@ -1,7 +1,7 @@
 // The page "Buchungen" of the app "Haushaltsbuch": the transactions of the book in a list (PT-10).
 // A row opens its details in DetailFlyout (PT-8). The hash keeps the open row: "#buchungen/<id>",
 // and the search text after "?q=" (PG-3).
-// The page reads the book only through the data layer (ADR 0010, layer L6): no fetch and no tool
+// The page reads the book only through the data layer (ADR 0011, layer L6): no fetch and no tool
 // name here. It makes its rows from the data of the book (src/app/buchungen.ts).
 // EUI pages (read December 2026, CR-15, IM-1): components/templates/page-template/ and its
 // guidelines tab (the loading state, the error state and the content keep the same page header),

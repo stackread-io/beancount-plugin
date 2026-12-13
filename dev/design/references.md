@@ -163,7 +163,7 @@ Source: the source code on GitHub, read 2026-12-11 (run `dev/design/runs/2026-12
 ## MCP sampling
 
 Source: the MCP specification, the docs of Anthropic and GitHub, read 2026-12-13 (ticket #150,
-[ADR 0011](../adr/0011-mcp-sampling-in-the-claude-desktop-app.md)).
+[ADR 0012](../adr/0012-mcp-sampling-in-the-claude-desktop-app.md)).
 
 - **REF-S1 MCP specification, sampling** (`modelcontextprotocol.io/specification/<revision>/client/sampling`,
   revisions 2025-06-18, 2025-11-25 and 2026-07-28). A client that supports sampling must declare

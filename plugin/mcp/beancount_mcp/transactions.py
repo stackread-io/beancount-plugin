@@ -1,6 +1,6 @@
 """The transactions of the book as data: the result of the tool `list_transactions`.
 
-The browser page "Buchungen" (plugin/ui) reads this result (ADR 0010, layer L2). The
+The browser page "Buchungen" (plugin/ui) reads this result (ADR 0011, layer L2). The
 result holds data of the book, not the form of a page: the page makes its rows.
 The Pydantic models are the contract with the page: tools/gen_ui_types.py writes
 the TypeScript types from them. Add a field for a new need. Do not change a field.

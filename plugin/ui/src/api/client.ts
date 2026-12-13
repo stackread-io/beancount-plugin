@@ -1,4 +1,4 @@
-// Client of the MCP tools for the browser page (ADR 0010, layer L4). No EUI component.
+// Client of the MCP tools for the browser page (ADR 0011, layer L4). No EUI component.
 // One tool call is one POST /mcp with a JSON-RPC body and one JSON answer (Streamable HTTP of
 // plugin/mcp/beancount_mcp/webui.py). The types come from types.gen.ts, which
 // tools/gen_ui_types.py writes from the Pydantic models of the tools.

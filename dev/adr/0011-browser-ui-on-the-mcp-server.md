@@ -1,4 +1,4 @@
-# ADR 0010: The browser page and the chat use the same MCP tools of one process
+# ADR 0011: The browser page and the chat use the same MCP tools of one process
 
 Status: accepted, 2026-12-12
 
