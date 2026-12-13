@@ -1,10 +1,11 @@
 # plugin/ui: the app "Haushaltsbuch" and its reusable EUI components
 
-This package holds one reusable React component for each of the patterns PT-7 to PT-13
+This package holds one reusable React component for each of the patterns PT-7 to PT-14
 ([`dev/design/patterns.md`](../../dev/design/patterns.md)). Each component applies the
 [design standard](../../dev/design-standard.md) and the
 [language standard](../../dev/language-standard.md) once. The decisions are in spec #41 and
-[ADR 0005](../../dev/adr/0005-eui-component-library.md). `TimeChart` (PT-12) and `MonthGrid` (PT-13) come from spec #73.
+[ADR 0005](../../dev/adr/0005-eui-component-library.md). `TimeChart` (PT-12) and `MonthGrid` (PT-13) come from spec #73. `TreeTable` (PT-14) comes from
+spec #133 and [ADR 0011](../../dev/adr/0011-accounts-tree-journal-events.md).
 
 The package has two pages:
 
@@ -23,7 +24,7 @@ Run these commands in `plugin/ui/`:
 | Command | Result |
 | --- | --- |
 | `npm ci` | Installs the dependencies from `package-lock.json`. |
-| `npm run dev` | Starts both pages. The app is on <http://localhost:5173/>: the page "Jahresbericht" on `#bericht/ausgaben`, `#bericht/einnahmen` and `#bericht/unterschiede`, a view of its year grid on `#bericht/ausgaben/unterschied`, the page "Journal" on `#konten/journal`, the page "Ereignisse" on `#konten/ereignisse`, the page "Regeln" on `#regeln`. `src/app/menu.ts` has the hash of each other link of the side menu: each one shows an empty state, for example `#budget/uebersicht`. A hash without a page shows "Seite nicht gefunden", for example `#budget/xyz`. The catalog page is on <http://localhost:5173/katalog.html#rahmen>: the lists on `#buchungen` and `#regeln`, the grouped table with trend on `#trend`, the four time charts on `#zeitverlauf`, the two year grids on `#monatsraster`. `#details` opens the details of the newest transaction. |
+| `npm run dev` | Starts both pages. The app is on <http://localhost:5173/>: the page "Jahresbericht" on `#bericht/ausgaben`, `#bericht/einnahmen` and `#bericht/unterschiede`, a view of its year grid on `#bericht/ausgaben/unterschied`, the page "Journal" on `#konten/journal`, the page "Ereignisse" on `#konten/ereignisse`, the page "Regeln" on `#regeln`. `src/app/menu.ts` has the hash of each other link of the side menu: each one shows an empty state, for example `#budget/uebersicht`. A hash without a page shows "Seite nicht gefunden", for example `#budget/xyz`. The catalog page is on <http://localhost:5173/katalog.html#rahmen>: the lists on `#buchungen` and `#regeln`, the grouped table with trend on `#trend`, the four time charts on `#zeitverlauf`, the two year grids on `#monatsraster`, the tree table on `#baumtabelle`. `#details` opens the details of the newest transaction. |
 | `npm test` | Runs the unit tests (Vitest, Testing Library). |
 | `npm run build` | Runs the type check, then builds `index.html` and `katalog.html` into `dist/`. |
 
@@ -56,6 +57,8 @@ Run these commands in `plugin/ui/`:
 | `src/chart/TimeChart.tsx` | `TimeChart` (PT-12): a panel with a header, one chart over time, a legend from 2 entries and a text line. One configuration object sets the series, the bands, the reference lines and the markers. |
 | `src/chart/ChartStyles.tsx` | `ChartStyles`: loads the CSS file of `@elastic/charts` for the active color mode. `DisplayProvider` renders it. |
 | `src/grid/MonthGrid.tsx` | `MonthGrid` (PT-13): a grid of rows × the 12 months of one year on a custom `EuiTable`, with year columns, group rows with sums, a footer row, a count line and an optional popover with terms. `sumRows()` gives the sums of some rows. |
+| `src/tree/TreeTable.tsx` | `TreeTable` (PT-14): a tree of rows with one amount for each row on a custom `EuiTable`, with the roles and the keys of a tree grid (N-5), an arrow button on each parent, a count line and an empty state. See [Use TreeTable](#use-treetable). |
+| `src/tree/accountToken.tsx` | `AccountToken`: the `EuiToken` of an account type. `ACCOUNT_TOKEN` is the one mapping of a type to its icon, shape, color and name. `accountToken.test.tsx` computes the contrast of each token in the four display modes. |
 | `src/format.ts` | Shared format functions for amounts, units with a currency code (`formatUnits()`, F-6), whole amounts, signed differences (`formatSignedAmount()`), amounts on an axis (`formatAxisAmount()`), counts, count ranges, changes, changes or "Neu", dates, long dates, months, month names without the year (`formatMonthName()`), short months (`formatShortMonth()`) and ranges of months (F-13), and `dayTimestamp()` for the x values of a time chart. |
 | `src/i18n.ts` | German texts for the English defaults of EUI (CR-1). |
 | `src/mount.tsx` | `mount()`: the shared start of the two pages with `DisplayProvider` and the German texts. |
@@ -63,7 +66,7 @@ Run these commands in `plugin/ui/`:
 | `src/konten/` | The pages of the section "Konten" (spec #133, [ADR 0011](../../dev/adr/0011-accounts-tree-journal-events.md)). See [The konten folder](#the-konten-folder). |
 | `src/report/` | The page "Jahresbericht" (PT-1) and its model (PT-0). See [The report folder](#the-report-folder). |
 | `src/catalog/` | The catalog page. It follows `location.hash`. `catalogPages` in `Catalog.tsx` maps each hash to its page. The part of the hash after `/` goes to the page as `subPath`, for example the tab in `#ereignis/plan`. The router ignores the part after `?`. |
-| `src/demo/` | Demo data, the demo menu, the list configurations "Buchungen" and "Regeln" and the grouped table "Ausgaben nach Empfänger" of the catalog page. `haushalt.ts` has the demo household of the page "Jahresbericht": `demoHousehold()` gives the same book on each load. `journal.ts` has the entries and the events of the demo household: `demoEntries()` makes one entry for each transaction of the report, and adds the opened accounts, the entry of the opening balance, the balance checks, a closed account, a document and a note. `demoEvents()` gives 5 events of 3 types. |
+| `src/demo/` | Demo data, the demo menu, the list configurations "Buchungen" and "Regeln" and the grouped table "Ausgaben nach Empfänger" of the catalog page. `haushalt.ts` has the demo household of the page "Jahresbericht": `demoHousehold()` gives the same book on each load. `journal.ts` has the entries and the events of the demo household: `demoEntries()` makes one entry for each transaction of the report, and adds the opened accounts, the entry of the opening balance, the balance checks, a closed account, a document and a note. `demoEvents()` gives 5 events of 3 types. `kontenbaum.tsx` has the demo accounts of the catalog page "Baumtabelle". |
 | `src/catalog/BuchungDetails.tsx` | The demo details of one transaction in `DetailFlyout`. The hash keeps the open row and its tab: `#buchungen/b-60/verlauf`. |
 | `src/test/setup.ts` | Setup of the unit tests: DOM matchers, cleanup, `matchMedia` and `ResizeObserver` for jsdom. |
 | `src/test/renderWithEui.tsx` | Renders a component with `EuiProvider` and the German texts of `src/i18n.ts`. |
@@ -473,6 +476,39 @@ writes the configuration of the page "Jahresbericht", and `src/report/YearGridTa
 
 The grid shows all rows on one page and has no pagination (PG-13). It scrolls horizontally in its
 panel, and the first column stays visible.
+
+## Use TreeTable
+
+`TreeTable` (PT-14) shows a tree of rows with one amount for each row. Use it for a hierarchy
+with amounts, for example the chart of accounts. Use `MonthGrid` for categories × months and
+`ListTable` for each other list. Example: `src/catalog/TreeTablePage.tsx` renders the demo
+accounts of `src/demo/kontenbaum.tsx`.
+
+1. Give the `rows` of the first level in their order. A row has an `id` that is unique in the
+   tree, a `name` (F-12) and optional `children`. A row with children gets an arrow button.
+2. Give each row its `amount` in euro. The tree formats it with `formatAmount()` (F-13). Omit the
+   amount for an empty cell, for example a group without a sum (PG-16). The tree computes no sum:
+   give a parent the sum of the rows below it.
+3. Optional: give `amountNote` for a second line under the amount, for example
+   `formatUnits(12, 'FONDS')` (F-6). Give `badge` for a status text after the name (PG-11).
+4. Optional: give `token`, for example `<AccountToken type="asset" />`. `AccountToken` has the
+   props `inUnits` and `closed`. Do not write a second mapping of the account types.
+5. Give all `texts`: the accessible name of the tree, the titles of the two columns, the count
+   line (TB-2), the names of the arrow button ("Bank zuklappen", "Bank aufklappen", A-11) and the
+   empty state. Optional: `explanation` tells under the tree which amount a row shows (F-11).
+6. Give `selectedId` and `rowHref`. The name of a row is a link to its address, and a click on
+   the row or the Enter key opens that address. Keep the selected row in the hash (PG-3).
+   Optional: `onSelect` runs for each selection.
+
+The tree has one tab stop. The arrow keys, Home and End move the focus between the rows, and the
+right and the left arrow open and close a parent (N-5). The tree shows all rows on one page
+(PG-13). All parents are open at first, and the tree opens the rows above the selected row.
+
+The accessible name of a row header is its token, its name and its badge: "Vermögen Altes
+Sparbuch Geschlossen". The arrow button is not in that name: the row has `aria-expanded`. When the
+user closes a row above the selected row, no visible row has `aria-current`. In the
+dark mode, `AccountToken` uses the `dark` fill of `EuiToken`: the `light` fill gives the icon less
+than 3:1 against the row (PG-12).
 
 ## Add a component
 
