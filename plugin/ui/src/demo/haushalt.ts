@@ -3,6 +3,7 @@
 // comes from the lists below and from a generator with a fixed seed. Each load gives the same book.
 // The terms are the terms of the target group "Private" (glossary).
 import type { Book, Category, CategoryGroup, CategoryKind, Note, Schedule, Transaction } from '../report/types';
+import { demoEntries, demoEvents } from './journal';
 
 const YEAR = 2026;
 /** The last booked day of the demo household. */
@@ -183,14 +184,17 @@ export function demoHousehold(): Book {
     { account: ENERGY_EXTRA.account, month: ENERGY_EXTRA.month, text: ENERGY_EXTRA.note },
   ];
 
+  const openingBalance = 2400;
   return {
     year: YEAR,
     today: DEMO_HOUSEHOLD_TODAY,
-    openingBalance: 2400,
+    openingBalance,
     overdraftLimit: -1000,
     categories,
     transactions,
     schedules,
     notes,
+    entries: demoEntries(categories, transactions, openingBalance),
+    events: demoEvents(),
   };
 }
