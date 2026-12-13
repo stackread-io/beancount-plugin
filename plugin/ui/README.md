@@ -151,7 +151,7 @@ A page of the app reads the book through three layers
 
 | Layer | Path | Content |
 | --- | --- | --- |
-| Client | `src/api/client.ts` | `callTool(name, args)`: one `POST /mcp` for one MCP tool. It gives the typed result of the tool, or throws a `ToolError` with a kind: `noAnswer`, `refused` (403) or `tool`. |
+| Client | `src/api/client.ts` | `callTool(name, args)`: one `POST /mcp` for one MCP tool. It gives the typed result of the tool, or throws a `ToolError` with a kind: `noAnswer`, `refused` (403 or 421) or `tool`. A call without an answer within 20 seconds is `noAnswer`. |
 | Client | `src/api/types.gen.ts` | The result type and the argument type of each tool of `HTTP_TOOLS`. `tools/gen_ui_types.py` writes the file from the Pydantic models of the tools. Do not edit it. |
 | Data layer | `src/data/DataSource.ts` | The interface `DataSource`: one method for each kind of data, for example `rules()`, and `bookVersion()`. |
 | Data layer | `src/data/httpSource.ts` | `httpSource`: each method calls one tool. The built page uses it (`src/main.tsx`). |
@@ -166,7 +166,7 @@ A page of the app reads the book through three layers
 | `loading` | A skeleton (ST-4). Only the first load has this state. |
 | `ready` | The data. After a change of the book, the hook gives the new data without a `loading` state (HS-10). When the server gives no answer, the hook keeps the last data, and `AppFrame` shows the error banner `ConnectionBanner` (E-16). |
 | `noBook` | The page header and `PageState`: the empty state "Noch kein Buch". |
-| `error` | The page header and `PageState`: the error state of the kind `noAnswer`, `refused` or `tool` (E-15). The banner does not show. |
+| `error` | The page header and `PageState`: the error state of the kind `noAnswer`, `refused` or `tool` (E-15). The banner does not show. The load runs again with each answer of `bookVersion()`. |
 
 `BookDataProvider` calls `bookVersion()` each 5 seconds while the tab is visible. A different
 `version` loads the data of the page again. A different `build` loads the page again.

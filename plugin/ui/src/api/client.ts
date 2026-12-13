@@ -34,6 +34,11 @@ interface ToolAnswer<T> {
 }
 
 const ENDPOINT = '/mcp';
+/**
+ * The time after which a call without an answer counts as "no answer", in milliseconds. Without
+ * it, a request that never ends stops the calls of `bookVersion` for the life of the page.
+ */
+export const TIMEOUT_MS = 20000;
 const HEADERS = { 'Content-Type': 'application/json', Accept: 'application/json, text/event-stream' };
 
 let nextId = 1;
@@ -43,26 +48,35 @@ export async function callTool<N extends keyof ToolResults>(
   name: N,
   args: ToolArguments[N] = {} as ToolArguments[N],
 ): Promise<ToolResults[N]> {
+  const abort = new AbortController();
+  const timer = setTimeout(() => abort.abort(), TIMEOUT_MS);
   let response: Response;
-  try {
-    response = await fetch(ENDPOINT, {
-      method: 'POST',
-      headers: HEADERS,
-      // The session cookie of the page goes with the request.
-      credentials: 'same-origin',
-      body: JSON.stringify({ jsonrpc: '2.0', id: nextId++, method: 'tools/call', params: { name, arguments: args } }),
-    });
-  } catch {
-    throw new ToolError('noAnswer', `No answer from the server for the tool ${name}.`);
-  }
-  if (response.status === 403 || response.status === 421) {
-    throw new ToolError('refused', `The server refused the tool ${name}: HTTP ${response.status}.`);
-  }
   let answer: ToolAnswer<ToolResults[N]>;
   try {
-    answer = (await response.json()) as ToolAnswer<ToolResults[N]>;
-  } catch {
-    throw new ToolError('tool', `The answer for the tool ${name} is not JSON: HTTP ${response.status}.`);
+    try {
+      response = await fetch(ENDPOINT, {
+        method: 'POST',
+        headers: HEADERS,
+        // The session cookie of the page goes with the request.
+        credentials: 'same-origin',
+        signal: abort.signal,
+        body: JSON.stringify({ jsonrpc: '2.0', id: nextId++, method: 'tools/call', params: { name, arguments: args } }),
+      });
+    } catch {
+      throw new ToolError('noAnswer', `No answer from the server for the tool ${name}.`);
+    }
+    if (response.status === 403 || response.status === 421) {
+      throw new ToolError('refused', `The server refused the tool ${name}: HTTP ${response.status}.`);
+    }
+    try {
+      answer = (await response.json()) as ToolAnswer<ToolResults[N]>;
+    } catch {
+      // The time limit also covers the body of the answer.
+      if (abort.signal.aborted) throw new ToolError('noAnswer', `No answer from the server for the tool ${name}.`);
+      throw new ToolError('tool', `The answer for the tool ${name} is not JSON: HTTP ${response.status}.`);
+    }
+  } finally {
+    clearTimeout(timer);
   }
   const result = answer?.result;
   if (!response.ok || !result || result.isError || result.structuredContent === undefined) {

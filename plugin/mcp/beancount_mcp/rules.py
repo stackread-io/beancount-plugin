@@ -174,8 +174,10 @@ def from_entries(entries) -> RuleSet:
 def _raw_values(entry) -> tuple[str, str, str]:
     """The kind, the pattern and the account of an entry as text. Empty for a value that is
     missing or not a text."""
-    texts = [v.value if isinstance(v.value, str) else "" for v in entry.values[:3]]
-    kind, pattern, account = texts + [""] * (3 - len(texts))
+    values = list(entry.values[:3]) + [None] * 3
+    # The kind and the pattern are quoted texts. The account is an account or a quoted text.
+    kind, pattern = (v.value if v is not None and v.dtype is str else "" for v in values[:2])
+    account = values[2].value if values[2] is not None and isinstance(values[2].value, str) else ""
     return kind, pattern, account
 
 
@@ -266,9 +268,9 @@ class SkippedRule(BaseModel):
     """One rule that the book skips, with its values as the book has them."""
 
     where: str = Field(description="The place of the entry: file and line.")
-    kind: str = Field(description="The kind as the book has it. Empty when it is not a text.")
+    kind: str = Field(description="The kind as the book has it. Empty when it is not a quoted text.")
     pattern: str = Field(
-        description="The pattern as the book has it. Empty when it is missing or not a text.")
+        description="The pattern as the book has it. Empty when it is missing or not a quoted text.")
     account: str = Field(
         description="The account as the book has it. Empty when it is missing.")
     reason: Reason = Field(

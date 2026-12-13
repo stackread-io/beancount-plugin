@@ -140,10 +140,13 @@ describe('page "Regeln" with the rules of the book (spec #71)', () => {
     expect(banner()).not.toBeInTheDocument();
   });
 
-  it('shows the new rows after a change of the version, without a skeleton and a toast, and keeps the search (HS-10, ST-7)', async () => {
+  it('shows the new rows after a change of the version, without a skeleton and a toast, and keeps the search and the sort (HS-10, ST-7)', async () => {
     const source = new FakeSource();
     renderApp(source);
     await screen.findByText('1–2 von 2 Regeln');
+    // Sort by "Muster", Z first: the list opens with A first.
+    fireEvent.click(screen.getByRole('button', { name: /Muster/ }));
+    await waitFor(() => expect(patterns()).toEqual(['HOFER', 'BILLA']));
     fireEvent.change(search(), { target: { value: 'bi' } });
     await waitFor(() => expect(patterns()).toEqual(['BILLA']));
 
@@ -155,7 +158,8 @@ describe('page "Regeln" with the rules of the book (spec #71)', () => {
     expect(patterns()).toEqual(['BILLA']);
     expect(screen.queryByRole('progressbar', { name: 'Regeln werden geladen' })).not.toBeInTheDocument();
     await act(async () => finish(ruleList(['BILLA', 'HOFER', 'BIPA'])));
-    await waitFor(() => expect(patterns()).toEqual(['BILLA', 'BIPA']));
+    // The search and the sort stay: Z first.
+    await waitFor(() => expect(patterns()).toEqual(['BIPA', 'BILLA']));
     expect(search()).toHaveValue('bi');
     expect(document.querySelector('.euiToast')).toBeNull();
     expect(banner()).not.toBeInTheDocument();

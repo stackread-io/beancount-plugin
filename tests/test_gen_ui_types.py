@@ -2,6 +2,7 @@
 import importlib.util
 import sys
 from pathlib import Path
+from typing import Any
 
 import pytest
 from pydantic import BaseModel
@@ -32,6 +33,9 @@ class Whole(BaseModel):
     parts: list[Part]
     kind: rules.Reason
     tags: dict[str, int]
+    extra: dict[str, Any]
+    pair: tuple[str, int]
+    count: int = 3
 
 
 def test_the_file_in_git_matches_the_schemas_of_the_tools(capsys):
@@ -81,9 +85,13 @@ def test_the_types_of_arguments_and_nested_models():
         raise NotImplementedError
 
     text = tool.generate([read_whole])
-    assert "/** One part. */\nexport interface Part {\n  name: string;\n  size?: number | null;\n}" in text
+    assert "/** One part. */\nexport interface Part {\n  name: string;\n  size: number | null;\n}" in text
     assert "  parts: Array<Part>;" in text
     assert '  kind: "unknown_kind" | "bad_pattern"' in text
     assert "  tags: Record<string, number>;" in text
+    assert "  extra: Record<string, unknown>;" in text
+    assert "  pair: [string, number];" in text
+    # A result has each field, also a field with a default value. An argument with a default is optional.
+    assert "  count: number;" in text
     assert "  read_whole: Whole;" in text
     assert "  read_whole: { year: number; account?: string };" in text

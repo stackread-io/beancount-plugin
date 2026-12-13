@@ -50,9 +50,9 @@ export interface RulesFile {
 export interface SkippedRule {
   /** The place of the entry: file and line. */
   where: string;
-  /** The kind as the book has it. Empty when it is not a text. */
+  /** The kind as the book has it. Empty when it is not a quoted text. */
   kind: string;
-  /** The pattern as the book has it. Empty when it is missing or not a text. */
+  /** The pattern as the book has it. Empty when it is missing or not a quoted text. */
   pattern: string;
   /** The account as the book has it. Empty when it is missing. */
   account: string;

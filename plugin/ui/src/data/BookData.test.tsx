@@ -188,13 +188,15 @@ describe('BookDataProvider and useBookData (ADR 0010, layer L5, HS-10)', () => {
     await nextPoll();
     expect(probe()).toBe(`error: ${kind}`);
     expect(banner()).toBe('no banner');
-    // The same version does not load again. The next version does.
+    // The load runs again with each answer of bookVersion. The error state stays until it gives data.
     await nextPoll();
-    expect(source.calls.rules).toBe(2);
-    source.setVersion('v3');
+    expect(source.calls.rules).toBe(3);
+    expect(probe()).toBe(`error: ${kind}`);
     source.rulesAnswer = ruleList(['SPAR']);
     await nextPoll();
     expect(probe()).toBe('ready: SPAR');
+    await nextPoll();
+    expect(source.calls.rules).toBe(4);
   });
 
   it('writes the message of a tool to the console, and not the other kinds of error', async () => {

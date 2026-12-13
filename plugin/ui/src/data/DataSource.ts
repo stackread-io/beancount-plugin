@@ -6,6 +6,8 @@
 import type { BookVersion, RuleList } from '../api/types.gen';
 
 export type { BookVersion, RuleEntry, RuleList, SkippedRule } from '../api/types.gen';
+// A method of a source rejects with a `ToolError`. Its kind tells the page which state to show.
+export { ToolError, type ToolErrorKind } from '../api/client';
 
 export interface DataSource {
   /** The version of the book and of the built page. The provider calls it each 5 seconds. */

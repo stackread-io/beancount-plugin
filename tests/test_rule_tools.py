@@ -155,6 +155,8 @@ def test_list_rules_reports_problems(book, root):
         ('"colour" "red" Expenses:Food', "colour", "red", "Expenses:Food", "unknown_kind"),
         ('"payee" "X" "Expenses:Food"', "payee", "X", "Expenses:Food", "bad_account"),
         ('"payee" "X"', "payee", "X", "", "other"),
+        ('"payee" Expenses:Food Expenses:Food', "payee", "", "Expenses:Food", "bad_pattern"),
+        ('Expenses:Food "X" Expenses:Food', "", "X", "Expenses:Food", "unknown_kind"),
     ],
 )
 def test_list_rules_gives_each_skipped_rule_with_a_reason(

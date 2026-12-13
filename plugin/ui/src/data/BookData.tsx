@@ -18,6 +18,7 @@
 //   A page without data shows the error state, and the banner does not show.
 // - The server refuses a call, or a tool gives an error: the page shows the error state of this
 //   kind. The provider drops the data of the key, because the page cannot tell how old it is.
+//   The load runs again with each answer of `bookVersion`, until it gives data.
 import {
   createContext,
   useContext,
@@ -76,20 +77,31 @@ type Action =
   | { type: 'failed'; key?: string; version?: string; kind: ToolErrorKind }
   | { type: 'shown'; delta: 1 | -1 };
 
+/** The version of an entry whose load failed and runs again. No book has this version. */
+const RETRY = '\u0000retry';
+
 const INITIAL: State = { book: null, connectionLost: false, pollError: null, entries: {}, shown: 0 };
 
 function reduce(state: State, action: Action): State {
   switch (action.type) {
     case 'version': {
       const same = state.book?.hasBook === action.hasBook && state.book.version === action.version;
-      if (same && !state.connectionLost && state.pollError === null) return state;
+      const failed = Object.values(state.entries).some((entry) => entry.error && entry.version !== RETRY);
+      if (same && !state.connectionLost && state.pollError === null && !failed) return state;
+      // A load that failed runs again with each answer of bookVersion. The page keeps its error
+      // state until the load gives data.
+      const entries = failed
+        ? Object.fromEntries(
+            Object.entries(state.entries).map(([key, entry]) => [key, entry.error ? { ...entry, version: RETRY } : entry]),
+          )
+        : state.entries;
       return {
         ...state,
         book: same ? state.book : { hasBook: action.hasBook, version: action.version },
         connectionLost: false,
         pollError: null,
         // Without a book, the data of the old book is not the data of the page.
-        entries: action.hasBook ? state.entries : {},
+        entries: action.hasBook ? entries : {},
       };
     }
     case 'loaded':
@@ -211,7 +223,8 @@ export function useBookData<T>(key: string, load: (source: DataSource) => Promis
   const entry = state.entries[key];
   const version = state.book?.hasBook ? state.book.version : null;
   // Load after the first answer of bookVersion and after each change of the version. A failed
-  // load runs again with the next version. After a lost connection, wait for the next answer.
+  // load runs again with the next answer of bookVersion. After a lost connection, wait for the
+  // next answer.
   const needsLoad = version !== null && !state.connectionLost && state.pollError === null && entry?.version !== version;
   const loadRef = useRef(load);
   loadRef.current = load;

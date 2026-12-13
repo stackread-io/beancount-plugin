@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { callTool, ToolError } from './client';
+import { callTool, TIMEOUT_MS, ToolError } from './client';
 
 function answer(body: unknown, status = 200): Response {
   return new Response(typeof body === 'string' ? body : JSON.stringify(body), { status });
@@ -23,7 +23,10 @@ async function errorOf(call: Promise<unknown>): Promise<ToolError> {
   return error as ToolError;
 }
 
-afterEach(() => vi.unstubAllGlobals());
+afterEach(() => {
+  vi.unstubAllGlobals();
+  vi.useRealTimers();
+});
 
 describe('callTool (ADR 0010, layer L4)', () => {
   it('sends one POST /mcp with the tool and gives the typed structured content', async () => {
@@ -45,6 +48,21 @@ describe('callTool (ADR 0010, layer L4)', () => {
   it('gives the kind "noAnswer" when the request gets no answer', async () => {
     stubFetch(new TypeError('Failed to fetch'));
     expect((await errorOf(callTool('list_rules'))).kind).toBe('noAnswer');
+  });
+
+  it(`gives the kind "noAnswer" when the request does not end within ${TIMEOUT_MS} ms`, async () => {
+    vi.useFakeTimers();
+    // A request that ends only when its signal aborts it.
+    const fetchMock = vi.fn(
+      (_url: RequestInfo | URL, init?: RequestInit) =>
+        new Promise<Response>((_resolve, reject) => {
+          init?.signal?.addEventListener('abort', () => reject(new DOMException('Aborted', 'AbortError')));
+        }),
+    );
+    vi.stubGlobal('fetch', fetchMock);
+    const call = errorOf(callTool('book_version'));
+    await vi.advanceTimersByTimeAsync(TIMEOUT_MS);
+    expect((await call).kind).toBe('noAnswer');
   });
 
   it.each([403, 421])('gives the kind "refused" for the status %i', async (status) => {

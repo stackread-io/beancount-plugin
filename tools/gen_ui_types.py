@@ -51,13 +51,15 @@ def ts_type(schema: dict) -> str:
             return " | ".join(_in_union(ts_type(option)) for option in schema[union])
     kind = schema.get("type")
     if kind == "array":
+        if "prefixItems" in schema:  # a tuple
+            return "[" + ", ".join(ts_type(item) for item in schema["prefixItems"]) + "]"
         return f"Array<{ts_type(schema.get('items', {}))}>"
     if kind == "object":
         properties = schema.get("properties")
         if not properties:
             extra = schema.get("additionalProperties")
-            value = ts_type(extra) if isinstance(extra, dict) else "never"
-            # A tool without arguments has an object without properties.
+            # A tool without arguments has an object without properties: no key is allowed.
+            value = ts_type(extra) if isinstance(extra, dict) else "unknown" if extra else "never"
             return f"Record<string, {value}>"
         required = schema.get("required", [])
         fields = "; ".join(
@@ -77,11 +79,15 @@ def _comment(text: str | None, indent: str = "") -> list[str]:
     return [f"{indent}/** {' '.join(text.split()).replace('*/', '* /')} */"]
 
 
-def interface(name: str, schema: dict) -> str:
-    """One exported interface for an object schema, with the descriptions as comments."""
+def interface(name: str, schema: dict, result: bool = False) -> str:
+    """One exported interface for an object schema, with the descriptions as comments.
+
+    `result`: the schema is a part of a result. A tool sends each field of its result, also a
+    field with a default value, so each property is required.
+    """
     lines = _comment(schema.get("description"))
     lines.append(f"export interface {name} {{")
-    required = schema.get("required", [])
+    required = schema.get("properties", {}) if result else schema.get("required", [])
     for prop, prop_schema in schema.get("properties", {}).items():
         lines += _comment(prop_schema.get("description"), "  ")
         lines.append(f"  {prop}{'' if prop in required else '?'}: {ts_type(prop_schema)};")
@@ -95,8 +101,8 @@ def alias(name: str, schema: dict) -> str:
                       f"export type {name} = {ts_type(schema)};"])
 
 
-def _declaration(name: str, schema: dict) -> str:
-    return interface(name, schema) if schema.get("type") == "object" else alias(name, schema)
+def _declaration(name: str, schema: dict, result: bool) -> str:
+    return interface(name, schema, result) if schema.get("type") == "object" else alias(name, schema)
 
 
 async def _generate(tools: Iterable[Callable]) -> str:
@@ -114,14 +120,14 @@ async def _generate(tools: Iterable[Callable]) -> str:
             raise SystemExit(
                 f"The tool {tool.name} has no typed result. A tool of HTTP_TOOLS returns a "
                 f"Pydantic model (ADR 0010).")
-        for schemas in (out.get("$defs", {}), tool.inputSchema.get("$defs", {}),
-                        {out["title"]: out}):
+        for schemas, result in ((out.get("$defs", {}), True), ({out["title"]: out}, True),
+                                (tool.inputSchema.get("$defs", {}), False)):
             for name, schema in schemas.items():
-                text = _declaration(name, schema)
+                text = _declaration(name, schema, result)
                 if declarations.setdefault(name, text) != text:
                     raise SystemExit(
-                        f"Two different models of HTTP_TOOLS have the name {name}. "
-                        f"Give each model its own name.")
+                        f"Two different models of HTTP_TOOLS have the name {name}, or one model "
+                        f"is a result and an argument. Give each model its own name.")
         results.append(f"  {tool.name}: {out['title']};")
         arguments.append(f"  {tool.name}: {ts_type({**tool.inputSchema, 'type': 'object'})};")
     blocks = [

@@ -395,7 +395,7 @@ Returns four values:
 | --- | --- |
 | `account_not_open` | The account is not open. |
 | `bad_account` | The account is not written as an account name, for example in quotation marks. |
-| `bad_pattern` | The pattern is empty, has more than one line or is not a regular expression. |
+| `bad_pattern` | The pattern is empty, has more than one line, is not in quotation marks or is not a regular expression. |
 | `bad_iban` | The pattern of an `iban` rule is not an IBAN. |
 | `unknown_kind` | The kind is not `iban`, `payee` or `text`. |
 | `other` | A different cause, for example a missing value. `problems` tells it. |

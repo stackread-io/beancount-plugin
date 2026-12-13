@@ -1,6 +1,5 @@
 // A fake DataSource for the unit tests: each answer is a field that a test can change.
-import { ToolError, type ToolErrorKind } from '../api/client';
-import type { BookVersion, DataSource, RuleList } from '../data/DataSource';
+import { ToolError, type BookVersion, type DataSource, type RuleList, type ToolErrorKind } from '../data/DataSource';
 
 export function ruleList(patterns: string[], skipped: RuleList['skipped'] = []): RuleList {
   return {
