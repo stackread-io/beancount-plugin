@@ -1,7 +1,9 @@
 import { describe, expect, it } from 'vitest';
-import { act, render, screen } from '@testing-library/react';
+import { act, render, screen, within } from '@testing-library/react';
 import { EuiProvider } from '@elastic/eui';
 import { Catalog } from './Catalog';
+import { catalogMenu } from '../demo/menu';
+import { menuLinks } from '../frame/menu';
 import { NotAvailablePage } from './NotAvailablePage';
 
 function renderCatalog(hash: string) {
@@ -19,6 +21,45 @@ describe('Catalog', () => {
     expect(screen.getByRole('heading', { name: 'Rahmen', level: 1 })).toBeInTheDocument();
     expect(screen.getByText('Komponenten')).toBeInTheDocument();
     expect(screen.getByRole('link', { name: 'Rahmen' })).toHaveAttribute('aria-current', 'page');
+  });
+
+  it('uses the new frame: one header, the book button "Katalog", no breadcrumbs (PT-11, PG-2)', () => {
+    renderCatalog('');
+    const banners = document.querySelectorAll('[role="banner"]');
+    expect(banners).toHaveLength(1);
+    const header = within(banners[0] as HTMLElement);
+    expect(header.getByRole('link', { name: 'Beancount' })).toHaveAttribute('href', '#rahmen');
+    expect(header.getByRole('button', { name: 'Katalog, Haushaltsbuch wechseln' })).toHaveTextContent('Katalog');
+    expect(header.getByRole('link', { name: 'Änderungen ansehen' })).toBeInTheDocument();
+    expect(header.getByRole('link', { name: 'Dokumentation öffnen' })).toBeInTheDocument();
+    expect(header.queryByRole('link', { name: 'EUI-Dokumentation' })).toBeNull();
+    expect(document.querySelector('.euiBreadcrumbs')).toBeNull();
+    expect(header.queryByRole('searchbox')).toBeNull();
+    expect(screen.getByRole('navigation', { name: 'Navigation' })).toBeInTheDocument();
+    expect(screen.queryByRole('heading', { name: 'Katalog' })).toBeNull();
+  });
+
+  it('shows each catalog page in the frame and marks its link', () => {
+    renderCatalog('');
+    for (const link of menuLinks(catalogMenu)) {
+      act(() => {
+        window.location.hash = link.hash;
+        window.dispatchEvent(new HashChangeEvent('hashchange'));
+      });
+      expect(document.querySelectorAll('[role="banner"]'), link.hash).toHaveLength(1);
+      expect(screen.getByRole('link', { name: link.label }), link.hash).toHaveAttribute('aria-current', 'page');
+      expect(screen.queryByRole('heading', { name: 'Seite nicht gefunden' }), link.hash).toBeNull();
+      expect(screen.queryByRole('heading', { name: 'Komponente noch nicht verfügbar' }), link.hash).toBeNull();
+    }
+  });
+
+  it('describes the new frame on the page "Rahmen"', () => {
+    renderCatalog('#rahmen');
+    expect(screen.getByText('Der Rahmen jeder Seite: eine Kopfzeile und das Seitenmenü.')).toBeInTheDocument();
+    expect(screen.getByText(/Der Rahmen hat keinen Seitenpfad und keine Suche\./)).toBeInTheDocument();
+    expect(screen.getByText(/„Zurück zu \(Seite\)“/)).toBeInTheDocument();
+    expect(screen.getByText(/Die Kopfzeile endet mit dem Benutzermenü\./)).toBeInTheDocument();
+    expect(screen.getByText(/„Sprache wählen“/)).toBeInTheDocument();
   });
 
   it('shows the details of the newest transaction at #details (PT-8)', () => {

@@ -10,7 +10,6 @@ import {
   forecastHash,
   parseForecastState,
   parseReportPath,
-  reportCrumbs,
   reportHash,
   reportSegments,
   ReportPage,
@@ -55,15 +54,15 @@ const selectedView = () =>
     .map((button) => button.textContent);
 
 describe('ReportPage', () => {
-  it('shows the skeleton "Bericht wird geladen" while the data loads (ST-4)', () => {
+  it('shows the skeleton "Jahresbericht wird geladen" while the data loads (ST-4)', () => {
     renderWithEui(<ReportPage load={() => new Promise(() => {})} />);
-    expect(screen.getByRole('progressbar', { name: 'Bericht wird geladen' })).toBeInTheDocument();
-    expect(screen.getByRole('heading', { name: 'Bericht', level: 1 })).toBeInTheDocument();
+    expect(screen.getByRole('progressbar', { name: 'Jahresbericht wird geladen' })).toBeInTheDocument();
+    expect(screen.getByRole('heading', { name: 'Jahresbericht', level: 1 })).toBeInTheDocument();
   });
 
   it('shows the header, the badge "Testbuch", the chart of the expenses and the tabs', async () => {
     await renderReport(demo(), 'ausgaben');
-    expect(screen.getByRole('heading', { name: 'Bericht 2026', level: 1 })).toBeInTheDocument();
+    expect(screen.getByRole('heading', { name: 'Jahresbericht 2026', level: 1 })).toBeInTheDocument();
     expect(screen.getByText('Buchungen bis 7. Dezember 2026.')).toBeInTheDocument();
     expect(screen.getByText('Testbuch')).toBeInTheDocument();
     expect(headings()).toEqual(['Ausgaben 2026 je Monat in €: ausgegeben, erwartet und Budget']);
@@ -172,7 +171,7 @@ describe('ReportPage', () => {
     const onNavigate = vi.fn();
     await renderReport(data, 'einnahmen', onNavigate);
     // The newest year is the default.
-    expect(screen.getByRole('heading', { name: 'Bericht 2026', level: 1 })).toBeInTheDocument();
+    expect(screen.getByRole('heading', { name: 'Jahresbericht 2026', level: 1 })).toBeInTheDocument();
     const select = screen.getByLabelText('Jahr');
     expect(select).toHaveValue('2026');
     await userEvent.selectOptions(select, '2025');
@@ -189,7 +188,7 @@ describe('ReportPage', () => {
       })),
     };
     await renderReport({ books: [demoHousehold(), lastYear], isDemo: false }, 'ausgaben?jahr=2025');
-    expect(screen.getByRole('heading', { name: 'Bericht 2025', level: 1 })).toBeInTheDocument();
+    expect(screen.getByRole('heading', { name: 'Jahresbericht 2025', level: 1 })).toBeInTheDocument();
     expect(screen.getByText('Buchungen bis 31. Dezember 2025.')).toBeInTheDocument();
     expect(screen.getByRole('tab', { name: 'Einnahmen' })).toHaveAttribute('href', '#bericht/einnahmen?jahr=2025');
     // No running month in a past year: no expected amount in the chart and in its title (D-7).
@@ -242,14 +241,6 @@ describe('parseReportPath and reportHash', () => {
     expect(differenceHash(2025, 'Expenses:Auto-04', true)).toBe(
       '#bericht/unterschiede/Expenses:Auto-04/verlauf?jahr=2025',
     );
-  });
-
-  it('gives the breadcrumbs of the event page a link back to the open row (PG-2)', () => {
-    expect(reportCrumbs('Bericht', 'unterschiede/Expenses:Auto-04')).toEqual([{ label: 'Bericht' }]);
-    expect(reportCrumbs('Bericht', 'unterschiede/Expenses:Auto-04/verlauf?jahr=2025')).toEqual([
-      { label: 'Bericht', hash: '#bericht/unterschiede/Expenses:Auto-04?jahr=2025' },
-      { label: 'Verlauf' },
-    ]);
   });
 
   it('reads the view of a tab and writes it before the year (PG-3)', () => {

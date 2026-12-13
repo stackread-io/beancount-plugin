@@ -22,7 +22,7 @@ The workflow that uses this catalog: `.claude/skills/feature-design/SKILL.md`.
 | PT-8 | Detail flyout from a list | Details of one transaction, rule or finding | `plugin/ui/src/detail/DetailFlyout.tsx` | REF-E4 |
 | PT-9 | Event detail page with a threshold chart | A budget overrun, a balance under a limit | `plugin/ui/src/event/EventDetailPage.tsx`, `plugin/ui/src/event/ThresholdChart.tsx` | REF-E5 |
 | PT-10 | List page | Each list: transactions, rules, proposals, findings | `plugin/ui/src/list/ListTable.tsx`, `plugin/ui/src/list/ListPage.tsx` | REF-E6, REF-E7 |
-| PT-11 | App frame | The frame of each page: header rows, side menu, breadcrumbs | `plugin/ui/src/frame/AppFrame.tsx` | REF-E5, REF-E8 |
+| PT-11 | App frame | The frame of each page: one header, side menu with sections | `plugin/ui/src/frame/AppFrame.tsx` | REF-E8, REF-E9 |
 | PT-12 | Time chart | Each chart over time: amounts per month against a budget, a balance with a forecast, a value and its average | `plugin/ui/src/chart/TimeChart.tsx` | REF-E5 |
 | PT-13 | Year grid | A grid of categories × the months of one year: booked amounts, budget and differences, with sums | `plugin/ui/src/grid/MonthGrid.tsx` | — |
 
@@ -217,18 +217,43 @@ filters, statuses and actions.
 
 ## PT-11: App frame
 
-- **Structure:** `EuiPageTemplate` with `.Sidebar`, `.Header` and `.Section`, not plain `EuiPage`.
-  Header row 1 (dark): logo, sitewide search, help. Header row 2 (light): one row of breadcrumbs,
-  the last item is not a link (PG-2), and one page link on the right. The side menu is
-  `EuiSideNav` with a heading, groups with bold titles and links. The current link is bold and has
-  `aria-current="page"` (CR-4). On small screens, the side menu has its own button "Menü öffnen".
-  No footer, no hamburger menu.
+Spec #131 changed this pattern ([ADR 0010](../adr/0010-app-frame-one-header-five-sections.md)).
+
+- **Structure:** one fixed `EuiHeader` with `theme="default"`: the header is white in the light
+  mode and has a line below it. Then `EuiPageTemplate` with
+  `.Sidebar`, `.Header` and `.Section`, not plain `EuiPage`. No second header row, no
+  breadcrumbs, no search for pages in the header, no footer, no hamburger menu (PG-2).
+  - **Header, left side:** the logo link "Beancount" with an icon, to the start page. Then a
+    vertical line. Then the book button: the name of the open book and a down arrow. The book
+    button opens a popover with the title "Haushaltsbücher", the list of books and one sentence
+    that tells the chat command for a new book (L-22).
+  - **Header, right side, from the right:** the user menu (an avatar), the docs link, the
+    changelog link, the language control, the high contrast toggle, the dark or light toggle.
+    Each control is an icon button with an accessible name. The user menu and the language
+    control open a popover and have no tooltip. Each other control has a tooltip (A-11). The
+    label of a toggle names the action (A-12). The two links leave the app (A-13). The docs link is the
+    help control of the app (H-12). It is an exception to H-15a: the developer asked for a link
+    to the docs pages.
+  - **Side menu:** `EuiSideNav` with section labels and links. A section label has an icon and
+    is not a link. Each link of each section is always visible. The current link has `isSelected`
+    and `aria-current="page"`: EUI marks it with more than a color (CR-4). The side menu has no visible heading: it has
+    `aria-label="Navigation"`, because the header shows the open book.
+  - **Content:** the page header with the title (PG-1), then the page. A fully empty page shows
+    only a centered empty state (ST-3). A sub-page has the link "Zurück zu (Seite)" above its
+    title (PG-2).
+  - **Small screens:** the side menu collapses to a button with the text "Menü öffnen". The
+    text is "Menü schließen" while the menu is open. Below the breakpoint `m`, the header keeps
+    the logo link, the book button and the user menu. The 2 toggles and the 2 links move into
+    the user menu as menu items with a text. The user menu shows the language as a text below
+    its items.
 - **Base:** `AppFrame` in `plugin/ui/src/frame/AppFrame.tsx`. The menu comes from a configuration
-  object (`MenuConfig` in `plugin/ui/src/frame/menu.ts`). Model: REF-E5, REF-E8.
-- **Rules:** `pages` (PG-2), `implementation` (IM-1: page template and side nav), `text` (CR-2 for
-  the names of icon buttons).
-- **Typical decisions:** Which groups and links does the menu have? Which page link goes into
-  header row 2? Do not mix linked and not linked root items of the menu (REF-E8).
+  object (`MenuConfig` in `plugin/ui/src/frame/menu.ts`). The app and the catalog page use the
+  same frame. Model: REF-E8, REF-E9.
+- **Rules:** `pages` (PG-1, PG-2, PG-12, PG-14, PG-15), `implementation` (IM-1: app frame,
+  `EuiProvider`, header popover, `EuiAvatar`), `text` (CR-2, A-11 to A-13, L-22), `glossary`
+  (the labels of the sections and links).
+- **Typical decisions:** Which sections and links does the menu have? Which icon does a section
+  have? Do not mix linked and not linked root items of the menu (REF-E8).
 
 ## PT-12: Time chart
 
