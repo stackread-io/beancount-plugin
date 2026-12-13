@@ -18,6 +18,15 @@ This module gives the German term for each target group.
 first is "Budget" and the second is "Plan". Do not use "Plan" for the amounts of a period in
 their UI text.
 
+"Notiz" is the note on a transaction or a difference. The `note` directive of the book is a
+different thing: its term is "Kontonotiz". Do not use "Notiz" for it (V-11).
+
+The chart of accounts has two groups. The label of a group is the plural of the term of the
+target group. For "Private": "Konten" for the accounts under `Assets` or `Liabilities`,
+"Kategorien" for the accounts under `Expenses` or `Income`. In a compound word and in the name
+of the menu section, "Konto" is each account of the book: "Kontenplan", "Konto eröffnet",
+"Kontonotiz", "Konten".
+
 The UI does not select a term yet. Spec #12 brings the terms into the UI.
 
 ## Terms of the target groups
@@ -28,6 +37,7 @@ Its heading is the German name of the target group.
 | Term (Beancount) | Private | Projektmanager | Kleinunternehmen |
 | --- | --- | --- | --- |
 | Account under `Expenses` or `Income` | Kategorie | Kategorie | Buchungskonto |
+| Account under `Assets` or `Liabilities` | Konto | Konto | Bestandskonto |
 | `Expenses` | Ausgaben | Kosten | Aufwand |
 | `Income` | Einnahmen | Einnahmen | Erlöse |
 | Plan for a period | Budget | Budget | Plan |
@@ -43,7 +53,13 @@ Its heading is the German name of the target group.
 | Balance of the booked transactions | Gebucht | Gebucht | Gebucht |
 | Note on a transaction or a difference (`narration`, metadata) | Notiz | Kommentar | Anmerkung |
 | Way to a goal: steps and amounts over more than one period | Plan | Plan | Zielplan |
-| List of all transactions in the order of their dates | Journal | Journal | Journal |
+| List of all entries of the book in the order of their dates: transactions, balance checks, account notes, documents | Journal | Journal | Journal |
+| Entry of the type `transaction` | Buchung | Buchung | Buchung |
+| Entry of the type `balance`: a check of the balance of an account on a date | Saldoprüfung | Saldoprüfung | Saldoprüfung |
+| Entry of the type `note`: a dated note on an account | Kontonotiz | Kontonotiz | Kontonotiz |
+| Entry of the type `document`: a file that belongs to an account | Dokument | Dokument | Dokument |
+| Entry of the type `open` | Konto eröffnet | Konto eröffnet | Konto eröffnet |
+| Entry of the type `close` | Konto geschlossen | Konto geschlossen | Konto geschlossen |
 | List of all accounts of the book (`open`) | Kontenplan | Kontenplan | Kontenplan |
 | Dated events of the book that are not transactions (`event`) | Ereignisse | Ereignisse | Ereignisse |
 | Payment that repeats at a fixed interval | Dauerauftrag | Dauerauftrag | Dauerauftrag |
