@@ -1,7 +1,7 @@
 # Environment variables
 
-The plugin reads one environment variable and sets one variable of Beancount. You do not need
-either for normal use.
+The plugin reads two environment variables and sets one variable of Beancount. You do not need
+them for normal use.
 
 ## `BEANCOUNT_BOOK`
 
@@ -40,6 +40,21 @@ saved directory. To see the directory that the plugin uses, ask Claude "where is
 Claude uses [`book_location`](mcp-tools.md#book_location).
 
 Concept: [Location of your data](../learn.md#location-of-your-data)
+
+## `BEANCOUNT_UI_NO_BROWSER`
+
+If it is set, [`open_ui`](mcp-tools.md#open_ui) does not open the browser. The tool still starts
+the local web server and returns the address of the page. This variable is for developers and
+for automatic tests.
+
+| Value | Meaning | Default |
+| --- | --- | --- |
+| Any value that is not empty, also `0` | `open_ui` does not open the browser. Its result has `opened` `false`. | Not set |
+
+Set the variable before you start the Claude desktop app. You can also set it in the `env` block
+of the plugin file `.mcp.json`.
+
+Concept: [Where the plugin works](../learn.md#where-the-plugin-works)
 
 ## `BEANCOUNT_DISABLE_LOAD_CACHE`
 

@@ -19,7 +19,8 @@
 // name; the button of a popover has none), A-13 and A-4 (a link that leaves the app opens a new tab
 // with rel="noreferrer"), L-22 (the slash command in code format inside the sentence), PG-12
 // (keyboard), PG-14 (display modes), A-12 (a toggle that names its action), AP-15 and B-7 (only
-// theme tokens), V-11 and the glossary ("Haushaltsbuch").
+// theme tokens), V-11 and the glossary ("Haushaltsbuch"), E-16 (the error banner of the app is at
+// the top of the page, above the page header: `banner`, ADR 0011).
 // Display modes (PG-14): 2 toggles change the color mode and the high contrast mode. The label
 // of a toggle names the action, so it has no aria-pressed (A-12, header page: use isSelected only
 // when the text does not change between the states). The state comes from useEuiTheme().
@@ -71,6 +72,11 @@ export interface AppFrameProps {
   userName?: string;
   /** The target of "Einstellungen öffnen" in the user menu. */
   settingsHash?: string;
+  /**
+   * One optional banner at the top of the page, above the page header: the error banner of the
+   * app (E-16). Give an EuiPageTemplate.Section element, or nothing.
+   */
+  banner?: ReactNode;
   /** The page: EuiPageTemplate.Header and EuiPageTemplate.Section elements. */
   children: ReactNode;
 }
@@ -325,6 +331,7 @@ export function AppFrame({
   bookName,
   userName = 'Benutzer',
   settingsHash = SETTINGS_HASH,
+  banner,
   children,
 }: AppFrameProps) {
   const { euiTheme } = useEuiTheme();
@@ -418,6 +425,7 @@ export function AppFrame({
             items={sideNavItems}
           />
         </EuiPageTemplate.Sidebar>
+        {banner}
         {children}
       </EuiPageTemplate>
     </>

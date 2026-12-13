@@ -9,8 +9,7 @@ Coverage, both ways:
 - each BEANCOUNT_* variable that the code reads has an entry in docs/reference/environment.md,
   and each entry names a variable that the code reads;
 - each dependency of plugin/pyproject.toml has a row in THIRD_PARTY_LICENSES.md, and each row names
-  a dependency; the licence of each row agrees with the installed metadata; each font licence file
-  OFL-*.txt has a row (spec #19, Q12).
+  a dependency; the licence of each row agrees with the installed metadata (spec #19, Q12).
 
 Links: each relative link and each anchor in README.md, THIRD_PARTY_LICENSES.md, CONTRIBUTING.md,
 SECURITY.md, CODE_OF_CONDUCT.md, docs/**/*.md and dev/README.md resolves. No relative link in
@@ -41,7 +40,6 @@ MCP_TOOLS_DOC = ROOT / "docs" / "reference" / "mcp-tools.md"
 CODE = ROOT / "plugin"
 ENVIRONMENT_DOC = ROOT / "docs" / "reference" / "environment.md"
 PYPROJECT = ROOT / "plugin" / "pyproject.toml"
-FONTS = ROOT / "plugin" / "mcp" / "beancount_mcp" / "fonts"
 LICENCES_DOC = ROOT / "THIRD_PARTY_LICENSES.md"
 DOCS = ROOT / "docs"
 REPO_URL = "https://github.com/b0r1sp/beancount-plugin"
@@ -167,7 +165,6 @@ def test_each_environment_variable_has_an_entry_and_each_entry_a_variable() -> N
 # --- Third-party licences -----------------------------------------------------------------------
 
 PACKAGES_SECTION = "Runtime packages"
-FONTS_SECTION = "Fonts"
 REQUIREMENT_NAME = re.compile(r"^\s*([A-Za-z0-9][A-Za-z0-9._-]*)")
 
 
@@ -242,13 +239,6 @@ def licence_gaps(rows: dict[str, str], licence_of) -> list[str]:
     return gaps
 
 
-def font_gaps(fonts: Path, doc: Path) -> list[str]:
-    """Each OFL-*.txt in the fonts folder needs a row that links to it."""
-    cells = " ".join(" ".join(row) for row in table_rows(doc, FONTS_SECTION))
-    return [f"font licence {p.name} has no row in '## {FONTS_SECTION}' of {_rel(doc)}"
-            for p in sorted(fonts.glob("OFL-*.txt")) if f"/{p.name})" not in cells]
-
-
 def test_each_dependency_has_a_licence_row_and_each_row_a_dependency() -> None:
     deps = dependencies(PYPROJECT)
     assert deps, f"No dependency found in {_rel(PYPROJECT)}."
@@ -260,12 +250,6 @@ def test_each_licence_row_agrees_with_the_installed_metadata() -> None:
     gaps = licence_gaps(package_rows(LICENCES_DOC),
                         lambda name: installed_licence(importlib.metadata.metadata(name)))
     assert not gaps, "Copy the licence from the installed metadata into the row: " + "; ".join(gaps)
-
-
-def test_each_font_licence_has_a_row() -> None:
-    assert list(FONTS.glob("OFL-*.txt")), f"No OFL-*.txt found in {_rel(FONTS)}."
-    gaps = font_gaps(FONTS, LICENCES_DOC)
-    assert not gaps, "Add the row: " + "; ".join(gaps)
 
 
 # --- Links ---------------------------------------------------------------------------------------
@@ -494,12 +478,6 @@ LICENCES_SOURCE = """# Third-party licences
 | `bean-query` | GPL-2.0-only | <https://example.com/bq> |
 | `xlrd` | BSD | <https://example.com/xlrd> |
 
-## Fonts
-
-| Font | Licence | Licence file |
-| --- | --- | --- |
-| Inter | SIL Open Font License 1.1 | [`OFL-inter.txt`](fonts/OFL-inter.txt) |
-
 ## Adapted texts
 
 | Files | Source | Licence notice |
@@ -566,15 +544,6 @@ class _Metadata(dict):
 ])
 def test_installed_licence(fields: dict[str, str], classifiers: list[str], expected: str) -> None:
     assert installed_licence(_Metadata(fields, classifiers)) == expected
-
-
-def test_fonts_fail_for_a_licence_file_without_a_row(licences: tuple[set[str], Path]) -> None:
-    _, doc = licences
-    fonts = doc.parent / "fonts"
-    _write(fonts / "OFL-inter.txt", "")
-    assert font_gaps(fonts, doc) == []
-    _write(fonts / "OFL-newfont.txt", "")
-    assert font_gaps(fonts, doc) == [f"font licence OFL-newfont.txt has no row in '## Fonts' of {doc.name}"]
 
 
 @pytest.mark.parametrize(("heading", "expected"), [

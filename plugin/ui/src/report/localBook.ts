@@ -1,6 +1,9 @@
 // Reads the text of a local book (src/data/local.json, PT-0). No EUI component (IM-1).
 // tools/export_report_ui.py writes the file. It has the shape of the type `Book` (types.ts).
-// The page shows the error of a file that cannot be read in its error banner (E-16).
+// The result of the tool `report_book` passes the same reader: one contract for the file and the
+// tool (ADR 0011). The page shows the error of a file that cannot be read in its error banner
+// (E-16).
+import type { ReportBook } from '../api/types.gen';
 import type { Book, CategoryGroup, CategoryKind, LoadError } from './types';
 
 export type LocalBookResult = { book: Book } | { error: LoadError };
@@ -20,7 +23,8 @@ const isDate: Check = (value) =>
 const isOneOf = (values: readonly string[]): Check => (value) => values.includes(value as string);
 const isListOf = (check: Check, length?: number): Check => (value) =>
   Array.isArray(value) && (length === undefined || value.length === length) && value.every(check);
-const isOptional = (check: Check): Check => (value) => value === undefined || check(value);
+// The file has no key for an empty value. The tool gives null.
+const isOptional = (check: Check): Check => (value) => value === undefined || value === null || check(value);
 const isObject = (value: unknown): value is Record<string, unknown> =>
   typeof value === 'object' && value !== null && !Array.isArray(value);
 
@@ -94,6 +98,17 @@ export function errorLine(text: string, message: string): number | null {
   return null;
 }
 
+/**
+ * The book of the page from the result of the tool `report_book`, or from the content of
+ * `local.json`: a schedule of each year has no `year` (the tool gives null).
+ */
+export function bookOfResult(result: ReportBook | Book): Book {
+  return {
+    ...result,
+    schedules: result.schedules.map(({ year, ...schedule }) => (year == null ? schedule : { ...schedule, year })),
+  };
+}
+
 /** Read the text of `local.json`: the book, or the error for the error banner. */
 export function parseLocalBook(text: string): LocalBookResult {
   let value: unknown;
@@ -105,5 +120,5 @@ export function parseLocalBook(text: string): LocalBookResult {
   // A file with a list or a single value in place of the book has no entry to name.
   if (!isObject(value)) return { error: { line: null } };
   const entry = firstWrongEntry(value);
-  return entry ? { error: { line: null, entry } } : { book: value as unknown as Book };
+  return entry ? { error: { line: null, entry } } : { book: bookOfResult(value as unknown as Book) };
 }
