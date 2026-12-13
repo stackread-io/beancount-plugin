@@ -9,3 +9,5 @@ __pycache__/
 reports/
 *.xlsx
 *.html
+# The shipped page of the browser UI is package data (plugin/ui/README.md, "The shipped page").
+!mcp/beancount_mcp/webui/**

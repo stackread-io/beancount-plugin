@@ -27,6 +27,7 @@ Run these commands in `plugin/ui/`:
 | `npm run dev` | Starts both pages. The app is on <http://localhost:5173/>: the page "Bericht" on `#bericht/ausgaben`, `#bericht/einnahmen` and `#bericht/unterschiede`, a view of its year grid on `#bericht/ausgaben/unterschied`, the lists on `#buchungen` and `#regeln`. The catalog page is on <http://localhost:5173/katalog.html#rahmen>: the lists on `#buchungen` and `#regeln`, the grouped table with trend on `#trend`, the four time charts on `#zeitverlauf`, the two year grids on `#monatsraster`. `#details` opens the details of the newest transaction. |
 | `npm test` | Runs the unit tests (Vitest, Testing Library). |
 | `npm run build` | Runs the type check, then builds `index.html` and `katalog.html` into `dist/`. |
+| `npm run build:page` | Runs the type check, then builds the shipped page into `plugin/mcp/beancount_mcp/webui/` ([The shipped page](#the-shipped-page)). |
 
 `tools/check.sh` runs `npm run build` and `npm test` in step 3
 ([Tests](../../dev/README.md#tests)). `tools/check_ui_standard.py --all` checks the text of
@@ -145,6 +146,41 @@ The page has these states:
 
 To add a tab, add an entry to `TABS` in `ReportPage.tsx` and render its content in
 `ReportContent`. Do not show a tab without content.
+
+## The shipped page
+
+The end user has no Node.js. So git holds the built app "Haushaltsbuch" as package data of
+`beancount_mcp`: `plugin/mcp/beancount_mcp/webui/`. The tool `open_ui` serves this directory. The
+decisions are Q10 and Q30 of [spec #71](https://github.com/b0r1sp/beancount-plugin/issues/71).
+
+`npm run build:page` writes the directory. The mode `page` in `vite.config.ts` sets the build:
+
+| File | Content |
+| --- | --- |
+| `index.html` | The app. The build has no catalog page. |
+| `assets/index.js`, `assets/index.css` | The code and the styles of the app. |
+| `assets/icons.js` | All icons of EUI in one chunk. Without this rule, each icon is one file. |
+| `LICENSES.txt` | The licence notice of each npm package in the bundle. `scripts/pageLicenses.mjs` writes it. |
+| `sources.sha256` | The hash of the sources of the build. `scripts/page-hash.mjs` writes it. |
+
+The file names have no hash, so a new build changes the same files. The server sends
+`Cache-Control: no-cache` with each file, so the browser does not use a file of an old build.
+
+The sources of the hash are the files in `src/`, `scripts/`, `index.html`, `package.json`,
+`package-lock.json`, `tsconfig.json` and `vite.config.ts` that git does not ignore.
+
+Rules:
+
+- The coordinator builds the page one time for each spec, in step 12 of `develop`
+  ([`coordinate.md`](../../.claude/skills/develop/coordinate.md#open-the-spec-pr-step-12)).
+- A ticket session does not commit `webui/`. Each build adds some megabytes to the repository, and
+  two builds on two branches give a merge conflict.
+- `tools/check.sh --page` fails when `sources.sha256` does not match the sources. The CI runs it
+  for a pull request to `main` ([Tests](../../dev/README.md#tests)).
+- Do not change a file in `webui/` by hand. Build it again.
+
+To see a change of `src/` through `open_ui` in a clone, run `npm run build:page`. Before a commit
+in a ticket session, undo the build: `git checkout -- plugin/mcp/beancount_mcp/webui`.
 
 ## Data of the book
 

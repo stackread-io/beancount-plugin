@@ -68,6 +68,8 @@ its `SKILL.md` and follow the steps.
   design and language standards, design catalogs, ADRs, research, architecture, workflow.
 - Update the docs in the same PR as the code (step 8 of `develop`).
 - Real book data stays local. Example: `plugin/ui/src/data/local.json` is in `.gitignore`.
+- In a ticket session, do not commit `plugin/mcp/beancount_mcp/webui/` (the built page). The
+  coordinator builds it in step 12 of `develop`.
 
 ## Mistakes that agents often make
 
