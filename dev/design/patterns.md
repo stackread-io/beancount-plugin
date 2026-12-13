@@ -337,7 +337,11 @@ The page has no model. Each message is a task that Claude runs in the Claude des
        message. The names are "Du" and "Claude" (V-1).
      - The input: a subdued area with a line at its upper edge. It has a field with a label, the
        limit of the content (V-18) and the send action as a text button with a verb and a noun
-       (CR-2). No icon button.
+       (CR-2). No icon button. When a result exists, the send button has no fill: the action
+       that applies the result is the primary button in view (S-9).
+
+     The fixed height of the panel is a size. No token of the theme fits it: record the value
+     in the plan.
   4. The results below the chat, and only when a result exists: facts, a chart (PT-12), tables
      in tabs (PG-3, PT-13). A draft without a result shows an empty state there (ST-1).
 - **Start state:** the page shows only the page header and the panel. The panel has one
@@ -349,7 +353,7 @@ The page has no model. Each message is a task that Claude runs in the Claude des
   | State | Meaning | Shows in the chat |
   | --- | --- | --- |
   | "Wartet auf Claude" | The task is stored. Claude did not take it yet. | The box "Claude antwortet in der Claude-App" with "Chat öffnen" and "Nachricht kopieren" |
-  | "Claude antwortet" | Claude runs the task. | An `EuiLoadingSpinner` and "Claude antwortet…" (ST-4, L-8) |
+  | "Claude antwortet" | Claude runs the task. | An `EuiLoadingSpinner` and "Claude antwortet…". One comment is a small area, so a spinner replaces the progress bar of ST-5 (ST-4, L-8) |
   | "Claude fragt" | Claude stored a question. | The question with numbered answers and one button for each answer (V-16, V-17) |
   | "Vorschlag liegt vor" | Claude stored a result. | The answer text. The results show below the chat. |
 
@@ -362,17 +366,14 @@ The page has no model. Each message is a task that Claude runs in the Claude des
   `EuiCommentList` and `EuiResizableContainer`. Do not copy the prototype
   (`plugin/ui/src/plan/` on the branch `proto/2026-12-13-plan-with-claude`). EUI has no chat
   component (REF-E10).
-- **Rules:** `pages` (B-3, PG-1, PG-3, PG-11, PG-12, S-9), `flows` (ST-1, ST-4 to ST-6, FL-1,
+- **Rules:** `pages` (B-3, PG-1, PG-3, PG-11, PG-12, S-9), `charts` (D-3, and the rules of PT-12), `flows` (ST-1, ST-4 to ST-6, FL-1,
   FL-6), `status` (HS-9, HS-10), `prevention` (P-2, P-3), `implementation` (CR-15, IM-1:
   `EuiCommentList`, `EuiResizableContainer`, `EuiComboBox`, `EuiTextArea`, `EuiLoadingSpinner`,
   `EuiDescriptionList`), `text` (CR-2, V-1, V-16 to V-18, L-8), `help` (H-16 to H-18, H-20b),
   `messages` (E-12 to E-14, E-20), `numbers`, `glossary`.
 - **Typical decisions:** Which task does Claude do, and which tool calculates and checks the
   result (PT-0)? Which examples does the combo box offer? Which results show below the chat?
-  Which action applies the result, and how does the end user undo it (FL-1)? When a result
-  exists, the send button of the chat has no fill: the action that applies the result is the
-  primary button in view (S-9). The fixed height of the panel is a size, and no token of the
-  theme fits it: record the value in the plan.
+  Which action applies the result, and how does the end user undo it (FL-1)?
 
 ## Examples: from a request to patterns
 

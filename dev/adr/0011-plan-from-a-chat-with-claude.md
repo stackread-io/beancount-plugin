@@ -117,10 +117,11 @@ Facts that limit the design:
   and a time function (F-13).
 - The build keeps the selected tab and the year of the grid in the URL hash (PG-3) and shows a
   toast after "Entwurf löschen" (ST-6). `review.md` lists these criteria (R1, R3, R7, R8, R14).
-- The standards get rows and rules in the first ticket: IM-1 rows for `EuiCommentList`,
-  `EuiComboBox`, `EuiTextArea`, `EuiDescriptionList`; a new pattern "Chat with Claude in a
-  page" (PT-14); rules for content that Claude writes (V-18) and for answer buttons of a
-  question (V-17) (gaps).
+- The standards get rows and rules in the first ticket (#182): the IM-1 rows for the
+  components of the chat; a new pattern "Chat with Claude in a page" (PT-14); rules for content
+  that Claude writes (V-18), for answer buttons of a question (V-17), for a workflow state
+  (HS-10), for a percent value (F-15) and for a time of day (F-16); changes of F-10, F-13 and
+  D-12 (gaps).
 - Blocked by spec #71 (base, `report_book`) for each ticket that reads or writes over HTTP.
 - Accepted conflicts and costs:
   - Each answer of the end user needs one step in the Claude desktop app. A grilling of 2

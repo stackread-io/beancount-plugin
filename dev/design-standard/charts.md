@@ -57,7 +57,8 @@ same way. The section numbers and rule identifiers are the same as in the origin
 - **D-12** For time axes, use two levels. The first level shows the small time steps. The second
   level shows the context: the year, the month or a larger unit. A month axis that covers more
   than one calendar year has the year as its second level. If the axis covers one calendar
-  year, the title names the year, and the axis has one level (D-14).
+  year, the title names the year, and the axis has one level (D-14). This is an exception to
+  D-12a.
 - **D-12a** Draw the second level as a darker grid line that continues under the axis. Put its
   label (for example "July 2023") under the first-level labels, at the right side of the line.
   Draw the first level as light grid lines. If there is only one context, put it as a second line

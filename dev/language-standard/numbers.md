@@ -59,12 +59,15 @@ report UI (`plugin/ui/src/format.ts`) and `docs/research/plan-forecast-variance.
 
 ### Percent
 
-- **F-15** Write a percent value as a number with a comma before the decimal places, a no-break
-  space and the percent sign (F-7): "12 %", "4,5 %". Do not write "12%" or "0,12".
+- **F-15** Write a percent value as a number, a no-break space and the percent sign (F-7):
+  "12 %". Put a comma before the decimal places: "4,5 %". Do not write "12%" or "0,12".
   - An interest rate has 1 decimal place at minimum and 2 at maximum: "4,0 %", "7,25 %".
   - A share and a change have no decimal places: "18 %". A change always shows its sign
     (F-4): "+105 %", "−12 %", "±0 %".
   - Show one value with one precision on all components of a page (F-5, V-11).
+
+- **F-16** Write a time of day as hours and minutes with a colon, in the 24-hour form: "14:05"
+  (D-13). Do not add "Uhr" in a table, a list or the header of a message.
 
 ### Accounts
 
@@ -75,7 +78,7 @@ report UI (`plugin/ui/src/format.ts`) and `docs/research/plan-forecast-variance.
 ### Implementation
 
 - **F-13** Use one shared format function for each type of value: amount, signed difference,
-  number, percent (F-15), date, time of day. Do not format a value inside a component.
+  number, percent (F-15), date (F-8), time of day (F-16). Do not format a value inside a component.
 - **F-14** Do not use `Intl.NumberFormat('de-AT', { style: 'currency' })` without a check. It gives
   "€ 1.234,56" (currency sign before the number) and groups plain numbers with a space
   ("1 234,5"). Both are not the format of F-1. Section 16 names the helper to use.
