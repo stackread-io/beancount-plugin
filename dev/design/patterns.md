@@ -236,8 +236,9 @@ Spec #131 changed this pattern ([ADR 0009](../adr/0009-app-frame-one-header-five
     title (PG-2).
   - **Small screens:** the side menu collapses to a button with the text "Menü öffnen". The
     text is "Menü schließen" while the menu is open. Below the breakpoint `m`, the header keeps
-    the logo link, the book button and the user menu. The other 5 controls move into the user
-    menu as menu items with a text.
+    the logo link, the book button and the user menu. The 2 toggles and the 2 links move into
+    the user menu as menu items with a text. The user menu shows the language as a text below
+    its items.
 - **Base:** `AppFrame` in `plugin/ui/src/frame/AppFrame.tsx`. The menu comes from a configuration
   object (`MenuConfig` in `plugin/ui/src/frame/menu.ts`). The app and the catalog page use the
   same frame. Model: REF-E8, REF-E9.
