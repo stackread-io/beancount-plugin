@@ -91,6 +91,17 @@ export function formatCount(value: number): string {
   return withMinusSign(countFormat.format(noNegativeZero(value, 0)));
 }
 
+// F-6: the units of an account that is not in euro. A share of a fund can have decimal places.
+const unitsFormat = new Intl.NumberFormat('de-DE', { maximumFractionDigits: 4 });
+
+/**
+ * Units with the code of their currency or commodity after the number: "12 FONDS",
+ * "1.234,56 USD", "−3 FONDS" (F-6, F-2, F-7). The UI does not convert the units.
+ */
+export function formatUnits(value: number, code: string): string {
+  return `${withMinusSign(unitsFormat.format(noNegativeZero(value, 4)))}${NBSP}${code}`;
+}
+
 /** Range of counts with an en dash without spaces: "1–25", "1.001–1.025" (F-10, F-13). */
 export function formatCountRange(from: number, to: number): string {
   return `${formatCount(from)}–${formatCount(to)}`;

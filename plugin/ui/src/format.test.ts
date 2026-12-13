@@ -9,6 +9,7 @@ import {
   formatMonthRange,
   formatCount,
   formatCountRange,
+  formatUnits,
   formatDate,
   formatWholeAmount,
   formatLongDate,
@@ -49,6 +50,16 @@ describe('formatCount (F-1)', () => {
   });
   it('uses the minus sign U+2212', () => {
     expect(formatCount(-12)).toBe(`${MINUS}12`);
+  });
+});
+
+describe('formatUnits (F-6, F-7)', () => {
+  it('writes the code after the number with a no-break space', () => {
+    expect(formatUnits(12, 'FONDS')).toBe(`12${NBSP}FONDS`);
+    expect(formatUnits(1234.56, 'USD')).toBe(`1.234,56${NBSP}USD`);
+  });
+  it('uses the minus sign U+2212', () => {
+    expect(formatUnits(-3, 'FONDS')).toBe(`${MINUS}3${NBSP}FONDS`);
   });
 });
 

@@ -25,13 +25,13 @@ The workflow that uses this catalog: `.claude/skills/feature-design/SKILL.md`.
 | PT-11 | App frame | The frame of each page: one header, side menu with sections | `plugin/ui/src/frame/AppFrame.tsx` | REF-E8, REF-E9 |
 | PT-12 | Time chart | Each chart over time: amounts per month against a budget, a balance with a forecast, a value and its average | `plugin/ui/src/chart/TimeChart.tsx` | REF-E5 |
 | PT-13 | Year grid | A grid of categories × the months of one year: booked amounts, budget and differences, with sums | `plugin/ui/src/grid/MonthGrid.tsx` | — |
-| PT-14 | Tree table | A hierarchy of rows with an amount for each row: the chart of accounts with balances | Planned: `plugin/ui/src/tree/` (spec #133) | REF-B4, REF-A8, REF-Y8 |
+| PT-14 | Tree table | A hierarchy of rows with an amount for each row: the chart of accounts with balances | `plugin/ui/src/tree/TreeTable.tsx` | REF-B4, REF-A8, REF-Y8 |
 | PT-15 | Timeline of events | A short list of dated events, the newest first: the `event` directives of the book | Planned: `plugin/ui/src/konten/` (spec #133) | REF-B2, REF-E10 |
 
-PT-7 to PT-13 are reusable components in the package [`plugin/ui/`](../../plugin/ui/README.md)
+PT-7 to PT-14 are reusable components in the package [`plugin/ui/`](../../plugin/ui/README.md)
 (spec #41, [ADR 0005](../adr/0005-eui-component-library.md); PT-12 and PT-13: spec #73,
-[ADR 0007](../adr/0007-report-in-plugin-ui.md)). PT-7 to PT-13 are built. The lists of PT-2, PT-4,
-PT-5 and PT-6 use PT-10. PT-14 and PT-15 are planned: spec #133 builds them
+[ADR 0007](../adr/0007-report-in-plugin-ui.md)). PT-7 to PT-14 are built. The lists of PT-2, PT-4,
+PT-5 and PT-6 use PT-10. PT-14 comes from spec #133. PT-15 is planned: spec #133 builds it
 ([ADR 0011](../adr/0011-accounts-tree-journal-events.md)).
 The reference IDs are in [`references.md`](references.md). They show where an earlier run saw the
 pattern. They are examples, not a model to copy.
@@ -344,8 +344,11 @@ one page: pagination cuts the groups apart (PG-13).
   only the color (CR-4, A-10). The token has the type as its `title`. The colors of the tokens of
   the account types are a recorded exception to HS-7. A test computes the contrast of each token
   in each display mode (PG-12, PG-14).
-- **Base:** planned in `plugin/ui/src/tree/`, on a custom `EuiTable` as `MonthGrid` (PT-13). The
-  first use is the chart of accounts in `plugin/ui/src/konten/` (spec #133,
+- **Base:** `TreeTable` in `plugin/ui/src/tree/TreeTable.tsx`, on a custom `EuiTable` as
+  `MonthGrid` (PT-13). `AccountToken` in `plugin/ui/src/tree/accountToken.tsx` has the one
+  mapping of the account types to their tokens. The steps are in
+  [Use TreeTable](../../plugin/ui/README.md#use-treetable). The catalog page "Baumtabelle" shows
+  it. The first use in the app is the chart of accounts in `plugin/ui/src/konten/` (spec #133,
   [ADR 0011](../adr/0011-accounts-tree-journal-events.md)). Not `EuiTreeView`: a node has one
   label, so the amounts do not align, and a click always toggles the node (REF-E10). Model:
   REF-B4.
