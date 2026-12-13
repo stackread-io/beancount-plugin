@@ -196,6 +196,8 @@ describe('App "Haushaltsbuch": pages', () => {
     // A planned page has no page below it (PG-15).
     expect(resolveHash('#budget/prognose/2027')).toMatchObject({ link: undefined, hasPage: false });
     expect(resolveHash('#budget/prognose/2027').planned).toBeUndefined();
+    // Only the exact hash of the link is the planned page: not with a slash at the end.
+    expect(resolveHash('#budget/prognose/')).toMatchObject({ link: undefined, hasPage: false });
     expect(resolveHash('#regeln').planned).toBeUndefined();
     expect(resolveHash('#budget/xyz')).toMatchObject({ link: undefined, hasPage: false });
     expect(resolveHash('#budget')).toMatchObject({ link: undefined, hasPage: false });
@@ -248,7 +250,7 @@ const PLANNED: Array<[label: string, hash: string, shows: string, untilThen: str
   [
     'Übersicht',
     '#budget/uebersicht',
-    'Diese Seite zeigt Budget, Ausgaben und Rest je Kategorie.',
+    'Diese Seite zeigt Budget, Ausgegeben und Unterschied zum Budget je Kategorie.',
     'Bis dahin zeigt der Jahresbericht diese Werte.',
   ],
   [
@@ -274,13 +276,13 @@ const PLANNED: Array<[label: string, hash: string, shows: string, untilThen: str
     'Neuer Plan',
     '#plan/neu',
     'Auf dieser Seite legst du einen Plan für ein Ziel an.',
-    'Bis dahin beschreibst du dein Ziel im Chat.',
+    'Bis dahin beschreibst du das Ziel im Chat.',
   ],
   [
     'Aktiver Plan',
     '#plan/aktiv',
-    'Diese Seite zeigt den freigegebenen Plan.',
-    'Bis dahin fragst du im Chat nach deinem Budget.',
+    'Diese Seite zeigt den aktiven Plan.',
+    'Bis dahin fragst du im Chat nach dem Plan.',
   ],
   [
     'Allgemein',
@@ -296,7 +298,12 @@ const PLANNED: Array<[label: string, hash: string, shows: string, untilThen: str
     'Bis dahin fragst du im Chat nach den Daueraufträgen.',
   ],
 ];
-const WITH_REPORT_ACTION = ['#budget/uebersicht', '#budget/prognose'];
+// The tab of the page "Jahresbericht" that has the values of the page today.
+const REPORT_TAB: Record<string, [hash: string, tab: string]> = {
+  '#budget/uebersicht': ['#bericht/unterschiede', 'Unterschiede'],
+  '#budget/prognose': ['#bericht/prognose', 'Prognose'],
+};
+const WITH_REPORT_ACTION = Object.keys(REPORT_TAB);
 
 describe('App "Haushaltsbuch": pages that a later spec builds (ST-1, CR-10)', () => {
   const main = () => within(screen.getByRole('main'));
@@ -335,17 +342,18 @@ describe('App "Haushaltsbuch": pages that a later spec builds (ST-1, CR-10)', ()
     if (WITH_REPORT_ACTION.includes(hash)) {
       // BU-4, S-9: one primary action.
       expect(links.map((link) => link.textContent)).toEqual(['Jahresbericht öffnen']);
-      expect(links[0]).toHaveAttribute('href', '#bericht/ausgaben');
+      expect(links[0]).toHaveAttribute('href', REPORT_TAB[hash][0]);
       expect(links[0].className).toMatch(/euiButton/);
     } else {
       expect(links).toEqual([]);
     }
   });
 
-  it.each(WITH_REPORT_ACTION)('opens the report from the action at %s', async (hash) => {
+  it.each(WITH_REPORT_ACTION)('opens the tab of the report with the values from the action at %s', async (hash) => {
     renderApp(hash);
     goTo(main().getByRole('link', { name: 'Jahresbericht öffnen' }).getAttribute('href')!);
     expect(await screen.findByRole('heading', { name: 'Jahresbericht 2026', level: 1 })).toBeInTheDocument();
+    expect(screen.getByRole('tab', { name: new RegExp(`^${REPORT_TAB[hash][1]}`) })).toHaveAttribute('aria-selected', 'true');
     expect(currentLinks()).toEqual(['Jahresbericht']);
   });
 

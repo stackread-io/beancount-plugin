@@ -12,7 +12,6 @@
 import { Fragment } from 'react';
 import { EuiButton, EuiCode, EuiPageTemplate } from '@elastic/eui';
 import { REPORT_TITLE } from '../report/ReportPage';
-import { APP_HOME } from './menu';
 import type { PlannedPageConfig, Sentence } from './planned';
 
 function SentenceText({ sentence }: { sentence: Sentence }) {
@@ -51,8 +50,8 @@ export function PlannedPage({ name, page }: PlannedPageProps) {
         </p>
       }
       actions={
-        page.reportAction ? (
-          <EuiButton fill href={APP_HOME}>
+        page.reportHash ? (
+          <EuiButton fill href={page.reportHash}>
             {REPORT_TITLE} öffnen
           </EuiButton>
         ) : undefined

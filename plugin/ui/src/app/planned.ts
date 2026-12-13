@@ -17,27 +17,28 @@ export interface PlannedPageConfig {
   /** Sentence 1: what the page shows. Sentence 2: what the user does until the page exists. */
   sentences: readonly [Sentence, Sentence];
   /**
-   * True: the page "Jahresbericht" shows these values today, so the empty state has the action
-   * that opens it. Not set: only the chat has the action, so the empty state has no button (ST-2).
+   * The hash of the tab of the page "Jahresbericht" that shows these values today. The empty
+   * state has the action that opens it. Not set: only the chat has the action, so the empty state
+   * has no button (ST-2).
    */
-  reportAction?: boolean;
+  reportHash?: string;
 }
 
 /** The empty state of each hash of the side menu whose page a later spec builds. */
 export const plannedPages: Readonly<Record<string, PlannedPageConfig>> = {
   '#budget/uebersicht': {
     sentences: [
-      ['Diese Seite zeigt Budget, Ausgaben und Rest je Kategorie.'],
+      ['Diese Seite zeigt Budget, Ausgegeben und Unterschied zum Budget je Kategorie.'],
       ['Bis dahin zeigt der Jahresbericht diese Werte.'],
     ],
-    reportAction: true,
+    reportHash: '#bericht/unterschiede',
   },
   '#budget/prognose': {
     sentences: [
       ['Diese Seite zeigt, wie sich die Konten entwickeln.'],
       ['Bis dahin zeigt der Jahresbericht die Prognose.'],
     ],
-    reportAction: true,
+    reportHash: '#bericht/prognose',
   },
   '#konten/kontenplan': {
     sentences: [
@@ -54,13 +55,13 @@ export const plannedPages: Readonly<Record<string, PlannedPageConfig>> = {
   '#plan/neu': {
     sentences: [
       ['Auf dieser Seite legst du einen Plan für ein Ziel an.'],
-      ['Bis dahin beschreibst du dein Ziel im Chat.'],
+      ['Bis dahin beschreibst du das Ziel im Chat.'],
     ],
   },
   '#plan/aktiv': {
     sentences: [
-      ['Diese Seite zeigt den freigegebenen Plan.'],
-      ['Bis dahin fragst du im Chat nach deinem Budget.'],
+      ['Diese Seite zeigt den aktiven Plan.'],
+      ['Bis dahin fragst du im Chat nach dem Plan.'],
     ],
   },
   '#einstellungen/allgemein': {
