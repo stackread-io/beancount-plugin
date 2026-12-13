@@ -10,7 +10,7 @@ The package has two pages:
 
 | Page | Entry | Content |
 | --- | --- | --- |
-| `index.html` | `src/main.tsx` | The app "Haushaltsbuch": the page "Bericht" and the lists "Buchungen" and "Regeln" inside `AppFrame`. The list "Regeln" shows the rules of the book ([Data of the book](#data-of-the-book)). The page "Bericht" and the list "Buchungen" show a demo household, or a local book ([Show a local book](#show-a-local-book)). The decisions are in spec #73, [ADR 0007](../../dev/adr/0007-report-in-plugin-ui.md) and [ADR 0010](../../dev/adr/0010-browser-ui-on-the-mcp-server.md). |
+| `index.html` | `src/main.tsx` | The app "Haushaltsbuch": the page "Bericht" and the lists "Buchungen" and "Regeln" inside `AppFrame`. The lists "Buchungen" and "Regeln" show the transactions and the rules of the book ([Data of the book](#data-of-the-book), [The list "Buchungen"](#the-list-buchungen)). The page "Bericht" shows a demo household, or a local book ([Show a local book](#show-a-local-book)). The decisions are in spec #73, [ADR 0007](../../dev/adr/0007-report-in-plugin-ui.md) and [ADR 0010](../../dev/adr/0010-browser-ui-on-the-mcp-server.md). |
 | `katalog.html` | `src/katalog.tsx` | The catalog page: each component with demo data. |
 
 The tool `open_ui` of the MCP server serves the built app to the browser of the end user
@@ -55,10 +55,10 @@ Run these commands in `plugin/ui/`:
 | `src/event/ThresholdChart.tsx` | `ThresholdChart` (PT-9): actual and plan over time, a band above the threshold and a marker. A configuration of `TimeChart`. |
 | `src/chart/TimeChart.tsx` | `TimeChart` (PT-12): a panel with a header, one chart over time, a legend from 2 entries and a text line. One configuration object sets the series, the bands, the reference lines and the markers. |
 | `src/grid/MonthGrid.tsx` | `MonthGrid` (PT-13): a grid of rows × the 12 months of one year on a custom `EuiTable`, with year columns, group rows with sums, a footer row, a count line and an optional popover with terms. `sumRows()` gives the sums of some rows. |
-| `src/format.ts` | Shared format functions for amounts, whole amounts, signed differences (`formatSignedAmount()`), amounts on an axis (`formatAxisAmount()`), counts, count ranges, changes, changes or "Neu", dates, long dates, months, month names without the year (`formatMonthName()`), short months (`formatShortMonth()`) and ranges of months (F-13), and `dayTimestamp()` for the x values of a time chart. |
+| `src/format.ts` | Shared format functions for amounts, whole amounts, signed differences (`formatSignedAmount()`), amounts in a different currency (`formatCurrencyAmount()`, F-6), amounts on an axis (`formatAxisAmount()`), counts, count ranges, changes, changes or "Neu", dates, long dates, months, month names without the year (`formatMonthName()`), short months (`formatShortMonth()`) and ranges of months (F-13), and `dayTimestamp()` for the x values of a time chart. |
 | `src/i18n.ts` | German texts for the English defaults of EUI (CR-1). |
 | `src/mount.tsx` | `mount()`: the shared start of the two pages with `EuiProvider`, the German texts and the CSS file of `@elastic/charts`. |
-| `src/app/` | The app "Haushaltsbuch". `App.tsx` follows `location.hash`; `appPages` maps each hash to its page. `menu.ts` has the side menu: "Übersicht › Bericht", "Daten › Buchungen, Regeln". `RegelnPage.tsx` and `regeln.ts` are the list "Regeln" with the rules of the book. `PageState.tsx` has the states of a page without data, `ConnectionBanner.tsx` the error banner of the app, `bundledIcons.ts` the icons that show without a server. The list "Buchungen" uses `BuchungenPage` of `src/catalog/ListDemoPage.tsx` without the control "Zustand im Katalog". |
+| `src/app/` | The app "Haushaltsbuch". `App.tsx` follows `location.hash`; `appPages` maps each hash to its page. `menu.ts` has the side menu: "Übersicht › Bericht", "Daten › Buchungen, Regeln". `RegelnPage.tsx` and `regeln.ts` are the list "Regeln" with the rules of the book. `BuchungenPage.tsx`, `buchungen.ts` and `BuchungDetails.tsx` are the list "Buchungen" with the transactions of the book and the details of one transaction ([The list "Buchungen"](#the-list-buchungen)). `PageState.tsx` has the states of a page without data, `ConnectionBanner.tsx` the error banner of the app, `bundledIcons.ts` the icons that show without a server. |
 | `src/api/` | The client of the MCP tools: `callTool()` in `client.ts` and the generated types in `types.gen.ts`. See [Data of the book](#data-of-the-book). |
 | `src/data/` | The data layer: the interface `DataSource`, `httpSource`, `demoSource`, `BookDataProvider` and the hook `useBookData()`. See [Data of the book](#data-of-the-book). |
 | `src/account.ts` | `accountLabels()`: the label of each account of one list (F-12). The label is the last part of the account, or more parts when two accounts of the list have the same last part. |
@@ -153,7 +153,7 @@ A page of the app reads the book through three layers
 | --- | --- | --- |
 | Client | `src/api/client.ts` | `callTool(name, args)`: one `POST /mcp` for one MCP tool. It gives the typed result of the tool, or throws a `ToolError` with a kind: `noAnswer`, `refused` (403 or 421) or `tool`. A call without an answer within 20 seconds is `noAnswer`. |
 | Client | `src/api/types.gen.ts` | The result type and the argument type of each tool of `HTTP_TOOLS`. `tools/gen_ui_types.py` writes the file from the Pydantic models of the tools. Do not edit it. |
-| Data layer | `src/data/DataSource.ts` | The interface `DataSource`: one method for each kind of data, for example `rules()`, and `bookVersion()`. |
+| Data layer | `src/data/DataSource.ts` | The interface `DataSource`: one method for each kind of data (`rules()`, `transactions()`), and `bookVersion()`. |
 | Data layer | `src/data/httpSource.ts` | `httpSource`: each method calls one tool. The built page uses it (`src/main.tsx`). |
 | Data layer | `src/data/demoSource.ts` | `demoSource`: demo data without a server. `npm run dev` and the unit tests use it. The catalog page does not read the book. |
 | Data layer | `src/data/BookData.tsx` | `BookDataProvider` and the hook `useBookData(key, load)`. The comment at the top of the file tells how they work. |
@@ -187,6 +187,52 @@ To give a new page the data of the book:
    Example: `src/app/RegelnPage.tsx`.
 6. Show the short name of an account with `accountLabels()` and the full account in a tooltip:
    `tooltip` of a `text` column (F-12).
+
+## The list "Buchungen"
+
+The page `#buchungen` shows each transaction of the book in `ListPage` (PT-10), the newest first
+(PG-9). It reads `DataSource.transactions()`, which calls the tool
+[`list_transactions`](../../docs/reference/mcp-tools.md#list_transactions) without a period. The
+page only reads: it has no header action, no row action and no bulk action (spec #71, Q7).
+
+`transactionRows()` in `src/app/buchungen.ts` is the row function. It makes one row from one
+transaction. An own account is an account under `Assets` or `Liabilities`. Each other account is
+an other account.
+
+| Column | Value |
+| --- | --- |
+| "Datum" | The date of the transaction. |
+| "Empfänger" | The payee. Without a payee: the narration. Without both: "Ohne Empfänger". The cell is the link that opens the details. The field "Empfänger" of the details shows only the payee, or "Keiner". |
+| "Kategorie" | The label of the one other account from `accountLabels()`, with the full account in a tooltip (F-12). "Mehrere Kategorien" for 2 or more other accounts. "Umbuchung" for a transfer: a transaction with postings only on own accounts. |
+| "Notiz" | The narration. The column is hidden when the list opens. |
+| "Schlagwörter" | The tags. |
+| "Status" | "Offen" for the flag `!`, "Gebucht" for each other flag. |
+| "Betrag" | The sum of the postings on own accounts in the operating currency of the book. An outflow is negative (F-3). A transfer shows the amount of its first posting in the operating currency as an absolute value. Without such a posting in the operating currency, the cell is empty: the page does not convert a currency (F-6). |
+
+The column "Betrag" gives its `amount` column the operating currency of the book (`currency` of
+`ListColumn`). A book with a different operating currency than the euro shows the ISO code after
+the number (F-6).
+
+`BuchungDetails` in `src/app/BuchungDetails.tsx` shows one transaction in `DetailFlyout` (PT-8),
+with the tab "Übersicht" only (spec #71, Q9): the status, the amount, the category, the fields
+and each posting with its full account. A posting in a different currency shows the ISO code
+after the number (`formatCurrencyAmount()`).
+
+The hash keeps the open row and the search text (PG-3): `#buchungen/<id>?q=<search text>`. `<id>`
+is the `id` of the transaction from `list_transactions`. For an `<id>` that the book does not
+have, the page shows the list without details. After a change of the book, the page keeps the
+search, the sort and the open row (HS-10).
+
+The page has these states:
+
+| State | Result |
+| --- | --- |
+| The data loads | The skeleton of `ListTable` with the label "Buchungen werden geladen" (ST-4). |
+| The book has no transaction | The empty state "Noch keine Buchungen" without a button. Its text tells to import a statement in the chat with `/beancount:ingest` (ST-2). |
+| No book, or the first load fails | The page header and `PageState` ([Data of the book](#data-of-the-book)). |
+
+The demo list of the catalog page (`katalog.html#buchungen`) stays a demo with actions:
+`BuchungenPage` in `src/catalog/ListDemoPage.tsx` and `src/demo/buchungen.ts`.
 
 ## Show a local book
 

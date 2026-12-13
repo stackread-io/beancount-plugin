@@ -11,7 +11,6 @@
 // source in the built page (src/main.tsx) and the demo source in `npm run dev` and in the tests.
 import { useEffect, useState, type ComponentType } from 'react';
 import { EuiButton, EuiPageTemplate } from '@elastic/eui';
-import { BuchungenPage } from '../catalog/ListDemoPage';
 import { BookDataProvider } from '../data/BookData';
 import type { DataSource } from '../data/DataSource';
 import { demoSource } from '../data/demoSource';
@@ -19,14 +18,14 @@ import { AppFrame } from '../frame/AppFrame';
 import { menuLinks } from '../frame/menu';
 import { REPORT_HASH, reportCrumbs, ReportPage } from '../report/ReportPage';
 import { ConnectionBanner } from './ConnectionBanner';
+import { BUCHUNGEN_HASH, BuchungenPage } from './BuchungenPage';
 import { APP_HOME, appMenu } from './menu';
 import { RegelnPage } from './RegelnPage';
 
-// The page "Regeln" shows the rules of the book (spec #71). The page "Buchungen" uses the list
-// configuration of src/demo/ (spec #73, Q2) until it reads the book.
+// The pages "Buchungen" and "Regeln" show the transactions and the rules of the book (spec #71).
 const appPages: Record<string, ComponentType<{ subPath?: string }>> = {
   [REPORT_HASH]: ReportPage,
-  '#buchungen': ({ subPath }) => <BuchungenPage subPath={subPath} stateControl={false} />,
+  [BUCHUNGEN_HASH]: BuchungenPage,
   '#regeln': RegelnPage,
 };
 

@@ -35,6 +35,7 @@ MCP_HEADERS = {"Accept": "application/json, text/event-stream", "Content-Type": 
 HTTP_TOOL_ARGUMENTS: dict[str, dict] = {
     "book_version": {},
     "list_rules": {},
+    "list_transactions": {},
 }
 
 

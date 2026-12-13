@@ -101,13 +101,14 @@ describe('App "Haushaltsbuch"', () => {
     expect(screen.queryByText('Die Verbindung zum Buch ist unterbrochen')).not.toBeInTheDocument();
   });
 
-  it('opens a list with its search text and an open row: "#buchungen/b-60?q=…" (spec #81, Q7)', async () => {
+  it('opens a list with its search text and an open row: "#buchungen/demo-58?q=…" (spec #81, Q7)', async () => {
     // Queries by selector: a query by role in the full app is slow in jsdom.
     const flyout = () => document.querySelector('.euiFlyout');
     const search = () => document.querySelector<HTMLInputElement>('input[type="search"][aria-label="Buchungen durchsuchen"]');
-    renderApp('#buchungen/b-60?q=status%3Aoffen');
+    renderApp('#buchungen/demo-58?q=status%3Aoffen');
+    // The list shows after the first load of the data.
+    expect(await screen.findByText('1–10 von 10 Buchungen')).toBeInTheDocument();
     expect(search()).toHaveValue('status:offen');
-    expect(screen.getByText('1–10 von 10 Buchungen')).toBeInTheDocument();
     await waitFor(() => expect(flyout()).not.toBeNull());
     // The row closes; the search text stays in the hash and in the field.
     fireEvent.click(flyout()!.querySelector('button[aria-label="Details schließen"]')!);
@@ -115,6 +116,13 @@ describe('App "Haushaltsbuch"', () => {
     expect(window.location.hash).toBe('#buchungen?q=status%3Aoffen');
     expect(search()).toHaveValue('status:offen');
     expect(screen.getByText('1–10 von 10 Buchungen')).toBeInTheDocument();
+  });
+
+  it('shows the transactions of the demo source on the page "Buchungen" without a source (spec #71)', async () => {
+    renderApp('#buchungen');
+    expect(await screen.findByText('1–25 von 63 Buchungen')).toBeInTheDocument();
+    expect(screen.getByText('Umbuchung')).toBeInTheDocument();
+    expect(screen.getByText('Mehrere Kategorien')).toBeInTheDocument();
   });
 
   it('splits the hash into the page and the rest, also with a year and no tab', () => {
