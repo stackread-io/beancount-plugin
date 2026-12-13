@@ -5,7 +5,7 @@
 //   node tools/ui_look.mjs <url> <out.png> [width]
 //
 // Example:
-//   node tools/ui_look.mjs "http://localhost:5173/?variant=A#ausgaben" /tmp/a.png
+//   node tools/ui_look.mjs "http://localhost:5173/?variant=A#bericht/ausgaben" /tmp/a.png
 //
 // The script opens the page in headless Chromium at scale 1 (default width 1440), waits until the
 // network is quiet, writes a full-page PNG and prints a JSON summary:
