@@ -47,8 +47,24 @@ report UI (`plugin/ui/src/format.ts`) and `docs/research/plan-forecast-variance.
   "Nov.", "Dez.".
 - **F-10** Write a period in full: "Jänner 2026", "1. Quartal 2026", "2026". For a range, use an en
   dash without spaces: "01.01.–31.03.2026", "Jänner–März 2026".
+  - If the two ends of a range are in different years, write the year at each end: "Dezember
+    2026–Dezember 2028".
+  - In a sentence, write a range with "von" and "bis", not with a dash: "Der Plan gilt von
+    Jänner 2027 bis Dezember 2028." Do not mix the two forms: not "von Jänner–März". Use the
+    dash in titles, labels, tables and on axes.
+  - Write one end of a range with "ab" or "bis": "Gilt ab Jänner 2027", "Ziel bis Dezember
+    2028 nicht erreichbar".
 - **F-11** If a value uses a different period than the page, tell the period in the subtitle or
   the unit text (C-31).
+
+### Percent
+
+- **F-15** Write a percent value as a number with a comma before the decimal places, a no-break
+  space and the percent sign (F-7): "12 %", "4,5 %". Do not write "12%" or "0,12".
+  - An interest rate has 1 decimal place at minimum and 2 at maximum: "4,0 %", "7,25 %".
+  - A share and a change have no decimal places: "18 %". A change always shows its sign
+    (F-4): "+105 %", "−12 %", "±0 %".
+  - Show one value with one precision on all components of a page (F-5, V-11).
 
 ### Accounts
 
@@ -59,7 +75,7 @@ report UI (`plugin/ui/src/format.ts`) and `docs/research/plan-forecast-variance.
 ### Implementation
 
 - **F-13** Use one shared format function for each type of value: amount, signed difference,
-  number, percent, date. Do not format a value inside a component.
+  number, percent (F-15), date, time of day. Do not format a value inside a component.
 - **F-14** Do not use `Intl.NumberFormat('de-AT', { style: 'currency' })` without a check. It gives
   "€ 1.234,56" (currency sign before the number) and groups plain numbers with a space
   ("1 234,5"). Both are not the format of F-1. Section 16 names the helper to use.

@@ -46,6 +46,15 @@ Use the same six levels and colors for both, everywhere in the product.
     gray `default` badge. The text of the badge reaches 4.5:1.
   - The dot and the badge must reach these contrasts in each display mode, also in the high
     contrast mode. A test computes them in each display mode (PG-14).
+- **HS-10** A workflow state tells where an object is in a process. It is not good and not
+  bad. Show it as a status badge with a text (PG-11), at one of two levels:
+  - HS-0 while the object waits or is in work. Examples: "Wartet auf Claude", "Claude
+    antwortet", "Claude fragt".
+  - HS-2 when a result is ready for the user. Example: "Vorschlag liegt vor".
+
+  Do not use the primary color or the levels HS-1 and HS-3 to HS-5 for a workflow state. A
+  problem of the object is a different status at the level of its severity, or a warning
+  callout (E-20).
 
 ## 15. Trees and nested drag and drop
 

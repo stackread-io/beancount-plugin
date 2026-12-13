@@ -63,6 +63,27 @@ The voice is the character of the UI text. It is the same in all products.
   > 2. Private
   > 3. Projektmanager
 
+- **V-17** When a page shows a question of Claude (V-16,
+  [PT-14](../design/patterns.md#pt-14-chat-with-claude-in-a-page)), show the numbered list and
+  give one text button for each option. The label has the noun, the number of the option and
+  the verb (CR-2): "Antwort 1 senden", "Antwort 2 senden". Do not repeat the text of the option
+  in the label. Keep a field for an own answer, with the button "Antwort senden". No answer
+  button is a primary button: the user decides (V-14).
+- **V-18** Content that Claude writes for the user, for example a plan or a proposal, follows
+  these rules (REF-U1 to REF-U5 in [`references.md`](../design/references.md)):
+  - Name the author. A message of Claude has the name "Claude". A page or a panel with a
+    result of Claude tells that it is a proposal.
+  - Tell the limit of the content near the field where the user gives the task, as hint text
+    (H-16): the data that the content uses, what the content is not, and what the user must
+    check. Example: "Der Plan rechnet mit den Zahlen deines Haushaltsbuchs. Er ist keine
+    Finanzberatung. Prüf die Beträge vor der Freigabe."
+  - Amounts come from a tool of the plugin that calculates and checks them. Do not let Claude
+    write an amount in free text.
+  - Keep the messages of the user and of Claude as the history of the content.
+  - Content of Claude changes the book only after an action of the user that shows the
+    content first (FL-6). The user corrects the content with a new message or does not apply
+    it.
+
 ## 2. Tone
 
 The tone changes with the situation. Select one of the four tones for each text.

@@ -51,6 +51,13 @@ as `actualbudget.org/docs`. Read 2026-12-07, REF-A7 read 2026-12-09.
   2026-12-09). The roadmap for new users sends a person who wants to try Actual without work or
   installation to the demo.
 
+- **REF-A8 Budget automation and goal templates**
+  (`actualbudget.org/docs/experimental/budget-automation`,
+  `actualbudget.org/docs/experimental/goal-templates`, read 2026-12-13). Experimental. A rule of
+  a category (for example `#template 10000 by 2025-12`) is separate from the budgeted amount.
+  "Apply budget template" fills only categories with 0.00. "Overwrite with budget template"
+  replaces amounts. A "save by date" rule computes the monthly amount again after each change.
+
 ## YNAB
 
 Read 2026-12-07.
@@ -86,6 +93,25 @@ Read 2026-12-07.
   (`www.ynab.com/whats-new/effortlessly-import-your-apple-transactions-with-ynab`, 5 March 2024).
   Direct import of Apple Card, Apple Cash and Savings with Apple Card on iOS 17.4 and later. The
   transactions appear almost at once, ready to categorize. A release note; no rules for the UI.
+- **REF-Y8 Targets** (`support.ynab.com/en_us/getting-started-with-targets-ryAEP08xC`, read
+  2026-12-13). A target sets the amount to assign to a category. Cadences: weekly, monthly,
+  yearly, custom. A dated target divides the amount over the months that remain: 600 by next
+  year gives 50 for each month. Status: on track (green), needs attention (yellow).
+- **REF-Y9 Debt targets and loan simulator**
+  (`support.ynab.com/en_us/paired-targets-BJJI8rdC5`,
+  `support.ynab.com/en_us/loan-accounts-a-guide-HkNSkPHJi`, read 2026-12-13). A credit card has
+  "Pay Specific Amount Each Month" or "Pay off Balance by Date". The loan simulator gives the
+  payoff date from a payment and the payment from a payoff date. A loan account needs the
+  balance, the interest rate and the minimum payment.
+- **REF-Y10 Cost to Be Me**
+  (`support.ynab.com/en_us/plan-and-adjust-with-edit-plan-and-cost-to-be-me-ByR7vpqPyx`, read
+  2026-12-13). The total of all targets of the month shows against an expected income that the
+  user enters. It changes with the targets, not with spending.
+- **REF-Y11 Automatic first plan**
+  (`support.ynab.com/en_us/does-ynab-create-targets-automatically-HJ4k1nBWfg`, read 2026-12-13).
+  The mobile onboarding reads 90 days of spending and creates targets, for the first plan only.
+  The user changes them afterwards. Undo on the web stops after a page reload
+  (`support.ynab.com/en_us/how-to-fix-mistakes-with-undo-and-redo-HJzO5CfA9`).
 
 ## Firefly III
 
@@ -149,6 +175,58 @@ The run folder is not on `main`.
   `highContrastMode`. The
   "Complex side nav" of `EuiSideNav` has more than one top-level section and nested items
   (`forceOpen`, `emphasize`, `icon`).
+
+- **REF-E10 Comment list, flyout and AI parts** (`eui.elastic.co/docs/components/display/comment-list/`,
+  `/docs/components/containers/flyout/`, `/docs/components/containers/resizable-container/`,
+  icon map of EUI 124.0.0, read 2026-12-13). EUI has no page and no component for a chat or an
+  assistant. The comment list is for "comments or logged actions that either a user or a system
+  has performed". A push flyout has no focus trap and does not close on Escape. A flyout takes
+  `resizable` with `minWidth` and `maxWidth`. Icons: `sparkles`, `return`, `send`; `returnKey`
+  does not exist. Color tokens: `textAssistance`, `backgroundBaseAssistance`.
+
+## Goals, debts and the route to Claude
+
+Read 2026-12-13 for spec #134 (run `dev/design/runs/2026-12-13-plan-with-claude/`).
+
+- **REF-O1 Monarch goals** (`www.monarch.com/blog/goals`, read 2026-12-13). A save-up goal has a
+  balance, a monthly contribution, a target date and an on-track status. A pay-down goal projects
+  a date for each debt, compares two orders of payment and lets the user save the scenario to
+  the budget.
+- **REF-C1 Orders of debt payment** (`www.consumerfinance.gov/about-us/blog/how-reduce-your-debt/`,
+  CFPB, archived content of 2019, read 2026-12-13). Highest interest rate first: saves money in
+  the long run. Smallest balance first ("snowball"): minimum payments on all debts, extra money
+  to the smallest debt; it can cost more.
+- **REF-M1 MCP sampling** (`modelcontextprotocol.io/specification/2026-07-28/client/sampling`,
+  `claude.com/docs/connectors/building/index`, read 2026-12-13). The specification 2026-07-28
+  deprecates sampling: new implementations should not adopt it. The Claude docs list sampling
+  under the MCP features that Claude does not support.
+- **REF-M2 MCP Apps** (`github.com/modelcontextprotocol/ext-apps`, file
+  `specification/2026-01-26/apps.mdx`; `claude.com/docs/connectors/building/mcp-apps/send-messages`,
+  read 2026-12-13). Stable since 2026-01-26. A tool links a `ui://` resource that the host shows
+  in a sandboxed frame. `ui/message` sends a message to the chat; Claude acts on it only with the
+  agreement of the user. Maximum 8,000 characters. Claude Desktop and Claude on the web support
+  it.
+- **REF-M3 Link that opens the Claude desktop app**
+  (`support.claude.com/en/articles/14729294-open-claude-desktop-with-a-link`, read 2026-12-13).
+  `claude://claude.ai/new?q=<text>` opens a new chat with the text in the prompt field. The user
+  reviews and sends it. The text is cut at about 14,000 characters.
+- **REF-U1 Carbon for AI** (`carbondesignsystem.com/guidelines/carbon-for-ai/`, read 2026-12-13).
+  Each AI component has an AI label with an explanation. A value that the user edits loses the AI
+  style and gets "revert to AI". The AI style is not decoration.
+- **REF-U2 Microsoft guidance for generative AI**
+  (`learn.microsoft.com/en-us/microsoft-cloud/dev/copilot/isv/ux-guidance`, read 2026-12-13).
+  The person is in control. Give prompt suggestions. Keep a history of prompts and outputs. Add
+  friction at save, share and copy. Add a notice to each output that it can be incorrect. Let the
+  user edit an output. Use fixed texts for errors.
+- **REF-U3 Guidelines for human-AI interaction** (`www.microsoft.com/en-us/haxtoolkit/library/`,
+  read 2026-12-13). 18 guidelines. Used here: G1 and G2 (what the system can do and how well), G9
+  (efficient correction), G11 (why), G16 (consequences of an action).
+- **REF-U4 Errors and graceful failure** (`pair.withgoogle.com/chapter/errors-failing/`, read
+  2026-12-13). After a failure, give a path forward and let the user take over.
+- **REF-U5 Wording of the limit of advice** (`www.finanztip.de/nutzungsbedingungen-ki-assistent/`,
+  `www.wealthsimple.com/en-ca/legal/ai-disclosure`, read 2026-12-13). Three parts recur: the
+  answer is information and not advice on law, tax or investment; it can be incorrect or old;
+  the user must check the numbers.
 
 ## Enforcement of design rules: diagram-design
 
