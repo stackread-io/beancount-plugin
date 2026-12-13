@@ -1,16 +1,22 @@
-// Contrast of the status dot and the status badge, computed from the theme tokens (PG-12, CR-14,
-// ticket #67). The dot is a mark that carries a meaning: 3:1 against the row background. The badge
-// text: 4.5:1 against the badge background. Both in the light and the dark mode.
+// Contrast of the status dot and the status badge, computed from the theme tokens (PG-12, PG-14,
+// CR-14, HS-9, tickets #67 and #141). The dot is a mark that carries a meaning: 3:1 against the
+// row background. The badge text: 4.5:1 against the badge background. Both in each of the four
+// display modes: the light and the dark mode, each with and without the high contrast mode.
 import { describe, expect, it } from 'vitest';
 import { render } from '@testing-library/react';
-import { EuiPageTemplate, EuiProvider, useEuiTheme, type EuiThemeComputed } from '@elastic/eui';
+import { EuiPageTemplate, EuiProvider, useEuiTheme, type EuiThemeComputed, type UseEuiTheme } from '@elastic/eui';
 import { contrastRatio, toRgb } from '../test/contrast';
 import { EventDetailPage, type EventDetailPageProps } from '../event/EventDetailPage';
 import { SEVERITY_BADGE_COLOR, SEVERITY_TOKEN, StatusCell } from './columns';
 import type { Severity, StatusConfig } from './types';
 
 const SEVERITIES: Severity[] = ['unknown', 'good', 'neutral', 'warning', 'risk', 'danger'];
-const MODES = ['light', 'dark'] as const;
+const MODES = [
+  { name: 'light', colorMode: 'light', highContrast: false },
+  { name: 'dark', colorMode: 'dark', highContrast: false },
+  { name: 'light high contrast', colorMode: 'light', highContrast: true },
+  { name: 'dark high contrast', colorMode: 'dark', highContrast: true },
+] as const;
 
 const STATUS = (display: 'health' | 'badge'): StatusConfig<{ status: Severity }> => ({
   field: 'status',
@@ -21,16 +27,17 @@ const STATUS = (display: 'health' | 'badge'): StatusConfig<{ status: Severity }>
 /** Renders the children with the theme of the mode and gives back the computed theme. */
 function renderInMode(mode: (typeof MODES)[number], children: (theme: EuiThemeComputed) => React.ReactNode) {
   let theme: EuiThemeComputed | undefined;
+  let highContrastMode: UseEuiTheme['highContrastMode'] | undefined;
   function Probe() {
-    theme = useEuiTheme().euiTheme;
+    ({ euiTheme: theme, highContrastMode } = useEuiTheme());
     return <>{children(theme)}</>;
   }
   const result = render(
-    <EuiProvider colorMode={mode}>
+    <EuiProvider colorMode={mode.colorMode} highContrastMode={mode.highContrast}>
       <Probe />
     </EuiProvider>,
   );
-  return { ...result, theme: theme! };
+  return { ...result, theme: theme!, highContrastMode: highContrastMode! };
 }
 
 function badgeContrast(badge: Element): number {
@@ -41,7 +48,16 @@ function badgeContrast(badge: Element): number {
   );
 }
 
-describe.each(MODES)('status colors in the %s mode (PG-12)', (mode) => {
+describe.each(MODES)('status colors in the $name mode (PG-12, PG-14)', (mode) => {
+  it('renders with the theme of the display mode', () => {
+    const { theme, highContrastMode } = renderInMode(mode, () => null);
+    expect(highContrastMode).toBe(mode.highContrast ? 'preferred' : false);
+    // The page background is light in the light mode and dark in the dark mode.
+    const onWhite = contrastRatio(theme.colors.backgroundBasePlain, theme.colors.plainLight);
+    if (mode.colorMode === 'light') expect(onWhite).toBeLessThan(1.5);
+    else expect(onWhite).toBeGreaterThan(10);
+  });
+
   it('gives each status dot a contrast of 3:1 against the row background, also when selected or hovered', () => {
     const { theme } = renderInMode(mode, () => null);
     const rowBackgrounds = {

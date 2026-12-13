@@ -35,7 +35,8 @@ Run these commands in `plugin/ui/`:
 
 | Path | Content |
 | --- | --- |
-| `src/frame/AppFrame.tsx` | `AppFrame` (PT-11): one header with the logo link, the book button and two links that leave the app, and the side menu. No breadcrumbs. |
+| `src/frame/AppFrame.tsx` | `AppFrame` (PT-11): one header with the logo link, the book button, the two toggles of the display modes and two links that leave the app, and the side menu. No breadcrumbs. |
+| `src/frame/display.tsx` | `DisplayProvider`: `EuiProvider` with the color mode and the high contrast mode of the user. `useDisplay()` changes the modes. See [Display modes](#display-modes). |
 | `src/frame/menu.ts` | Types of the menu configuration (`MenuConfig`, `MenuGroup` for one section with its `icon`, `MenuLink`) and `menuLinks()`. |
 | `src/list/ListTable.tsx` | `ListTable` (PT-10): toolbar, count line, table, pagination, empty states, row and bulk actions, expandable rows. A tab uses it without a page header. |
 | `src/list/ListPage.tsx` | `ListPage` (PT-10): page header with the buttons in the order of S-9, optional metric row, `ListTable`. |
@@ -50,10 +51,11 @@ Run these commands in `plugin/ui/`:
 | `src/event/EventDetailPage.tsx` | `EventDetailPage` (PT-9): optional link back to the parent page (PG-2), title sentence, status badge, one optional primary action, tabs, facts, chart panel, history panel. |
 | `src/event/ThresholdChart.tsx` | `ThresholdChart` (PT-9): actual and plan over time, a band above the threshold and a marker. A configuration of `TimeChart`. |
 | `src/chart/TimeChart.tsx` | `TimeChart` (PT-12): a panel with a header, one chart over time, a legend from 2 entries and a text line. One configuration object sets the series, the bands, the reference lines and the markers. |
+| `src/chart/ChartStyles.tsx` | `ChartStyles`: loads the CSS file of `@elastic/charts` for the active color mode. `DisplayProvider` renders it. |
 | `src/grid/MonthGrid.tsx` | `MonthGrid` (PT-13): a grid of rows × the 12 months of one year on a custom `EuiTable`, with year columns, group rows with sums, a footer row, a count line and an optional popover with terms. `sumRows()` gives the sums of some rows. |
 | `src/format.ts` | Shared format functions for amounts, whole amounts, signed differences (`formatSignedAmount()`), amounts on an axis (`formatAxisAmount()`), counts, count ranges, changes, changes or "Neu", dates, long dates, months, month names without the year (`formatMonthName()`), short months (`formatShortMonth()`) and ranges of months (F-13), and `dayTimestamp()` for the x values of a time chart. |
 | `src/i18n.ts` | German texts for the English defaults of EUI (CR-1). |
-| `src/mount.tsx` | `mount()`: the shared start of the two pages with `EuiProvider`, the German texts and the CSS file of `@elastic/charts`. |
+| `src/mount.tsx` | `mount()`: the shared start of the two pages with `DisplayProvider` and the German texts. |
 | `src/app/` | The app "Haushaltsbuch". `App.tsx` follows `location.hash`; `appPages` maps the first part of a hash to its page, and `resolveHash()` finds the link of the side menu for a hash. `menu.ts` has the side menu: 5 sections with 11 links (spec #131, Q7). `planned.ts` has one entry for each of the 8 links whose page a later spec builds (specs #132 to #136). An entry has 2 sentences. It has `reportHash` if a tab of the page "Jahresbericht" has the values today: the action "Jahresbericht öffnen" opens that tab. `PlannedPage.tsx` shows an entry as the empty state "(Seite) ist noch nicht verfügbar" without a page header (ST-1, ST-3). A spec that builds a page adds it to `appPages` and removes its entry from `planned.ts`. Each other hash shows "Seite nicht gefunden" (PG-15), also a hash below a planned page. The pages "Journal" and "Regeln" use `BuchungenPage` and `RegelnPage` of `src/catalog/ListDemoPage.tsx` without the control "Zustand im Katalog". |
 | `src/report/` | The page "Jahresbericht" (PT-1) and its model (PT-0). See [The report folder](#the-report-folder). |
 | `src/catalog/` | The catalog page. It follows `location.hash`. `catalogPages` in `Catalog.tsx` maps each hash to its page. The part of the hash after `/` goes to the page as `subPath`, for example the tab in `#ereignis/plan`. |
@@ -63,6 +65,7 @@ Run these commands in `plugin/ui/`:
 | `src/test/renderWithEui.tsx` | Renders a component with `EuiProvider` and the German texts of `src/i18n.ts`. |
 | `src/test/iconTypes.ts` | The names of the EUI icons, for a test of a configuration that names an icon. |
 | `src/test/chartSize.ts` | `stubChartSize()`: gives a chart a size in jsdom, so that it renders its accessible elements. |
+| `src/test/systemSettings.ts` | `stubSystem()`: sets the system settings of a test, for example a system in the dark mode. |
 
 ## The report folder
 
@@ -171,8 +174,9 @@ export a Testbuch ([Testbücher](../../dev/README.md#testbücher)) with its bank
 
 ## Use AppFrame
 
-1. Wrap the app in `EuiProvider` and in `EuiContext` with `i18n={{ mapping: euiI18nMapping }}`
-   (see `src/mount.tsx`).
+1. Wrap the app in `DisplayProvider` and in `EuiContext` with `i18n={{ mapping: euiI18nMapping }}`
+   (see `src/mount.tsx`). `DisplayProvider` holds `EuiProvider`. Without it, the two toggles of
+   the header change nothing ([Display modes](#display-modes)).
 2. Write the menu as a `MenuConfig` object. Give each section a title and the name of an EUI
    icon. The title labels the section and is not a link.
 3. Give `AppFrame` the menu, the hash of the current link (`currentHash`), the home hash and the
@@ -180,6 +184,36 @@ export a Testbuch ([Testbücher](../../dev/README.md#testbücher)) with its bank
 4. Put `EuiPageTemplate.Header` and `EuiPageTemplate.Section` elements into `AppFrame` as children.
 5. For a sub-page, show the link "Zurück zu (Seite)" above the title (PG-2). `EventDetailPage` has
    the prop `backLink` for it. `AppFrame` has no breadcrumbs.
+
+## Display modes
+
+The app has four display modes (PG-14): the light mode and the dark mode, each with and without
+the high contrast mode. `DisplayProvider` (`src/frame/display.tsx`) sets them on `EuiProvider`.
+
+- **First value:** each mode follows the system setting (`prefers-color-scheme`,
+  `prefers-contrast`) until the user selects a value.
+- **Choice of the user:** the two toggles of the header call `useDisplay()`. The provider saves
+  the choice in `localStorage`: `beancount-plugin.display.colorMode` (`light` or `dark`) and
+  `beancount-plugin.display.highContrast` (`true` or `false`). If the storage is blocked, the
+  choice stays until the page closes.
+- **Forced colors:** with the system setting `forced-colors`, the toggle says "Hohen Kontrast
+  ausschalten", and a click does not change the display. The rule is in the row "Display modes"
+  of [`implementation.md`](../../dev/design-standard/implementation.md).
+- **Charts:** `ChartStyles` (`src/chart/ChartStyles.tsx`) puts the text of
+  `theme_only_light.css` or `theme_only_dark.css` of `@elastic/charts` into one style element. The
+  tooltip, the legend and the annotation markers of a chart get their colors from this file.
+  `TimeChart` and `Sparkline` select `LIGHT_THEME` or `DARK_THEME` for the drawing.
+
+Rules for a component:
+
+1. Read the active modes from `useEuiTheme()`: `colorMode` (`LIGHT` or `DARK`) and
+   `highContrastMode` (`false`, `preferred` or `forced`).
+2. Apply PG-14 of [`pages.md`](../../dev/design-standard/pages.md) to each new or changed view.
+3. `src/list/statusContrast.test.tsx` computes the contrast of the status dot and of the status
+   badge in each of the four display modes (HS-9). Add each new status color to it.
+
+The unit tests of a component render in the light mode (`src/test/renderWithEui.tsx`). A test of
+the modes renders in `DisplayProvider`, as `src/frame/display.test.tsx` does.
 
 ## Add a list for a new data type
 
@@ -257,7 +291,7 @@ An open related section gets the height of its content from a CSS rule of `Detai
 `GroupedTrendTable` (PT-7) shows one row for each group, for example the expenses of each payee.
 Example: `src/demo/empfaenger.ts` and `src/catalog/TrendPage.tsx`.
 
-1. Import the CSS file of `@elastic/charts` for the color mode, as step 1 of
+1. Render the app in `DisplayProvider`, as step 1 of
    [Use EventDetailPage and ThresholdChart](#use-eventdetailpage-and-thresholdchart) tells.
 2. Compute the groups outside the component: a `TrendGroup` for each group with `value`, `trend`
    (12 values or fewer, the oldest first), `change` in percent and `entries`. Give `change: null`
@@ -275,9 +309,8 @@ error without `ariaLabel` or `ariaDescription`.
 
 ## Use EventDetailPage and ThresholdChart
 
-1. Import the CSS file of `@elastic/charts` for the color mode once in the app:
-   `dist/theme_only_light.css` or `dist/theme_only_dark.css`. Without it, the chart stays empty.
-   Both pages have only the light mode (see `src/mount.tsx`).
+1. Render the app in `DisplayProvider`. It loads the CSS file of `@elastic/charts` for the active
+   color mode ([Display modes](#display-modes)). Without the file, the chart stays empty.
 2. Format each value with `src/format.ts` before you give it to the page (F-13). Use
    `formatWholeAmount()` in the title, the facts and the chart (F-5).
 3. Give `EventDetailPage` 3 facts at maximum. The page adds the status as the fourth fact (BU-5).
@@ -293,7 +326,7 @@ error without `ariaLabel` or `ariaDescription`.
 `@elastic/charts`: write a configuration of `TimeChart`. Examples: `src/catalog/TimeChartPage.tsx`
 (4 charts), `src/event/ThresholdChart.tsx` and `src/report/balanceChart.ts`.
 
-1. Import the CSS file of `@elastic/charts` for the color mode, as step 1 of
+1. Render the app in `DisplayProvider`, as step 1 of
    [Use EventDetailPage and ThresholdChart](#use-eventdetailpage-and-thresholdchart) tells.
 2. Write a `title` with the measure, the unit, the period and the split (D-7), for example
    "Ausgaben in € je Monat, 2026: ausgegeben, erwartet und Budget". The axes have no title. Give a

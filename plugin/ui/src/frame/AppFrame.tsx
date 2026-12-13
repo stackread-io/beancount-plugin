@@ -14,7 +14,11 @@
 // style, not only a color), CR-2 (names of controls), A-11 (an icon button has a tooltip with its
 // name; the button of a popover has none), A-13 and A-4 (a link that leaves the app opens a new tab
 // with rel="noreferrer"), L-22 (the slash command in code format inside the sentence), PG-12
-// (keyboard), AP-15 and B-7 (only theme tokens), V-11 and the glossary ("Haushaltsbuch").
+// (keyboard), PG-14 (display modes), A-12 (a toggle that names its action), AP-15 and B-7 (only
+// theme tokens), V-11 and the glossary ("Haushaltsbuch").
+// Display modes (PG-14): 2 toggles change the color mode and the high contrast mode. The label
+// of a toggle names the action, so it has no aria-pressed (A-12, header page: use isSelected only
+// when the text does not change between the states). The state comes from useEuiTheme().
 // Exception to the side-nav page: no heading. The menu has aria-label="Navigation" (PT-11).
 
 import { useMemo, useState, type ReactNode } from 'react';
@@ -38,6 +42,7 @@ import {
   useEuiTheme,
   type EuiSideNavItemType,
 } from '@elastic/eui';
+import { useDisplay } from './display';
 import type { MenuConfig } from './menu';
 
 export interface AppFrameProps {
@@ -73,6 +78,46 @@ function HeaderIconLink({ label, icon, href }: { label: string; icon: string; hr
   );
 }
 
+/** An icon button of the header with a tooltip that repeats its name (A-11). */
+function HeaderIconButton({ label, icon, onClick }: { label: string; icon: string; onClick: () => void }) {
+  return (
+    <EuiHeaderSectionItem>
+      <EuiToolTip content={label} disableScreenReaderOutput>
+        <EuiHeaderSectionItemButton aria-label={label} onClick={onClick}>
+          <EuiIcon type={icon} size="m" aria-hidden="true" />
+        </EuiHeaderSectionItemButton>
+      </EuiToolTip>
+    </EuiHeaderSectionItem>
+  );
+}
+
+/**
+ * The two toggles of the display modes (PG-14). Each label names the action of the next click, so
+ * the buttons have no aria-pressed (A-12). The icon shows the mode that the click switches on.
+ */
+function DisplayToggles() {
+  const { colorMode, highContrastMode } = useEuiTheme();
+  const { setColorMode, setHighContrast } = useDisplay();
+  const isDark = colorMode === 'DARK';
+  // "preferred" comes from the choice of the user or from the system, "forced" only from the system.
+  const isHighContrast = highContrastMode !== false;
+
+  return (
+    <>
+      <HeaderIconButton
+        label={isDark ? 'Helle Ansicht einschalten' : 'Dunkle Ansicht einschalten'}
+        icon={isDark ? 'sun' : 'moon'}
+        onClick={() => setColorMode(isDark ? 'light' : 'dark')}
+      />
+      <HeaderIconButton
+        label={isHighContrast ? 'Hohen Kontrast ausschalten' : 'Hohen Kontrast einschalten'}
+        icon="contrast"
+        onClick={() => setHighContrast(!isHighContrast)}
+      />
+    </>
+  );
+}
+
 /** The book button and its popover: the list of books and the chat command for a new book. */
 function BookButton({ bookName }: { bookName: string }) {
   const { euiTheme } = useEuiTheme();
@@ -82,6 +127,8 @@ function BookButton({ bookName }: { bookName: string }) {
   return (
     <EuiPopover
       aria-label={BOOKS_TITLE}
+      // The anchor and the button get narrower with the header section: a long name is cut.
+      style={{ minInlineSize: 0, maxInlineSize: '100%' }}
       isOpen={isOpen}
       closePopover={close}
       anchorPosition="downLeft"
@@ -95,6 +142,7 @@ function BookButton({ bookName }: { bookName: string }) {
           color="text"
           iconType="chevronSingleDown"
           iconSide="right"
+          css={{ maxInlineSize: '100%' }}
           aria-label={`${bookName}, Haushaltsbuch wechseln`}
           onClick={() => setIsOpen((open) => !open)}
         >
@@ -159,8 +207,14 @@ export function AppFrame({ menu, currentHash, homeHash, bookName, children }: Ap
     <>
       {/* EuiHeader renders a div. The role makes it the banner landmark of the page (PG-12). */}
       <EuiHeader theme="default" position="fixed" role="banner">
-        <EuiHeaderSection>
-          <EuiHeaderSectionItem>
+        {/* On a small screen, the left section gets narrower and the name of the book gets
+            shorter, so each control of the right section stays visible. The style prop adds to
+            the styles of EUI. A section item has no style prop, and its css prop replaces the
+            styles of EUI, so the css of an item repeats them. */}
+        <EuiHeaderSection style={{ minInlineSize: 0, flexShrink: 1 }}>
+          <EuiHeaderSectionItem
+            css={{ position: 'relative', display: 'flex', alignItems: 'center', flexShrink: 0 }}
+          >
             {/* EuiHeaderLogo shows only the Elastic logo in EUI 124, so the logo is a header link.
                 The icon stands for the logo until the project has one (spec #131, Q8). */}
             <EuiHeaderLink iconType="documents" href={homeHash}>
@@ -169,18 +223,21 @@ export function AppFrame({ menu, currentHash, homeHash, bookName, children }: Ap
           </EuiHeaderSectionItem>
           <EuiHeaderSectionItem
             css={{
+              position: 'relative',
               borderInlineStart: euiTheme.border.thin,
               marginInlineStart: euiTheme.size.s,
               paddingInlineStart: euiTheme.size.s,
               display: 'flex',
               alignItems: 'center',
               minInlineSize: 0,
+              flexShrink: 1,
             }}
           >
             <BookButton bookName={bookName} />
           </EuiHeaderSectionItem>
         </EuiHeaderSection>
         <EuiHeaderSection side="right">
+          <DisplayToggles />
           <HeaderIconLink label="Änderungen ansehen" icon="clock" href={CHANGELOG_URL} />
           <HeaderIconLink label="Dokumentation öffnen" icon="documentation" href={DOCS_URL} />
         </EuiHeaderSection>
