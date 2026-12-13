@@ -6,7 +6,7 @@ button, a verb alone on a button, "Januar", Latin abbreviations, exclamation mar
 currency format, a hyphen as minus sign, fixed colors and more. Each finding names the rule and
 the repair:
 
-    plugin/report-ui-prototype/src/App.tsx:41: W-34 Button label "OK". → Name the action, for
+    plugin/ui/src/app/App.tsx:41: W-34 Button label "OK". → Name the action, for
     example "Regel löschen".
 
 It reads only the UI text of a file: string literals and JSX text in .ts/.tsx/.js/.jsx, string
@@ -40,11 +40,8 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parent.parent
 BASELINE = ROOT / "tools" / "ui_standard_baseline.txt"
 
-# Files that --all checks: the UI of the report prototype, the component package plugin/ui and
-# the Excel report.
+# Files that --all checks: the component package plugin/ui and the Excel report.
 DEFAULT_GLOBS = (
-    "plugin/report-ui-prototype/src/**/*.ts",
-    "plugin/report-ui-prototype/src/**/*.tsx",
     "plugin/ui/src/**/*.ts",
     "plugin/ui/src/**/*.tsx",
     "plugin/mcp/beancount_mcp/reporting.py",

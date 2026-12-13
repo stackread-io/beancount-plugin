@@ -4,8 +4,9 @@
 //   first item is at the right end), components/containers/tabs/ (EuiTab with href, the selected
 //   tab in the URL hash, size "m"), components/display/description-list/,
 //   components/display/badge/, components/containers/panel/, components/display/empty-prompt/,
-//   components/tabular-content/tables/basic-table/.
-// Rules: PG-1, CR-8 and BU-4 (one primary action at maximum, at the right end of the page header),
+//   components/tabular-content/tables/basic-table/, components/navigation/buttons/button/
+//   (EuiButtonEmpty with href and flush).
+// Rules: PG-2 (a sub-page has the link "Zurück zu (Seite)" above its title, no breadcrumbs), PG-1, CR-8 and BU-4 (one primary action at maximum, at the right end of the page header),
 // PG-3 and BU-6 (tabs, 6 at maximum, the selected tab in the hash), BU-5 (4 facts at maximum in one
 // row),
 // PG-11 and CR-4 (status as a badge with text), HS-0 to HS-5 and PG-12 (status colors from the
@@ -17,6 +18,7 @@ import {
   EuiBadge,
   EuiBasicTable,
   EuiButton,
+  EuiButtonEmpty,
   EuiDescriptionList,
   EuiEmptyPrompt,
   EuiFlexGroup,
@@ -77,6 +79,11 @@ export interface EventHistory {
 export interface EventDetailPageProps {
   /** The title: a sentence with the value, for example "Lebensmittel: 412 € über Plan im November 2026". */
   title: string;
+  /**
+   * The link back to the parent page, above the title (PG-2). The label is "Zurück zu (Seite)".
+   * Give it when the page is a sub-page.
+   */
+  backLink?: { label: string; href: string };
   status: EventStatus;
   /**
    * The one primary action of the page (PG-1, BU-4). Leave it out when the user can do the action
@@ -109,6 +116,7 @@ export const MAX_TABS = 6;
 
 export function EventDetailPage({
   title,
+  backLink,
   status,
   primaryAction,
   facts,
@@ -139,6 +147,14 @@ export function EventDetailPage({
 
   return (
     <>
+      {backLink && (
+        // The header has its own padding, so the section of the link has none at its lower side.
+        <EuiPageTemplate.Section grow={false} paddingSize="l" contentProps={{ css: { paddingBlockEnd: 0 } }}>
+          <EuiButtonEmpty size="s" flush="left" iconType="sortLeft" href={backLink.href}>
+            {backLink.label}
+          </EuiButtonEmpty>
+        </EuiPageTemplate.Section>
+      )}
       <EuiPageTemplate.Header
         pageTitle={title}
         description={badge}

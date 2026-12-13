@@ -13,7 +13,6 @@ import {
   forecastHash,
   parseForecastState,
   parseReportPath,
-  reportCrumbs,
   reportHash,
   reportSegments,
   ReportPage,
@@ -61,7 +60,7 @@ const selectedView = () =>
 describe('ReportView', () => {
   it('shows the header, the badge "Testbuch", the chart of the expenses and the tabs', async () => {
     await renderReport(demo(), 'ausgaben');
-    expect(screen.getByRole('heading', { name: 'Bericht 2026', level: 1 })).toBeInTheDocument();
+    expect(screen.getByRole('heading', { name: 'Jahresbericht 2026', level: 1 })).toBeInTheDocument();
     expect(screen.getByText('Buchungen bis 7. Dezember 2026.')).toBeInTheDocument();
     expect(screen.getByText('Testbuch')).toBeInTheDocument();
     expect(headings()).toEqual(['Ausgaben 2026 je Monat in €: ausgegeben, erwartet und Budget']);
@@ -170,7 +169,7 @@ describe('ReportView', () => {
     const onNavigate = vi.fn();
     await renderReport(data, 'einnahmen', onNavigate);
     // The newest year is the default.
-    expect(screen.getByRole('heading', { name: 'Bericht 2026', level: 1 })).toBeInTheDocument();
+    expect(screen.getByRole('heading', { name: 'Jahresbericht 2026', level: 1 })).toBeInTheDocument();
     const select = screen.getByLabelText('Jahr');
     expect(select).toHaveValue('2026');
     await userEvent.selectOptions(select, '2025');
@@ -187,7 +186,7 @@ describe('ReportView', () => {
       })),
     };
     await renderReport({ books: [demoHousehold(), lastYear], isDemo: false }, 'ausgaben?jahr=2025');
-    expect(screen.getByRole('heading', { name: 'Bericht 2025', level: 1 })).toBeInTheDocument();
+    expect(screen.getByRole('heading', { name: 'Jahresbericht 2025', level: 1 })).toBeInTheDocument();
     expect(screen.getByText('Buchungen bis 31. Dezember 2025.')).toBeInTheDocument();
     expect(screen.getByRole('tab', { name: 'Einnahmen' })).toHaveAttribute('href', '#bericht/einnahmen?jahr=2025');
     // No running month in a past year: no expected amount in the chart and in its title (D-7).
@@ -240,14 +239,6 @@ describe('parseReportPath and reportHash', () => {
     expect(differenceHash(2025, 'Expenses:Auto-04', true)).toBe(
       '#bericht/unterschiede/Expenses:Auto-04/verlauf?jahr=2025',
     );
-  });
-
-  it('gives the breadcrumbs of the event page a link back to the open row (PG-2)', () => {
-    expect(reportCrumbs('Bericht', 'unterschiede/Expenses:Auto-04')).toEqual([{ label: 'Bericht' }]);
-    expect(reportCrumbs('Bericht', 'unterschiede/Expenses:Auto-04/verlauf?jahr=2025')).toEqual([
-      { label: 'Bericht', hash: '#bericht/unterschiede/Expenses:Auto-04?jahr=2025' },
-      { label: 'Verlauf' },
-    ]);
   });
 
   it('reads the view of a tab and writes it before the year (PG-3)', () => {
@@ -400,22 +391,22 @@ describe('ReportPage with the book of the data layer (spec #71)', () => {
     });
   }
 
-  const skeleton = () => screen.queryByRole('progressbar', { name: 'Bericht wird geladen' });
+  const skeleton = () => screen.queryByRole('progressbar', { name: 'Jahresbericht wird geladen' });
 
   afterEach(() => {
     setTabVisible(true);
     vi.restoreAllMocks();
   });
 
-  it('shows the skeleton "Bericht wird geladen", then the tabs with the book of the source (ST-4)', async () => {
+  it('shows the skeleton "Jahresbericht wird geladen", then the tabs with the book of the source (ST-4)', async () => {
     const source = new FakeSource();
     source.reportAnswer = { book: demoHousehold(), isDemo: false };
     renderPage(source);
     expect(skeleton()).toBeInTheDocument();
-    expect(screen.getByRole('heading', { name: 'Bericht', level: 1 })).toBeInTheDocument();
+    expect(screen.getByRole('heading', { name: 'Jahresbericht', level: 1 })).toBeInTheDocument();
     expect(screen.queryByRole('tablist')).not.toBeInTheDocument();
 
-    expect(await screen.findByRole('heading', { name: 'Bericht 2026', level: 1 })).toBeInTheDocument();
+    expect(await screen.findByRole('heading', { name: 'Jahresbericht 2026', level: 1 })).toBeInTheDocument();
     expect(screen.getAllByRole('tab').map((tab) => tab.textContent)).toEqual([
       'Ausgaben',
       'Einnahmen',
@@ -470,7 +461,7 @@ describe('ReportPage with the book of the data layer (spec #71)', () => {
       isDemo: false,
     };
     renderPage(source);
-    expect(await screen.findByRole('heading', { name: 'Bericht 2026', level: 1 })).toBeInTheDocument();
+    expect(await screen.findByRole('heading', { name: 'Jahresbericht 2026', level: 1 })).toBeInTheDocument();
     expect(screen.getByText('Noch kein Budget')).toBeInTheDocument();
     expect(screen.getAllByRole('tab')).toHaveLength(4);
     expect(screen.queryByText(ERROR_STATES.tool.title)).not.toBeInTheDocument();
@@ -482,14 +473,14 @@ describe('ReportPage with the book of the data layer (spec #71)', () => {
     source.reportAnswer = 'tool';
     renderPage(source);
     expect(await screen.findByRole('heading', { name: ERROR_STATES.tool.title, level: 2 })).toBeInTheDocument();
-    expect(screen.getByRole('heading', { name: 'Bericht', level: 1 })).toBeInTheDocument();
+    expect(screen.getByRole('heading', { name: 'Jahresbericht', level: 1 })).toBeInTheDocument();
     expect(screen.getByRole('button', { name: RELOAD_LABEL })).toBeInTheDocument();
     expect(skeleton()).not.toBeInTheDocument();
 
     // The load runs again with the next answer of bookVersion. The page then shows the report.
     source.reportAnswer = { book: demoHousehold(), isDemo: false };
     await poll();
-    expect(await screen.findByRole('heading', { name: 'Bericht 2026', level: 1 })).toBeInTheDocument();
+    expect(await screen.findByRole('heading', { name: 'Jahresbericht 2026', level: 1 })).toBeInTheDocument();
   });
 
   it('shows the empty state "Noch kein Buch" under the page header without a book', async () => {
@@ -497,17 +488,17 @@ describe('ReportPage with the book of the data layer (spec #71)', () => {
     source.version = { has_book: false, version: '', build: 'b1' };
     renderPage(source);
     expect(await screen.findByRole('heading', { name: NO_BOOK.title, level: 2 })).toBeInTheDocument();
-    expect(screen.getByRole('heading', { name: 'Bericht', level: 1 })).toBeInTheDocument();
+    expect(screen.getByRole('heading', { name: 'Jahresbericht', level: 1 })).toBeInTheDocument();
     expect(source.calls.reportBook).toBe(0);
   });
 
   it('keeps the last data when the server gives no answer after the first load (HS-10)', async () => {
     const source = new FakeSource();
     renderPage(source);
-    expect(await screen.findByRole('heading', { name: 'Bericht 2026', level: 1 })).toBeInTheDocument();
+    expect(await screen.findByRole('heading', { name: 'Jahresbericht 2026', level: 1 })).toBeInTheDocument();
     source.version = 'noAnswer';
     await poll();
-    expect(screen.getByRole('heading', { name: 'Bericht 2026', level: 1 })).toBeInTheDocument();
+    expect(screen.getByRole('heading', { name: 'Jahresbericht 2026', level: 1 })).toBeInTheDocument();
     expect(screen.getAllByRole('tab')).toHaveLength(4);
   });
 });

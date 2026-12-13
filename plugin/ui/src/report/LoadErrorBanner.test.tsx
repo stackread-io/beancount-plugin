@@ -47,7 +47,7 @@ const ADVICE = 'Exportiere das Buch erneut. Bis dahin zeigt der Bericht das Test
 describe('ReportPage with the demo source and a local book (local.json)', () => {
   it('shows the title of a valid local book and no badge "Testbuch"', async () => {
     await renderWithFile(fileText);
-    expect(screen.getByRole('heading', { name: 'Bericht 2025', level: 1 })).toBeInTheDocument();
+    expect(screen.getByRole('heading', { name: 'Jahresbericht 2025', level: 1 })).toBeInTheDocument();
     expect(screen.getByText('Buchungen bis 7. April 2025.')).toBeInTheDocument();
     expect(screen.queryByText('Testbuch')).not.toBeInTheDocument();
     expect(screen.queryByText(BANNER_TITLE)).not.toBeInTheDocument();
@@ -55,7 +55,7 @@ describe('ReportPage with the demo source and a local book (local.json)', () => 
 
   it('shows the demo household with the badge and no banner without a local file', async () => {
     await renderWithFile(null);
-    expect(screen.getByRole('heading', { name: `Bericht ${demoHousehold().year}`, level: 1 })).toBeInTheDocument();
+    expect(screen.getByRole('heading', { name: `Jahresbericht ${demoHousehold().year}`, level: 1 })).toBeInTheDocument();
     expect(screen.getByText('Testbuch')).toBeInTheDocument();
     expect(screen.queryByText(BANNER_TITLE)).not.toBeInTheDocument();
   });
@@ -72,7 +72,7 @@ describe('ReportPage with the demo source and a local book (local.json)', () => 
     expect(banner).toHaveClass('euiCallOut--danger');
     expect(banner.querySelector('button, a')).toBeNull();
     // The report shows the demo household.
-    expect(screen.getByRole('heading', { name: `Bericht ${demoHousehold().year}`, level: 1 })).toBeInTheDocument();
+    expect(screen.getByRole('heading', { name: `Jahresbericht ${demoHousehold().year}`, level: 1 })).toBeInTheDocument();
     expect(screen.getByText('Testbuch')).toBeInTheDocument();
     expect(screen.getAllByRole('tab').length).toBeGreaterThan(0);
     // The banner is the first content under the page header (E-16).

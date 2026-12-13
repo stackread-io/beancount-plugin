@@ -163,7 +163,7 @@ proposal: this is the **preview**. Only after you agree does the plugin write th
   **flagged**, not filled in. Claude asks you about it.
 
 A transaction that you must still check has the flag `!` in place of `*`.
-[The page in the browser](#the-page-in-the-browser) shows it as "Offen" in the list "Buchungen".
+[The page in the browser](#the-page-in-the-browser) shows it as "Offen" in its list "Journal".
 [Fava](#fava) shows it as pending.
 
 For example, you type [`/beancount:ingest`](reference/commands/ingest.md) with a statement of 42
@@ -312,7 +312,9 @@ expenses of each month, the budget, the list of all transactions.
 
 The plugin has a second entry point to the book: the page "Haushaltsbuch" in your browser. The
 chat and the page are equal. They read the same book with the same tools, and you can use them
-side by side. The page has the report "Bericht" and the lists "Buchungen" and "Regeln".
+side by side. The page has the report "Jahresbericht", the list of transactions "Journal" and the
+list "Regeln". Each other link of its menu shows "… ist noch nicht verfügbar": a later version of
+the plugin adds that page.
 
 Type [`/beancount:report`](reference/commands/report.md) in the chat. The browser opens the page
 with your book. When you change the book in the chat, the page shows the change after some

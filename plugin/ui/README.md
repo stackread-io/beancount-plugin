@@ -10,7 +10,7 @@ The package has two pages:
 
 | Page | Entry | Content |
 | --- | --- | --- |
-| `index.html` | `src/main.tsx` | The app "Haushaltsbuch": the page "Bericht" and the lists "Buchungen" and "Regeln" inside `AppFrame`. The lists "Buchungen" and "Regeln" show the transactions and the rules of the book ([Data of the book](#data-of-the-book), [The list "Buchungen"](#the-list-buchungen)). The page "Bericht" shows the book of the MCP tool `report_book`. In `npm run dev` it shows a demo household, or a local book ([Show a local book](#show-a-local-book)). The decisions are in spec #73, [ADR 0007](../../dev/adr/0007-report-in-plugin-ui.md) and [ADR 0011](../../dev/adr/0011-browser-ui-on-the-mcp-server.md). |
+| `index.html` | `src/main.tsx` | The app "Haushaltsbuch": the pages "Jahresbericht", "Journal" and "Regeln" inside `AppFrame`. Each other link of the side menu shows an empty state until its page exists (spec #131, [Contents](#contents), row `src/app/`). The pages "Journal" and "Regeln" show the transactions and the rules of the book ([Data of the book](#data-of-the-book), [The list "Buchungen"](#the-list-buchungen)). The page "Jahresbericht" shows the book of the MCP tool `report_book`. In `npm run dev` it shows a demo household, or a local book ([Show a local book](#show-a-local-book)). The decisions are in spec #73, [ADR 0007](../../dev/adr/0007-report-in-plugin-ui.md) and [ADR 0011](../../dev/adr/0011-browser-ui-on-the-mcp-server.md). The frame is in [ADR 0010](../../dev/adr/0010-app-frame-one-header-five-sections.md). |
 | `katalog.html` | `src/katalog.tsx` | The catalog page: each component with demo data. |
 
 The tool `open_ui` of the MCP server serves the built app to the browser of the end user
@@ -24,7 +24,7 @@ Run these commands in `plugin/ui/`:
 | Command | Result |
 | --- | --- |
 | `npm ci` | Installs the dependencies from `package-lock.json`. |
-| `npm run dev` | Starts both pages. The app is on <http://localhost:5173/>: the page "Bericht" on `#bericht/ausgaben`, `#bericht/einnahmen` and `#bericht/unterschiede`, a view of its year grid on `#bericht/ausgaben/unterschied`, the lists on `#buchungen` and `#regeln`. The catalog page is on <http://localhost:5173/katalog.html#rahmen>: the lists on `#buchungen` and `#regeln`, the grouped table with trend on `#trend`, the four time charts on `#zeitverlauf`, the two year grids on `#monatsraster`. `#details` opens the details of the newest transaction. |
+| `npm run dev` | Starts both pages. The app is on <http://localhost:5173/>: the page "Jahresbericht" on `#bericht/ausgaben`, `#bericht/einnahmen` and `#bericht/unterschiede`, a view of its year grid on `#bericht/ausgaben/unterschied`, the page "Journal" on `#buchungen`, the page "Regeln" on `#regeln`. `src/app/menu.ts` has the hash of each other link of the side menu: each one shows an empty state, for example `#budget/uebersicht`. A hash without a page shows "Seite nicht gefunden", for example `#budget/xyz`. The catalog page is on <http://localhost:5173/katalog.html#rahmen>: the lists on `#buchungen` and `#regeln`, the grouped table with trend on `#trend`, the four time charts on `#zeitverlauf`, the two year grids on `#monatsraster`. `#details` opens the details of the newest transaction. |
 | `npm test` | Runs the unit tests (Vitest, Testing Library). |
 | `npm run build` | Runs the type check, then builds `index.html` and `katalog.html` into `dist/`. |
 | `npm run build:page` | Runs the type check, then builds the shipped page into `plugin/mcp/beancount_mcp/webui/` ([The shipped page](#the-shipped-page)). |
@@ -37,8 +37,9 @@ Run these commands in `plugin/ui/`:
 
 | Path | Content |
 | --- | --- |
-| `src/frame/AppFrame.tsx` | `AppFrame` (PT-11): two header rows, breadcrumbs, side menu. |
-| `src/frame/menu.ts` | Types of the menu configuration (`MenuConfig`, `MenuGroup`, `MenuLink`, `Crumb`, `PageLink`) and `menuLinks()`. |
+| `src/frame/AppFrame.tsx` | `AppFrame` (PT-11): one header and the side menu. The header has the logo link, the book button, the two toggles of the display modes, the language control, two links that leave the app and the user menu. Below the breakpoint `m`, the user menu holds the controls that the header does not show ([PT-11](../../dev/design/patterns.md#pt-11-app-frame)). No breadcrumbs. |
+| `src/frame/display.tsx` | `DisplayProvider`: `EuiProvider` with the color mode and the high contrast mode of the user. `useDisplay()` changes the modes. See [Display modes](#display-modes). |
+| `src/frame/menu.ts` | Types of the menu configuration (`MenuConfig`, `MenuGroup` for one section with its `icon`, `MenuLink`) and `menuLinks()`. |
 | `src/list/ListTable.tsx` | `ListTable` (PT-10): toolbar, count line, table, pagination, empty states, row and bulk actions, expandable rows. A tab uses it without a page header. |
 | `src/list/ListPage.tsx` | `ListPage` (PT-10): page header with the buttons in the order of S-9, optional metric row, `ListTable`. It keeps the search text in the URL hash ([Search text in the URL](#search-text-in-the-url)). |
 | `src/list/types.ts` | Types of the list configuration (`ListConfig`, `ListColumn`, `ItemAction`, `BulkAction`, `HeaderActions`, `ActionResult`, `Confirmation`). |
@@ -52,30 +53,33 @@ Run these commands in `plugin/ui/`:
 | `src/trend/Sparkline.tsx` | `Sparkline` (PT-7): one series of 12 values or fewer, without axes, labels, tooltips and legend (C-18 to C-20). |
 | `src/trend/ChangeIndicator.tsx` | `ChangeIndicator` (PT-7): the change with an arrow icon and the text of `formatChangeOrNew()`. |
 | `src/detail/DetailFlyout.tsx` | `DetailFlyout` (PT-8): push flyout with title, date, header actions, tabs, key facts, reason sentence with value tokens, field table, related sections, one primary action in the footer. |
-| `src/event/EventDetailPage.tsx` | `EventDetailPage` (PT-9): title sentence, status badge, one optional primary action, tabs, facts, chart panel, history panel. |
+| `src/event/EventDetailPage.tsx` | `EventDetailPage` (PT-9): optional link back to the parent page (PG-2), title sentence, status badge, one optional primary action, tabs, facts, chart panel, history panel. |
 | `src/event/ThresholdChart.tsx` | `ThresholdChart` (PT-9): actual and plan over time, a band above the threshold and a marker. A configuration of `TimeChart`. |
 | `src/chart/TimeChart.tsx` | `TimeChart` (PT-12): a panel with a header, one chart over time, a legend from 2 entries and a text line. One configuration object sets the series, the bands, the reference lines and the markers. |
+| `src/chart/ChartStyles.tsx` | `ChartStyles`: loads the CSS file of `@elastic/charts` for the active color mode. `DisplayProvider` renders it. |
 | `src/grid/MonthGrid.tsx` | `MonthGrid` (PT-13): a grid of rows × the 12 months of one year on a custom `EuiTable`, with year columns, group rows with sums, a footer row, a count line and an optional popover with terms. `sumRows()` gives the sums of some rows. |
 | `src/format.ts` | Shared format functions for amounts, whole amounts, signed differences (`formatSignedAmount()`), amounts in a different currency (`formatCurrencyAmount()`, F-6), amounts on an axis (`formatAxisAmount()`), counts, count ranges, changes, changes or "Neu", dates, long dates, months, month names without the year (`formatMonthName()`), short months (`formatShortMonth()`) and ranges of months (F-13), and `dayTimestamp()` for the x values of a time chart. |
 | `src/i18n.ts` | German texts for the English defaults of EUI (CR-1). |
-| `src/mount.tsx` | `mount()`: the shared start of the two pages with `EuiProvider`, the German texts and the CSS file of `@elastic/charts`. |
-| `src/app/` | The app "Haushaltsbuch". `App.tsx` follows `location.hash`; `appPages` maps each hash to its page. `menu.ts` has the side menu: "Übersicht › Bericht", "Daten › Buchungen, Regeln". `RegelnPage.tsx` and `regeln.ts` are the list "Regeln" with the rules of the book. `BuchungenPage.tsx`, `buchungen.ts` and `BuchungDetails.tsx` are the list "Buchungen" with the transactions of the book and the details of one transaction ([The list "Buchungen"](#the-list-buchungen)). `PageState.tsx` has the states of a page without data, `ConnectionBanner.tsx` the error banner of the app, `bundledIcons.ts` the icons that show without a server. |
+| `src/mount.tsx` | `mount()`: the shared start of the two pages with `DisplayProvider` and the German texts. |
+| `src/app/` | The app "Haushaltsbuch". `App.tsx` follows `location.hash`; `appPages` maps the first part of a hash to its page, and `resolveHash()` finds the link of the side menu for a hash. `menu.ts` has the side menu: 5 sections with 11 links (spec #131, Q7). `planned.ts` has one entry for each of the 8 links whose page a later spec builds (specs #132 to #136). An entry has 2 sentences. It has `reportHash` if a tab of the page "Jahresbericht" has the values today: the action "Jahresbericht öffnen" opens that tab. `PlannedPage.tsx` shows an entry as the empty state "(Seite) ist noch nicht verfügbar" without a page header (ST-1, ST-3). A spec that builds a page adds it to `appPages` and removes its entry from `planned.ts`. Each other hash shows "Seite nicht gefunden" (PG-15), also a hash below a planned page. `RegelnPage.tsx` and `regeln.ts` are the list "Regeln" with the rules of the book. `BuchungenPage.tsx`, `buchungen.ts` and `BuchungDetails.tsx` are the page "Journal" with the transactions of the book and the details of one transaction ([The list "Buchungen"](#the-list-buchungen)). `PageState.tsx` has the states of a page without data, `ConnectionBanner.tsx` the error banner of the app, `bundledIcons.ts` the icons that show without a server. |
 | `src/api/` | The client of the MCP tools: `callTool()` in `client.ts` and the generated types in `types.gen.ts`. See [Data of the book](#data-of-the-book). |
 | `src/data/` | The data layer: the interface `DataSource`, `httpSource`, `demoSource`, `BookDataProvider` and the hook `useBookData()`. See [Data of the book](#data-of-the-book). |
 | `src/account.ts` | `accountLabels()`: the label of each account of one list (F-12). The label is the last part of the account, or more parts when two accounts of the list have the same last part. |
 | `src/layers.test.ts` | The check of the layers: `fetch(` only in `src/api/`, `callTool(` only in `src/api/` and `src/data/`. |
-| `src/report/` | The page "Bericht" (PT-1) and its model (PT-0). See [The report folder](#the-report-folder). |
+| `src/report/` | The page "Jahresbericht" (PT-1) and its model (PT-0). See [The report folder](#the-report-folder). |
 | `src/catalog/` | The catalog page. It follows `location.hash`. `catalogPages` in `Catalog.tsx` maps each hash to its page. The part of the hash after `/` goes to the page as `subPath`, for example the tab in `#ereignis/plan`. The router ignores the part after `?`. |
-| `src/demo/` | Demo data, the demo menu, the list configurations "Buchungen" and "Regeln" and the grouped table "Ausgaben nach Empfänger" of the catalog page. `haushalt.ts` has the demo household of the page "Bericht": `demoHousehold()` gives the same book on each load. |
+| `src/demo/` | Demo data, the demo menu, the list configurations "Buchungen" and "Regeln" and the grouped table "Ausgaben nach Empfänger" of the catalog page. `haushalt.ts` has the demo household of the page "Jahresbericht": `demoHousehold()` gives the same book on each load. |
 | `src/catalog/BuchungDetails.tsx` | The demo details of one transaction in `DetailFlyout`. The hash keeps the open row and its tab: `#buchungen/b-60/verlauf`. |
 | `src/test/setup.ts` | Setup of the unit tests: DOM matchers, cleanup, `matchMedia` and `ResizeObserver` for jsdom. |
 | `src/test/renderWithEui.tsx` | Renders a component with `EuiProvider` and the German texts of `src/i18n.ts`. |
+| `src/test/iconTypes.ts` | The names of the EUI icons, for a test of a configuration that names an icon. |
 | `src/test/chartSize.ts` | `stubChartSize()`: gives a chart a size in jsdom, so that it renders its accessible elements. |
+| `src/test/systemSettings.ts` | `stubSystem()`: sets the system settings of a test, for example a system in the dark mode. |
 | `src/test/fakeSource.ts` | `FakeSource`: a `DataSource` for the unit tests. A test sets each answer or its kind of error. `setTabVisible()` makes the tab visible or hidden. |
 
 ## The report folder
 
-`src/report/` holds the page "Bericht" of the app. The page shows one book of a household for one
+`src/report/` holds the page "Jahresbericht" of the app. The page shows one book of a household for one
 year. It reads the book through the data layer ([Data of the book](#data-of-the-book)): the method
 `reportBook()` of `DataSource`.
 
@@ -97,7 +101,7 @@ year. It reads the book through the data layer ([Data of the book](#data-of-the-
 | `forecast.ts` | The model of the balance forecast. `upcomingPayments()` gives the payments of the schedules with a status and the balance after each payment. `variableBudget()` gives the budget of the expense categories without a schedule for each month. `dailyBalance()` gives the balance of each day: booked up to `today`, expected after it. The comment at the top of the file defines each value. |
 | `balanceChart.ts` | `balanceChartConfig()`: the `TimeChart` configuration of the tab "Prognose". `balanceWarning()`: the text of the warning callout (E-20). |
 | `ForecastTab.tsx` | `ForecastTab`: the lists "Kommende Zahlungen" and "Variable Ausgaben laut Budget" as configurations of `ListTable`. `HorizonControl`: the button group "Zeitraum der Prognose". |
-| `ReportPage.tsx` | `ReportPage`: reads the book with `useBookData()` and shows the skeleton, `PageState` or `ReportView`. `ReportView`: page header, warning callout, chart panel, tab panel and the states of loaded data. `reportCrumbs()` gives the app the breadcrumbs of the page. |
+| `ReportPage.tsx` | `ReportPage`: reads the book with `useBookData()` and shows the skeleton, `PageState` or `ReportView`. `ReportView`: page header, warning callout, chart panel, tab panel and the states of loaded data. `REPORT_TITLE` is the title of the page and the label of its link in the side menu. |
 
 The page keeps its state in the hash (PG-3): `#bericht/<tab>` with the tabs `ausgaben`,
 `einnahmen`, `unterschiede` and `prognose`. The view of the year grid follows the tab: `#bericht/ausgaben/budget` and
@@ -113,7 +117,7 @@ hash holds the open row and the event page:
 | --- | --- |
 | `#bericht/unterschiede` | The list "Unterschiede zum Budget". |
 | `#bericht/unterschiede/<id>` | The list and the details of the difference `<id>`, for example `Expenses:Auto-04`. |
-| `#bericht/unterschiede/<id>/verlauf` | The event page of the difference `<id>` in place of the report. The breadcrumb "Bericht" goes back to the open row. |
+| `#bericht/unterschiede/<id>/verlauf` | The event page of the difference `<id>` in place of the report. The link "Zurück zu Jahresbericht" above the title goes back to the open row (PG-2). |
 
 For an `<id>` that the book does not have, the page goes to `#bericht/unterschiede`.
 
@@ -129,7 +133,7 @@ The page has these states:
 
 | State | Result |
 | --- | --- |
-| The data loads | A skeleton with the label "Bericht wird geladen" (ST-4). |
+| The data loads | A skeleton with the label "Jahresbericht wird geladen" (ST-4). |
 | No book has a transaction | The empty state "Noch keine Buchungen" fills the page (ST-3). |
 | No category of the book has a budget | The info callout "Noch kein Budget". |
 | No category of the tab has a budget | The chart shows only the booked amounts, and its title has no "Budget". |
@@ -229,7 +233,8 @@ To give a new page the data of the book:
 ## The list "Buchungen"
 
 The page `#buchungen` shows each transaction of the book in `ListPage` (PT-10), the newest first
-(PG-9). It reads `DataSource.transactions()`, which calls the tool
+(PG-9). Its title is "Journal", the label of its link in the side menu (V-11, spec #131). The list
+configuration keeps the name "Buchungen" for its rows. It reads `DataSource.transactions()`, which calls the tool
 [`list_transactions`](../../docs/reference/mcp-tools.md#list_transactions) without a period. The
 page only reads: it has no header action, no row action and no bulk action (spec #71, Q7).
 
@@ -275,11 +280,11 @@ The demo list of the catalog page (`katalog.html#buchungen`) stays a demo with a
 ## Show a local book
 
 The built page shows the current book of the MCP server: the tool `open_ui` serves it, and the
-page "Bericht" calls the tool `report_book`
+page "Jahresbericht" calls the tool `report_book`
 ([Open the page "Haushaltsbuch" from a clone](../../dev/README.md#open-the-page-haushaltsbuch-from-a-clone)).
 This section is for `npm run dev`, which has no MCP server.
 
-In `npm run dev`, the page "Bericht" can show a Beancount book of your computer in place of the
+In `npm run dev`, the page "Jahresbericht" can show a Beancount book of your computer in place of the
 demo household. `tools/export_report_ui.py` reads the book and writes `src/data/local.json`. The
 tool does not change the book. It calls the same function as the tool `report_book`.
 
@@ -313,14 +318,50 @@ export a Testbuch ([Testbücher](../../dev/README.md#testbücher)) with its bank
 
 ## Use AppFrame
 
-1. Wrap the app in `EuiProvider` and in `EuiContext` with `i18n={{ mapping: euiI18nMapping }}`
-   (see `src/mount.tsx`).
-2. Write the menu as a `MenuConfig` object. A group title labels the group and is not a link.
-3. Give `AppFrame` the menu, the hash of the current page, the home hash and the breadcrumbs. The
-   last breadcrumb is the current page. `AppFrame` removes its link (PG-2).
+1. Wrap the app in `DisplayProvider` and in `EuiContext` with `i18n={{ mapping: euiI18nMapping }}`
+   (see `src/mount.tsx`). `DisplayProvider` holds `EuiProvider`. Without it, the two toggles of
+   the header change nothing ([Display modes](#display-modes)).
+2. Write the menu as a `MenuConfig` object. Give each section a title and the name of an EUI
+   icon. The title labels the section and is not a link.
+3. Give `AppFrame` the menu, the hash of the current link (`currentHash`), the home hash and the
+   name of the open book (`bookName`). If no link has the hash, the menu marks no link.
+   The user menu shows the prop `userName` (default "Benutzer") and opens the prop `settingsHash`
+   (default `#einstellungen/allgemein`) with "Einstellungen öffnen".
 4. Put `EuiPageTemplate.Header` and `EuiPageTemplate.Section` elements into `AppFrame` as children.
-5. Optional: give `banner` one `EuiPageTemplate.Section` with the error banner of the app. It
+5. For a sub-page, show the link "Zurück zu (Seite)" above the title (PG-2). `EventDetailPage` has
+   the prop `backLink` for it. `AppFrame` has no breadcrumbs.
+6. Optional: give `banner` one `EuiPageTemplate.Section` with the error banner of the app. It
    shows above the page header (E-16).
+
+## Display modes
+
+The app has four display modes (PG-14): the light mode and the dark mode, each with and without
+the high contrast mode. `DisplayProvider` (`src/frame/display.tsx`) sets them on `EuiProvider`.
+
+- **First value:** each mode follows the system setting (`prefers-color-scheme`,
+  `prefers-contrast`) until the user selects a value.
+- **Choice of the user:** the two toggles of the header call `useDisplay()`. The provider saves
+  the choice in `localStorage`: `beancount-plugin.display.colorMode` (`light` or `dark`) and
+  `beancount-plugin.display.highContrast` (`true` or `false`). If the storage is blocked, the
+  choice stays until the page closes.
+- **Forced colors:** with the system setting `forced-colors`, the toggle says "Hohen Kontrast
+  ausschalten", and a click does not change the display. The rule is in the row "Display modes"
+  of [`implementation.md`](../../dev/design-standard/implementation.md).
+- **Charts:** `ChartStyles` (`src/chart/ChartStyles.tsx`) puts the text of
+  `theme_only_light.css` or `theme_only_dark.css` of `@elastic/charts` into one style element. The
+  tooltip, the legend and the annotation markers of a chart get their colors from this file.
+  `TimeChart` and `Sparkline` select `LIGHT_THEME` or `DARK_THEME` for the drawing.
+
+Rules for a component:
+
+1. Read the active modes from `useEuiTheme()`: `colorMode` (`LIGHT` or `DARK`) and
+   `highContrastMode` (`false`, `preferred` or `forced`).
+2. Apply PG-14 of [`pages.md`](../../dev/design-standard/pages.md) to each new or changed view.
+3. `src/list/statusContrast.test.tsx` computes the contrast of the status dot and of the status
+   badge in each of the four display modes (HS-9). Add each new status color to it.
+
+The unit tests of a component render in the light mode (`src/test/renderWithEui.tsx`). A test of
+the modes renders in `DisplayProvider`, as `src/frame/display.test.tsx` does.
 
 ## Add a list for a new data type
 
@@ -394,12 +435,12 @@ component. Examples: `src/demo/buchungen.ts` and `src/demo/regeln.ts`.
   Example: `BuchungenPage` in `src/catalog/ListDemoPage.tsx`.
 - The router of the catalog reads the page from `splitHashQuery(hash).path`: `splitHash()` in
   `src/catalog/Catalog.tsx`. A page gets its sub path without the part after `?`.
-- The router of the app keeps the part after `?` in the sub path, because the page "Bericht"
+- The router of the app keeps the part after `?` in the sub path, because the page "Jahresbericht"
   reads `?jahr=` from it: `splitHash()` in `src/app/App.tsx`. A list page removes this part
   before it reads its path. Example: `parseSubPath()` in `src/catalog/ListDemoPage.tsx`.
 - `writeHashQuery()` and `keepHashQuery()` keep only the parameter `q`. Do not use `ListPage` on
   a page that has a different parameter in the hash, for example `?jahr=`. Use `ListTable`
-  there: the tabs of the page "Bericht" do this.
+  there: the tabs of the page "Jahresbericht" do this.
 
 `ListTable` alone does not read the URL: a page can have two tables. Give it `query` and
 `onQueryChange` to keep its search text in a different place. Without them, `ListTable` keeps the
@@ -457,7 +498,7 @@ An open related section gets the height of its content from a CSS rule of `Detai
 `GroupedTrendTable` (PT-7) shows one row for each group, for example the expenses of each payee.
 Example: `src/demo/empfaenger.ts` and `src/catalog/TrendPage.tsx`.
 
-1. Import the CSS file of `@elastic/charts` for the color mode, as step 1 of
+1. Render the app in `DisplayProvider`, as step 1 of
    [Use EventDetailPage and ThresholdChart](#use-eventdetailpage-and-thresholdchart) tells.
 2. Compute the groups outside the component: a `TrendGroup` for each group with `value`, `trend`
    (12 values or fewer, the oldest first), `change` in percent and `entries`. Give `change: null`
@@ -475,9 +516,8 @@ error without `ariaLabel` or `ariaDescription`.
 
 ## Use EventDetailPage and ThresholdChart
 
-1. Import the CSS file of `@elastic/charts` for the color mode once in the app:
-   `dist/theme_only_light.css` or `dist/theme_only_dark.css`. Without it, the chart stays empty.
-   Both pages have only the light mode (see `src/mount.tsx`).
+1. Render the app in `DisplayProvider`. It loads the CSS file of `@elastic/charts` for the active
+   color mode ([Display modes](#display-modes)). Without the file, the chart stays empty.
 2. Format each value with `src/format.ts` before you give it to the page (F-13). Use
    `formatWholeAmount()` in the title, the facts and the chart (F-5).
 3. Give `EventDetailPage` 3 facts at maximum. The page adds the status as the fourth fact (BU-5).
@@ -493,7 +533,7 @@ error without `ariaLabel` or `ariaDescription`.
 `@elastic/charts`: write a configuration of `TimeChart`. Examples: `src/catalog/TimeChartPage.tsx`
 (4 charts), `src/event/ThresholdChart.tsx` and `src/report/balanceChart.ts`.
 
-1. Import the CSS file of `@elastic/charts` for the color mode, as step 1 of
+1. Render the app in `DisplayProvider`, as step 1 of
    [Use EventDetailPage and ThresholdChart](#use-eventdetailpage-and-thresholdchart) tells.
 2. Write a `title` with the measure, the unit, the period and the split (D-7), for example
    "Ausgaben in € je Monat, 2026: ausgegeben, erwartet und Budget". The axes have no title. Give a
@@ -531,7 +571,7 @@ legend of the library stays at the right side in React `StrictMode` (`npm run de
 
 `MonthGrid` (PT-13) shows rows × the 12 months of one year, with year columns. Use it for a grid
 of categories × months. Use `ListTable` for each other list. Example: `src/report/monthGrid.ts`
-writes the configuration of the page "Bericht", and `src/report/YearGridTab.tsx` renders it.
+writes the configuration of the page "Jahresbericht", and `src/report/YearGridTab.tsx` renders it.
 
 1. Write a `MonthGridConfig` object. Give a `title` with the measure, the unit and the period. It
    is the caption of the table for a screen reader.

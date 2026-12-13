@@ -834,14 +834,14 @@ def list_transactions(date_from: str = "", date_to: str = "") -> transactions.Tr
     Use this tool to read or show single transactions of a period. Use
     `run_query` for a sum, a count, a balance, a group or a filter on an
     account: BQL computes these, and the answer is short. The browser page
-    "Buchungen" calls this tool.
+    "Journal" calls this tool.
     """
     return transactions.listing(_require(_book()), date_from, date_to)
 
 
 @mcp.tool(**_tool("Data of the report", 'read', destructive=False, idempotent=True))
 def report_book(year: int = 0, account: str = "") -> reportbook.ReportBook:
-    """Give the data of the report "Bericht" for one bank account and one year:
+    """Give the data of the report "Jahresbericht" for one bank account and one year:
     the opening balance and the overdraft limit of the bank account, each
     transaction of the bank account with its category, the categories with
     their group and their budget of each month, the payments that come back,
@@ -860,7 +860,7 @@ def report_book(year: int = 0, account: str = "") -> reportbook.ReportBook:
     The tool does not convert currencies: it leaves out a posting that is not
     in the currency of the bank account.
 
-    The browser page "Bericht" calls this tool. To answer a question of the
+    The browser page "Jahresbericht" calls this tool. To answer a question of the
     user about a sum or a balance, `run_query` and `balances` are shorter.
     """
     if year and not 1900 <= year <= 9999:

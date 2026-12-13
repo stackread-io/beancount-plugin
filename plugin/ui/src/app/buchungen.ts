@@ -123,7 +123,8 @@ export function transactionRows(list: TransactionList): BuchungRow[] {
 }
 
 export const buchungenConfig: ListConfig<BuchungRow> = {
-  title: 'Buchungen',
+  // The title of the page is its label in the side menu (V-11, spec #131).
+  title: 'Journal',
   description: 'Alle Buchungen des Haushaltsbuchs, die neuesten zuerst.',
   itemId: 'id',
   texts: {

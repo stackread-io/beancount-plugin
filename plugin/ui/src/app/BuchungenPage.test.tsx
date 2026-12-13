@@ -58,7 +58,7 @@ function sourceWithBook() {
   return source;
 }
 
-const pageHeader = () => screen.queryByRole('heading', { name: 'Buchungen', level: 1 });
+const pageHeader = () => screen.queryByRole('heading', { name: 'Journal', level: 1 });
 const payees = () =>
   screen
     .getAllByRole('row')

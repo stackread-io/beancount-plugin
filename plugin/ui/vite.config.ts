@@ -45,6 +45,8 @@ export default defineConfig(({ mode }) => ({
     environment: 'jsdom',
     globals: true,
     setupFiles: ['./src/test/setup.ts'],
+    // A test reads the text of the CSS files of @elastic/charts (src/chart/ChartStyles.tsx).
+    css: true,
     // EUI pages render slowly in jsdom. On the macOS runner one page test took 5.1 s, so 5 s is too short.
     testTimeout: 20000,
   },

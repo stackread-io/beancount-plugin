@@ -44,6 +44,8 @@ Use the same six levels and colors for both, everywhere in the product.
     and the dark mode. In the light mode, the dot is a darker shade of the color of the level.
   - Give the status badge the named badge color of the level. HS-0 has no named color: use the
     gray `default` badge. The text of the badge reaches 4.5:1.
+  - The dot and the badge must reach these contrasts in each display mode, also in the high
+    contrast mode. A test computes them in each display mode (PG-14).
 - **HS-10** A page that shows data which changes outside the page keeps its data current
   ([ADR 0011](../adr/0011-browser-ui-on-the-mcp-server.md), Q20, Q21). Example: Claude changes the
   book in the chat while the page is open.

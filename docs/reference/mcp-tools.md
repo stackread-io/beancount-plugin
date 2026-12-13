@@ -237,7 +237,7 @@ Concept: [Beancount does the bookkeeping, not the LLM](../learn.md#beancount-doe
 ## `list_transactions`
 
 Lists the transactions of the book as data, one entry for each transaction with its postings.
-The list "Buchungen" of the page "Haushaltsbuch" calls this tool. For a sum, a count, a balance
+The list "Journal" of the page "Haushaltsbuch" calls this tool. For a sum, a count, a balance
 or a filter on an account, [`run_query`](#run_query) gives a shorter answer.
 
 | Parameter | Meaning | Default |
@@ -625,9 +625,9 @@ Concept: [The book](../learn.md#the-book)
 
 ## `report_book`
 
-Gives the data of the report "Bericht" for one bank account and one year: the transactions of the
+Gives the data of the report "Jahresbericht" for one bank account and one year: the transactions of the
 bank account with their categories, the budget, the payments that come back and the notes. The
-page "Haushaltsbuch" calls this tool for its report "Bericht". For a sum or a balance,
+page "Haushaltsbuch" calls this tool for its report "Jahresbericht". For a sum or a balance,
 [`run_query`](#run_query) and [`balances`](#balances) give a shorter answer.
 
 | Parameter | Meaning | Default |
