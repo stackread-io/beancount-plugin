@@ -31,8 +31,8 @@ The workflow that uses this catalog: `.claude/skills/feature-design/SKILL.md`.
 PT-7 to PT-13 are reusable components in the package [`plugin/ui/`](../../plugin/ui/README.md)
 (spec #41, [ADR 0005](../adr/0005-eui-component-library.md); PT-12 and PT-13: spec #73,
 [ADR 0007](../adr/0007-report-in-plugin-ui.md)). PT-7 to PT-13 are built. The lists of PT-2, PT-4,
-PT-5 and PT-6 use PT-10. PT-14 is planned and PT-15 is built: spec #133 builds them
-([ADR 0011](../adr/0011-accounts-tree-journal-events.md)).
+PT-5 and PT-6 use PT-10. PT-15 is built. PT-14 is planned (spec #133,
+[ADR 0011](../adr/0011-accounts-tree-journal-events.md)).
 The reference IDs are in [`references.md`](references.md). They show where an earlier run saw the
 pattern. They are examples, not a model to copy.
 

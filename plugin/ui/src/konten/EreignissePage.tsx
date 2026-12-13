@@ -137,21 +137,15 @@ export function EreignissePage({
     );
   }
 
+  // A load error gives the demo household, which has events: this state has no error banner.
   // ST-3: the whole page is empty, so the empty state replaces the page header and the content.
   // ST-2: only the chat can add an event, so the empty state has no button.
   if (events.length === 0) {
     return (
-      <>
-        {data.loadError && (
-          <EuiPageTemplate.Section grow={false}>
-            <LoadErrorBanner error={data.loadError} />
-          </EuiPageTemplate.Section>
-        )}
-        <EuiPageTemplate.EmptyPrompt
-          title={<h2>Noch keine Ereignisse</h2>}
-          body={<p>Sag im Chat, was sich geändert hat, zum Beispiel „Ich bin am 1. März nach Graz gezogen.“</p>}
-        />
-      </>
+      <EuiPageTemplate.EmptyPrompt
+        title={<h2>Noch keine Ereignisse</h2>}
+        body={<p>Sag im Chat, was sich geändert hat, zum Beispiel „Ich bin am 1. März nach Graz gezogen.“</p>}
+      />
     );
   }
 
@@ -187,7 +181,7 @@ export function EreignissePage({
         rightSideItems={data.isDemo ? [<EuiBadge key="demo">Testbuch</EuiBadge>] : []}
       />
       <EuiPageTemplate.Section>
-        {data.loadError && <LoadErrorBanner error={data.loadError} />}
+        {data.loadError && <LoadErrorBanner error={data.loadError} shownBy="die Seite" />}
         {/* FL-9: a filter needs 2 types or more. A filter of the hash always shows its reset. */}
         {(types.length > 1 || selected.length > 0) && (
           <>

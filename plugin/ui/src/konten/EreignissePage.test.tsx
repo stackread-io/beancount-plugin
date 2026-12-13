@@ -113,6 +113,8 @@ describe('EreignissePage: timeline (PT-15)', () => {
   it('shows the error banner when the local book cannot be read (E-16)', async () => {
     await renderPage({ ...demoData(), loadError: { line: 3 } });
     expect(screen.getByText('Das Buch kann nicht gelesen werden')).toBeInTheDocument();
+    // V-11: the text names this page, not the report.
+    expect(screen.getByText(/Bis dahin zeigt die Seite das Testbuch\.$/)).toBeInTheDocument();
     expect(screen.getByText('5 Ereignisse')).toBeInTheDocument();
   });
 
