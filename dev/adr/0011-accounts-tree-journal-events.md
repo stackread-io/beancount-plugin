@@ -26,7 +26,7 @@ flyout of PT-8, and `EuiTimeline` has no pagination (TB-12, PT-10).
   above the entries.
 - The tree is a compressed custom `EuiTable`, not `EuiTreeView`: indented rows, an arrow button on
   each parent, a right-aligned column "Saldo" (PG-4, PG-7), all rows on one page (PG-13), a count
-  line (TB-2). One tab stop, arrow keys, the roles of a tree grid (N-3, PG-12).
+  line (TB-2). One tab stop, arrow keys, the roles of a tree grid (N-5, PG-12).
 - Two groups: "Konten" (assets and liabilities) with a sum, "Kategorien" (income and expenses)
   without a sum. Equity is hidden. "Einnahmen" and "Ausgaben" have sums.
 - An account shows its balance of the last booked day; an account in units shows a second line
@@ -68,7 +68,7 @@ date and the parent of each account, the entries and the events. The UI only rea
 ## Consequences
 
 - New patterns for `dev/design/patterns.md`: the tree table and the timeline of events. New rows
-  in the table of IM-1: `EuiToken`, `EuiTimeline`. New glossary terms: the types of an entry
+  in the table of IM-1: `EuiToken`, `EuiTimeline`, the tree table. New glossary terms: the types of an entry
   ("Buchung", "Saldoprüfung", "Kontonotiz", "Dokument", "Konto eröffnet", "Konto geschlossen")
   and the groups "Konten" and "Kategorien". The `note` directive is "Kontonotiz", not "Notiz":
   the glossary has "Notiz" for the note on a transaction (V-11).
@@ -82,7 +82,8 @@ date and the parent of each account, the entries and the events. The UI only rea
 - The period control and the account data come from spec #132. Tickets of this spec wait for
   them.
 - Spec #133 named two EUI paths that do not exist. The correct paths are
-  `components/navigation/tree-view/` and `components/data-grid/`.
+  `components/navigation/tree-view/` and `components/data-grid/`. `EuiToken` has no page
+  `components/display/token/`: its page is `components/display/icons/`.
 
 ## Sources
 

@@ -32,9 +32,10 @@ Use the same six levels and colors for both, everywhere in the product.
 
 - **HS-7** Do not use these colors for other meanings near a status. Use the severity colors of the
   theme, not your own values.
-  - Recorded exception ([ADR 0011](../adr/0011-accounts-tree-journal-events.md), Q18): the
+  - Recorded exception ([ADR 0011](../adr/0011-accounts-tree-journal-events.md)): the
     tokens of the account types in the tree of accounts keep their colors of the chart palette
-    next to the status badge "Geschlossen". The developer decided it. The icon and the shape of
+    next to the status badge "Geschlossen". The token of a closed account is gray. The developer
+    decided it. The icon and the shape of
     a token also tell the type (CR-4). A test computes a contrast of 3:1 for each token in each
     display mode (PG-12, PG-14). Do not use this exception for a different view.
 - **HS-8** Do not use the severity colors of HS-0 to HS-5 for text. Their contrast on a light
@@ -57,12 +58,14 @@ Use the same six levels and colors for both, everywhere in the product.
 - **N-1** For simple lists, use the drag-and-drop components of the component library.
 - **N-2** To move items between levels of a tree, use a drag-and-drop library that supports nested
   levels and good performance.
-- **N-3** Build the tree from nested accordions. Use one tab stop for the tree and move the focus
+- **N-3** Build the tree from nested accordions. A tree of rows with amounts follows N-5. Use one tab stop for the tree and move the focus
   with the arrow keys (roving tab index), as in the usual tree view pattern.
 - **N-5** A tree of rows with amounts is a table, not nested accordions (exception to N-3):
   the amounts need a column (PG-4, PG-7). Pattern:
-  [PT-14](../design/patterns.md#pt-14-tree-table). Give it the roles and the keyboard model of
-  the tree grid pattern (WAI-ARIA Authoring Practices):
+  [PT-14](../design/patterns.md#pt-14-tree-table). The tree shows all rows on one page, as the
+  grid of PG-13: an exception to TB-7 to TB-9 and CR-9. Give it the roles of the tree grid
+  pattern of the WAI-ARIA Authoring Practices. Only a row gets the focus, not a cell. The arrow
+  keys work as in the tree view pattern:
   - The table has `role="treegrid"` and an accessible name.
   - Each row has `aria-level`, from 1. A parent row has `aria-expanded`. A row without children
     does not have it.

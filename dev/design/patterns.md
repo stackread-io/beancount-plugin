@@ -339,7 +339,7 @@ one page: pagination cuts the groups apart (PG-13).
   button is not a tab stop: the arrow keys open and close a row (N-5).
 - **Selected row:** a click on a row or the Enter key selects it. The selected row has
   `aria-current="true"` and a second signal that is not a color and not bold text, for example a
-  thick line at the start of the row (CR-4, A-10). The address keeps the selection (PG-3).
+  thick line at the start of the row (CR-4, A-10). The address keeps the selection.
 - **Token for the type:** an `EuiToken` of size `s`. The icon and the shape tell the type, not
   only the color (CR-4, A-10). The token has the type as its `title`. The colors of the tokens of
   the account types are a recorded exception to HS-7. A test computes the contrast of each token
@@ -360,7 +360,7 @@ one page: pagination cuts the groups apart (PG-13).
 
 A short list of dated events. The timeline shows all items on one page. It has no pagination, no
 search and no filter. A list that can become long, or that needs a search or a filter, uses
-PT-10 (TB-12).
+PT-10 (TB-7 to TB-9).
 
 - **Structure:** from top to bottom:
   1. Page header with the title and a description of one sentence (PG-1).
@@ -369,14 +369,15 @@ PT-10 (TB-12).
      first (PG-9). An item has an icon on the left side and the event on the right side: the date
      (F-8), the type and the description.
   4. Empty state in place of the timeline (ST-1).
-- **Icons:** each icon has the same size, 40 × 40 pixels at maximum. An icon that carries a
-  meaning has an `iconAriaLabel`, and the text of the item tells the same meaning (CR-4, A-10).
-- **Content of an item:** one line of text is in `EuiText`. More than one line is in `EuiPanel`.
+- **Icons and content:** the size of an icon and the wrapper of the content are in the row
+  "Timeline of events" of [IM-1](../design-standard/implementation.md#16-implementation-in-this-repository).
+  An icon that carries a meaning has an accessible name, and the text of the item tells the same
+  meaning (CR-4, A-10).
 - **Base:** planned in `plugin/ui/src/konten/` (spec #133,
   [ADR 0011](../adr/0011-accounts-tree-journal-events.md)). Model: REF-B2. The EUI page of the
   timeline points to `EuiCommentList` for logged actions (REF-E10): an event of the book is not
   a logged action.
-- **Rules:** `pages` (PG-1, PG-9, TB-2, TB-12), `numbers` (F-8), `text` (A-10), `flows` (ST-1),
+- **Rules:** `pages` (PG-1, PG-9, TB-2, TB-7 to TB-9), `numbers` (F-8), `text` (A-10), `flows` (ST-1),
   `implementation` (CR-15, IM-1).
 - **Typical decisions:** Can the list become long? Then use PT-10. Does the icon tell the type of
   the event, or is it the same for each item? Which text tells the difference to a different

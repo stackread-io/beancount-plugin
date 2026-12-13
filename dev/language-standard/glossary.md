@@ -21,9 +21,11 @@ their UI text.
 "Notiz" is the note on a transaction or a difference. The `note` directive of the book is a
 different thing: its term is "Kontonotiz". Do not use "Notiz" for it (V-11).
 
-The chart of accounts has two groups. The label of a group is the plural of the term: "Konten"
-for the accounts under `Assets` or `Liabilities`, "Kategorien" for the accounts under `Expenses`
-or `Income`.
+The chart of accounts has two groups. The label of a group is the plural of the term of the
+target group. For "Private": "Konten" for the accounts under `Assets` or `Liabilities`,
+"Kategorien" for the accounts under `Expenses` or `Income`. In a compound word and in the name
+of the menu section, "Konto" is each account of the book: "Kontenplan", "Konto eröffnet",
+"Kontonotiz", "Konten".
 
 The UI does not select a term yet. Spec #12 brings the terms into the UI.
 
@@ -51,7 +53,7 @@ Its heading is the German name of the target group.
 | Balance of the booked transactions | Gebucht | Gebucht | Gebucht |
 | Note on a transaction or a difference (`narration`, metadata) | Notiz | Kommentar | Anmerkung |
 | Way to a goal: steps and amounts over more than one period | Plan | Plan | Zielplan |
-| List of all transactions in the order of their dates | Journal | Journal | Journal |
+| List of all entries of the book in the order of their dates: transactions, balance checks, account notes, documents | Journal | Journal | Journal |
 | Entry of the type `transaction` | Buchung | Buchung | Buchung |
 | Entry of the type `balance`: a check of the balance of an account on a date | Saldoprüfung | Saldoprüfung | Saldoprüfung |
 | Entry of the type `note`: a dated note on an account | Kontonotiz | Kontonotiz | Kontonotiz |
