@@ -220,7 +220,7 @@ describe('tab "Unterschiede"', () => {
 
   it('shows the list without details for an unknown row in the hash', async () => {
     await renderReport('#bericht/unterschiede/Expenses:Nichts-01/verlauf');
-    // The unknown row leaves the hash, so the breadcrumbs of the app show the report (PG-2).
+    // The unknown row leaves the hash, so the hash agrees with the page (PG-3).
     await waitFor(() => expect(hash()).toBe('#bericht/unterschiede'));
     expect(flyout()).toBeNull();
     expect(screen.getByText('1–10 von 10 Unterschieden')).toBeInTheDocument();
@@ -260,7 +260,12 @@ describe('event page of a difference', () => {
       ['Status', 'Mit Notiz'],
     ]);
     expect(document.querySelector('.euiPageHeader .euiButton')).toBeNull();
-    expect(screen.queryByRole('heading', { name: 'Bericht 2026' })).not.toBeInTheDocument();
+    expect(screen.queryByRole('heading', { name: 'Jahresbericht 2026' })).not.toBeInTheDocument();
+    // PG-2: the link back to the report with the row open, before the title.
+    const back = screen.getByRole('link', { name: 'Zurück zu Jahresbericht' });
+    expect(back).toHaveAttribute('href', `#bericht/unterschiede/${FOOD}`);
+    const title = screen.getByRole('heading', { level: 1 });
+    expect(back.compareDocumentPosition(title) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
   });
 
   it('gives the chart an accessible name and a description (D-7, D-31, D-33)', async () => {
