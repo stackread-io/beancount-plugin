@@ -29,6 +29,9 @@ The changes of the plugin that you can see, for each release. The newest release
 - The book keeps the interest rate and the minimum payment of a debt. Claude reads them with
   [`list_debts`](reference/mcp-tools.md#list_debts) and writes them, after a preview, with
   [`set_debt_data`](reference/mcp-tools.md#set_debt_data).
+- Drafts of a plan: Claude can store a proposal for a plan as a draft, list the drafts and
+  delete one. A draft does not change the book. See
+  [`save_plan_proposal`](reference/mcp-tools.md#save_plan_proposal).
 
 ### Changed
 

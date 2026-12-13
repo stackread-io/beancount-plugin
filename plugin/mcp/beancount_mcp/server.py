@@ -22,7 +22,7 @@ from mcp.server.fastmcp import FastMCP
 from mcp.types import ToolAnnotations
 
 from .ledger import Ledger, LedgerError
-from . import assessment, charts, demo_books, instructions, proposals, receipts, reporting, rules
+from . import assessment, charts, demo_books, instructions, plans, proposals, receipts, reporting, rules
 from . import debts
 
 BOOK_ENV = "BEANCOUNT_BOOK"
@@ -648,6 +648,77 @@ def set_debt_data(
     else:
         result = debts.propose(book, account, interest_rate, minimum_payment)
     return json.dumps(result, indent=1, ensure_ascii=False)
+
+
+# ------------------------------------------------------------ plan drafts ----
+@mcp.tool(**_tool("List plan drafts", 'read', destructive=False, idempotent=True))
+def list_plan_drafts() -> plans.PlanDrafts:
+    """List the drafts of a plan (Entwürfe) of the book, in the order of their names.
+
+    A draft is a plan that the user did not approve yet. It is in the working
+    state of the book (the folder `.plugin/plans/`), not in the book: it changes
+    no report and no budget. Each draft has an `id`, a `name`, a `state`
+    ("wartet", "rechnet", "frage", "vorschlag"), the `messages` of its chat and,
+    after `save_plan_proposal`, a `proposal`. Show the user the name, not the id.
+    """
+    return plans.list_drafts(_require(_book()))
+
+
+@mcp.tool(**_tool("Read a plan draft", 'read', destructive=False, idempotent=True))
+def get_plan_draft(draft_id: str) -> plans.PlanDraft:
+    """Read one draft of a plan: its chat and its proposal.
+
+    draft_id: the `id` of the draft, from `list_plan_drafts`.
+    """
+    return plans.get_draft(_require(_book()), draft_id)
+
+
+@mcp.tool(**_tool("Store a plan proposal", 'write', destructive=False, idempotent=False))
+def save_plan_proposal(proposal: dict, answer: str, draft_id: str = "", name: str = "") -> str:
+    """Check a proposal for a plan and store it on a draft, with your answer text.
+
+    The tool does not change the book and no budget. The user approves a draft
+    in a different step.
+
+    proposal: an object with these fields.
+      goal_kind: the kind of goal, one word, for example "schulden".
+      goal_text: the goal in the words of the user.
+      first_month: the first month of the plan, "YYYY-MM".
+      goal_month: the month in which the plan reaches the goal, "YYYY-MM".
+      reachable: false if the numbers do not reach the goal by the month that
+        the user wanted. Then goal_month is the earliest month.
+      amounts: for each account, the amount of each month:
+        {"Expenses:Wohnen:Miete": {"2027-01": "950.00", "2027-02": "950.00"}}.
+        Use the full account name. Write each amount as a string with a
+        decimal point, in the currency of the book, 0 or more.
+    answer: 1 to 3 German sentences for the user that explain the proposal. The
+      tool stores them as your message in the chat of the draft.
+    draft_id: the `id` of an existing draft. Empty: the tool creates a draft.
+    name: the name of a new draft, German, for example "Schuldenfrei in
+      2 Jahren". With draft_id: the new name of the draft, or empty.
+
+    The tool refuses a proposal with one of these problems, and stores nothing:
+    an account that the book does not have; an amount below 0; a month before
+    first_month; a goal_month before first_month; a month whose amounts outside `Income` are more than the
+    income of a usual month (the average of the last 3 complete months, or of
+    the complete months that the book has). The
+    message names each problem and its repair. Repair the proposal and call the
+    tool again. Take the amounts from a tool that calculates them. Do not
+    estimate an amount.
+    """
+    return plans.save_proposal(_require(_book()), proposal, answer, draft_id, name)
+
+
+@mcp.tool(**_tool("Delete a plan draft", 'write', destructive=True, idempotent=False))
+def delete_plan_draft(draft_id: str) -> str:
+    """Delete one draft of a plan, with its chat and its proposal.
+
+    draft_id: the `id` of the draft, from `list_plan_drafts`. The book and each
+    other draft do not change. The history of the book does not keep a draft:
+    no tool brings a deleted draft back. Tell the user the name of the draft
+    and wait for a "yes" before you call this tool.
+    """
+    return plans.delete_draft(_require(_book()), draft_id)
 
 
 # ---------------------------------------------------------------- reports ----

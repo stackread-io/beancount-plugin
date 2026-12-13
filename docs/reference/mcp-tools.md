@@ -1,6 +1,6 @@
 # MCP tools
 
-The MCP server of the plugin has 26 tools. Claude calls them for you. You select a command or
+The MCP server of the plugin has 30 tools. Claude calls them for you. You select a command or
 ask in your own words. You do not call a tool yourself.
 
 Each tool that changes the book first checks the result with `bean-check`. If the check fails,
@@ -32,6 +32,10 @@ the book does not change. If it passes, git records the change as a commit. Conc
 | Rules | [`remove_rule`](#remove_rule) | Yes |
 | Debts | [`list_debts`](#list_debts) | No |
 | Debts | [`set_debt_data`](#set_debt_data) | The first call: no. The second call: yes. |
+| Plan drafts | [`list_plan_drafts`](#list_plan_drafts) | No |
+| Plan drafts | [`get_plan_draft`](#get_plan_draft) | No |
+| Plan drafts | [`save_plan_proposal`](#save_plan_proposal) | No. It writes a draft to `<book>/.plugin/plans/`. A book without the ignore rule for `.plugin/` gets one commit that adds the rule. |
+| Plan drafts | [`delete_plan_draft`](#delete_plan_draft) | No. It deletes a draft in `<book>/.plugin/plans/`. |
 | Receipt import | [`stage_receipt`](#stage_receipt) | No. It stores the file outside the book. |
 | Receipt import | [`propose_receipt_transaction`](#propose_receipt_transaction) | No |
 | Report | [`generate_report`](#generate_report) | No. It writes a file to `<book>/reports/`. |
@@ -496,6 +500,91 @@ or one that the tool already wrote; an `open` entry that changed after the first
 `bean-check` rejects the result. After an error, the book does not change.
 
 Concept: [Proposal and preview](../learn.md#proposal-and-preview)
+
+## `list_plan_drafts`
+
+Lists the drafts of a plan of the book, in the order of their names. A draft is a plan that you
+did not approve yet. It changes no report and no budget.
+
+No parameters.
+
+Returns JSON with the list `drafts`. Each draft has these fields:
+
+| Field | Meaning |
+| --- | --- |
+| `id` | The identifier of the draft. The other tools use it. |
+| `name` | The name of the draft. |
+| `state` | `wartet`: a message waits for Claude. `rechnet`: Claude works on it. `frage`: Claude asked a question. `vorschlag`: the draft has a proposal. |
+| `messages` | The chat of the draft. Each message has `author` (`du` or `claude`), `time`, `text` and, for a question of Claude, at most 3 `answers`. |
+| `proposal` | The proposal, or `null`. See [`save_plan_proposal`](#save_plan_proposal). |
+
+Concept: [Location of your data](../learn.md#location-of-your-data)
+
+## `get_plan_draft`
+
+Reads one draft of a plan: its chat and its proposal.
+
+| Parameter | Meaning | Default |
+| --- | --- | --- |
+| `draft_id` | The `id` of the draft, as `list_plan_drafts` shows it. | Required |
+
+Returns JSON with the fields of a draft. See [`list_plan_drafts`](#list_plan_drafts). Error: the
+book has no draft with this `id`.
+
+Concept: [Location of your data](../learn.md#location-of-your-data)
+
+## `save_plan_proposal`
+
+Checks a proposal for a plan and stores it on a draft, with the answer text of Claude. The tool
+does not change the budget of the book.
+
+| Parameter | Meaning | Default |
+| --- | --- | --- |
+| `proposal` | The proposal. See the table below. | Required |
+| `answer` | The text of Claude that explains the proposal. The tool adds it to the chat of the draft. | Required |
+| `draft_id` | The `id` of an existing draft. Empty: the tool creates a draft. | Empty |
+| `name` | The name of a new draft. With `draft_id`: the new name of the draft. | Empty |
+
+| Field of `proposal` | Meaning |
+| --- | --- |
+| `goal_kind` | The kind of goal, for example `schulden`. |
+| `goal_text` | The goal in your words. |
+| `first_month` | The first month of the plan, `YYYY-MM`. |
+| `goal_month` | The month in which the plan reaches the goal, `YYYY-MM`. |
+| `reachable` | `false`: the numbers do not reach the goal by the month that you wanted. |
+| `amounts` | For each account, the amount of each month: `{"Expenses:Wohnen:Miete": {"2027-01": "950.00"}}`. |
+
+The tool refuses a proposal with one of these problems. The message names the problem and the
+repair. No draft changes.
+
+- An account that the book does not have.
+- An amount below 0.
+- A month before `first_month`.
+- A `goal_month` before `first_month`.
+- A month whose amounts are more than the income of a usual month. The amounts of the accounts
+  under `Income` do not count. The income of a usual month is the average of the last 3 complete
+  months. A book with fewer complete months uses the months that it has. An income account
+  without an amount in each of these months does not count.
+
+Returns a message with the name and the `id` of the draft. The draft gets the state `vorschlag`.
+
+A book from before this tool gets the ignore rule for `.plugin/` in one commit, on the first
+draft. The location of the drafts is in [Location of your data](../learn.md#location-of-your-data).
+
+Concept: [Location of your data](../learn.md#location-of-your-data)
+
+## `delete_plan_draft`
+
+Deletes one draft of a plan, with its chat and its proposal. Claude asks you first.
+
+| Parameter | Meaning | Default |
+| --- | --- | --- |
+| `draft_id` | The `id` of the draft, as `list_plan_drafts` shows it. | Required |
+
+The book and each other draft do not change. [`revert`](#revert) does not bring a deleted draft
+back, because the history does not save a draft. Error: the book has no draft with this `id`.
+
+Concept: [Location of your data](../learn.md#location-of-your-data)
 
 ## `stage_receipt`
 

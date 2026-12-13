@@ -204,7 +204,12 @@ _VALIDATION_ENV = {"BEANCOUNT_DISABLE_LOAD_CACHE": "1"}
 # tree-clean invariant false on exactly the books nobody tests. The
 # glob matches the leading-dot `.main.beancount.picklecache`: gitignore globs,
 # unlike the shell's, do not treat a leading dot specially.
-GITIGNORE_LINES = ("*.xlsx", "*.html", "__pycache__/", "*.picklecache")
+GITIGNORE_LINES = ("*.xlsx", "*.html", "__pycache__/", "*.picklecache", ".plugin/")
+
+# The working state of a book: drafts of a plan and other files of the plugin
+# that are not data of the book. The folder is in the book folder and outside
+# its history (ADR 0011).
+WORKING_STATE_DIR = ".plugin"
 
 # One lock object per book root, shared by every Ledger instance in the process.
 # Ledger is constructed per tool call, so the lock cannot live on the instance.
@@ -1295,6 +1300,36 @@ class Ledger:
                     if original is None:
                         (self.root / name).unlink(missing_ok=True)
                 self._restore({n: o for n, o in backups.items() if o is not None})
+                raise
+
+    def ignore_working_state(self) -> CommitResult | None:
+        """Add the ignore rule for ``.plugin/`` to a book that does not have it.
+
+        A new book has the rule from ``init``. A book from before the rule
+        gets it here, in one commit of its own, before the first file of the
+        working state. Returns None when the rule is already there.
+        """
+        rule = WORKING_STATE_DIR + "/"
+        with self.write_lock():
+            gitignore = self.root / ".gitignore"
+            text = gitignore.read_text() if gitignore.exists() else ""
+            if rule in {line.strip() for line in text.splitlines()}:
+                return None
+            if text and not text.endswith("\n"):
+                text += "\n"
+            existed = gitignore.exists()
+            original = gitignore.read_text() if existed else ""
+            try:
+                self._write_atomic(gitignore, text + rule + "\n")
+                return self._commit(
+                    "Ignore the working state of the plugin (.plugin/)", [".gitignore"]
+                )
+            except BaseException:
+                # A failed commit must not leave a changed file in the book.
+                if existed:
+                    self._restore({".gitignore": original})
+                else:
+                    gitignore.unlink(missing_ok=True)
                 raise
 
     def _posting_numbers(self) -> list[tuple[str, str, str, Decimal]]:
