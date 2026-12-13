@@ -25,7 +25,7 @@ from mcp.server.fastmcp import FastMCP
 from mcp.types import ToolAnnotations
 
 from .ledger import Ledger, LedgerError
-from . import assessment, charts, demo_books, instructions, proposals, receipts, reporting, rules
+from . import assessment, charts, demo_books, instructions, proposals, receipts, reportbook, reporting, rules
 from . import transactions
 from . import webui
 
@@ -834,9 +834,38 @@ def list_transactions(date_from: str = "", date_to: str = "") -> transactions.Tr
     return transactions.listing(_require(_book()), date_from, date_to)
 
 
+@mcp.tool(**_tool("Data of the report", 'read', destructive=False, idempotent=True))
+def report_book(year: int = 0, account: str = "") -> reportbook.ReportBook:
+    """Give the data of the report "Bericht" for one bank account and one year:
+    the opening balance and the overdraft limit of the bank account, each
+    transaction of the bank account with its category, the categories with
+    their group and their budget of each month, the payments that come back,
+    and the notes on a difference.
+
+    `account` is the bank account, for example Assets:Bank:Giro. Without it
+    the tool takes the Assets account with the most transactions of the year;
+    without a year, of the 12 months up to the last transaction.
+    `account` in the result names the account that the tool used. `year` is
+    the year of the report; 0 gives the year of the last transaction of the
+    bank account. `today` in the result is the last booked day.
+
+    A book without `custom "plan"` entries gets the monthly average of the
+    year before as its budget. A book without `custom "schedule"` entries gets
+    the monthly payments that the tool finds in the last 4 complete months.
+    The tool does not convert currencies: it leaves out a posting that is not
+    in the currency of the bank account.
+
+    The browser page "Bericht" calls this tool. To answer a question of the
+    user about a sum or a balance, `run_query` and `balances` are shorter.
+    """
+    if year and not 1900 <= year <= 9999:
+        raise LedgerError(f"year={year} is not a year like 2026. Give a year, or 0 for the default.")
+    return reportbook.build(_require(_book()).main, account, year=year or None).book
+
+
 # The tools that the browser page can call. Only tools that read the book
 # (ADR 0010). Each tool here needs arguments in tests/test_webui.py.
-HTTP_TOOLS = [book_version, list_rules, list_transactions]
+HTTP_TOOLS = [book_version, list_rules, list_transactions, report_book]
 
 
 _OPEN_BROWSER = "import sys, webbrowser; sys.exit(0 if webbrowser.open(sys.argv[1]) else 1)"

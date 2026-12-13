@@ -1,9 +1,11 @@
 // A fake DataSource for the unit tests: each answer is a field that a test can change.
+import { demoHousehold } from '../demo/haushalt';
 import {
   ToolError,
   type BookVersion,
   type DataSource,
   type PostingEntry,
+  type ReportBookAnswer,
   type RuleList,
   type ToolErrorKind,
   type TransactionEntry,
@@ -59,7 +61,9 @@ export class FakeSource implements DataSource {
   rulesAnswer: RuleList | ToolErrorKind = ruleList(['BILLA', 'HOFER']);
   /** The answer of `transactions`, or the kind of its error. */
   transactionsAnswer: TransactionList | ToolErrorKind = transactionList([]);
-  calls = { bookVersion: 0, rules: 0, transactions: 0 };
+  /** The answer of `reportBook`, or the kind of its error. The default is the demo household. */
+  reportAnswer: ReportBookAnswer | ToolErrorKind = { book: demoHousehold(), isDemo: true };
+  calls = { bookVersion: 0, rules: 0, transactions: 0, reportBook: 0 };
 
   private static answer<T extends object>(value: T | ToolErrorKind): Promise<T> {
     return typeof value === 'string'
@@ -80,6 +84,11 @@ export class FakeSource implements DataSource {
   transactions(): Promise<TransactionList> {
     this.calls.transactions++;
     return FakeSource.answer(this.transactionsAnswer);
+  }
+
+  reportBook(): Promise<ReportBookAnswer> {
+    this.calls.reportBook++;
+    return FakeSource.answer(this.reportAnswer);
   }
 
   /** Set the version of the book: a change of the book. */

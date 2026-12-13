@@ -3,7 +3,9 @@ import { screen, waitFor } from '@testing-library/react';
 import { demoHousehold } from '../demo/haushalt';
 import { stubChartSize } from '../test/chartSize';
 import { renderWithEui } from '../test/renderWithEui';
-import { loadReportData } from './loadBook';
+import { BookDataProvider } from '../data/BookData';
+import type { DataSource } from '../data/DataSource';
+import { demoReportBook, demoSource } from '../data/demoSource';
 import { ReportPage } from './ReportPage';
 import type { Book } from './types';
 
@@ -27,17 +29,22 @@ const localBook: Book = {
 };
 const fileText = `${JSON.stringify(localBook, null, 1)}\n`;
 
-/** Render the page with the data loader of the app and the text of `local.json`. */
+/** Render the page with the demo source of the app and the text of `local.json`. */
 async function renderWithFile(text: string | null) {
-  const load = () => loadReportData(async () => text);
-  renderWithEui(<ReportPage load={load} />);
+  const source: DataSource = { ...demoSource, reportBook: () => demoReportBook(async () => text) };
+  renderWithEui(
+    <BookDataProvider source={source}>
+      <ReportPage />
+    </BookDataProvider>,
+  );
+  await screen.findByRole('tablist');
   await waitFor(() => expect(screen.queryByRole('progressbar')).not.toBeInTheDocument());
 }
 
-const BANNER_TITLE = 'Das Buch kann nicht gelesen werden';
+const BANNER_TITLE = 'Der Bericht kann die Datei local.json nicht lesen';
 const ADVICE = 'Exportiere das Buch erneut. Bis dahin zeigt der Bericht das Testbuch.';
 
-describe('ReportPage with a local book (local.json)', () => {
+describe('ReportPage with the demo source and a local book (local.json)', () => {
   it('shows the title of a valid local book and no badge "Testbuch"', async () => {
     await renderWithFile(fileText);
     expect(screen.getByRole('heading', { name: 'Bericht 2025', level: 1 })).toBeInTheDocument();

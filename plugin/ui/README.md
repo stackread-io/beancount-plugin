@@ -10,7 +10,7 @@ The package has two pages:
 
 | Page | Entry | Content |
 | --- | --- | --- |
-| `index.html` | `src/main.tsx` | The app "Haushaltsbuch": the page "Bericht" and the lists "Buchungen" and "Regeln" inside `AppFrame`. The lists "Buchungen" and "Regeln" show the transactions and the rules of the book ([Data of the book](#data-of-the-book), [The list "Buchungen"](#the-list-buchungen)). The page "Bericht" shows a demo household, or a local book ([Show a local book](#show-a-local-book)). The decisions are in spec #73, [ADR 0007](../../dev/adr/0007-report-in-plugin-ui.md) and [ADR 0010](../../dev/adr/0010-browser-ui-on-the-mcp-server.md). |
+| `index.html` | `src/main.tsx` | The app "Haushaltsbuch": the page "Bericht" and the lists "Buchungen" and "Regeln" inside `AppFrame`. The lists "Buchungen" and "Regeln" show the transactions and the rules of the book ([Data of the book](#data-of-the-book), [The list "Buchungen"](#the-list-buchungen)). The page "Bericht" shows the book of the MCP tool `report_book`. In `npm run dev` it shows a demo household, or a local book ([Show a local book](#show-a-local-book)). The decisions are in spec #73, [ADR 0007](../../dev/adr/0007-report-in-plugin-ui.md) and [ADR 0010](../../dev/adr/0010-browser-ui-on-the-mcp-server.md). |
 | `katalog.html` | `src/katalog.tsx` | The catalog page: each component with demo data. |
 
 The tool `open_ui` of the MCP server serves the built app to the browser of the end user
@@ -75,15 +75,16 @@ Run these commands in `plugin/ui/`:
 ## The report folder
 
 `src/report/` holds the page "Bericht" of the app. The page shows one book of a household for one
-year.
+year. It reads the book through the data layer ([Data of the book](#data-of-the-book)): the method
+`reportBook()` of `DataSource`.
 
 | Path | Content |
 | --- | --- |
-| `types.ts` | The type `Book`: the year, `today` (the last booked day), the categories with a group and 12 budget values, the transactions, the schedules, the notes, the opening balance and the overdraft limit. `ReportData` holds one book for each year, `isDemo` and `loadError` (the type `LoadError`) for a `local.json` that cannot be read. |
+| `types.ts` | The type `Book`: the year, `today` (the last booked day), the categories with a group and 12 budget values, the transactions, the schedules, the notes, the opening balance and the overdraft limit. The types come from the generated type `ReportBook` of the tool `report_book` (`src/api/types.gen.ts`). The file keeps the types that the tool does not give: `ReportData` holds one book for each year, `isDemo` and `loadError` (the type `LoadError`) for a `local.json` that cannot be read. |
 | `model.ts` | `categoryRows()` gives one row for each category with 12 month cells: budget, spent, expected by the end of the month (running month only) and difference. The row has the budget, the spent amount, the amount expected by the end of the year and the difference of the year. `monthTotals()` adds the rows of each month. The comment at the top of the file defines each value. |
-| `loadBook.ts` | `loadReportData()`: the data loader. It gives the local book of `src/data/local.json` when the file exists, else the demo household. For a file that it cannot read, it gives the demo household and `loadError`. The unit tests do not read the file. |
-| `localBook.ts` | `parseLocalBook()`: reads the text of `local.json` and checks it against the type `Book`. It gives the book, or the line of a syntax error, or the first entry with a different form. |
-| `LoadErrorBanner.tsx` | `LoadErrorBanner`: the error banner "Das Buch kann nicht gelesen werden" (E-16). |
+| `loadBook.ts` | `loadReportData(source)`: the data loader. It reads the book with `source.reportBook()` and gives `ReportData`. `ReportPage` calls it with `useBookData()`. |
+| `localBook.ts` | `parseLocalBook()`: reads the text of `local.json` and checks it against the type `Book`. It gives the book, or the line of a syntax error, or the first entry with a different form. `bookOfResult()` makes the book of the page from the result of the tool: a schedule of each year has `year: null` in the result and no `year` in the page. The result of the tool passes `parseLocalBook()`: `localBook.test.ts` checks it with `src/test/report_book.json`. After a change of the models of `plugin/mcp/beancount_mcp/reportbook.py`, write this file again: `uv run --project plugin python tests/report_books.py` in the root directory of the repository. |
+| `LoadErrorBanner.tsx` | `LoadErrorBanner`: the error banner "Der Bericht kann die Datei local.json nicht lesen" (E-16). Only the demo source gives this error. |
 | `monthChart.ts` | `monthChartConfig()`: the `TimeChart` configuration of the tabs "Ausgaben" and "Einnahmen", with the title (D-7) and the description (D-33). |
 | `monthGrid.ts` | `monthGridConfig()`: the `MonthGrid` configuration of the tabs "Ausgaben" and "Einnahmen" for one view. `gridViews()`, `parseGridView()` and `gridViewPath()` give the views and their part of the hash. The comment of `monthGridConfig()` tells when a month has no value, an arrow or a note. |
 | `YearGridTab.tsx` | `YearGridTab`: the button group "Werte der Tabelle" and `MonthGrid`. It is the content of the tabs "Ausgaben" and "Einnahmen". |
@@ -95,7 +96,7 @@ year.
 | `forecast.ts` | The model of the balance forecast. `upcomingPayments()` gives the payments of the schedules with a status and the balance after each payment. `variableBudget()` gives the budget of the expense categories without a schedule for each month. `dailyBalance()` gives the balance of each day: booked up to `today`, expected after it. The comment at the top of the file defines each value. |
 | `balanceChart.ts` | `balanceChartConfig()`: the `TimeChart` configuration of the tab "Prognose". `balanceWarning()`: the text of the warning callout (E-20). |
 | `ForecastTab.tsx` | `ForecastTab`: the lists "Kommende Zahlungen" and "Variable Ausgaben laut Budget" as configurations of `ListTable`. `HorizonControl`: the button group "Zeitraum der Prognose". |
-| `ReportPage.tsx` | `ReportPage`: page header, warning callout, chart panel, tab panel and the states of the page. `reportCrumbs()` gives the app the breadcrumbs of the page. |
+| `ReportPage.tsx` | `ReportPage`: reads the book with `useBookData()` and shows the skeleton, `PageState` or `ReportView`. `ReportView`: page header, warning callout, chart panel, tab panel and the states of loaded data. `reportCrumbs()` gives the app the breadcrumbs of the page. |
 
 The page keeps its state in the hash (PG-3): `#bericht/<tab>` with the tabs `ausgaben`,
 `einnahmen`, `unterschiede` and `prognose`. The view of the year grid follows the tab: `#bericht/ausgaben/budget` and
@@ -136,7 +137,8 @@ The page has these states:
 | The tab has no category with a budget or a booked amount | The empty state "Noch keine Kategorien" replaces the year grid. |
 | The book has no difference to the budget | The tab label is "Unterschiede (0)". The empty state "Keine Unterschiede zum Budget" replaces the list (ST-1). |
 | The data is the demo household | The badge "Testbuch" in the page header. |
-| `local.json` exists and cannot be read | The error banner "Das Buch kann nicht gelesen werden" under the page header, with the line of the error or the name of the entry. The page shows the demo household (E-2, E-16). |
+| The book changes | The page shows the new data without a skeleton and without a toast. It keeps its tab, its view and its open row (HS-10). |
+| `npm run dev`: `local.json` exists and cannot be read | The error banner "Der Bericht kann die Datei local.json nicht lesen" under the page header, with the line of the error or the name of the entry. The page shows the demo household (E-2, E-16). |
 | The expected balance goes below zero within the horizon | The warning callout "Kontostand sinkt im … auf …" under the page header, on each tab. Its link opens the list of payments. |
 | `today` is not in the year of the book | The tab "Prognose" shows only the booked balance of the year and the empty state "Keine Prognose für …". The page shows no warning callout. |
 | No schedule has a payment within the horizon | The empty state "Keine kommenden Zahlungen" replaces the list. The control of the horizon stays. |
@@ -153,9 +155,9 @@ A page of the app reads the book through three layers
 | --- | --- | --- |
 | Client | `src/api/client.ts` | `callTool(name, args)`: one `POST /mcp` for one MCP tool. It gives the typed result of the tool, or throws a `ToolError` with a kind: `noAnswer`, `refused` (403 or 421) or `tool`. A call without an answer within 20 seconds is `noAnswer`. |
 | Client | `src/api/types.gen.ts` | The result type and the argument type of each tool of `HTTP_TOOLS`. `tools/gen_ui_types.py` writes the file from the Pydantic models of the tools. Do not edit it. |
-| Data layer | `src/data/DataSource.ts` | The interface `DataSource`: one method for each kind of data (`rules()`, `transactions()`), and `bookVersion()`. |
+| Data layer | `src/data/DataSource.ts` | The interface `DataSource`: one method for each kind of data (`rules()`, `transactions()`, `reportBook()`), and `bookVersion()`. |
 | Data layer | `src/data/httpSource.ts` | `httpSource`: each method calls one tool. The built page uses it (`src/main.tsx`). |
-| Data layer | `src/data/demoSource.ts` | `demoSource`: demo data without a server. `npm run dev` and the unit tests use it. The catalog page does not read the book. |
+| Data layer | `src/data/demoSource.ts` | `demoSource`: demo data without a server. `npm run dev` and the unit tests use it. `demoReportBook()` gives the report the local book of `src/data/local.json` when the file exists, else the demo household. For a file that it cannot read, it gives the demo household and `loadError`. The unit tests do not read the file. The catalog page does not read the book. |
 | Data layer | `src/data/BookData.tsx` | `BookDataProvider` and the hook `useBookData(key, load)`. The comment at the top of the file tells how they work. |
 | Page | `src/app/`, `src/report/`, `src/list/` | A page calls only `useBookData()`. It has no `fetch` and no tool name. It makes its rows from the data. |
 
@@ -236,12 +238,18 @@ The demo list of the catalog page (`katalog.html#buchungen`) stays a demo with a
 
 ## Show a local book
 
-The page "Bericht" can show a Beancount book of your computer in place of the demo household.
-`tools/export_report_ui.py` reads the book and writes `src/data/local.json`. The tool does not
-change the book.
+The built page shows the current book of the MCP server: the tool `open_ui` serves it, and the
+page "Bericht" calls the tool `report_book`
+([Open the page "Haushaltsbuch" from a clone](../../dev/README.md#open-the-page-haushaltsbuch-from-a-clone)).
+This section is for `npm run dev`, which has no MCP server.
+
+In `npm run dev`, the page "Bericht" can show a Beancount book of your computer in place of the
+demo household. `tools/export_report_ui.py` reads the book and writes `src/data/local.json`. The
+tool does not change the book. It calls the same function as the tool `report_book`.
 
 1. Use this command in the root directory of the repository. Give the main file of the book and
-   its bank account:
+   its bank account. Without `--account`, the tool takes the Assets account with the most
+   transactions of the year:
 
    ```bash
    uv run --project plugin python tools/export_report_ui.py ~/path/to/main.beancount --account Assets:Bank:Giro
@@ -257,13 +265,13 @@ Rules:
 
 - Do not commit `src/data/local.json`. It holds real payees and amounts. `plugin/ui/.gitignore`
   ignores the file, and the tool refuses an output file that git does not ignore.
-- `npm run build` puts the local book into `dist/`. Do not publish a build that you made with a
-  local book.
+- `npm run build` does not put the local book into `dist/`. Only `npm run dev` reads the file.
 - Export the book again after each change of the book. The page does not read the book itself.
 
-The docstring of `tools/export_report_ui.py` is the home of the details: the options, the `custom`
+The docstring of `plugin/mcp/beancount_mcp/reportbook.py` is the home of the details: the `custom`
 entries for the budget (`plan`), the schedules (`schedule`) and the notes (`variance-note`), the
-metadata `gruppe:` and `rahmen:`, and each default. To try the export without a book of your own,
+metadata `gruppe:` and `rahmen:`, and each default. `tools/export_report_ui.py --help` lists the
+options. To try the export without a book of your own,
 export a Testbuch ([Testbücher](../../dev/README.md#testbücher)) with its bank account
 `Assets:Bank:Geschaeftskonto`.
 

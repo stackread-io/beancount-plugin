@@ -1,69 +1,37 @@
 // Types of the report data (PT-0): one book of a household for one year.
-// No EUI component (IM-1). The export of a local book writes the same shape (spec #73, Q6).
+// No EUI component (IM-1). The tool `report_book` gives the book: its Pydantic model is the one
+// source of the contract (ADR 0010, layer L2), and src/api/types.gen.ts has the generated types.
+// This file gives them the names of the report and keeps the types that the tool does not give.
 // The amounts are in euro. The texts of a book are data, not UI text of this package.
+import type { ReportBook, ReportCategory, ReportNote, ReportSchedule, ReportTransaction } from '../api/types.gen';
 
 /** `expense`: money that leaves the household. `income`: money that comes in. */
-export type CategoryKind = 'expense' | 'income';
+export type CategoryKind = ReportCategory['kind'];
 
 /** The group of a category in the year grid (plan of spec #73, section 3). */
-export type CategoryGroup = 'Einnahmen' | 'Fixkosten' | 'Variabel' | 'Sparen und Kredit';
+export type CategoryGroup = ReportCategory['group'];
 
-export interface Category {
-  /** The Beancount account, for example "Expenses:Wohnen:Miete". It is the key of the category. */
-  account: string;
-  /** The short name that the report shows (F-12), for example "Miete". */
-  label: string;
-  kind: CategoryKind;
-  group: CategoryGroup;
-  /** The budget of each month, Jänner to Dezember: 12 positive amounts. 0 means no budget. */
-  budget: number[];
-}
+/** One category: the account is its key, `label` is the short name that the report shows (F-12). */
+export type Category = ReportCategory;
 
-export interface Transaction {
-  /** ISO date "2026-11-18". */
-  date: string;
-  /** The account of the category. */
-  account: string;
-  payee: string;
-  /** A positive amount. The kind of the category gives the direction. A refund is negative. */
-  amount: number;
-}
+/** One posting on a category. The amount is positive; a refund is negative. */
+export type Transaction = ReportTransaction;
 
-/** A payment that comes back on a day of some months. */
-export interface Schedule {
-  account: string;
-  payee: string;
-  /** A positive amount. */
-  amount: number;
-  /** The day of the month, 1 to 31. */
-  day: number;
-  /** The months of the payment, 1 to 12. */
-  months: number[];
-  /** Only in this year: a single payment. */
-  year?: number;
-}
+/**
+ * A payment that comes back on a day of some months. `year` is set only for a single payment.
+ * The tool gives `year: null` for a payment of each year. In the page such a payment has no
+ * `year`: `bookOfResult()` (localBook.ts) removes the null.
+ */
+export type Schedule = Omit<ReportSchedule, 'year'> & { year?: number };
 
 /** The note of the user on the difference of one category in one month. */
-export interface Note {
-  account: string;
-  /** 1 to 12. */
-  month: number;
-  text: string;
-}
+export type Note = ReportNote;
 
-export interface Book {
-  year: number;
-  /** ISO date of the last booked day. The transactions are complete up to this day. */
-  today: string;
-  /** The balance of the current account on 1 Jänner of `year`. */
-  openingBalance: number;
-  /** The overdraft limit of the current account: 0 or a negative amount. */
-  overdraftLimit: number;
-  categories: Category[];
-  transactions: Transaction[];
-  schedules: Schedule[];
-  notes: Note[];
-}
+/**
+ * The book of the page: the result of the tool `report_book` after `bookOfResult()`.
+ * `account` is the bank account. The file `local.json` and the demo household do not have it.
+ */
+export type Book = Omit<ReportBook, 'account' | 'schedules'> & { account?: string; schedules: Schedule[] };
 
 /** Why the page cannot read `local.json`, the export of a local book. */
 export interface LoadError {
