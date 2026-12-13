@@ -26,6 +26,7 @@ from mcp.types import ToolAnnotations
 
 from .ledger import Ledger, LedgerError
 from . import assessment, charts, demo_books, instructions, proposals, receipts, reporting, rules
+from . import transactions
 from . import webui
 
 BOOK_ENV = "BEANCOUNT_BOOK"
@@ -815,9 +816,27 @@ def book_version() -> webui.BookVersion:
     )
 
 
+@mcp.tool(**_tool("List transactions", 'read', destructive=False, idempotent=True))
+def list_transactions(date_from: str = "", date_to: str = "") -> transactions.TransactionList:
+    """List the transactions of the book as data: for each one an id, the date,
+    the flag, the payee, the narration, the tags, where it is written, and each
+    posting with its account, amount and currency.
+
+    `date_from` and `date_to` are ISO dates like 2026-12-01; both days are
+    included. Without them the tool gives all transactions, which is long for a
+    large book: give a period when you can.
+
+    Use this tool to read or show single transactions of a period. Use
+    `run_query` for a sum, a count, a balance, a group or a filter on an
+    account: BQL computes these, and the answer is short. The browser page
+    "Buchungen" calls this tool.
+    """
+    return transactions.listing(_require(_book()), date_from, date_to)
+
+
 # The tools that the browser page can call. Only tools that read the book
 # (ADR 0010). Each tool here needs arguments in tests/test_webui.py.
-HTTP_TOOLS = [book_version, list_rules]
+HTTP_TOOLS = [book_version, list_rules, list_transactions]
 
 
 _OPEN_BROWSER = "import sys, webbrowser; sys.exit(0 if webbrowser.open(sys.argv[1]) else 1)"

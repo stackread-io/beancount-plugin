@@ -23,6 +23,7 @@ the book does not change. If it passes, git records the change as a commit. Conc
 | Read | [`list_accounts`](#list_accounts) | No |
 | Read | [`get_ledger`](#get_ledger) | No |
 | Read | [`run_query`](#run_query) | No |
+| Read | [`list_transactions`](#list_transactions) | No |
 | Read | [`balances`](#balances) | No |
 | Read | [`assess_book`](#assess_book) | No |
 | Statement import | [`propose_transactions`](#propose_transactions) | No |
@@ -229,6 +230,41 @@ Runs a query in the Beancount Query Language (BQL) with `bean-query`.
 
 Returns the rows as JSON, or "(no rows)". A query with an error returns the error of
 `bean-query`.
+
+Concept: [Beancount does the bookkeeping, not the LLM](../learn.md#beancount-does-the-bookkeeping-not-the-llm)
+
+## `list_transactions`
+
+Lists the transactions of the book as data, one entry for each transaction with its postings.
+The list "Buchungen" of the page "Haushaltsbuch" calls this tool. For a sum, a count, a balance
+or a filter on an account, [`run_query`](#run_query) gives a shorter answer.
+
+| Parameter | Meaning | Default |
+| --- | --- | --- |
+| `date_from` | The first day of the period, as an ISO date, for example `2026-12-01`. The day is included. | Empty: from the first transaction |
+| `date_to` | The last day of the period, as an ISO date. The day is included. | Empty: to the last transaction |
+
+Returns two values:
+
+| Value | Meaning |
+| --- | --- |
+| `operating_currency` | The first operating currency of the book. Empty when the book sets none. |
+| `transactions` | The transactions of the period, in the order of the date. |
+
+Each transaction has these values:
+
+| Value | Meaning |
+| --- | --- |
+| `id` | An id of the transaction. It stays the same while the transaction does not change. It does not depend on the line in the file or on the period. |
+| `date` | The date, as an ISO date. |
+| `flag` | `*` for a booked transaction, `!` for an open transaction, or a different flag of Beancount. |
+| `payee` | The payee. Empty when the transaction has none. |
+| `narration` | The narration. Empty when the transaction has none. |
+| `tags` | The tags without `#`, in alphabetical order. |
+| `where` | The file, relative to the directory of the book, and the line. |
+| `postings` | Each posting with `account`, `amount` and `currency`. `amount` is a decimal string with a point, for example `-64.37`. Beancount computes an amount that the book leaves out. |
+
+Errors: `date_from` or `date_to` is not an ISO date; `date_from` is after `date_to`.
 
 Concept: [Beancount does the bookkeeping, not the LLM](../learn.md#beancount-does-the-bookkeeping-not-the-llm)
 
