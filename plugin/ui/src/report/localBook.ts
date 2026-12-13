@@ -1,12 +1,14 @@
 // Reads the text of a local book (src/data/local.json, PT-0). No EUI component (IM-1).
 // tools/export_report_ui.py writes the file. It has the shape of the type `Book` (types.ts).
 // The page shows the error of a file that cannot be read in its error banner (E-16).
-import type { Book, CategoryGroup, CategoryKind, LoadError } from './types';
+import type { Book, CategoryGroup, CategoryKind, EntryFlag, EntryType, LoadError } from './types';
 
 export type LocalBookResult = { book: Book } | { error: LoadError };
 
 const KINDS: readonly CategoryKind[] = ['expense', 'income'];
 const GROUPS: readonly CategoryGroup[] = ['Einnahmen', 'Fixkosten', 'Variabel', 'Sparen und Kredit'];
+const ENTRY_TYPES: readonly EntryType[] = ['transaction', 'balance', 'note', 'document', 'open', 'close'];
+const ENTRY_FLAGS: readonly EntryFlag[] = ['*', '!'];
 
 type Check = (value: unknown) => boolean;
 type Shape = Record<string, Check>;
@@ -45,6 +47,20 @@ const SCHEDULE: Shape = {
 };
 const NOTE: Shape = { account: isText, month: MONTH, text: isText };
 
+// An amount has a currency, and a currency has an amount: the check of `currency` reads both.
+const POSTING: Shape = { account: isText, amount: isOptional(isNumber), currency: isOptional(isText) };
+const hasAmountAndCurrency = (posting: Record<string, unknown>): boolean =>
+  (posting.amount === undefined) === (posting.currency === undefined);
+const ENTRY: Shape = {
+  id: isText,
+  date: isDate,
+  type: isOneOf(ENTRY_TYPES),
+  flag: isOptional(isOneOf(ENTRY_FLAGS)),
+  payee: isText,
+  text: isText,
+};
+const EVENT: Shape = { date: isDate, type: isText, description: isText };
+
 const BOOK: Shape = { year: YEAR, today: isDate, openingBalance: isNumber, overdraftLimit: isNumber };
 const LISTS: Record<string, Shape> = {
   categories: CATEGORY,
@@ -52,10 +68,36 @@ const LISTS: Record<string, Shape> = {
   schedules: SCHEDULE,
   notes: NOTE,
 };
+// A file of an older export does not have these lists. The book then has them empty.
+const NEW_LISTS: Record<string, Shape> = { entries: ENTRY, events: EVENT };
 
 /** The first key of the object that does not pass its check, or `null`. */
 function firstWrongKey(value: Record<string, unknown>, shape: Shape): string | null {
   return Object.keys(shape).find((key) => !shape[key](value[key])) ?? null;
+}
+
+/** The first item of the list that does not match the shape, as "list[3].key", or `null`. */
+function firstWrongItem(items: unknown, list: string, shape: Shape): string | null {
+  if (!Array.isArray(items)) return list;
+  for (const [index, item] of items.entries()) {
+    if (!isObject(item)) return `${list}[${index}]`;
+    const wrong = firstWrongKey(item, shape);
+    if (wrong) return `${list}[${index}].${wrong}`;
+  }
+  return null;
+}
+
+/** The first posting of the entries that does not match the type `Posting`, or `null`. */
+function firstWrongPosting(entries: Array<Record<string, unknown>>): string | null {
+  for (const [index, entry] of entries.entries()) {
+    const list = `entries[${index}].postings`;
+    const wrong = firstWrongItem(entry.postings, list, POSTING);
+    if (wrong) return wrong;
+    const postings = entry.postings as Array<Record<string, unknown>>;
+    const half = postings.findIndex((posting) => !hasAmountAndCurrency(posting));
+    if (half >= 0) return `${list}[${half}].currency`;
+  }
+  return null;
 }
 
 /** The first entry that does not match the type `Book`, or `null`. */
@@ -63,15 +105,15 @@ function firstWrongEntry(value: Record<string, unknown>): string | null {
   const key = firstWrongKey(value, BOOK);
   if (key) return key;
   for (const [list, shape] of Object.entries(LISTS)) {
-    const items = value[list];
-    if (!Array.isArray(items)) return list;
-    for (const [index, item] of items.entries()) {
-      if (!isObject(item)) return `${list}[${index}]`;
-      const wrong = firstWrongKey(item, shape);
-      if (wrong) return `${list}[${index}].${wrong}`;
-    }
+    const wrong = firstWrongItem(value[list], list, shape);
+    if (wrong) return wrong;
   }
-  return null;
+  for (const [list, shape] of Object.entries(NEW_LISTS)) {
+    if (value[list] === undefined) continue;
+    const wrong = firstWrongItem(value[list], list, shape);
+    if (wrong) return wrong;
+  }
+  return value.entries === undefined ? null : firstWrongPosting(value.entries as Array<Record<string, unknown>>);
 }
 
 /**
@@ -105,5 +147,7 @@ export function parseLocalBook(text: string): LocalBookResult {
   // A file with a list or a single value in place of the book has no entry to name.
   if (!isObject(value)) return { error: { line: null } };
   const entry = firstWrongEntry(value);
-  return entry ? { error: { line: null, entry } } : { book: value as unknown as Book };
+  if (entry) return { error: { line: null, entry } };
+  // A file without the entries and the events still loads: the lists are empty.
+  return { book: { ...value, entries: value.entries ?? [], events: value.events ?? [] } as unknown as Book };
 }

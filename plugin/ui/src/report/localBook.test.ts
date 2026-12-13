@@ -23,6 +23,27 @@ const localBook = (): Book => ({
     { account: 'Expenses:Wohnen:Miete', payee: 'Hausverwaltung', amount: 300, day: 15, months: [7], year: 2025 },
   ],
   notes: [{ account: 'Expenses:Wohnen:Miete', month: 3, text: 'Miete mit Nachzahlung' }],
+  entries: [
+    { id: 'a1', date: '2024-01-01', type: 'open', payee: '', text: '', postings: [{ account: 'Assets:Bank:Giro' }] },
+    {
+      id: 'a2',
+      date: '2025-03-03',
+      type: 'transaction',
+      flag: '*',
+      payee: 'Hausverwaltung',
+      text: 'Miete März',
+      postings: [
+        { account: 'Expenses:Wohnen:Miete', amount: 900, currency: 'EUR' },
+        { account: 'Assets:Bank:Giro', amount: -900, currency: 'EUR' },
+      ],
+    },
+    { id: 'a3', date: '2025-03-10', type: 'transaction', flag: '!', payee: '', text: 'Sparplan', postings: [{ account: 'Assets:Depot', amount: 1.5, currency: 'FONDS' }] },
+    { id: 'a4', date: '2025-04-01', type: 'balance', payee: '', text: '', postings: [{ account: 'Assets:Bank:Giro', amount: 300.5, currency: 'EUR' }] },
+    { id: 'a5', date: '2025-04-02', type: 'note', payee: '', text: 'Zähler abgelesen', postings: [{ account: 'Expenses:Wohnen:Miete' }] },
+    { id: 'a6', date: '2025-04-03', type: 'document', payee: '', text: 'Mietvertrag.pdf', postings: [{ account: 'Expenses:Wohnen:Miete' }] },
+    { id: 'a7', date: '2025-04-04', type: 'close', payee: '', text: '', postings: [{ account: 'Assets:Depot' }] },
+  ],
+  events: [{ date: '2025-02-01', type: 'Wohnort', description: 'Graz' }],
 });
 
 /** The JSON text as the export writes it: one entry in each line. */
@@ -42,8 +63,17 @@ describe('parseLocalBook', () => {
 
   it('reads the demo household and a book with empty lists', () => {
     expect(parseLocalBook(fileText(demoHousehold()))).toEqual({ book: demoHousehold() });
-    const empty = { ...localBook(), categories: [], transactions: [], schedules: [], notes: [] };
+    const empty = { ...localBook(), categories: [], transactions: [], schedules: [], notes: [], entries: [], events: [] };
     expect(parseLocalBook(fileText(empty))).toEqual({ book: empty });
+  });
+
+  it('reads a file of the old shape: the lists of entries and events are empty', () => {
+    const { entries: _entries, events: _events, ...old } = localBook();
+    expect(parseLocalBook(fileText(old))).toEqual({ book: { ...old, entries: [], events: [] } });
+    // A file can have one of the two lists.
+    const { events, ...withEntries } = localBook();
+    expect(parseLocalBook(fileText(withEntries))).toEqual({ book: { ...withEntries, events: [] } });
+    expect(events).toHaveLength(1);
   });
 
   it('gives the line of a syntax error', () => {
@@ -84,6 +114,20 @@ describe('parseLocalBook', () => {
     ['schedules[0].months', (book: Record<string, any>) => (book.schedules[0].months = [0])],
     ['notes[0].month', (book: Record<string, any>) => (book.notes[0].month = 13)],
     ['notes', (book: Record<string, any>) => delete book.notes],
+    ['entries', (book: Record<string, any>) => (book.entries = null)],
+    ['entries[0].id', (book: Record<string, any>) => delete book.entries[0].id],
+    ['entries[1].type', (book: Record<string, any>) => (book.entries[1].type = 'pad')],
+    ['entries[1].flag', (book: Record<string, any>) => (book.entries[1].flag = 'P')],
+    ['entries[3].date', (book: Record<string, any>) => (book.entries[3].date = '1.4.2025')],
+    ['entries[4].payee', (book: Record<string, any>) => delete book.entries[4].payee],
+    ['entries[5].postings', (book: Record<string, any>) => delete book.entries[5].postings],
+    ['entries[1].postings[1].account', (book: Record<string, any>) => delete book.entries[1].postings[1].account],
+    ['entries[1].postings[0].amount', (book: Record<string, any>) => (book.entries[1].postings[0].amount = '900,00')],
+    ['entries[2].postings[0].currency', (book: Record<string, any>) => delete book.entries[2].postings[0].currency],
+    ['entries[4].postings[0].currency', (book: Record<string, any>) => (book.entries[4].postings[0].currency = 'EUR')],
+    ['entries[6].postings[0]', (book: Record<string, any>) => (book.entries[6].postings[0] = 'Assets:Depot')],
+    ['events', (book: Record<string, any>) => (book.events = {})],
+    ['events[0].description', (book: Record<string, any>) => delete book.events[0].description],
   ])('names the entry "%s" that does not match the type', (entry, change) => {
     expect(parseLocalBook(changed(change))).toEqual({ error: { line: null, entry } });
   });

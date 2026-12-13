@@ -41,9 +41,21 @@ The file has the shape of the type `Book` in plugin/ui/src/report/types.ts:
   account. Each later Equity posting (a private withdrawal) is a transaction of a category.
 - overdraftLimit: 0 or a negative amount, from the metadata `rahmen:` on the open directive of the
   bank account, else from `--overdraft`, else 0.
+- entries: one item for each transaction, `balance`, `note`, `document`, `open` and `close` of the
+  book, in the order of the dates. The list has all years and all accounts: `--year`, `--today`
+  and `--depth` do not change it. The tool does not write `pad`, `custom`, `query`, `price` and
+  `commodity`, and not the transaction that Beancount makes for a `pad`. Each item has an id (a
+  hash of the entry), the date, the type, the payee and a text: the narration of a transaction,
+  the comment of a `note`, the file name of a `document` without its folder, else "". A
+  transaction has its flag: "*", or "!" for each other flag. `postings` has each posting of a
+  transaction with the full account, the units and their currency, with the sign of the book. A
+  `balance` has one posting with the amount of the check. Each other type has one posting with
+  only the account.
+- events: one item for each `event` of the book with the date, the type and the description.
 
-The tool does not convert currencies. It leaves out each posting that is not in the currency of
-the bank account and prints a note. It prints a note for each default that it used.
+The tool does not convert currencies. For the report data (transactions, categories, budget), it
+leaves out each posting that is not in the currency of the bank account and prints a note. A
+posting of `entries` keeps its currency. The tool prints a note for each default that it used.
 """
 from __future__ import annotations
 
@@ -59,7 +71,7 @@ from decimal import Decimal
 from pathlib import Path
 
 from beancount import loader
-from beancount.core import convert, data
+from beancount.core import compare, convert, data
 
 _ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(_ROOT / "plugin" / "mcp"))
@@ -312,6 +324,83 @@ def labels_of(accounts: list[str]) -> dict[str, str]:
     }
 
 
+# The entries of the book that the app shows, with their type in the data.
+ENTRY_TYPES = {
+    data.Transaction: "transaction",
+    data.Balance: "balance",
+    data.Note: "note",
+    data.Document: "document",
+    data.Open: "open",
+    data.Close: "close",
+}
+# The flag of the transaction that Beancount makes for a `pad`.
+PAD_FLAG = "P"
+
+
+def number(value: Decimal) -> float:
+    """A number of units. Not rounded: a unit of a fund can have more than 2 decimal places."""
+    return float(value)
+
+
+def _postings(entry) -> list[dict]:
+    """The postings of one entry: each posting of a transaction, else the account of the entry."""
+    if isinstance(entry, data.Transaction):
+        return [
+            {"account": posting.account, "amount": number(posting.units.number),
+             "currency": posting.units.currency}
+            for posting in entry.postings
+            if isinstance(getattr(posting.units, "number", None), Decimal)
+        ]
+    if isinstance(entry, data.Balance):
+        return [{"account": entry.account, "amount": number(entry.amount.number),
+                 "currency": entry.amount.currency}]
+    return [{"account": entry.account}]
+
+
+def book_entries(entries, notes: list[str]) -> list[dict]:
+    """One item for each transaction, balance, note, document, open and close of the book."""
+    items: list[dict] = []
+    ids: dict[str, int] = defaultdict(int)
+    other_flags = 0
+    for entry in entries:
+        kind = ENTRY_TYPES.get(type(entry))
+        if kind is None or (kind == "transaction" and entry.flag == PAD_FLAG):
+            continue
+        # The same entry twice in the book has the same hash: the second id gets a number.
+        key = compare.hash_entry(entry, exclude_meta=True)[:12]
+        ids[key] += 1
+        item = {
+            "id": key if ids[key] == 1 else f"{key}-{ids[key]}",
+            "date": entry.date.isoformat(),
+            "type": kind,
+        }
+        text = ""
+        if kind == "transaction":
+            other_flags += entry.flag not in ("*", "!")
+            item["flag"] = "*" if entry.flag == "*" else "!"
+            text = entry.narration or ""
+        elif kind == "note":
+            text = entry.comment or ""
+        elif kind == "document":
+            text = Path(entry.filename).name
+        item["payee"] = (getattr(entry, "payee", None) or "").strip()
+        item["text"] = text.strip()
+        item["postings"] = _postings(entry)
+        items.append(item)
+    if other_flags:
+        notes.append(f'{other_flags} transaction(s) have a flag that is not "*" or "!". The export gives them "!".')
+    return items
+
+
+def book_events(entries) -> list[dict]:
+    """One item for each event of the book."""
+    return [
+        {"date": entry.date.isoformat(), "type": entry.type, "description": entry.description}
+        for entry in entries
+        if isinstance(entry, data.Event)
+    ]
+
+
 def export(path: str | Path, bank: str, *, year: int | None = None, today: dt.date | None = None,
            depth: int = 3, overdraft: Decimal | None = None) -> Export:
     """Read the book and give the data of the report as a dict in the shape of the type `Book`."""
@@ -409,6 +498,8 @@ def export(path: str | Path, bank: str, *, year: int | None = None, today: dt.da
         ],
         "schedules": schedules,
         "notes": book_notes,
+        "entries": book_entries(entries, notes),
+        "events": book_events(entries),
     }
     return Export(book, notes)
 
@@ -464,7 +555,8 @@ def main(argv: list[str] | None = None) -> int:
     book = result.book
     print(
         f"{args.out}: {book['year']}, booked until {book['today']}, {len(book['transactions'])} transactions, "
-        f"{len(book['categories'])} categories, {len(book['schedules'])} schedules, {len(book['notes'])} notes"
+        f"{len(book['categories'])} categories, {len(book['schedules'])} schedules, {len(book['notes'])} notes, "
+        f"{len(book['entries'])} entries, {len(book['events'])} events"
     )
     for note in result.notes:
         print(f"  Note: {note}")
