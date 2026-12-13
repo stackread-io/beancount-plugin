@@ -161,6 +161,8 @@ proposal: this is the **preview**. Only after you agree does the plugin write th
   each payee one time. After you agree, the plugin writes all rows as one change.
 - For a receipt, the plugin makes the proposed entry. A value that Claude is not sure of is
   **flagged**, not filled in. Claude asks you about it.
+- For the interest rate and the minimum payment of a debt, the plugin shows the account entry
+  before and after the change. See [`set_debt_data`](reference/mcp-tools.md#set_debt_data).
 
 A transaction that you must still check has the flag `!` in place of `*`. The report and
 [Fava](#fava) show it as pending.

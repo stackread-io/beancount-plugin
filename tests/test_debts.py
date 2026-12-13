@@ -222,7 +222,12 @@ def test_a_preview_is_refused_after_the_entry_changed(book, root):
     [
         ("140", "150", "Der Zinssatz 140,0 % liegt nicht im Bereich von 0 % bis 100 %."),
         ("-1", "150", "liegt nicht im Bereich von 0 % bis 100 %."),
-        ("4,5", "-20", "Die Mindestrate −20,00 liegt unter 0."),
+        ("4,5", "-20", "Die Mindestrate \u221220,00\u00a0€ liegt unter 0,00\u00a0€."),
+        ("4,5", "1.500", "höchstens 2 Nachkommastellen"),
+        ("4,5", "150 %", '"150 %" ist keine Zahl für das Feld Mindestrate.'),
+        ("4,5 €", "150", '"4,5 €" ist keine Zahl für das Feld Zinssatz.'),
+        ("4,5", "9" * 30, "ist keine Zahl für das Feld Mindestrate."),
+        ("\u0664", "150", "ist keine Zahl für das Feld Zinssatz."),
         ("viel", "150", '"viel" ist keine Zahl für das Feld Zinssatz.'),
         ("4,555", "150", "höchstens 2 Nachkommastellen"),
         ("", "", "Für Kredit fehlt ein Wert."),
@@ -265,6 +270,73 @@ def test_an_id_that_is_not_a_preview_id_is_refused(book, root):
 def test_add_directives_still_refuses_configuration_directives(book, root):
     out = book.add_directives('2026-01-01 custom "plan" Expenses:Food "2026-01" 100 EUR')
     assert out.startswith("REJECTED")
+
+
+def test_minus_0_is_0(book, root):
+    assert preview(book, LOAN, "-0", "-0,00")["entry_after"].endswith(
+        "  zinssatz: 0.0\n  mindestrate: 0.00"
+    )
+
+
+def test_a_line_separator_in_a_text_before_the_entry_does_not_move_the_edit(book, root):
+    # str.splitlines also splits at U+2028. Beancount counts lines at "\n" only.
+    path = root / "accounts.beancount"
+    path.write_text(path.read_text().replace(
+        "open Assets:Giro EUR", 'open Assets:Giro EUR\n  notiz: "Zeile A\u2028Zeile B"'
+    ))
+    gitbook.commit_all(root, "Hand edit")
+    out = preview(book, LOAN, "4,5", "150")
+    assert out["entry_before"] == f"2020-01-01 open {LOAN} EUR"
+    done = confirm(book, out)
+    assert (done["interest_rate"], done["minimum_payment"]) == ("4.5", "150.00")
+    assert f"open {LOAN} EUR\n  zinssatz: 4.5\n  mindestrate: 150.00\n" in path.read_text()
+
+
+def test_values_that_do_not_arrive_on_the_account_are_not_committed(book, root, monkeypatch):
+    proposal = preview(book, LOAN, "4,5", "150")
+    head = gitbook.head(root)
+    before = (root / "accounts.beancount").read_text()
+    real = debts._with_values
+
+    def on_the_wrong_entry(text, lineno, account, values):
+        _new, entry_before, entry_after = real(text, lineno, account, values)
+        card_line = text.split("\n").index(f"2020-01-01 open {CARD} EUR") + 1
+        return real(text, card_line, CARD, values)[0], entry_before, entry_after
+
+    monkeypatch.setattr(debts, "_with_values", on_the_wrong_entry)
+    with pytest.raises(LedgerError, match="kann die Werte nicht in den Eintrag open von Kredit"):
+        confirm(book, proposal)
+    assert gitbook.head(root) == head and gitbook.is_clean(root)
+    assert (root / "accounts.beancount").read_text() == before
+
+
+def test_an_entry_in_the_last_line_without_a_newline_takes_the_values(book, root):
+    path = root / "accounts.beancount"
+    text = path.read_text().replace(f"2020-01-01 open {LOAN} EUR\n", "").rstrip("\n")
+    path.write_text(text + f"\n2020-01-01 open {LOAN} EUR")
+    gitbook.commit_all(root, "Hand edit")
+    confirm(book, preview(book, LOAN, "4,5", "150"))
+    assert path.read_text().endswith(
+        f"open {LOAN} EUR\n  zinssatz: 4.5\n  mindestrate: 150.00\n"
+    )
+
+
+def test_the_preview_tells_that_an_account_owes_nothing_today(book, root):
+    out = preview(book, "Liabilities:Privat:Darlehen", "2", "20")
+    assert out["message"].endswith("Darlehen hat heute keinen offenen Betrag.")
+    assert "keinen offenen Betrag" not in preview(book, LOAN, "4,5", "150")["message"]
+
+
+def test_a_debt_in_a_different_currency_is_listed_in_that_currency(book, root):
+    book.open_accounts("2020-01-01 open Liabilities:Frei\n2020-01-01 open Assets:Dollar USD")
+    book.add_transactions(
+        '2026-03-01 * "Loan"\n  Assets:Dollar  110.00 USD\n  Liabilities:Frei  -110.00 USD'
+    )
+    row = listed(book)["Liabilities:Frei"]
+    assert (row["balance"], row["currency"]) == ("110.00", "USD")
+    assert row["text"]["balance"] == "110,00\u00a0USD"
+    done = confirm(book, preview(book, "Liabilities:Frei", "5", "10"))
+    assert done["message"].endswith("Mindestrate 10,00\u00a0USD pro Monat.")
 
 
 # ---- the Testbuch -----------------------------------------------------------

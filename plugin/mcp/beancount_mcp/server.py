@@ -618,14 +618,17 @@ def list_debts() -> str:
     return json.dumps(debts.list_debts(_require(_book())), indent=1, ensure_ascii=False)
 
 
-@mcp.tool(**_tool("Set the data of a debt", 'write', destructive=False, idempotent=True))
+# Not destructive: a new value replaces the old one, as `add_rule` replaces a
+# rule, and `revert` brings the old value back. Not idempotent: each first call
+# makes a new preview, and a preview is written one time only.
+@mcp.tool(**_tool("Set the data of a debt", 'write', destructive=False, idempotent=False))
 def set_debt_data(
     account: str = "", interest_rate: str = "", minimum_payment: str = "", proposal_id: str = "",
 ) -> str:
     """Set the interest rate and the minimum payment of one debt, in two calls.
 
-    First call: give `account` (a `Liabilities` account, as `list_debts` names
-    it) and one or both values. `interest_rate` is the rate of a year in
+    First call: give `account` (an open `Liabilities` account; `list_debts`
+    names each one that owes an amount) and one or both values. `interest_rate` is the rate of a year in
     percent, from 0 to 100, for example "4,5". `minimum_payment` is the amount
     of a month in the currency of the account, 0 or more, for example "150".
     An empty value does not change. This call writes NOTHING. It returns the

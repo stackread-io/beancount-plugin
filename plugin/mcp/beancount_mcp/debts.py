@@ -38,8 +38,12 @@ NBSP = " "
 MINUS = "−"
 
 _PROPOSAL_ID_RE = re.compile(r"^dbt_[0-9a-f]{12}$")
-_NUMBER_RE = re.compile(r"^-?\d+([.,]\d+)?$")
-_UNIT_RE = re.compile(r"\s*(%|€|EUR)$")
+_NUMBER_RE = re.compile(r"^-?[0-9]{1,12}(?:[.,]([0-9]+))?$")
+_UNIT_RE = {
+    "interest_rate": re.compile(r"\s*%$"),
+    "minimum_payment": re.compile(r"\s*(€|EUR)$"),
+}
+_OPEN_LINE_RE = re.compile(r"^\d{4}-\d{2}-\d{2}\s+open\s+(\S+)")
 _META_LINE_RE = re.compile(r"^(\s+)([a-z][A-Za-z0-9_-]*):")
 
 # The name of each value in a message.
@@ -104,8 +108,16 @@ class _Book:
             a for a in self.opens if a.split(":")[0] == "Liabilities" and a not in self.closed
         )
 
-    def currency(self, account: str) -> str:
-        return (self.opens[account].currencies or [self.operating])[0]
+    def currency(self, account: str, owed: dict[str, Decimal] | None = None) -> str:
+        """The currency of the debt of an account.
+
+        The first currency of the ``open`` entry, else the operating currency.
+        If the account owes nothing in it, the first currency in which it owes
+        an amount.
+        """
+        main = (self.opens[account].currencies or [self.operating])[0]
+        owing = sorted(c for c, n in (owed or {}).items() if n > 0)
+        return main if main in owing or not owing else owing[0]
 
     def owed(self, today: date) -> dict[str, dict[str, Decimal]]:
         """For each account, the amount owed in each currency, up to ``today``.
@@ -145,15 +157,16 @@ def _stored(value, key: str, currency: str) -> tuple[Decimal | None, str | None]
     return number, None
 
 
-def _values(book: _Book, account: str) -> tuple[dict[str, Decimal | None], list[str]]:
+def _values(book: _Book, account: str, currency: str) -> tuple[dict[str, Decimal | None], list[str]]:
     meta = book.opens[account].meta or {}
-    currency = book.currency(account)
     if hasattr(meta.get(RATE_KEY), "currency"):
         rate, rate_problem = None, f"Der Wert von {RATE_KEY}: ist ein Betrag, kein Prozentwert."
     else:
         rate, rate_problem = _stored(meta.get(RATE_KEY), RATE_KEY, currency)
     payment, payment_problem = _stored(meta.get(PAYMENT_KEY), PAYMENT_KEY, currency)
-    problems = [p for p in (rate_problem, payment_problem) if p]
+    problems = [
+        f"{p} Nenn Claude den richtigen Wert." for p in (rate_problem, payment_problem) if p
+    ]
     return {"interest_rate": rate, "minimum_payment": payment}, problems
 
 
@@ -178,11 +191,11 @@ def list_debts(ledger, today: date | None = None) -> dict:
     owed = book.owed(today)
     rows = []
     for account in book.liabilities():
-        currency = book.currency(account)
+        currency = book.currency(account, owed.get(account))
         balance = owed.get(account, {}).get(currency, Decimal(0))
         if balance <= 0:
             continue
-        values, problems = _values(book, account)
+        values, problems = _values(book, account, currency)
         missing = [field for field, value in values.items() if value is None]
         row = {
             "account": account,
@@ -228,16 +241,25 @@ def _list_message(rows: list[dict]) -> str:
 
 
 # ------------------------------------------------------------------ writing --
-def _number(text: str, field: str) -> Decimal:
+def _number(text: str, field: str, currency: str) -> Decimal:
+    """A value of the caller as a number, or a refusal that names the limit."""
     label = _LABELS[field]
-    cleaned = _UNIT_RE.sub("", str(text).strip().replace(NBSP, " ")).strip()
-    if not _NUMBER_RE.match(cleaned):
+    cleaned = _UNIT_RE[field].sub("", str(text).strip().replace(NBSP, " ")).strip()
+    match = _NUMBER_RE.match(cleaned)
+    if not match:
         example = "4,5" if field == "interest_rate" else "150,00"
         raise DebtError(
             f'"{text}" ist keine Zahl für das Feld {label}. Gib eine Zahl ohne '
             f"Tausenderpunkt an, zum Beispiel {example}. {UNCHANGED}"
         )
-    number = Decimal(cleaned.replace(",", "."))
+    if len(match.group(1) or "") > 2:
+        # Also "1.500": with a point as the decimal sign it is 1,50, not 1.500.
+        raise DebtError(
+            f'Das Feld {label} hat höchstens 2 Nachkommastellen, "{text}" hat mehr. '
+            f"Gib den Wert mit höchstens 2 Nachkommastellen und ohne Tausenderpunkt "
+            f"an. {UNCHANGED}"
+        )
+    number = Decimal(cleaned.replace(",", ".")) + 0  # "+ 0" makes -0 a plain 0
     if field == "interest_rate" and not 0 <= number <= RATE_MAX:
         raise DebtError(
             f"Der Zinssatz {format_rate(number)} liegt nicht im Bereich von "
@@ -246,13 +268,9 @@ def _number(text: str, field: str) -> Decimal:
         )
     if field == "minimum_payment" and number < 0:
         raise DebtError(
-            f"Die Mindestrate {_grouped(number, 2)} liegt unter 0. Gib einen Betrag "
-            f"pro Monat ab 0 an, zum Beispiel 150,00. {UNCHANGED}"
-        )
-    if number != number.quantize(Decimal("0.01")):
-        raise DebtError(
-            f'Das Feld {label} hat höchstens 2 Nachkommastellen, "{text}" hat mehr. '
-            f"Runde den Wert auf 2 Nachkommastellen. {UNCHANGED}"
+            f"Die Mindestrate {format_amount(number, currency)} liegt unter "
+            f"{format_amount(Decimal(0), currency)}. Gib einen Betrag pro Monat ab 0 "
+            f"an, zum Beispiel 150,00. {UNCHANGED}"
         )
     return number
 
@@ -278,43 +296,43 @@ def _debt_account(book: _Book, account: str) -> str:
     )
 
 
-def _source(ledger, book: _Book, account: str) -> tuple[str, int]:
+def _source(ledger, book: _Book, account: str, name: str) -> tuple[str, int]:
     """The file (relative to the book) and the line number of the ``open`` entry."""
     meta = book.opens[account].meta or {}
     try:
         name = Path(meta["filename"]).resolve().relative_to(Path(ledger.root).resolve())
     except (KeyError, ValueError):
         raise DebtError(
-            f"Der Eintrag open von {account} ist in einer Datei außerhalb des "
-            "Buchordners. Dort schreibt das Plugin nicht. Trag zinssatz: und "
-            f"mindestrate: in dieser Datei selbst ein. {UNCHANGED}"
+            f"Der Eintrag open von {name} ({account}) ist in einer Datei außerhalb "
+            "des Ordners mit main.beancount. Dort schreibt das Plugin nicht. Trag "
+            f"zinssatz: und mindestrate: in dieser Datei selbst ein. {UNCHANGED}"
         ) from None
     return name.as_posix(), int(meta["lineno"])
 
 
-def _block(lines: list[str], lineno: int) -> tuple[int, int]:
-    """The line range [start, end) of the ``open`` entry and its indented lines."""
+def _with_values(text: str, lineno: int, account: str, values: dict[str, str]) -> tuple[str, str, str]:
+    """The file with ``key: value`` set on the ``open`` entry of ``account`` at ``lineno``.
+
+    Returns the new file text, the entry before and the entry after. Lines end
+    at "\n" only, as Beancount counts them: ``str.splitlines`` also splits at
+    other characters, and then the line number points to a different line.
+    """
+    lines = text.split("\n")
     start = lineno - 1
+    found = _OPEN_LINE_RE.match(lines[start]) if 0 <= start < len(lines) else None
+    if not found or found.group(1) != account:
+        raise DebtError(
+            f"Das Plugin findet den Eintrag open von {account} nicht in der Zeile "
+            f"{lineno}. Trag zinssatz: und mindestrate: in der Datei selbst ein. "
+            f"{UNCHANGED}"
+        )
     end = start + 1
     while end < len(lines) and lines[end].strip() and lines[end][0].isspace():
         end += 1
-    return start, end
-
-
-def _with_values(text: str, lineno: int, values: dict[str, str]) -> tuple[str, str, str]:
-    """The file with ``key: value`` set on the entry at ``lineno``.
-
-    Returns the new file text, the entry before and the entry after.
-    """
-    lines = text.splitlines(keepends=True)
-    start, end = _block(lines, lineno)
     block = lines[start:end]
-    newline = "\r\n" if block[0].endswith("\r\n") else "\n"
-    if not block[-1].endswith(("\n", "\r")):
-        block[-1] += newline
     indent = next((m.group(1) for m in map(_META_LINE_RE.match, block[1:]) if m), "  ")
     for key, value in values.items():
-        line = f"{indent}{key}: {value}{newline}"
+        line = f"{indent}{key}: {value}"
         at = [
             i for i, old in enumerate(block[1:], start=1)
             if (m := _META_LINE_RE.match(old)) and m.group(2) == key
@@ -323,39 +341,40 @@ def _with_values(text: str, lineno: int, values: dict[str, str]) -> tuple[str, s
             block[at[0]] = line
         else:
             block.append(line)
-    before = "".join(lines[start:end]).rstrip("\r\n")
-    after = "".join(block).rstrip("\r\n")
-    return "".join(lines[:start] + block + lines[end:]), before, after
+    tail = lines[end:] or [""]  # the entry was the last line: end the file with a newline
+    return "\n".join(lines[:start] + block + tail), "\n".join(lines[start:end]), "\n".join(block)
 
 
 def _proposal_path(book_root, proposal_id: str) -> Path:
     proposal_id = (proposal_id or "").strip()
     if not _PROPOSAL_ID_RE.match(proposal_id):
         raise DebtError(
-            f'"{proposal_id}" ist keine Vorschau-ID. Eine Vorschau-ID beginnt mit dbt_ '
-            f"und kommt vom ersten Aufruf von set_debt_data. {UNCHANGED}"
+            f'"{proposal_id}" ist keine Vorschau-ID. Die Vorschau-ID kommt mit der '
+            f"Vorschau der Werte. {UNCHANGED}"
         )
     return store_root(book_root) / "debt-data" / f"{proposal_id}.json"
 
 
-def propose(ledger, account: str, interest_rate: str = "", minimum_payment: str = "") -> dict:
+def propose(ledger, account: str, interest_rate: str = "", minimum_payment: str = "",
+            today: date | None = None) -> dict:
     """The preview of a change of the two values of one account. Writes nothing."""
-    given = {
-        field: _number(text, field)
-        for field, text in (("interest_rate", interest_rate), ("minimum_payment", minimum_payment))
-        if str(text or "").strip()
-    }
     book = _Book(ledger)
     account = _debt_account(book, account)
     name = labels_of(book.liabilities())[account]
+    owed = book.owed(today or date.today()).get(account, {})
+    currency = book.currency(account, owed)
+    given = {
+        field: _number(text, field, currency)
+        for field, text in (("interest_rate", interest_rate), ("minimum_payment", minimum_payment))
+        if str(text or "").strip()
+    }
     if not given:
         raise DebtError(
             f"Für {name} fehlt ein Wert. Gib den Zinssatz pro Jahr in Prozent, die "
             f"Mindestrate pro Monat oder beide an. {UNCHANGED}"
         )
-    currency = book.currency(account)
-    current, _problems = _values(book, account)
-    file, lineno = _source(ledger, book, account)
+    current, _problems = _values(book, account, currency)
+    file, lineno = _source(ledger, book, account, name)
     changes = [
         {
             "field": field,
@@ -378,11 +397,14 @@ def propose(ledger, account: str, interest_rate: str = "", minimum_payment: str 
         )
         return result
     _text, before, after = _with_values(
-        (Path(ledger.root) / file).read_text(), lineno, {c["key"]: c["after"] for c in changed}
+        (Path(ledger.root) / file).read_text(), lineno, account,
+        {c["key"]: c["after"] for c in changed},
     )
     record = {
         "proposal_id": "dbt_" + secrets.token_hex(6),
         "account": account,
+        "name": name,
+        "currency": currency,
         "values": {c["key"]: c["after"] for c in changed},
         "entry_before": before,
     }
@@ -400,6 +422,7 @@ def propose(ledger, account: str, interest_rate: str = "", minimum_payment: str 
                 for c in changed
             )
             + "."
+            + ("" if owed.get(currency, 0) > 0 else f" {name} hat heute keinen offenen Betrag.")
         ),
         next_step=(
             "Show the person the values of `message` and wait for a yes. Then call "
@@ -417,52 +440,70 @@ def commit(ledger, proposal_id: str) -> dict:
     except FileNotFoundError:
         raise DebtError(
             f"Die Vorschau {proposal_id.strip()} gibt es nicht mehr. Sie ist schon "
-            "geschrieben oder zu alt. Ruf set_debt_data mit Konto und Werten neu auf. "
+            "geschrieben oder zu alt. Lass dir die Werte neu als Vorschau zeigen. "
             f"{UNCHANGED}"
         ) from None
-    account = record["account"]
+    account, name, currency = record["account"], record["name"], record["currency"]
 
     def plan() -> dict[str, str]:
         book = _Book(ledger)
         _debt_account(book, account)
-        file, lineno = _source(ledger, book, account)
+        file, lineno = _source(ledger, book, account, name)
         text, before, _after = _with_values(
-            (Path(ledger.root) / file).read_text(), lineno, record["values"]
+            (Path(ledger.root) / file).read_text(), lineno, account, record["values"]
         )
         if before != record["entry_before"]:
             raise DebtError(
-                f"Der Eintrag open von {account} hat sich seit der Vorschau geändert. "
-                "Ruf set_debt_data mit Konto und Werten neu auf und zeig die neue "
-                f"Vorschau. {UNCHANGED}"
+                f"Der Eintrag open von {name} hat sich seit der Vorschau geändert. "
+                f"Lass dir die Werte neu als Vorschau zeigen. {UNCHANGED}"
             )
         return {file: text}
 
+    def stored() -> dict[str, str | None]:
+        values, _problems = _values(_Book(ledger), account, currency)
+        return {
+            RATE_KEY: _plain(values["interest_rate"], "interest_rate"),
+            PAYMENT_KEY: _plain(values["minimum_payment"], "minimum_payment"),
+        }
+
+    def check() -> None:
+        # bean-check passed, but did the values arrive on this account?
+        now = stored()
+        if any(now[key] != value for key, value in record["values"].items()):
+            raise DebtError(
+                f"Das Plugin kann die Werte nicht in den Eintrag open von {name} "
+                "schreiben. Trag zinssatz: und mindestrate: in der Datei selbst ein. "
+                f"{UNCHANGED}"
+            )
+
     try:
         done = ledger.edit_files(
-            plan, f"Set {' and '.join(record['values'])} of {account}"
+            plan, f"Set {' and '.join(record['values'])} of {account}", check
         )
     except DebtError:
         raise
     except LedgerError as error:
         raise DebtError(
-            f"Die Werte von {account} sind nicht gespeichert. {UNCHANGED}\n{error}"
+            f"Die Werte von {name} sind nicht gespeichert. Die Prüfung der Änderung "
+            f"ist nicht bestanden. {UNCHANGED} Meldung der Prüfung:\n{error}"
         ) from None
     path.unlink(missing_ok=True)
 
-    book = _Book(ledger)
-    name = labels_of(book.liabilities())[account]
-    currency = book.currency(account)
-    values, _problems = _values(book, account)
+    now = stored()
+    shown = {
+        field: _shown(None if now[key] is None else Decimal(now[key]), field, currency)
+        for field, key in (("interest_rate", RATE_KEY), ("minimum_payment", PAYMENT_KEY))
+    }
     return {
         "written": True,
         "commit": done.commit,
         "account": account,
         "name": name,
-        "interest_rate": _plain(values["interest_rate"], "interest_rate"),
-        "minimum_payment": _plain(values["minimum_payment"], "minimum_payment"),
+        "interest_rate": now[RATE_KEY],
+        "minimum_payment": now[PAYMENT_KEY],
         "message": (
-            f"{name} gespeichert: Zinssatz {_shown(values['interest_rate'], 'interest_rate', currency)}, "
-            f"Mindestrate {_shown(values['minimum_payment'], 'minimum_payment', currency)}."
+            f"{name} gespeichert: Zinssatz {shown['interest_rate']}, "
+            f"Mindestrate {shown['minimum_payment']}."
         ),
         "undo": f"To undo this change, call revert with the commit {done.commit}.",
     }

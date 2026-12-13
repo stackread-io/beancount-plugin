@@ -441,13 +441,14 @@ is not in the list.
 
 No parameters.
 
-Returns JSON. `debts` has one item for each debt:
+Returns JSON. `as_of` is the date of the balances: today. `debts` has one item for each
+debt:
 
 | Field | Meaning |
 | --- | --- |
 | `account` | The account, for example `Liabilities:Bank:Kredit`. |
 | `name` | The short name of the account, for example `Kredit`. |
-| `balance`, `currency` | The amount that the account owes, as a positive number, in the currency of the account. |
+| `balance`, `currency` | The amount that the account owes, as a positive number, in the currency of the account. If the account owes nothing in that currency: the first currency in which it owes an amount. |
 | `interest_rate` | The interest rate of a year in percent. `null` if the book does not have it. |
 | `minimum_payment` | The minimum payment of a month. `null` if the book does not have it. |
 | `missing` | The values that the book does not have: `interest_rate`, `minimum_payment`. |
@@ -467,7 +468,7 @@ call shows the change and writes nothing. The second call writes the change as o
 
 | Parameter | Meaning | Default |
 | --- | --- | --- |
-| `account` | The account of the debt, for example `Liabilities:Bank:Kredit`. It must be an open account below `Liabilities`. | Required in the first call |
+| `account` | The account of the debt, for example `Liabilities:Bank:Kredit`. It must be an open account below `Liabilities`. An account with a balance of 0 is accepted: the preview tells that it owes nothing today. | Required in the first call |
 | `interest_rate` | The interest rate of a year in percent, from 0 to 100, with 2 decimal places at maximum. For example `4,5`. | Empty: the value does not change |
 | `minimum_payment` | The minimum payment of a month in the currency of the account, 0 or more, with 2 decimal places at maximum. For example `150`. | Empty: the value does not change |
 | `proposal_id` | The id (`dbt_…`) from the first call. Give only this parameter in the second call. | None |
@@ -489,7 +490,7 @@ It returns JSON with the commit and the two values of the account. To remove the
 undo the commit with [`revert`](#revert).
 
 Errors: an interest rate below 0 or above 100; a minimum payment below 0; a value that is not a
-number or has more than 2 decimal places; no value; an account that is not an open account below
+number, has more than 2 decimal places or has a different unit; no value; an account that is not an open account below
 `Liabilities`; an `open` entry in a file outside the folder of the book; an unknown `proposal_id`
 or one that the tool already wrote; an `open` entry that changed after the first call;
 `bean-check` rejects the result. After an error, the book does not change.
