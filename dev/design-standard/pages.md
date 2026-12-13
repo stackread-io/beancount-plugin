@@ -153,6 +153,9 @@ table layout, health and badge (eui.elastic.co/docs/components, read December 20
 - **PG-7** Use digits of equal width (tabular numerals) in columns with amounts, so that the digits
   and the decimal places line up.
 - **PG-8** Add a footer row "Summe" for amount columns if the total has a meaning.
+- **PG-16** An entry without an amount has an empty amount cell, for example a balance check or
+  a note in a list of entries. Do not show "0,00 €" and do not show a dash: an amount of zero is
+  a value (F-1). The column that tells the type of the entry gives the reason.
 - **PG-9** Sort transactions by date, the newest first. Sort planned items, for example upcoming
   payments, by date, the soonest first. Sort categories by value, the largest first (C-7), if they
   have no natural order.
