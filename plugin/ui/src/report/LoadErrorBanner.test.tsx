@@ -88,8 +88,8 @@ describe('ReportPage with a local book (local.json)', () => {
     expect(screen.getByText('Testbuch')).toBeInTheDocument();
   });
 
-  it('names the page that shows the banner', () => {
-    renderWithEui(<LoadErrorBanner error={{ line: null }} page="das Journal" />);
+  it('names what shows the demo household', () => {
+    renderWithEui(<LoadErrorBanner error={{ line: null }} shownBy="das Journal" />);
     expect(
       screen.getByText('Die Datei local.json hat einen Fehler. Exportiere das Buch erneut. Bis dahin zeigt das Journal das Testbuch.'),
     ).toBeInTheDocument();

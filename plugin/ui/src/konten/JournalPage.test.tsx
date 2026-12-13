@@ -205,10 +205,25 @@ describe('Page "Journal" (#konten/journal)', { timeout: 30000 }, () => {
     expect(details.queryByText('Betrag')).toBeNull();
   });
 
-  it('shows the list without details for a row that the book does not have', async () => {
-    await renderJournal(`${JOURNAL_HASH}/kein-eintrag`);
+  it('shows the list without details for a row that the book does not have, and removes the row from the hash', async () => {
+    await renderJournal(`${JOURNAL_HASH}/kein-eintrag?q=art%3Abuchung`);
     expect(flyout()).toBeNull();
     expect(bodyRows()).toHaveLength(25);
+    expect(window.location.hash).toBe(`${JOURNAL_HASH}?q=art%3Abuchung`);
+  });
+
+  it('shows the list for a hash with a wrong escape', async () => {
+    await renderJournal(`${JOURNAL_HASH}/100%`);
+    expect(flyout()).toBeNull();
+    expect(bodyRows()).toHaveLength(25);
+    expect(window.location.hash).toBe(JOURNAL_HASH);
+  });
+
+  it('opens the details of an entry of a type that the list hides at first', async () => {
+    await renderJournal(`${JOURNAL_HASH}/c-1`);
+    await waitFor(() => expect(flyout()).not.toBeNull());
+    expect(within(flyout()!).getAllByText('Konto geschlossen').length).toBeGreaterThan(0);
+    expect(window.location.hash).toBe(`${JOURNAL_HASH}/c-1`);
   });
 
   it('shows the empty state with a sentence about the chat and no button for a book without entries (ST-2)', async () => {

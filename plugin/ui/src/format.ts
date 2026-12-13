@@ -74,9 +74,11 @@ const unitsWithCentsFormat = new Intl.NumberFormat('de-DE', { minimumFractionDig
  */
 export function formatUnits(value: number, currency: string): string {
   if (currency === BOOK_CURRENCY) return formatAmount(value);
-  const units = noNegativeZero(value, 6);
+  // Round first, so that a rest of the floating point ("3.0000000000000004") is a whole number.
+  const units = noNegativeZero(Math.round(value * 1e6) / 1e6, 6);
   const format = Number.isInteger(units) ? unitsFormat : unitsWithCentsFormat;
-  return withMinusSign(`${format.format(units)}${NBSP}${currency}`);
+  // The minus sign only for the number: a code can have a hyphen ("BRK-B").
+  return `${withMinusSign(format.format(units))}${NBSP}${currency}`;
 }
 
 /** Amount in whole euros for charts, metrics and summaries: "1.012 €", "−412 €" (F-1, F-5). */

@@ -34,7 +34,13 @@ export interface JournalPageProps {
 /** "t-014?q=art%3Abuchung" → "t-014". The part after "?" is the search text of ListPage. */
 function openRowId(subPath?: string): string | undefined {
   const id = (subPath ?? '').split('?')[0].split('/')[0];
-  return id === '' ? undefined : decodeURIComponent(id);
+  if (id === '') return undefined;
+  try {
+    return decodeURIComponent(id);
+  } catch {
+    // A wrong escape, for example "100%": the text is the id.
+    return id;
+  }
 }
 
 export function JournalPage({ subPath, load = loadReportData }: JournalPageProps) {
@@ -61,6 +67,12 @@ export function JournalPage({ subPath, load = loadReportData }: JournalPageProps
   const close = useCallback(() => setRow(), []);
   const openId = openRowId(subPath);
   const open = openId === undefined ? undefined : rows.find((row) => row.id === openId);
+  // A row that the book does not have leaves the hash, so that the hash agrees with the page
+  // (PG-3). The search text stays.
+  const unknownId = data !== null && openId !== undefined && open === undefined;
+  useEffect(() => {
+    if (unknownId) window.history.replaceState(window.history.state, '', keepHashQuery(JOURNAL_HASH));
+  }, [unknownId]);
 
   return (
     <ListPage
@@ -68,7 +80,7 @@ export function JournalPage({ subPath, load = loadReportData }: JournalPageProps
       items={rows}
       isLoading={data === null}
       headerBadge={data?.isDemo ? 'Testbuch' : undefined}
-      banner={data?.loadError ? <LoadErrorBanner error={data.loadError} page="das Journal" /> : undefined}
+      banner={data?.loadError ? <LoadErrorBanner error={data.loadError} shownBy="das Journal" /> : undefined}
       onOpenItem={openItem}
       openItemId={open?.id}
       onCloseItem={close}

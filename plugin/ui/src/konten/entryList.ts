@@ -56,6 +56,9 @@ export function isCategoryAccount(account: string): boolean {
   return /^(Income|Expenses)(:|$)/.test(account);
 }
 
+/** The currency of a posting. The data give each amount a currency; without one it is the currency of the book. */
+export const currencyOf = (posting: Posting): string => posting.currency ?? BOOK_CURRENCY;
+
 const toCents = (value: number): number => Math.round(value * 100) / 100;
 const sum = (postings: Posting[]): number => postings.reduce((total, posting) => total + (posting.amount ?? 0), 0);
 
@@ -70,7 +73,7 @@ const sum = (postings: Posting[]): number => postings.reduce((total, posting) =>
  *   of the entry show each posting with its currency.
  */
 export function transactionAmount(postings: Posting[]): number | null {
-  const euro = postings.filter((posting) => posting.currency === BOOK_CURRENCY && posting.amount !== undefined);
+  const euro = postings.filter((posting) => currencyOf(posting) === BOOK_CURRENCY && posting.amount !== undefined);
   if (euro.length === 0) return null;
   if (postings.some((posting) => isCategoryAccount(posting.account))) {
     const categories = euro.filter((posting) => isCategoryAccount(posting.account));
@@ -105,7 +108,7 @@ export function rowDescription(entry: Entry): string {
   if (entry.text !== '') return entry.text;
   const [posting] = entry.postings;
   if (entry.type === 'balance' && posting?.amount !== undefined) {
-    return `Saldo ${formatUnits(posting.amount, posting.currency ?? BOOK_CURRENCY)}`;
+    return `Saldo ${formatUnits(posting.amount, currencyOf(posting))}`;
   }
   return ENTRY_TYPE_LABEL[entry.type];
 }

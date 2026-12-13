@@ -11,10 +11,10 @@
 // reads: no action in the footer).
 import { EuiBasicTable, type EuiBasicTableColumn } from '@elastic/eui';
 import { DetailFlyout, type DetailFact, type DetailFlyoutProps } from '../detail/DetailFlyout';
-import { BOOK_CURRENCY, formatAmount, formatCount, formatDate, formatUnits } from '../format';
+import { formatAmount, formatCount, formatDate, formatUnits } from '../format';
 import { shortName } from '../report/entries';
 import type { Category, Posting } from '../report/types';
-import { ENTRY_STATUS, type EntryRow } from './entryList';
+import { ENTRY_STATUS, currencyOf, type EntryRow } from './entryList';
 
 const tabularNums = { fontVariantNumeric: 'tabular-nums', whiteSpace: 'nowrap' } as const;
 
@@ -34,7 +34,7 @@ export interface PostingRow {
 export function postingAmount(posting: Posting): string {
   if (posting.amount === undefined) return '';
   const value = /^Income(:|$)/.test(posting.account) ? -posting.amount : posting.amount;
-  return formatUnits(value, posting.currency ?? BOOK_CURRENCY);
+  return formatUnits(value, currencyOf(posting));
 }
 
 export function postingRows(postings: Posting[], categories: readonly Category[] = []): PostingRow[] {
@@ -98,7 +98,7 @@ export function EntryDetails({ row, categories = [], onClose, returnFocusTo }: E
     if (entry.type === 'balance' && first?.amount !== undefined) {
       fields.push({
         title: 'Saldo',
-        description: <span style={tabularNums}>{formatUnits(first.amount, first.currency ?? BOOK_CURRENCY)}</span>,
+        description: <span style={tabularNums}>{formatUnits(first.amount, currencyOf(first))}</span>,
       });
     }
     if (entry.type === 'note') fields.push({ title: 'Kontonotiz', description: entry.text || 'Keine' });

@@ -4,7 +4,7 @@ import userEvent from '@testing-library/user-event';
 import { iconTypes } from '../test/iconTypes';
 import { stubChartSize } from '../test/chartSize';
 import { renderWithEui } from '../test/renderWithEui';
-import { App, BOOK_NAME, resolveHash, splitHash, splitPage } from './App';
+import { App, BOOK_NAME, resolveHash, splitHash } from './App';
 import { appMenu } from './menu';
 import { plannedPages, sentenceText } from './planned';
 
@@ -209,15 +209,14 @@ describe('App "Haushaltsbuch": pages', () => {
     expect(splitHash('#buchungen/b-60/verlauf')).toEqual({ page: '#buchungen', subPath: 'b-60/verlauf' });
   });
 
-  it('finds the page of a path below a section of the menu, with the rest of the hash', () => {
-    expect(splitPage('#konten/journal')).toEqual({ page: '#konten/journal', subPath: undefined });
-    expect(splitPage('#konten/journal/t-014')).toEqual({ page: '#konten/journal', subPath: 't-014' });
-    expect(splitPage('#konten/journal/t-014?q=miete')).toEqual({ page: '#konten/journal', subPath: 't-014?q=miete' });
-    expect(splitPage('#konten/journal?q=miete')).toEqual({ page: '#konten/journal', subPath: '?q=miete' });
-    expect(splitPage('#bericht/einnahmen?jahr=2025')).toEqual({ page: '#bericht', subPath: 'einnahmen?jahr=2025' });
-    // A path that only starts with the text of a page is not below it.
-    expect(splitPage('#konten/journalx')).toEqual({ page: '#konten', subPath: 'journalx' });
-    expect(splitPage('#konten/xyz')).toEqual({ page: '#konten', subPath: 'xyz' });
+  it('gives the page "Journal" the rest of the hash below it, with the search text', () => {
+    const journal = { link: { label: 'Journal' }, page: '#konten/journal', hasPage: true };
+    expect(resolveHash('#konten/journal')).toMatchObject({ ...journal, subPath: undefined });
+    expect(resolveHash('#konten/journal/t-014')).toMatchObject({ ...journal, subPath: 't-014' });
+    expect(resolveHash('#konten/journal?q=miete')).toMatchObject({ ...journal, subPath: '?q=miete' });
+    // A path that only starts with the text of the page is not below it (PG-15).
+    expect(resolveHash('#konten/journalx')).toMatchObject({ link: undefined, hasPage: false });
+    expect(resolveHash('#konten/xyz')).toMatchObject({ link: undefined, hasPage: false });
   });
 
   it('finds the link and the page of a hash', () => {
@@ -252,6 +251,40 @@ describe('App "Haushaltsbuch": pages', () => {
     expect(resolveHash('#budget/xyz')).toMatchObject({ link: undefined, hasPage: false });
     expect(resolveHash('#budget')).toMatchObject({ link: undefined, hasPage: false });
     expect(resolveHash(UNKNOWN)).toMatchObject({ link: undefined, hasPage: false });
+  });
+});
+
+describe('App "Haushaltsbuch": page "Ereignisse" (spec #133, R7)', () => {
+  it('shows the 5 events of the demo data at #konten/ereignisse and marks the link', async () => {
+    renderApp('#konten/ereignisse');
+    expect(await screen.findByText('5 Ereignisse')).toBeInTheDocument();
+    expect(screen.getByRole('heading', { name: 'Ereignisse', level: 1 })).toBeInTheDocument();
+    expect(within(screen.getByRole('list', { name: 'Ereignisse, die neuesten zuerst' })).getAllByRole('listitem')).toHaveLength(5);
+    expect(currentLinks()).toEqual(['Ereignisse']);
+    expect(screen.queryByText('Ereignisse ist noch nicht verfügbar')).toBeNull();
+  });
+
+  it('follows the filter "Art" in the hash, and "Filter zurücksetzen" removes it (FL-9, PG-3)', async () => {
+    renderApp('#konten/ereignisse?art=Wohnort');
+    expect(await screen.findByText('2 von 5 Ereignissen')).toBeInTheDocument();
+    expect(currentLinks()).toEqual(['Ereignisse']);
+    fireEvent.click(screen.getByRole('button', { name: 'Filter zurücksetzen' }));
+    goTo(window.location.hash);
+    expect(window.location.hash).toBe('#konten/ereignisse');
+    expect(screen.getByText('5 Ereignisse')).toBeInTheDocument();
+  });
+
+  it('has no planned page of "Ereignisse", and no page below it (PG-15)', () => {
+    expect(Object.keys(plannedPages)).not.toContain('#konten/ereignisse');
+    expect(resolveHash('#konten/ereignisse')).toMatchObject({
+      link: { label: 'Ereignisse' },
+      page: '#konten/ereignisse',
+      subPath: undefined,
+      hasPage: true,
+    });
+    expect(resolveHash('#konten/ereignisse?art=Wohnort')).toMatchObject({ subPath: '?art=Wohnort', hasPage: true });
+    expect(resolveHash('#konten/ereignisse/2026')).toMatchObject({ link: undefined, hasPage: false });
+    expect(resolveHash('#konten')).toMatchObject({ link: undefined, hasPage: false });
   });
 });
 
@@ -294,7 +327,7 @@ describe('App "Haushaltsbuch": page not found (PG-15)', () => {
   });
 });
 
-// The 8 pages that a later spec builds (spec #131, R9): the label of the menu link, the hash, the
+// The 7 pages that a later spec builds (spec #131, R9): the label of the menu link, the hash, the
 // 2 sentences and the slash command of sentence 2.
 const PLANNED: Array<[label: string, hash: string, shows: string, untilThen: string, command?: string]> = [
   [
@@ -315,12 +348,6 @@ const PLANNED: Array<[label: string, hash: string, shows: string, untilThen: str
     'Diese Seite zeigt alle Konten mit ihrem Saldo.',
     'Bis dahin zeigst du die Konten im Chat mit /beancount:status an.',
     '/beancount:status',
-  ],
-  [
-    'Ereignisse',
-    '#konten/ereignisse',
-    'Diese Seite zeigt die Ereignisse des Haushaltsbuchs.',
-    'Bis dahin fragst du im Chat nach den Ereignissen.',
   ],
   [
     'Neuer Plan',
@@ -360,7 +387,7 @@ describe('App "Haushaltsbuch": pages that a later spec builds (ST-1, CR-10)', ()
 
   it('has one entry for each link of the menu without a page, and for no other hash', () => {
     const withoutPage = LINKS.map(([, hash]) => hash).filter((hash) => !resolveHash(hash).hasPage);
-    expect(withoutPage).toHaveLength(8);
+    expect(withoutPage).toHaveLength(7);
     expect(Object.keys(plannedPages).sort()).toEqual([...withoutPage].sort());
     expect(PLANNED.map(([, hash]) => hash).sort()).toEqual([...withoutPage].sort());
   });

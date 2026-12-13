@@ -41,6 +41,13 @@ describe('formatUnits (F-6, F-7)', () => {
     expect(formatUnits(0.125, 'FONDS')).toBe(`0,125${NBSP}FONDS`);
     expect(formatUnits(-0.0000001, 'FONDS')).toBe(`0${NBSP}FONDS`);
   });
+  it('shows a number with a rest of the floating point as a whole number', () => {
+    expect(formatUnits(3.0000000000000004, 'FONDS')).toBe(`3${NBSP}FONDS`);
+    expect(formatUnits(0.1 + 0.2, 'FONDS')).toBe(`0,30${NBSP}FONDS`);
+  });
+  it('keeps a hyphen in the code', () => {
+    expect(formatUnits(-2, 'BRK-B')).toBe(`${MINUS}2${NBSP}BRK-B`);
+  });
 });
 
 describe('formatAmount (F-1, F-2, F-7)', () => {
