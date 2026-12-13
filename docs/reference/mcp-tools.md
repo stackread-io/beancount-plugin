@@ -1,6 +1,6 @@
 # MCP tools
 
-The MCP server of the plugin has 27 tools. Claude calls them for you. You select a command or
+The MCP server of the plugin has 28 tools. Claude calls them for you. You select a command or
 ask in your own words. You do not call a tool yourself.
 
 Each tool that changes the book first checks the result with `bean-check`. If the check fails,
