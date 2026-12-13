@@ -7,10 +7,10 @@ describe('euiI18nMapping (CR-1)', () => {
   it('replaces the English default of an EUI token with German text', () => {
     render(
       <EuiContext i18n={{ mapping: euiI18nMapping }}>
-        <EuiI18n token="euiBreadcrumb.collapsedBadge.ariaLabel" default="See collapsed breadcrumbs" />
+        <EuiI18n token="euiSideNav.mobileToggleAriaLabel" default="Toggle navigation" />
       </EuiContext>,
     );
-    expect(screen.getByText('Ausgeblendete Einträge des Seitenpfads anzeigen')).toBeInTheDocument();
+    expect(screen.getByText('Menü öffnen oder schließen')).toBeInTheDocument();
   });
 
   it('writes the count of search results with the shared format', () => {

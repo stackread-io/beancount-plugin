@@ -1,76 +1,144 @@
-// AppFrame: the frame of each page (pattern PT-11).
+// AppFrame: the frame of each page (pattern PT-11, ADR 0009).
 // EUI pages (read December 2026, CR-15, IM-1):
+//   components/layout/header/ (EuiHeader with position="fixed" and theme="default";
+//   EuiHeaderSectionItemButton for an icon button)
+//   components/navigation/side-nav/ (root items with icon and forceOpen; do not mix linked and
+//   not linked root items; mobileTitle, toggleOpenOnMobile, isOpenOnMobile)
 //   components/templates/page-template/ and its guidelines tab
-//   components/navigation/side-nav/
-//   components/layout/header/
-//   components/navigation/breadcrumbs/
-//   components/templates/sitewide-search/
-// Rules: PG-2 (one row of breadcrumbs, the last item is not a link), CR-4 (the current link is
-// bold, underlined and has aria-current="page", not only a color), CR-2 (names of controls),
-// PG-12 (keyboard), AP-15 and B-7 (only theme tokens, no fixed colors or spacing).
-// Decisions of spec #41, Q11: two EuiHeader rows, no footer, no hamburger menu.
+//   components/containers/popover/ (repositionOnScroll for a fixed anchor; the focus goes back to
+//   the button when the popover closes)
+//   components/forms/selection/selectable/ (singleSelection="always": one option stays selected)
+//   components/display/tooltip/ (disableScreenReaderOutput when the content repeats the name)
+//   components/navigation/buttons/button/ (EuiButtonEmpty with iconSide="right")
+// Rules: PG-2 (no breadcrumbs), CR-4 (the current link has aria-current="page" and the selected
+// style, not only a color), CR-2 (names of controls), A-11 (an icon button has a tooltip with its
+// name; the button of a popover has none), A-13 and A-4 (a link that leaves the app opens a new tab
+// with rel="noreferrer"), L-22 (the slash command in code format inside the sentence), PG-12
+// (keyboard), AP-15 and B-7 (only theme tokens), V-11 and the glossary ("Haushaltsbuch").
+// Exception to the side-nav page: no heading. The menu has aria-label="Navigation" (PT-11).
 
-import { useMemo, useRef, useState, type ReactNode } from 'react';
+import { useMemo, useState, type ReactNode } from 'react';
 import {
+  EuiButtonEmpty,
+  EuiCode,
   EuiHeader,
-  EuiHeaderBreadcrumbs,
   EuiHeaderLink,
-  EuiHeaderLinks,
   EuiHeaderSection,
+  EuiHeaderSectionItem,
   EuiHeaderSectionItemButton,
   EuiIcon,
-  EuiHeaderSectionItem,
   EuiPageTemplate,
-  EuiSelectableTemplateSitewide,
+  EuiPopover,
+  EuiPopoverFooter,
+  EuiPopoverTitle,
+  EuiSelectable,
   EuiSideNav,
-  type EuiBreadcrumb,
-  type EuiSelectableTemplateSitewideOption,
+  EuiText,
+  EuiToolTip,
+  useEuiTheme,
   type EuiSideNavItemType,
 } from '@elastic/eui';
-import { menuLinks, type Crumb, type MenuConfig, type PageLink } from './menu';
+import type { MenuConfig } from './menu';
 
 export interface AppFrameProps {
-  /** The side menu: heading, groups and links. */
+  /** The side menu: the sections and their links. */
   menu: MenuConfig;
-  /** The hash of the current page, for example "#rahmen". It selects the link in the menu. */
+  /** The hash of the current link of the menu, for example "#rahmen". No link has it: none is current. */
   currentHash: string;
-  /** The breadcrumbs of the current page. The last item is the current page. */
-  breadcrumbs: Crumb[];
-  /** The target of the logo. */
+  /** The target of the logo: the start page. */
   homeHash: string;
-  /** One optional link on the right side of header row 2. */
-  pageLink?: PageLink;
-  /** Called with the hash of a page that the user selects in the sitewide search. */
-  onNavigate?: (hash: string) => void;
+  /** The name of the open book. The book button shows it. */
+  bookName: string;
   /** The page: EuiPageTemplate.Header and EuiPageTemplate.Section elements. */
   children: ReactNode;
 }
 
-// The key of each option is the hash of its page.
-type SearchOption = EuiSelectableTemplateSitewideOption;
+/** The docs pages and the changelog of the plugin (spec #131, A2). */
+export const DOCS_URL = 'https://b0r1sp.github.io/beancount-plugin/';
+export const CHANGELOG_URL = 'https://github.com/b0r1sp/beancount-plugin/blob/main/docs/changelog.md';
 
-export function AppFrame({
-  menu,
-  currentHash,
-  breadcrumbs,
-  homeHash,
-  pageLink,
-  onNavigate = (hash) => {
-    window.location.hash = hash;
-  },
-  children,
-}: AppFrameProps) {
+const BOOKS_TITLE = 'Haushaltsbücher';
+
+/** An icon link of the header that leaves the app (A-11, A-13). */
+function HeaderIconLink({ label, icon, href }: { label: string; icon: string; href: string }) {
+  return (
+    <EuiHeaderSectionItem>
+      {/* The tooltip repeats the accessible name, so a screen reader does not read it again. */}
+      <EuiToolTip content={label} disableScreenReaderOutput>
+        <EuiHeaderSectionItemButton aria-label={label} href={href} target="_blank" rel="noreferrer">
+          <EuiIcon type={icon} size="m" aria-hidden="true" />
+        </EuiHeaderSectionItemButton>
+      </EuiToolTip>
+    </EuiHeaderSectionItem>
+  );
+}
+
+/** The book button and its popover: the list of books and the chat command for a new book. */
+function BookButton({ bookName }: { bookName: string }) {
+  const { euiTheme } = useEuiTheme();
+  const [isOpen, setIsOpen] = useState(false);
+  const close = () => setIsOpen(false);
+
+  return (
+    <EuiPopover
+      aria-label={BOOKS_TITLE}
+      isOpen={isOpen}
+      closePopover={close}
+      anchorPosition="downLeft"
+      panelPaddingSize="none"
+      // The header is fixed (header page, popover page).
+      repositionOnScroll
+      button={
+        // No tooltip: it moves the anchor of the popover (A-11).
+        <EuiButtonEmpty
+          size="s"
+          color="text"
+          iconType="chevronSingleDown"
+          iconSide="right"
+          aria-label={`${bookName}, Haushaltsbuch wechseln`}
+          onClick={() => setIsOpen((open) => !open)}
+        >
+          {bookName}
+        </EuiButtonEmpty>
+      }
+    >
+      <EuiPopoverTitle paddingSize="s">{BOOKS_TITLE}</EuiPopoverTitle>
+      {/* One book: it stays selected. Spec #37 adds more books and the switch. */}
+      <EuiSelectable
+        aria-label={BOOKS_TITLE}
+        singleSelection="always"
+        options={[{ label: bookName, checked: 'on' }]}
+        onChange={close}
+        // A short list needs no virtual rows; its height follows its options (selectable page).
+        listProps={{ bordered: false, isVirtualized: false }}
+        css={{ inlineSize: `calc(${euiTheme.size.base} * 18)`, maxInlineSize: '100%' }}
+      >
+        {(list) => list}
+      </EuiSelectable>
+      <EuiPopoverFooter paddingSize="s">
+        <EuiText size="xs" color="subdued" css={{ maxInlineSize: `calc(${euiTheme.size.base} * 17)` }}>
+          <p>
+            Ein neues Haushaltsbuch legst du im Chat mit <EuiCode>/beancount:init</EuiCode> an.
+          </p>
+        </EuiText>
+      </EuiPopoverFooter>
+    </EuiPopover>
+  );
+}
+
+export function AppFrame({ menu, currentHash, homeHash, bookName, children }: AppFrameProps) {
+  const { euiTheme } = useEuiTheme();
   const [isSideNavOpenOnMobile, setIsSideNavOpenOnMobile] = useState(false);
-  // The search text is controlled, so a selected page clears it.
-  const [searchValue, setSearchValue] = useState('');
-  const searchInput = useRef<HTMLInputElement | null>(null);
 
-  // Group titles have no href and no onClick, so EuiSideNav renders them as text, not as a link.
+  // A section has no href and no onClick, so EuiSideNav renders it as text, not as a link.
+  // EuiSideNav always shows the items of a root item; forceOpen states it.
   const sideNavItems: Array<EuiSideNavItemType<unknown>> = useMemo(
     () =>
       menu.groups.map((group) => ({
         id: `group-${group.title}`,
         name: group.title,
+        icon: <EuiIcon type={group.icon} aria-hidden="true" />,
+        forceOpen: true,
         items: group.links.map((link) => {
           const isSelected = link.hash === currentHash;
           return {
@@ -87,91 +155,41 @@ export function AppFrame({
     [menu, currentHash],
   );
 
-  const searchOptions: SearchOption[] = useMemo(
-    () =>
-      menuLinks(menu).map((link) => ({
-        key: link.hash,
-        label: link.label,
-        meta: [{ text: link.group }],
-      })),
-    [menu],
-  );
-
-  // PG-2: only the items before the current page are links.
-  const crumbs: EuiBreadcrumb[] = breadcrumbs.map((crumb, index) => {
-    const isLast = index === breadcrumbs.length - 1;
-    return isLast || !crumb.hash ? { text: crumb.label } : { text: crumb.label, href: crumb.hash };
-  });
-
   return (
     <>
-      <EuiHeader theme="dark" position="fixed">
+      {/* EuiHeader renders a div. The role makes it the banner landmark of the page (PG-12). */}
+      <EuiHeader theme="default" position="fixed" role="banner">
         <EuiHeaderSection>
           <EuiHeaderSectionItem>
-            {/* EuiHeaderLogo shows only the Elastic logo in EUI 124, so the logo is a header link. */}
+            {/* EuiHeaderLogo shows only the Elastic logo in EUI 124, so the logo is a header link.
+                The icon stands for the logo until the project has one (spec #131, Q8). */}
             <EuiHeaderLink iconType="documents" href={homeHash}>
               Beancount
             </EuiHeaderLink>
           </EuiHeaderSectionItem>
-        </EuiHeaderSection>
-        <EuiHeaderSection grow>
-          <EuiHeaderSectionItem>
-            <EuiSelectableTemplateSitewide
-              options={searchOptions}
-              searchProps={{
-                value: searchValue,
-                inputRef: (input: HTMLInputElement | null) => {
-                  searchInput.current = input;
-                },
-                onChange: (value: string) => setSearchValue(value),
-                placeholder: 'Seiten durchsuchen',
-                'aria-label': 'Seiten durchsuchen',
-                compressed: true,
-              }}
-              // Small screens: a search button opens the search in a popover (sitewide-search page).
-              popoverButton={
-                <EuiHeaderSectionItemButton aria-label="Seiten durchsuchen">
-                  <EuiIcon type="search" size="m" />
-                </EuiHeaderSectionItemButton>
-              }
-              popoverButtonBreakpoints={['xs', 's']}
-              noMatchesMessage="Keine Seite gefunden"
-              emptyMessage="Keine Seiten"
-              onChange={(options) => {
-                const selected = options.find((option) => option.checked === 'on');
-                if (selected?.key) {
-                  setSearchValue('');
-                  // The popover of the search closes when the field loses the focus.
-                  searchInput.current?.blur();
-                  onNavigate(selected.key);
-                }
-              }}
-            />
+          <EuiHeaderSectionItem
+            css={{
+              borderInlineStart: euiTheme.border.thin,
+              marginInlineStart: euiTheme.size.s,
+              paddingInlineStart: euiTheme.size.s,
+              display: 'flex',
+              alignItems: 'center',
+              minInlineSize: 0,
+            }}
+          >
+            <BookButton bookName={bookName} />
           </EuiHeaderSectionItem>
         </EuiHeaderSection>
-      </EuiHeader>
-      <EuiHeader position="fixed">
-        <EuiHeaderSection grow>
-          <EuiHeaderSectionItem>
-            <EuiHeaderBreadcrumbs aria-label="Seitenpfad" breadcrumbs={crumbs} />
-          </EuiHeaderSectionItem>
+        <EuiHeaderSection side="right">
+          <HeaderIconLink label="Änderungen ansehen" icon="clock" href={CHANGELOG_URL} />
+          <HeaderIconLink label="Dokumentation öffnen" icon="documentation" href={DOCS_URL} />
         </EuiHeaderSection>
-        {pageLink && (
-          <EuiHeaderSection side="right">
-            <EuiHeaderSectionItem>
-              {/* popoverBreakpoints="none": no menu button (spec #41, Q11). */}
-              <EuiHeaderLinks popoverBreakpoints="none" aria-label="Seitenlink">
-                <EuiHeaderLink href={pageLink.href}>{pageLink.label}</EuiHeaderLink>
-              </EuiHeaderLinks>
-            </EuiHeaderSectionItem>
-          </EuiHeaderSection>
-        )}
       </EuiHeader>
       <EuiPageTemplate restrictWidth={false}>
         <EuiPageTemplate.Sidebar sticky>
           <EuiSideNav
-            heading={menu.heading}
-            mobileTitle="Menü öffnen"
+            aria-label="Navigation"
+            mobileTitle={isSideNavOpenOnMobile ? 'Menü schließen' : 'Menü öffnen'}
             toggleOpenOnMobile={() => setIsSideNavOpenOnMobile((open) => !open)}
             isOpenOnMobile={isSideNavOpenOnMobile}
             items={sideNavItems}

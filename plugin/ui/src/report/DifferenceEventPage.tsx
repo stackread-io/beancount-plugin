@@ -1,7 +1,7 @@
 // Event page of one difference to the budget (PT-9): EventDetailPage with the sum of the expenses
 // of the month in TimeChart (PT-12). The hash is "#bericht/unterschiede/<id>/verlauf".
 // EUI pages (CR-15, IM-1): see src/event/EventDetailPage.tsx and src/chart/TimeChart.tsx.
-// Rules: PG-1 and BU-4 (no primary action: the budget changes only in the chat), BU-5 (3 facts and
+// Rules: PG-2 (the link back to the report with the row open, above the title), PG-1 and BU-4 (no primary action: the budget changes only in the chat), BU-5 (3 facts and
 // the status), PG-11 and HS-9 (status as a badge with a text), D-27 and D-32 (the chart at full
 // width in the panel of the page, its title a heading of level 2), D-7, D-31 and D-33 (through
 // differenceChart.ts and TimeChart), ST-1 and ST-2 (empty state of the other months), F-4, F-5,
@@ -21,9 +21,11 @@ export interface DifferenceEventPageProps {
   differences: Difference[];
   /** The hash of this page. Its one tab links to it (PG-3). */
   hash: string;
+  /** The link back to the report with the row of the difference open (PG-2). */
+  backLink: { label: string; href: string };
 }
 
-export function DifferenceEventPage({ book, difference, differences, hash }: DifferenceEventPageProps) {
+export function DifferenceEventPage({ book, difference, differences, hash, backLink }: DifferenceEventPageProps) {
   const others = differences
     .filter((item) => item.account === difference.account && item.id !== difference.id)
     .sort((a, b) => b.month - a.month);
@@ -32,6 +34,7 @@ export function DifferenceEventPage({ book, difference, differences, hash }: Dif
   return (
     <EventDetailPage
       title={eventTitle(difference)}
+      backLink={backLink}
       status={{ label, severity }}
       facts={[
         { title: 'Budget', description: formatWholeAmount(difference.budget) },

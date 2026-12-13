@@ -9,16 +9,9 @@ import { formatCount } from './format';
 type Mapping = NonNullable<NonNullable<EuiContextProps['i18n']>['mapping']>;
 
 export const euiI18nMapping: Mapping = {
-  // Breadcrumbs (AppFrame)
-  'euiBreadcrumbs.nav.ariaLabel': 'Seitenpfad',
-  'euiBreadcrumb.collapsedBadge.ariaLabel': 'Ausgeblendete Einträge des Seitenpfads anzeigen',
-  'euiBreadcrumb.popoverAriaLabel': 'Diese Schaltfläche öffnet und schließt die ausgeblendeten Einträge.',
-  // Header links (AppFrame)
-  'euiHeaderLinks.appNavigation': 'Seitenlinks',
-  'euiHeaderLinks.openNavigationMenu': 'Menü öffnen',
   // Side menu (AppFrame)
   'euiSideNav.mobileToggleAriaLabel': 'Menü öffnen oder schließen',
-  // Search field and sitewide search (AppFrame)
+  // Search field (ListTable) and the list of books (AppFrame)
   'euiFieldSearch.clearSearchButtonLabel': 'Suche leeren',
   'euiSelectable.loadingOptions': 'Optionen werden geladen',
   'euiSelectable.noAvailableOptions': 'Keine Optionen verfügbar',
@@ -32,10 +25,6 @@ export const euiI18nMapping: Mapping = {
   },
   'euiSelectableListItem.checkOptionInstructions': 'Die Eingabetaste wählt diese Option aus.',
   'euiSelectableListItem.uncheckOptionInstructions': 'Die Eingabetaste hebt die Auswahl dieser Option auf.',
-  'euiSelectableTemplateSitewide.loadingResults': 'Ergebnisse werden geladen',
-  'euiSelectableTemplateSitewide.noResults': 'Keine Ergebnisse',
-  'euiSelectableTemplateSitewide.onFocusBadgeGoTo': 'Öffnen',
-  'euiSelectableTemplateSitewide.searchPlaceholder': 'Seiten durchsuchen',
   // Table (ListTable)
   'euiBasicTable.caption.emptyState': '(leer)',
   'euiBasicTable.caption.itemCountPart.withTotalItemCount': '{itemCount} von {totalItemCount} Zeilen werden angezeigt.',

@@ -101,6 +101,22 @@ describe('EventDetailPage with the demo data', () => {
   });
 });
 
+describe('EventDetailPage back link (PG-2)', () => {
+  it('shows the link back to the parent page before the title', () => {
+    renderInTemplate(<EventDetailPage {...BASE} backLink={{ label: 'Zurück zu Jahresbericht', href: '#bericht' }} />);
+    const back = screen.getByRole('link', { name: 'Zurück zu Jahresbericht' });
+    expect(back).toHaveAttribute('href', '#bericht');
+    const title = screen.getByRole('heading', { level: 1 });
+    expect(back.compareDocumentPosition(title) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+  });
+
+  it('shows no link back and no breadcrumbs without a parent page', () => {
+    renderInTemplate(<EventDetailPage {...BASE} />);
+    expect(screen.queryByRole('link', { name: /^Zurück zu/ })).toBeNull();
+    expect(document.querySelector('.euiBreadcrumbs')).toBeNull();
+  });
+});
+
 describe('EventDetailPage limits', () => {
   it('accepts 3 facts and the status, not more (BU-5)', () => {
     const fact = { title: 'A', description: '1' };
