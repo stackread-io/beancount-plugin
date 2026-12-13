@@ -114,7 +114,7 @@ Next steps:
   [Try the plugin with a Testbuch](../guides/try-the-plugin-with-a-testbuch.md).
 - Import a bank statement: [Import a bank statement](../guides/import-a-bank-statement.md).
 - Import a receipt: [Import a receipt](../guides/import-a-receipt.md).
-- Make a report with `/beancount:report`.
+- See your book in the browser: type `/beancount:report`.
 
 The [Reference](../README.md#reference) has all commands.
 

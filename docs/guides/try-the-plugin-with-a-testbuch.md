@@ -30,7 +30,7 @@ book with made-up example data for a small business. Its account names and texts
    | Command | What you see |
    | --- | --- |
    | [`/beancount:status`](../reference/commands/status.md) | The net worth and the recent changes of the Testbuch. |
-   | [`/beancount:report`](../reference/commands/report.md) | An HTML report or an Excel workbook of the Testbuch. |
+   | [`/beancount:report`](../reference/commands/report.md) | The Testbuch on a page in the browser. With `excel`: an Excel workbook. |
    | [`/beancount:assess`](../reference/commands/assess.md) | Trends and gaps in the Testbuch. |
 
 5. Go back to your own book. Select the line that fits:

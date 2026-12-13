@@ -607,31 +607,36 @@ def remove_rule(kind: str, pattern: str) -> str:
 
 
 # ---------------------------------------------------------------- reports ----
-@mcp.tool(**_tool("Make a report", 'read', destructive=False, idempotent=True))
-def generate_report(format: str = "html", as_of: str = "", period_start: str = "") -> str:
-    """Generate a financial report from the book.
+@mcp.tool(**_tool("Make the Excel workbook", 'read', destructive=False, idempotent=True))
+def generate_report(format: str = "xlsx", as_of: str = "", period_start: str = "") -> str:
+    """Make the Excel workbook of the book: the balance sheet and the income statement.
 
-    format: 'html' (the paper report page, self-contained) or 'xlsx' (Excel
-    workbook with Balance sheet, Income statement, Transactions and To check
-    sheets).
+    The workbook has the sheets Balance sheet, Income statement, Transactions
+    and To check. For the report in the browser, call `open_ui`, not this tool.
+
+    format: 'xlsx'. This is the only format.
     as_of: balance-sheet date, YYYY-MM-DD (default today).
     period_start: first day of the income statement, YYYY-MM-DD (default
     1 January of the as_of year — the income statement is year to date).
     Returns the path to the written file (under the book's `reports/` folder).
     """
     ledger = _require(_book())
+    fmt = format.strip().lower()
+    if fmt in ("html", "htm"):
+        raise LedgerError(
+            "The format 'html' does not exist any more. For the report in the browser, call "
+            "the tool open_ui. For the Excel workbook, use format='xlsx'."
+        )
+    if fmt not in ("xlsx", "excel"):
+        raise LedgerError(
+            f"The format '{format}' does not exist. For the Excel workbook, use format='xlsx'. "
+            "For the report in the browser, call the tool open_ui."
+        )
     out_dir = ledger.root / "reports"
     out_dir.mkdir(exist_ok=True)
     stamp = (as_of or "latest").replace(":", "-")
-    fmt = format.lower()
-    if fmt in ("html", "htm"):
-        path = reporting.generate_html(ledger, str(out_dir / f"report-{stamp}.html"),
-                                       as_of or None, period_start or None)
-    elif fmt in ("xlsx", "excel"):
-        path = reporting.generate_xlsx(ledger, str(out_dir / f"report-{stamp}.xlsx"),
-                                       as_of or None, period_start or None)
-    else:
-        return f"Unknown format '{format}'. Use 'html' or 'xlsx'."
+    path = reporting.generate_xlsx(ledger, str(out_dir / f"report-{stamp}.xlsx"),
+                                   as_of or None, period_start or None)
     return f"Report written to {path}"
 
 

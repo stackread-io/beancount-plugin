@@ -240,6 +240,9 @@ it. Thus, the plugin works in these places:
 - The Claude app on your phone, through Dispatch (not tested). The desktop app on your computer does the
   work. See [Use the plugin from your phone](guides/use-the-plugin-from-your-phone.md).
 
+The plugin also shows the book in the browser of the same computer. See
+[The page in the browser](#the-page-in-the-browser).
+
 The plugin is tested only in the Claude desktop app. The steps to install it are in the
 [quick start](quick-start/claude-desktop.md).
 
@@ -278,7 +281,7 @@ You want to know which files the plugin writes, and where, for example for a bac
 | Data | Location |
 |---|---|
 | The book (a folder of `.beancount` files with its history) | Default: `~/.beancount/main`. On Windows: `C:\Users\<you>\.beancount\main`. You can select a different folder: see the guide [Use a different folder for the book](guides/use-a-different-directory.md). |
-| Reports | `<book>/reports/`. The history does not save the report files (`*.html`, `*.xlsx`). |
+| Excel workbooks of [`/beancount:report excel`](reference/commands/report.md) | `<book>/reports/`. The history does not save these files (`*.xlsx`). |
 | Statements and import proposals before the import | `<book>/.git/beancount-imports/`. The history does not save these files. |
 | A Testbuch | Default: `~/.beancount/demo-<target group>`, for example `~/.beancount/demo-small-business`. See the guide [Try the plugin with a Testbuch](guides/try-the-plugin-with-a-testbuch.md). |
 | The saved folder of the book | `~/.beancount/config.json` |
@@ -299,12 +302,31 @@ easily, and a backup of your documents includes it.
 The command [`/beancount:location`](reference/commands/location.md) shows the folder of the
 book.
 
-Next: [Fava](#fava) shows the book in a browser.
+Next: [the page in the browser](#the-page-in-the-browser) shows the book.
+
+## The page in the browser
+
+A chat answer shows one number at a time. Sometimes you want to see the year at a glance: the
+expenses of each month, the budget, the list of all transactions.
+
+The plugin has a second entry point to the book: the page "Haushaltsbuch" in your browser. The
+chat and the page are equal. They read the same book with the same tools, and you can use them
+side by side. The page has the report "Bericht" and the lists "Buchungen" and "Regeln".
+
+Type [`/beancount:report`](reference/commands/report.md) in the chat. The browser opens the page
+with your book. When you change the book in the chat, the page shows the change after some
+seconds.
+
+The page only reads the book. Each change of the book goes through the chat. The page comes from
+the plugin on your computer. Only your computer can open it, and it works while the Claude
+desktop app runs.
+
+Next: [Fava](#fava) is a different program that shows the book in a browser.
 
 ## Fava
 
-A chat answer shows one number at a time. Sometimes you want to browse all accounts and
-transactions, and click from a total to its entries.
+The page in the browser shows the report and two lists. Sometimes you want to browse all accounts,
+and click from a total to its entries.
 
 [Fava](https://beancount.github.io/fava/) is a web interface for Beancount. It reads the book and
 shows it in your browser. Fava is not part of the plugin, but it reads the same files.

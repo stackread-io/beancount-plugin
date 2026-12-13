@@ -26,9 +26,18 @@ The changes of the plugin that you can see, for each release. The newest release
   to the last full month. See [`create_demo_book`](reference/mcp-tools.md#create_demo_book).
 - The guide [Try the plugin with a Testbuch](guides/try-the-plugin-with-a-testbuch.md): try
   the commands on example data, then go back to your own book.
+- The page "Haushaltsbuch": [`/beancount:report`](reference/commands/report.md) opens your book
+  in the browser, with the report "Bericht" and the lists "Buchungen" and "Regeln". The page stays
+  current while the Claude desktop app runs. See
+  [The page in the browser](learn.md#the-page-in-the-browser).
 
 ### Changed
 
+- [`/beancount:report`](reference/commands/report.md) opens the page in the browser. For the Excel
+  workbook, type `/beancount:report excel`.
+- [`/beancount:init`](reference/commands/init.md) recommends `/beancount:report` to see the book in
+  the browser, in place of Fava. The guide
+  [Examine the book in Fava](guides/examine-the-book-in-fava.md) stays.
 - You do not install the git program any more. The plugin keeps the history of the book itself, in the same
   hidden `.git` folder. Books that you made before keep their history and their undo. See
   [The book](learn.md#the-book).
@@ -45,6 +54,12 @@ The changes of the plugin that you can see, for each release. The newest release
   new Claude experience and the **Code** tab. The install for Claude Code in a terminal moved to
   the developer docs:
   [Install for development](https://github.com/b0r1sp/beancount-plugin/blob/main/dev/README.md#install-for-development).
+
+### Removed
+
+- The HTML report. `/beancount:report` opens the page in the browser instead. The balance sheet
+  and the income statement are in the Excel workbook: type `/beancount:report excel`. See
+  [`generate_report`](reference/mcp-tools.md#generate_report).
 
 ## 0.3.0 - 2026-12-06
 
