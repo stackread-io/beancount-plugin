@@ -1,7 +1,19 @@
 // The demo implementation of the data layer (ADR 0010, layer L5). No EUI component.
 // `npm run dev` and the unit tests use it: they have no MCP server. The same data on each load.
-// No real book data (AGENTS.md).
-import type { DataSource, RuleEntry, RuleList, SkippedRule, TransactionEntry, TransactionList } from './DataSource';
+// No real book data (AGENTS.md). One exception for a developer: the report shows the local book
+// of src/data/local.json when the file exists. tools/export_report_ui.py writes the file. Git
+// ignores it: it holds real book data.
+import { demoHousehold } from '../demo/haushalt';
+import { parseLocalBook } from '../report/localBook';
+import type {
+  DataSource,
+  ReportBookAnswer,
+  RuleEntry,
+  RuleList,
+  SkippedRule,
+  TransactionEntry,
+  TransactionList,
+} from './DataSource';
 
 const RULES_FILE = 'rules.beancount';
 
@@ -132,8 +144,42 @@ export function demoTransactions(): TransactionList {
   return { operating_currency: 'EUR', transactions: [...payments, ...others] };
 }
 
+/** Gives the text of `local.json`, or `null` when the file does not exist. */
+export type LocalBookSource = () => Promise<string | null>;
+
+// Vite finds the file at build time. The glob is empty without the file, so the build does not
+// need it. The unit tests do not read the file: a local book must not change their result.
+const localFiles: Record<string, () => Promise<string>> =
+  import.meta.env.MODE === 'test'
+    ? {}
+    : import.meta.glob<string>('./local.json', { query: '?raw', import: 'default' });
+
+const readLocalFile: LocalBookSource = async () => {
+  const read = Object.values(localFiles)[0];
+  return read ? read() : null;
+};
+
+/**
+ * The book of the report of the demo source: the local book of `local.json` when the file
+ * exists, else the demo household. A file that cannot be read gives the demo household and
+ * `loadError` (E-2: the page can show).
+ */
+export async function demoReportBook(source: LocalBookSource = readLocalFile): Promise<ReportBookAnswer> {
+  const demo: ReportBookAnswer = { book: demoHousehold(), isDemo: true };
+  let text: string | null;
+  try {
+    text = await source();
+  } catch {
+    return { ...demo, loadError: { line: null } };
+  }
+  if (text === null) return demo;
+  const result = parseLocalBook(text);
+  return 'book' in result ? { book: result.book, isDemo: false } : { ...demo, loadError: result.error };
+}
+
 export const demoSource: DataSource = {
   bookVersion: async () => ({ has_book: true, version: 'demo', build: 'demo' }),
   rules: async () => demoRules(),
   transactions: async () => demoTransactions(),
+  reportBook: () => demoReportBook(),
 };

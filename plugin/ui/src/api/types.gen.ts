@@ -23,6 +23,80 @@ export interface PostingEntry {
   currency: string;
 }
 
+/** The result of the tool `report_book`: one year of one bank account of the book. */
+export interface ReportBook {
+  /** The bank account that the result is for. */
+  account: string;
+  /** The year of the report. */
+  year: number;
+  /** The ISO date of the last booked day. The transactions are complete up to this day. */
+  today: string;
+  /** The balance of the bank account on 1 January of `year`. */
+  openingBalance: number;
+  /** The overdraft limit of the bank account: 0 or a negative amount. */
+  overdraftLimit: number;
+  /** One category for each account with a transaction, a budget or a schedule. */
+  categories: Array<ReportCategory>;
+  /** The transactions from 1 January of `year` to `today`. */
+  transactions: Array<ReportTransaction>;
+  /** The payments that come back. */
+  schedules: Array<ReportSchedule>;
+  /** The notes of `year`. */
+  notes: Array<ReportNote>;
+}
+
+/** One category of the report: an account with a group and a budget. */
+export interface ReportCategory {
+  /** The Beancount account, for example "Expenses:Wohnen:Miete". It is the key of the category. */
+  account: string;
+  /** The short name that the report shows, for example "Miete". */
+  label: string;
+  /** `expense`: money that leaves the household. `income`: money that comes in. */
+  kind: "expense" | "income";
+  /** The group of the category in the year grid. */
+  group: "Einnahmen" | "Fixkosten" | "Variabel" | "Sparen und Kredit";
+  /** The budget of each month, January to December: 12 positive amounts. 0 means no budget. */
+  budget: Array<number>;
+}
+
+/** The note of the user on the difference of one category in one month. */
+export interface ReportNote {
+  /** The account of the category. */
+  account: string;
+  /** The month, 1 to 12. */
+  month: number;
+  /** The text of the note. */
+  text: string;
+}
+
+/** A payment that comes back on a day of some months. */
+export interface ReportSchedule {
+  /** The account of the category. */
+  account: string;
+  /** The payee. */
+  payee: string;
+  /** A positive amount. */
+  amount: number;
+  /** The day of the month, 1 to 31. */
+  day: number;
+  /** The months of the payment, 1 to 12. */
+  months: Array<number>;
+  /** Only in this year: a single payment. Null for a payment of each year. */
+  year: number | null;
+}
+
+/** One posting on a category in a transaction of the bank account. */
+export interface ReportTransaction {
+  /** The date, as an ISO date. */
+  date: string;
+  /** The account of the category. */
+  account: string;
+  /** The payee, or the narration when the transaction has no payee. */
+  payee: string;
+  /** A positive amount. The kind of the category gives the direction. A refund is negative. */
+  amount: number;
+}
+
 /** One rule that the book uses. */
 export interface RuleEntry {
   /** What the pattern is compared with: the narration, the IBAN or the payee. */
@@ -103,6 +177,7 @@ export interface ToolResults {
   book_version: BookVersion;
   list_rules: RuleList;
   list_transactions: TransactionList;
+  report_book: ReportBook;
 }
 
 /** The arguments of each tool that the browser page can call. */
@@ -110,4 +185,5 @@ export interface ToolArguments {
   book_version: Record<string, never>;
   list_rules: Record<string, never>;
   list_transactions: { date_from?: string; date_to?: string };
+  report_book: { year?: number; account?: string };
 }

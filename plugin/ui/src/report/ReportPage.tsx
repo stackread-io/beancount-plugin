@@ -1,6 +1,11 @@
 // Page "Bericht" (PT-1) of the app "Haushaltsbuch": the warning for a low balance under the page
 // header, the chart of the selected tab in panel 1, the tabs in panel 2. Put it into AppFrame
 // (PT-11) as a child.
+// The page reads the book only through the data layer (ADR 0010, layer L6): no fetch and no tool
+// name here. `ReportPage` has the states of the data (ST-4: a skeleton for the first load; E-15:
+// the state of a page without data keeps the page header, src/app/PageState.tsx; HS-10 and ST-7:
+// after a change of the book the page shows the new data without a skeleton and without a toast).
+// `ReportView` shows loaded data.
 // EUI pages (read December 2026, CR-15, IM-1): components/templates/page-template/ (a fully empty
 // page uses EuiPageTemplate.EmptyPrompt without a page header), components/layout/page-header/
 // (pageTitle, description, rightSideItems: the first item is at the right end),
@@ -47,7 +52,9 @@ import {
   EuiTab,
   EuiTabs,
 } from '@elastic/eui';
+import { hasNoData, PageState } from '../app/PageState';
 import { TimeChart } from '../chart/TimeChart';
+import { useBookData } from '../data/BookData';
 import { formatCount, formatLongDate, formatWholeAmount } from '../format';
 import { euiI18nMapping } from '../i18n';
 import { balanceChartConfig, balanceWarning } from './balanceChart';
@@ -57,7 +64,7 @@ import { DifferencesTab } from './DifferencesTab';
 import { dailyBalance, DEFAULT_HORIZON, hasForecast, HORIZONS, upcomingPayments, variableBudget, type Horizon } from './forecast';
 import { DEFAULT_FORECAST_VIEW, FORECAST_VIEWS, ForecastTab, HorizonControl, type ForecastViewId } from './ForecastTab';
 import { LoadErrorBanner } from './LoadErrorBanner';
-import { loadReportData } from './loadBook';
+import { loadReportData, REPORT_KEY } from './loadBook';
 import { bookedUntil, categoryRows, hasBooked, hasBudget, hasTransactions, monthTotals } from './model';
 import { monthChartConfig } from './monthChart';
 import { gridViewPath, parseGridView, type GridView } from './monthGrid';
@@ -65,6 +72,9 @@ import type { Book, CategoryKind, ReportData } from './types';
 import { YearGridTab } from './YearGridTab';
 
 export const REPORT_HASH = '#bericht';
+
+/** The title of the page while it has no book: the skeleton and the states without data. */
+const PAGE_TITLE = 'Bericht';
 
 /**
  * The tabs of the page, in their order. A tab with a `kind` shows the chart of its kind. The tab
@@ -195,8 +205,6 @@ export function reportCrumbs(pageLabel: string, subPath?: string): Array<{ label
 export interface ReportPageProps {
   /** The part of the hash after "#bericht/": the tab and the year. */
   subPath?: string;
-  /** Loads the books. Default: the data loader of the app. */
-  load?: () => Promise<ReportData>;
   /**
    * Called with the new hash when the user selects a year, a view or a horizon of the forecast.
    * Default: it sets `location.hash`.
@@ -204,24 +212,49 @@ export interface ReportPageProps {
   onNavigate?: (hash: string) => void;
 }
 
-export function ReportPage({
-  subPath,
-  load = loadReportData,
-  onNavigate = (hash) => {
-    window.location.hash = hash;
-  },
-}: ReportPageProps) {
-  const [data, setData] = useState<ReportData | null>(null);
-  useEffect(() => {
-    let current = true;
-    void load().then((loaded) => {
-      if (current) setData(loaded);
-    });
-    return () => {
-      current = false;
-    };
-  }, [load]);
+function setLocationHash(hash: string): void {
+  window.location.hash = hash;
+}
 
+/**
+ * The page "Bericht" with the book of the data layer. It needs a `BookDataProvider`. The first
+ * load shows a skeleton (ST-4). A page without data shows its state under the page header (E-15).
+ * After a change of the book, the page shows the new data without a skeleton and keeps its tab,
+ * its view and its open row: they are in the hash (HS-10).
+ */
+export function ReportPage({ subPath, onNavigate }: ReportPageProps) {
+  const report = useBookData(REPORT_KEY, loadReportData);
+
+  if (report.status === 'loading') {
+    return (
+      <>
+        <EuiPageTemplate.Header pageTitle={PAGE_TITLE} />
+        <EuiPageTemplate.Section>
+          <EuiContext i18n={{ mapping: SKELETON_MAPPING }}>
+            <EuiSkeletonRectangle isLoading contentAriaLabel={PAGE_TITLE} width="100%" height={320} borderRadius="m" />
+          </EuiContext>
+        </EuiPageTemplate.Section>
+      </>
+    );
+  }
+  if (hasNoData(report)) {
+    return (
+      <>
+        <EuiPageTemplate.Header pageTitle={PAGE_TITLE} />
+        <PageState state={report} />
+      </>
+    );
+  }
+  return <ReportView data={report.data} subPath={subPath} onNavigate={onNavigate} />;
+}
+
+export interface ReportViewProps extends ReportPageProps {
+  /** The books of the report and the source of the data. */
+  data: ReportData;
+}
+
+/** The page "Bericht" for loaded data. `ReportPage` shows it. */
+export function ReportView({ data, subPath, onNavigate = setLocationHash }: ReportViewProps) {
   // Panel 1 of the tab "Unterschiede" shows the chart of the last selected tab with a kind.
   const parsed = parseReportPath(subPath);
   const tabKind: CategoryKind | undefined = TABS.find((item) => item.id === parsed.tab)?.kind;
@@ -231,7 +264,7 @@ export function ReportPage({
   }, [tabKind]);
 
   // The newest year is first in the select and is the default.
-  const books = useMemo(() => [...(data?.books ?? [])].sort((a, b) => b.year - a.year), [data]);
+  const books = useMemo(() => [...data.books].sort((a, b) => b.year - a.year), [data]);
   const book: Book | undefined = books.find((item) => item.year === parsed.year) ?? books[0];
   const differenceItems = useMemo(() => (book ? differences(book) : []), [book]);
   const newestYear = books[0]?.year;
@@ -250,23 +283,10 @@ export function ReportPage({
   // A row that the book does not have leaves the hash, so that the hash and the breadcrumbs of
   // the app agree with the page (PG-2, PG-3).
   const wantedId = parsed.tab === 'unterschiede' ? reportSegments(subPath)[0] : undefined;
-  const unknownId = data !== null && wantedId !== undefined && !differenceItems.some((item) => item.id === wantedId);
+  const unknownId = wantedId !== undefined && !differenceItems.some((item) => item.id === wantedId);
   useEffect(() => {
     if (unknownId) onNavigate(differenceHash(hashYear));
   }, [unknownId, hashYear, onNavigate]);
-
-  if (!data) {
-    return (
-      <>
-        <EuiPageTemplate.Header pageTitle="Bericht" />
-        <EuiPageTemplate.Section>
-          <EuiContext i18n={{ mapping: SKELETON_MAPPING }}>
-            <EuiSkeletonRectangle isLoading contentAriaLabel="Bericht" width="100%" height={320} borderRadius="m" />
-          </EuiContext>
-        </EuiPageTemplate.Section>
-      </>
-    );
-  }
 
   const { tab, view } = parsed;
   const segments = reportSegments(subPath);

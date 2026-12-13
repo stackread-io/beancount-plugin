@@ -38,6 +38,7 @@ the book does not change. If it passes, git records the change as a commit. Conc
 | History | [`revert`](#revert) | Yes |
 | Browser page | [`open_ui`](#open_ui) | No |
 | Browser page | [`book_version`](#book_version) | No |
+| Browser page | [`report_book`](#report_book) | No |
 
 Each tool except `book_location`, `set_book_location`, `create_book`, `create_demo_book`,
 `book_status`, `starter_chart` and `book_version` needs a book. Without a book, the tool stops
@@ -618,3 +619,45 @@ Returns three values:
 | `build` | A text that changes with each change of the files of the page. |
 
 Concept: [The book](../learn.md#the-book)
+
+## `report_book`
+
+Gives the data of the page "Bericht" for one bank account and one year: the transactions of the
+bank account with their categories, the budget, the payments that come back and the notes. The
+page "Bericht" of the page "Haushaltsbuch" calls this tool. For a sum or a balance,
+[`run_query`](#run_query) and [`balances`](#balances) give a shorter answer.
+
+| Parameter | Meaning | Default |
+| --- | --- | --- |
+| `year` | The year of the report, for example `2026`. | `0`: the year of the last transaction of the bank account that is not after today |
+| `account` | The bank account, for example `Assets:Bank:Giro`. | Empty: the Assets account with the most transactions of the year |
+
+Returns these values:
+
+| Value | Meaning |
+| --- | --- |
+| `account` | The bank account that the tool used. |
+| `year` | The year of the report. |
+| `today` | The last booked day, as an ISO date: the date of the last transaction of the bank account that is not after today. |
+| `openingBalance` | The balance of the bank account on 1 January of `year`. |
+| `overdraftLimit` | The overdraft limit of the bank account: 0 or a negative amount. The metadata `rahmen:` on the `open` entry of the bank account sets it. |
+| `categories` | One category for each account with a transaction, a budget or a schedule. Each category has `account`, `label` (the short name), `kind` (`expense` or `income`), `group` and `budget` (12 amounts, January to December). |
+| `transactions` | One item for each posting on a different account in a transaction of the bank account, from 1 January of `year` to `today`. Each item has `date`, `account`, `payee` and `amount`. The amount is positive for an expense on an expense category and for an income on an income category. A refund is negative. |
+| `schedules` | The payments that come back. Each one has `account`, `payee`, `amount`, `day`, `months` and `year`. `year` is `null` for a payment of each year. |
+| `notes` | The notes on a difference to the budget. Each one has `account`, `month` and `text`. |
+
+The tool uses these defaults:
+
+- The budget comes from the `custom "plan"` entries of the year. Without such an entry, each month
+  gets the monthly average of the year before. Without a transaction in the year before, the
+  budget is 0.
+- The schedules come from the `custom "schedule"` entries. Without such an entry, the tool finds
+  the monthly payments of the last 4 complete months.
+- The tool cuts each account to 3 levels, for example `Expenses:Wohnen:Miete`.
+- The tool does not convert currencies. It leaves out a posting that is not in the currency of the
+  bank account.
+
+Errors: the book has no transaction on an Assets account; the book has no account `account`;
+`year` is not a year; the metadata `rahmen:` is not a number.
+
+Concept: [Beancount does the bookkeeping, not the LLM](../learn.md#beancount-does-the-bookkeeping-not-the-llm)

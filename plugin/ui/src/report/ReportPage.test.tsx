@@ -1,9 +1,12 @@
-import { describe, expect, it, vi } from 'vitest';
-import { screen, waitFor, within } from '@testing-library/react';
+import { afterEach, describe, expect, it, vi } from 'vitest';
+import { act, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
+import { ERROR_STATES, NO_BOOK, RELOAD_LABEL } from '../app/PageState';
+import { BookDataProvider } from '../data/BookData';
 import { demoHousehold } from '../demo/haushalt';
 import { NBSP } from '../format';
 import { stubChartSize } from '../test/chartSize';
+import { FakeSource, setTabVisible } from '../test/fakeSource';
 import { renderWithEui } from '../test/renderWithEui';
 import {
   differenceHash,
@@ -14,6 +17,7 @@ import {
   reportHash,
   reportSegments,
   ReportPage,
+  ReportView,
 } from './ReportPage';
 import type { Book, ReportData } from './types';
 
@@ -26,7 +30,7 @@ function withBook(change: (book: Book) => Book, isDemo = false): ReportData {
 }
 
 async function renderReport(data: ReportData, subPath?: string, onNavigate?: (hash: string) => void) {
-  renderWithEui(<ReportPage subPath={subPath} load={() => Promise.resolve(data)} onNavigate={onNavigate} />);
+  renderWithEui(<ReportView subPath={subPath} data={data} onNavigate={onNavigate} />);
   await waitFor(() => expect(screen.queryByRole('progressbar')).not.toBeInTheDocument());
 }
 
@@ -54,13 +58,7 @@ const selectedView = () =>
     .filter((button) => button.getAttribute('aria-pressed') === 'true')
     .map((button) => button.textContent);
 
-describe('ReportPage', () => {
-  it('shows the skeleton "Bericht wird geladen" while the data loads (ST-4)', () => {
-    renderWithEui(<ReportPage load={() => new Promise(() => {})} />);
-    expect(screen.getByRole('progressbar', { name: 'Bericht wird geladen' })).toBeInTheDocument();
-    expect(screen.getByRole('heading', { name: 'Bericht', level: 1 })).toBeInTheDocument();
-  });
-
+describe('ReportView', () => {
   it('shows the header, the badge "Testbuch", the chart of the expenses and the tabs', async () => {
     await renderReport(demo(), 'ausgaben');
     expect(screen.getByRole('heading', { name: 'Bericht 2026', level: 1 })).toBeInTheDocument();
@@ -260,7 +258,7 @@ describe('parseReportPath and reportHash', () => {
   });
 });
 
-describe('ReportPage: year grid of the tabs "Ausgaben" and "Einnahmen" (PT-13)', () => {
+describe('ReportView: year grid of the tabs "Ausgaben" and "Einnahmen" (PT-13)', () => {
   it('shows the year grid of the expenses with groups, the count line and the footer (PG-13)', async () => {
     await renderReport(demo(), 'ausgaben');
     expect(screen.getByRole('table', { name: 'Ausgaben 2026 je Kategorie und Monat in €: Ausgegeben' })).toBeInTheDocument();
@@ -321,12 +319,12 @@ describe('ReportPage: year grid of the tabs "Ausgaben" and "Einnahmen" (PT-13)',
     const data: ReportData = { books: [lastYear, demoHousehold()], isDemo: true };
     const onNavigate = vi.fn();
     const { unmount } = renderWithEui(
-      <ReportPage subPath="ausgaben/budget" load={() => Promise.resolve(data)} onNavigate={onNavigate} />,
+      <ReportView subPath="ausgaben/budget" data={data} onNavigate={onNavigate} />,
     );
     await user.selectOptions(await screen.findByLabelText('Jahr'), '2025');
     expect(onNavigate).toHaveBeenLastCalledWith('#bericht/ausgaben/budget?jahr=2025');
     unmount();
-    renderWithEui(<ReportPage subPath="ausgaben/xyz" load={() => Promise.resolve(data)} onNavigate={onNavigate} />);
+    renderWithEui(<ReportView subPath="ausgaben/xyz" data={data} onNavigate={onNavigate} />);
     await user.selectOptions(await screen.findByLabelText('Jahr'), '2025');
     expect(onNavigate).toHaveBeenLastCalledWith('#bericht/ausgaben?jahr=2025');
   });
@@ -385,3 +383,131 @@ describe('ReportPage: year grid of the tabs "Ausgaben" and "Einnahmen" (PT-13)',
   });
 });
 
+
+describe('ReportPage with the book of the data layer (spec #71)', () => {
+  function renderPage(source: FakeSource, subPath = 'ausgaben') {
+    return renderWithEui(
+      <BookDataProvider source={source}>
+        <ReportPage subPath={subPath} />
+      </BookDataProvider>,
+    );
+  }
+
+  /** The provider calls bookVersion again: the same as the next call after 5 seconds. */
+  async function poll() {
+    await act(async () => {
+      document.dispatchEvent(new Event('visibilitychange'));
+    });
+  }
+
+  const skeleton = () => screen.queryByRole('progressbar', { name: 'Bericht wird geladen' });
+
+  afterEach(() => {
+    setTabVisible(true);
+    vi.restoreAllMocks();
+  });
+
+  it('shows the skeleton "Bericht wird geladen", then the tabs with the book of the source (ST-4)', async () => {
+    const source = new FakeSource();
+    source.reportAnswer = { book: demoHousehold(), isDemo: false };
+    renderPage(source);
+    expect(skeleton()).toBeInTheDocument();
+    expect(screen.getByRole('heading', { name: 'Bericht', level: 1 })).toBeInTheDocument();
+    expect(screen.queryByRole('tablist')).not.toBeInTheDocument();
+
+    expect(await screen.findByRole('heading', { name: 'Bericht 2026', level: 1 })).toBeInTheDocument();
+    expect(screen.getAllByRole('tab').map((tab) => tab.textContent)).toEqual([
+      'Ausgaben',
+      'Einnahmen',
+      'Unterschiede (10)',
+      'Prognose',
+    ]);
+    expect(skeleton()).not.toBeInTheDocument();
+    // A book of the server is not the demo household: no badge and no banner for local.json.
+    expect(screen.queryByText('Testbuch')).not.toBeInTheDocument();
+    expect(source.calls.reportBook).toBe(1);
+  });
+
+  it('shows the new data after a change of the version, without a skeleton (HS-10, ST-7)', async () => {
+    const source = new FakeSource();
+    renderPage(source);
+    expect(await screen.findByText('Buchungen bis 7. Dezember 2026.')).toBeInTheDocument();
+    expect(gridCells('Miete')[11]).toBe(`1.150${NBSP}€`);
+
+    // The book changes outside the page: the rent of Dezember is 1.300 € now.
+    const book = demoHousehold();
+    source.reportAnswer = {
+      book: {
+        ...book,
+        transactions: book.transactions.map((item) =>
+          item.account === 'Expenses:Wohnen:Miete' && item.date.startsWith('2026-12') ? { ...item, amount: 1300 } : item,
+        ),
+      },
+      isDemo: true,
+    };
+    source.setVersion('v2');
+    await poll();
+    // The cell gets the arrow of an amount above the budget: compare the amount only.
+    await waitFor(() => expect(gridCells('Miete')[11].trim()).toBe(`1.300${NBSP}€`));
+    expect(skeleton()).not.toBeInTheDocument();
+    expect(source.calls.reportBook).toBe(2);
+
+    // The same version: no new load.
+    await poll();
+    expect(source.calls.reportBook).toBe(2);
+  });
+
+  it('shows the report of a book without a budget and without a schedule (the defaults of the tool)', async () => {
+    const source = new FakeSource();
+    const book = demoHousehold();
+    source.reportAnswer = {
+      book: {
+        ...book,
+        categories: book.categories.map((category) => ({ ...category, budget: Array<number>(12).fill(0) })),
+        schedules: [],
+        notes: [],
+      },
+      isDemo: false,
+    };
+    renderPage(source);
+    expect(await screen.findByRole('heading', { name: 'Bericht 2026', level: 1 })).toBeInTheDocument();
+    expect(screen.getByText('Noch kein Budget')).toBeInTheDocument();
+    expect(screen.getAllByRole('tab')).toHaveLength(4);
+    expect(screen.queryByText(ERROR_STATES.tool.title)).not.toBeInTheDocument();
+  });
+
+  it('shows the error state under the page header when the tool gives an error (E-15)', async () => {
+    vi.spyOn(console, 'error').mockImplementation(() => undefined);
+    const source = new FakeSource();
+    source.reportAnswer = 'tool';
+    renderPage(source);
+    expect(await screen.findByRole('heading', { name: ERROR_STATES.tool.title, level: 2 })).toBeInTheDocument();
+    expect(screen.getByRole('heading', { name: 'Bericht', level: 1 })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: RELOAD_LABEL })).toBeInTheDocument();
+    expect(skeleton()).not.toBeInTheDocument();
+
+    // The load runs again with the next answer of bookVersion. The page then shows the report.
+    source.reportAnswer = { book: demoHousehold(), isDemo: false };
+    await poll();
+    expect(await screen.findByRole('heading', { name: 'Bericht 2026', level: 1 })).toBeInTheDocument();
+  });
+
+  it('shows the empty state "Noch kein Buch" under the page header without a book', async () => {
+    const source = new FakeSource();
+    source.version = { has_book: false, version: '', build: 'b1' };
+    renderPage(source);
+    expect(await screen.findByRole('heading', { name: NO_BOOK.title, level: 2 })).toBeInTheDocument();
+    expect(screen.getByRole('heading', { name: 'Bericht', level: 1 })).toBeInTheDocument();
+    expect(source.calls.reportBook).toBe(0);
+  });
+
+  it('keeps the last data when the server gives no answer after the first load (HS-10)', async () => {
+    const source = new FakeSource();
+    renderPage(source);
+    expect(await screen.findByRole('heading', { name: 'Bericht 2026', level: 1 })).toBeInTheDocument();
+    source.version = 'noAnswer';
+    await poll();
+    expect(screen.getByRole('heading', { name: 'Bericht 2026', level: 1 })).toBeInTheDocument();
+    expect(screen.getAllByRole('tab')).toHaveLength(4);
+  });
+});

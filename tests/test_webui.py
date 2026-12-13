@@ -36,6 +36,7 @@ HTTP_TOOL_ARGUMENTS: dict[str, dict] = {
     "book_version": {},
     "list_rules": {},
     "list_transactions": {},
+    "report_book": {},
 }
 
 
