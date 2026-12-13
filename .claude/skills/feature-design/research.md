@@ -10,8 +10,8 @@ search, send a sub-agent with a fresh context and a precise question.
    - `git branch -a`, then `git log --oneline origin/<branch>` and
      `git diff --stat main...origin/<branch>` for each branch that is not merged.
    - MCP tools: `plugin/mcp/beancount_mcp/server.py`. Commands: `plugin/commands/`.
-   - The report UI prototype: `plugin/report-ui-prototype/` on `claude/wonderful-feynman-036dsc`,
-     with the catalog page `#kitchen-sink`.
+   - The report UI: `plugin/ui/` on `main`, with the app (`index.html`) and the catalog page
+     (`katalog.html`). See [`plugin/ui/README.md`](../../../plugin/ui/README.md).
    - Research documents: `dev/research/`, and `docs/research/` on branches that are older than
      the move to `dev/` (ADR 0002).
    - ADRs: `dev/adr/`.
