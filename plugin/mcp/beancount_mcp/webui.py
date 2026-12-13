@@ -41,7 +41,7 @@ HOST = "127.0.0.1"
 TOKEN_SECONDS = 600
 STOP_SECONDS = 3
 
-# The built page as package data (`npm run build:page` in plugin/ui writes it, git holds it),
+# The shipped page as package data (`npm run build:page` in plugin/ui writes it, git holds it),
 # else the build output of `npm run build` in a clone.
 PACKAGE_PAGE = Path(__file__).resolve().parent / "webui"
 CLONE_PAGE = Path(__file__).resolve().parents[2] / "ui" / "dist"

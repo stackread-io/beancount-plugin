@@ -37,9 +37,9 @@ installed package keeps its licence notice in its folder in `plugin/ui/node_modu
 of the `@elastic` packages is `LICENSE.txt`: Elastic License 2.0 or Server Side Public License v1,
 and Apache License 2.0 for the files whose header states it.
 
-The plugin ships the built page of `plugin/ui` in `plugin/mcp/beancount_mcp/webui/`. The files in
-its folder `assets/` contain the code of these packages and of the packages that they need. The
-file [`LICENSES.txt`](plugin/mcp/beancount_mcp/webui/LICENSES.txt) of the built page lists each
+The shipped page is the build of `plugin/ui` in `plugin/mcp/beancount_mcp/webui/`. The files in
+its directory `assets/` contain the code of these packages and of the packages that they need. The
+file [`LICENSES.txt`](plugin/mcp/beancount_mcp/webui/LICENSES.txt) of the shipped page lists each
 package in the bundle with its version, its licence and the text of its licence notice. The build
 writes it ([The shipped page](plugin/ui/README.md#the-shipped-page)).
 

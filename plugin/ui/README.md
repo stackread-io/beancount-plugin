@@ -180,7 +180,7 @@ Rules:
 - Do not change a file in `webui/` by hand. Build it again.
 
 To see a change of `src/` through `open_ui` in a clone, run `npm run build:page`. Before a commit
-in a ticket session, undo the build: `git checkout -- plugin/mcp/beancount_mcp/webui`.
+in a ticket session, undo the build: `git checkout -- ../mcp/beancount_mcp/webui`.
 
 ## Data of the book
 

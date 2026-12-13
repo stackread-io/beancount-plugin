@@ -5,7 +5,7 @@
 // text next to a copy of the code.
 //
 // The file is JavaScript: plugin/ui has no types of Node.js. pageLicenses.d.mts gives the type.
-import { existsSync, readdirSync, readFileSync, statSync } from 'node:fs';
+import { readdirSync, readFileSync, statSync } from 'node:fs';
 import { join } from 'node:path';
 
 const PACKAGE = /^(.*[\\/]node_modules[\\/]((?:@[^\\/]+[\\/])?[^\\/]+))[\\/]/;
@@ -14,14 +14,15 @@ const RULE = '-'.repeat(78);
 
 const text = (path) => readFileSync(path, 'utf8').replaceAll('\r\n', '\n').trim();
 
-/** The notice files of a package: the files in its root, then the files of its folder `licenses`. */
+/** The notice files of a package: the files in its root and the files of its folder `licenses`. */
 function noticeFiles(directory) {
   const files = [];
   for (const name of readdirSync(directory).sort()) {
     if (!NOTICE_FILE.test(name)) continue;
     const path = join(directory, name);
     if (statSync(path).isDirectory()) {
-      files.push(...readdirSync(path).sort().map((file) => join(path, file)));
+      files.push(...readdirSync(path).sort().map((file) => join(path, file))
+        .filter((file) => statSync(file).isFile()));
     } else {
       files.push(path);
     }
@@ -34,13 +35,19 @@ export function pageLicenses() {
   return {
     name: 'page-licenses',
     generateBundle(_options, bundle) {
-      const packages = new Map(); // name → directory
+      const directories = new Map(); // directory of a package → its name
       for (const chunk of Object.values(bundle)) {
         if (chunk.type !== 'chunk') continue;
         for (const id of Object.keys(chunk.modules)) {
           const match = PACKAGE.exec(id.replace(/^\0/, ''));
-          if (match) packages.set(match[2].replaceAll('\\', '/'), match[1]);
+          if (match) directories.set(match[1], match[2].replaceAll('\\', '/'));
         }
+      }
+      // One entry for each version: the bundle can have two versions of one package.
+      const packages = new Map(); // "name version" → the package
+      for (const [directory, name] of directories) {
+        const manifest = JSON.parse(readFileSync(join(directory, 'package.json'), 'utf8'));
+        packages.set(`${name} ${manifest.version}`, { directory, licence: manifest.license });
       }
       const seen = new Map(); // text of a notice → the first package that has it
       const parts = [
@@ -48,19 +55,18 @@ export function pageLicenses() {
         + 'The files in assets/ contain code of the npm packages below. `npm run build:page` in\n'
         + 'plugin/ui writes this file (plugin/ui/scripts/pageLicenses.mjs). Do not change it by hand.',
       ];
-      for (const name of [...packages.keys()].sort()) {
-        const directory = packages.get(name);
-        const manifest = JSON.parse(readFileSync(join(directory, 'package.json'), 'utf8'));
-        const notices = existsSync(directory) ? noticeFiles(directory) : [];
-        if (notices.length === 0) this.error(`The package ${name} has no licence file.`);
+      for (const title of [...packages.keys()].sort()) {
+        const { directory, licence } = packages.get(title);
+        const notices = noticeFiles(directory);
+        if (notices.length === 0) this.error(`The package ${title} has no licence file.`);
         const body = notices.map((path) => {
           const notice = text(path);
           const first = seen.get(notice);
-          if (first !== undefined && first !== name) return `The same text as for ${first}.`;
-          seen.set(notice, name);
+          if (first !== undefined && first !== title) return `The same text as for ${first}.`;
+          seen.set(notice, title);
           return notice;
         });
-        parts.push(`${name} ${manifest.version}\nLicence: ${manifest.license}\n\n${body.join('\n\n')}`);
+        parts.push(`${title}\nLicence: ${licence}\n\n${body.join('\n\n')}`);
       }
       this.emitFile({
         type: 'asset', fileName: 'LICENSES.txt', source: `${parts.join(`\n\n${RULE}\n\n`)}\n`,
