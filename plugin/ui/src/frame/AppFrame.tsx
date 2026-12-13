@@ -7,7 +7,8 @@
 //   components/templates/sitewide-search/
 // Rules: PG-2 (one row of breadcrumbs, the last item is not a link), CR-4 (the current link is
 // bold, underlined and has aria-current="page", not only a color), CR-2 (names of controls),
-// PG-12 (keyboard), AP-15 and B-7 (only theme tokens, no fixed colors or spacing).
+// PG-12 (keyboard), AP-15 and B-7 (only theme tokens, no fixed colors or spacing), E-16 (the
+// error banner of the app is at the top of the page, above the page header: `banner`).
 // Decisions of spec #41, Q11: two EuiHeader rows, no footer, no hamburger menu.
 
 import { useMemo, useRef, useState, type ReactNode } from 'react';
@@ -42,6 +43,11 @@ export interface AppFrameProps {
   pageLink?: PageLink;
   /** Called with the hash of a page that the user selects in the sitewide search. */
   onNavigate?: (hash: string) => void;
+  /**
+   * One optional banner at the top of the page, above the page header: the error banner of the
+   * app (E-16). Give an EuiPageTemplate.Section element, or nothing.
+   */
+  banner?: ReactNode;
   /** The page: EuiPageTemplate.Header and EuiPageTemplate.Section elements. */
   children: ReactNode;
 }
@@ -58,6 +64,7 @@ export function AppFrame({
   onNavigate = (hash) => {
     window.location.hash = hash;
   },
+  banner,
   children,
 }: AppFrameProps) {
   const [isSideNavOpenOnMobile, setIsSideNavOpenOnMobile] = useState(false);
@@ -177,6 +184,7 @@ export function AppFrame({
             items={sideNavItems}
           />
         </EuiPageTemplate.Sidebar>
+        {banner}
         {children}
       </EuiPageTemplate>
     </>

@@ -37,7 +37,7 @@ def rule_lines(root) -> list[str]:
 
 
 def listed(book) -> list[dict]:
-    return json.loads(book.list_rules())["rules"]
+    return book.list_rules().model_dump()["rules"]
 
 
 def test_add_rule_writes_and_commits(book, root):
@@ -128,21 +128,57 @@ def test_an_old_book_gets_the_rules_file_and_its_include(book, root):
     (root / rules.RULES_FILE).unlink()
     gitbook.commit_all(root, "old book")
 
-    status = json.loads(book.list_rules())
-    assert status["rules_file"] == {"exists": False, "included": False}
+    status = book.list_rules()
+    assert status.rules_file.model_dump() == {"exists": False, "included": False}
 
     out = json.loads(book.add_rule("payee", "BILLA", "Expenses:Food"))
     assert out["created_rules_file"] and out["added_include"]
     assert f'include "{rules.RULES_FILE}"' in main.read_text()
-    assert json.loads(book.list_rules())["rules_file"] == {"exists": True, "included": True}
+    assert book.list_rules().rules_file.model_dump() == {"exists": True, "included": True}
     assert gitbook.is_clean(root)
 
 
 def test_list_rules_reports_problems(book, root):
     with open(root / rules.RULES_FILE, "a") as fh:
         fh.write('2026-01-01 custom "rule" "payee" "X" Expenses:Unopened\n')
-    status = json.loads(book.list_rules())
-    assert status["rules"] == [] and "not open" in status["problems"][0]
+    status = book.list_rules()
+    assert status.rules == [] and "not open" in status.problems[0]
+
+
+@pytest.mark.parametrize(
+    "line, kind, pattern, account, reason",
+    [
+        ('"payee" "X" Expenses:Unopened', "payee", "X", "Expenses:Unopened", "account_not_open"),
+        ('"payee" "X(" Expenses:Food', "payee", "X(", "Expenses:Food", "bad_pattern"),
+        ('"payee" "" Expenses:Food', "payee", "", "Expenses:Food", "bad_pattern"),
+        ('"iban" "AT00 1234" Expenses:Food', "iban", "AT00 1234", "Expenses:Food", "bad_iban"),
+        ('"colour" "red" Expenses:Food', "colour", "red", "Expenses:Food", "unknown_kind"),
+        ('"payee" "X" "Expenses:Food"', "payee", "X", "Expenses:Food", "bad_account"),
+        ('"payee" "X"', "payee", "X", "", "other"),
+    ],
+)
+def test_list_rules_gives_each_skipped_rule_with_a_reason(
+        book, root, line, kind, pattern, account, reason):
+    book.add_rule("payee", "BILLA", "Expenses:Food")
+    with open(root / rules.RULES_FILE, "a") as fh:
+        fh.write(f"2026-01-01 custom \"rule\" {line}\n")
+    status = book.list_rules()
+    assert [r.pattern for r in status.rules] == ["BILLA"]
+    assert len(status.problems) == 1
+    [skipped] = status.skipped
+    assert skipped.model_dump() == {
+        "where": f"{root / rules.RULES_FILE}:{skipped.where.rsplit(':', 1)[1]}",
+        "kind": kind, "pattern": pattern, "account": account, "reason": reason,
+    }
+
+
+def test_list_rules_is_a_typed_result_of_the_tool(server):
+    """The page reads the result of list_rules as structured content (ADR 0010, Q24)."""
+    import asyncio
+
+    [tool] = [t for t in asyncio.run(server.mcp.list_tools()) if t.name == "list_rules"]
+    assert tool.outputSchema["title"] == "RuleList"
+    assert set(tool.outputSchema["properties"]) == {"rules_file", "rules", "problems", "skipped"}
 
 
 def test_a_payee_rule_matches_the_payee_key(book, root):

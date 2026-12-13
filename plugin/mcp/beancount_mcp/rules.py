@@ -26,6 +26,10 @@ so ``^BILLA DANKT$`` matches "BILLA DANKT 4711".
 Beancount does not check the account of a `custom` entry against `open`, so
 this module does. A broken rule is skipped and reported, never fatal: one typo
 must not stop an import.
+
+``status`` gives the result of the tool ``list_rules`` as the Pydantic model
+``RuleList``. The model is the contract with the browser page (ADR 0010): a
+new page adds a field and changes no existing field.
 """
 from __future__ import annotations
 
@@ -33,6 +37,9 @@ import datetime
 import re
 from dataclasses import dataclass, field
 from pathlib import Path
+from typing import Literal
+
+from pydantic import BaseModel, Field
 
 from .importing import normalise_iban
 from .ledger import RULES_FILE, RULES_FILE_HEADER, LedgerError  # noqa: F401 (re-exported)
@@ -74,10 +81,39 @@ class Rule:
                 "date": self.date, "where": self.where}
 
 
+# Why the book skips a rule. The browser page writes its German text from the code.
+Reason = Literal[
+    "unknown_kind", "bad_pattern", "bad_iban", "bad_account", "account_not_open", "other"]
+
+
+class RuleError(ValueError):
+    """A rule that the book cannot use: the English message and the reason code."""
+
+    def __init__(self, message: str, reason: Reason = "other") -> None:
+        super().__init__(message)
+        self.reason: Reason = reason
+
+
+@dataclass(frozen=True)
+class Skipped:
+    """A `custom "rule"` entry that the book skips, with its values as the book has them."""
+
+    where: str  # "file:line"
+    kind: str
+    pattern: str
+    account: str
+    reason: Reason
+
+    def public(self) -> dict:
+        return {"where": self.where, "kind": self.kind, "pattern": self.pattern,
+                "account": self.account, "reason": self.reason}
+
+
 @dataclass
 class RuleSet:
     rules: list[Rule] = field(default_factory=list)
     problems: list[str] = field(default_factory=list)
+    skipped: list[Skipped] = field(default_factory=list)  # one for each entry of `problems`
 
     def match(self, counterparty_iban: str = "", payee: str = "", narration: str = "") -> Rule | None:
         hits = [r for r in self.rules if r.matches(counterparty_iban, payee, narration)]
@@ -130,7 +166,17 @@ def from_entries(entries) -> RuleSet:
             ruleset.rules.append(_parse(entry, where, order, opened))
         except ValueError as exc:
             ruleset.problems.append(f"Rule at {where} skipped: {exc}")
+            ruleset.skipped.append(
+                Skipped(where, *_raw_values(entry), getattr(exc, "reason", "other")))
     return ruleset
+
+
+def _raw_values(entry) -> tuple[str, str, str]:
+    """The kind, the pattern and the account of an entry as text. Empty for a value that is
+    missing or not a text."""
+    texts = [v.value if isinstance(v.value, str) else "" for v in entry.values[:3]]
+    kind, pattern, account = texts + [""] * (3 - len(texts))
+    return kind, pattern, account
 
 
 def _parse(entry, where: str, order: int, opened: set[str]) -> Rule:
@@ -141,12 +187,13 @@ def _parse(entry, where: str, order: int, opened: set[str]) -> Rule:
         )
     kind, pattern, account = values
     if kind.dtype is not str:
-        raise ValueError(f"unknown kind {kind.value!r}; use one of {', '.join(KINDS)}")
+        raise RuleError(
+            f"unknown kind {kind.value!r}; use one of {', '.join(KINDS)}", "unknown_kind")
     if pattern.dtype is not str:
-        raise ValueError("the pattern must be a quoted string")
+        raise RuleError("the pattern must be a quoted string", "bad_pattern")
     if account.dtype is str or not isinstance(account.value, str):
-        raise ValueError(
-            f"{account.value!r} is not an account; write it without quotes"
+        raise RuleError(
+            f"{account.value!r} is not an account; write it without quotes", "bad_account"
         )
     text, regex = _validate(kind.value, pattern.value, account.value, opened)
     return Rule(kind.value, text, account.value, str(entry.date), where, order, regex,
@@ -154,31 +201,31 @@ def _parse(entry, where: str, order: int, opened: set[str]) -> Rule:
 
 
 def _validate(kind: str, pattern: str, account: str | None, opened: set[str]):
-    """``(normalised pattern, compiled regex or None)``, or ValueError saying why not."""
+    """``(normalised pattern, compiled regex or None)``, or RuleError saying why not."""
     if kind not in KINDS:
-        raise ValueError(f"unknown kind {kind!r}; use one of {', '.join(KINDS)}")
+        raise RuleError(f"unknown kind {kind!r}; use one of {', '.join(KINDS)}", "unknown_kind")
     if "\n" in pattern or "\r" in pattern:
-        raise ValueError("the pattern must be one line")
+        raise RuleError("the pattern must be one line", "bad_pattern")
     text = pattern.strip()
     if not text:
-        raise ValueError("empty pattern")
+        raise RuleError("empty pattern", "bad_pattern")
     if account is not None:
         if not _ACCOUNT_RE.match(account):
-            raise ValueError(
+            raise RuleError(
                 f"{account!r} is not an account; write it without quotes, "
-                "like Expenses:Groceries"
+                "like Expenses:Groceries", "bad_account"
             )
         if account not in opened:
-            raise ValueError(f"account {account} is not open in the book")
+            raise RuleError(f"account {account} is not open in the book", "account_not_open")
     if kind == "iban":
         iban = normalise_iban(text)
         if not iban:
-            raise ValueError(f"{pattern!r} is not a valid IBAN")
+            raise RuleError(f"{pattern!r} is not a valid IBAN", "bad_iban")
         return iban, None
     try:
         return text, re.compile(text, re.IGNORECASE)
     except re.error as exc:
-        raise ValueError(f"{text!r} is not a valid pattern ({exc})") from None
+        raise RuleError(f"{text!r} is not a valid pattern ({exc})", "bad_pattern") from None
 
 
 # ------------------------------------------------------------------ writing --
@@ -196,17 +243,63 @@ def exact_payee_pattern(key: str) -> str:
     return "^" + _REGEX_SPECIALS.sub(r"\\\1", key) + "$"
 
 
-def status(ledger) -> dict:
+# ------------------------------------------------ result of the tool list_rules --
+class RulesFile(BaseModel):
+    """The file rules.beancount of the book."""
+
+    exists: bool = Field(description="True when rules.beancount exists.")
+    included: bool = Field(description="True when main.beancount includes rules.beancount.")
+
+
+class RuleEntry(BaseModel):
+    """One rule that the book uses."""
+
+    kind: Literal["text", "iban", "payee"] = Field(
+        description="What the pattern is compared with: the narration, the IBAN or the payee.")
+    pattern: str = Field(description="The pattern, normalised.")
+    account: str = Field(description="The account that the rule gives to a matching row.")
+    date: str = Field(description="The date of the entry, as an ISO date.")
+    where: str = Field(description="The place of the entry: file and line.")
+
+
+class SkippedRule(BaseModel):
+    """One rule that the book skips, with its values as the book has them."""
+
+    where: str = Field(description="The place of the entry: file and line.")
+    kind: str = Field(description="The kind as the book has it. Empty when it is not a text.")
+    pattern: str = Field(
+        description="The pattern as the book has it. Empty when it is missing or not a text.")
+    account: str = Field(
+        description="The account as the book has it. Empty when it is missing.")
+    reason: Reason = Field(
+        description="Why the book skips the rule: the kind is unknown, the pattern is empty or "
+                    "not a regular expression, the IBAN is not correct, the account is not an "
+                    "account name, the account is not open, or a different cause.")
+
+
+class RuleList(BaseModel):
+    """The result of the tool `list_rules`."""
+
+    rules_file: RulesFile
+    rules: list[RuleEntry] = Field(description="The rules that the book uses, the one in force first.")
+    problems: list[str] = Field(
+        description="One English sentence for each rule that the book skips.")
+    skipped: list[SkippedRule] = Field(
+        description="The rules that the book skips, in the order of `problems`.")
+
+
+def status(ledger) -> RuleList:
     ruleset = load(ledger.main)
     rules_file = ledger.root / RULES_FILE
-    return {
-        "rules_file": {
-            "exists": rules_file.exists(),
-            "included": bool(_INCLUDE_RE.search(ledger.main.read_text())),
-        },
-        "rules": [r.public() for r in sorted(ruleset.rules, key=_precedence)],
-        "problems": ruleset.problems,
-    }
+    return RuleList(
+        rules_file=RulesFile(
+            exists=rules_file.exists(),
+            included=bool(_INCLUDE_RE.search(ledger.main.read_text())),
+        ),
+        rules=[RuleEntry(**r.public()) for r in sorted(ruleset.rules, key=_precedence)],
+        problems=ruleset.problems,
+        skipped=[SkippedRule(**s.public()) for s in ruleset.skipped],
+    )
 
 
 def _in_rules_file(rule: Rule, ledger) -> bool:

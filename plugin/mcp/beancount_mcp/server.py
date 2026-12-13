@@ -572,13 +572,14 @@ def commit_proposal(
 
 # ------------------------------------------------------------------ rules ----
 @mcp.tool(**_tool("List categorisation rules", 'read', destructive=False, idempotent=True))
-def list_rules() -> str:
+def list_rules() -> rules.RuleList:
     """List the book's categorisation rules (`custom "rule"` entries), the one in
     force first, with where each is written; rules that are broken (an unopened
-    account, a bad pattern) under `problems`. `rules_file` says whether
+    account, a bad pattern) under `problems`, and again under `skipped` with their
+    values and a reason code. `rules_file` says whether
     rules.beancount exists and is included — if not, the first add_rule creates
     it and adds `include "rules.beancount"` to main.beancount; tell the user."""
-    return json.dumps(rules.status(_require(_book())), indent=1)
+    return rules.status(_require(_book()))
 
 
 @mcp.tool(**_tool("Add a categorisation rule", 'write', destructive=False, idempotent=True))
@@ -816,7 +817,7 @@ def book_version() -> webui.BookVersion:
 
 # The tools that the browser page can call. Only tools that read the book
 # (ADR 0010). Each tool here needs arguments in tests/test_webui.py.
-HTTP_TOOLS = [book_version]
+HTTP_TOOLS = [book_version, list_rules]
 
 
 _OPEN_BROWSER = "import sys, webbrowser; sys.exit(0 if webbrowser.open(sys.argv[1]) else 1)"

@@ -119,6 +119,14 @@ describe('AppFrame header', () => {
     expect(screen.queryByRole('navigation', { name: 'Seitenlink' })).toBeNull();
   });
 
+  it('shows the optional banner in the page, above the page header (E-16)', () => {
+    renderFrame({ banner: <EuiPageTemplate.Section>Banner der App</EuiPageTemplate.Section> });
+    const banner = screen.getByText('Banner der App');
+    const header = screen.getByRole('heading', { name: 'Listen', level: 1 });
+    expect(screen.getByRole('main')).toContainElement(banner);
+    expect(banner.compareDocumentPosition(header) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+  });
+
   it('shows the page content', () => {
     renderFrame({ onNavigate: vi.fn() });
     expect(screen.getByRole('heading', { name: 'Listen', level: 1 })).toBeInTheDocument();

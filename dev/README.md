@@ -182,6 +182,18 @@ tools/check.sh
 
 GitHub Actions runs `tools/check.sh` on Linux and macOS for each push.
 
+Two checks keep the layers of the browser page apart
+([ADR 0010](adr/0010-browser-ui-on-the-mcp-server.md)):
+
+- `tools/gen_ui_types.py --check` fails when `plugin/ui/src/api/types.gen.ts` is older than the
+  schemas of the tools of `HTTP_TOOLS`. `tools/check.sh` runs it in step 1. After a change of
+  such a tool, write the file again:
+  `uv run --project plugin python tools/gen_ui_types.py`.
+- `plugin/ui/src/layers.test.ts` fails when a file of `plugin/ui/src/` outside `src/api/` calls
+  `fetch(`, or a file outside `src/api/` and `src/data/` calls `callTool(`. `npm test` in
+  `plugin/ui` runs it. The layers are in
+  [`plugin/ui/README.md`](../plugin/ui/README.md#data-of-the-book).
+
 `tests/test_docs.py` checks the documentation:
 
 Coverage, both ways:
@@ -371,6 +383,7 @@ plugin/skills/                    the beancount-accounting skill
 plugin/ui/                        the app "Haushaltsbuch", reusable EUI components and their catalog page (plugin/ui/README.md)
 tests/                            tests and anonymized test data (tests/fixtures/)
 tools/                            anonymizers, Testbuch generator, acceptance test for real exports,
+                                  gen_ui_types.py (the TypeScript types of plugin/ui from the MCP tools),
                                   export_report_ui.py (a local book for the report of plugin/ui, see
                                   plugin/ui/README.md, "Show a local book"),
                                   UI standard checks, check.sh (all checks of the CI), mkdocs_hooks.py (docs site)
