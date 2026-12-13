@@ -59,8 +59,9 @@ where it is. See the [changelog](../../changelog.md).
 - Claude shows the id of the change, the number of new transactions and the number of skipped
   rows.
 - [`/beancount:status`](status.md) shows the new change in the recent changes.
-- Rows that the file could not settle have the flag `!`. Fava and the report show them as
-  pending.
+- Rows that the file could not settle have the flag `!`. The page of
+  [`/beancount:report`](report.md) shows them as "Offen" in the list "Buchungen". The Excel
+  workbook lists them on the sheet To check.
 
 ## Where it fits
 

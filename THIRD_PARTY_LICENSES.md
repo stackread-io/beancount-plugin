@@ -48,17 +48,6 @@ and Apache License 2.0 for the files whose header states it.
 | `moment` | MIT | <https://github.com/moment/moment> |
 | `moment-timezone` | MIT | <https://github.com/moment/moment-timezone> |
 
-## Fonts
-
-The report embeds these fonts. The fonts and their licence files are in
-`plugin/mcp/beancount_mcp/fonts/`.
-
-| Font | Licence | Licence file |
-| --- | --- | --- |
-| IBM Plex Mono | SIL Open Font License 1.1 | [`OFL-ibmplexmono.txt`](plugin/mcp/beancount_mcp/fonts/OFL-ibmplexmono.txt) |
-| Inter | SIL Open Font License 1.1 | [`OFL-inter.txt`](plugin/mcp/beancount_mcp/fonts/OFL-inter.txt) |
-| Work Sans | SIL Open Font License 1.1 | [`OFL-worksans.txt`](plugin/mcp/beancount_mcp/fonts/OFL-worksans.txt) |
-
 ## Adapted texts
 
 These skill files adapt text from the repository

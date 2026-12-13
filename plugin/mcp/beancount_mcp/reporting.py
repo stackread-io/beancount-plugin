@@ -1,16 +1,14 @@
-"""Report generation for a book: the paper HTML report and Excel (.xlsx).
+"""Report generation for a book: the numbers (``collect``) and the Excel workbook (.xlsx).
 
-Both formats are built from the same numbers (``collect``) so they always agree.
+``book_status`` reads the same numbers (``collect``), so the chat and the workbook always agree.
 
 HOW IT LOOKS:
-a report is a DOCUMENT, so it sits on paper in both the reader's modes (the old
-page followed ``prefers-color-scheme`` into dark, which a document never does).
-Figures are IBM Plex Mono with tabular numerals. The balance sheet and the
+a report is a DOCUMENT, so it sits on paper. The balance sheet and the
 income statement are in natural presentation — liabilities, equity and income
 read positive, a negative is hung in parentheses — and stay in ink: ledger
 green and red colour only a SIGNED result (profit for the period), and always
 with its ``+`` or its parentheses, so colour is never the only channel. Every
-colour and face comes from ``theme``; none is typed here.
+colour comes from ``theme``; none is typed here.
 
 WHAT THIS FILE IS CAREFUL ABOUT, each a mistake an earlier version made:
 
@@ -58,15 +56,12 @@ a line yet. A single-currency book has no such gap.
 from __future__ import annotations
 
 import datetime
-import html
 import json
 import sys
 from decimal import Decimal
 from pathlib import Path
 
-from .theme import (
-    FONT_BODY, FONT_DISPLAY, FONT_FILES, FONT_MONO, FONT_UNICODE_RANGE, LIGHT, xl,
-)
+from .theme import LIGHT, xl
 from .ledger import Ledger, LedgerError
 
 # Root names the report sections by. Beancount lets a book rename them
@@ -352,13 +347,13 @@ def _version(ledger: Ledger) -> dict | None:
 
 
 # ---------------------------------------------------------- presentation ----
-# Shared by the HTML page and the workbook, so both print the same words.
+# The words and the figures that the workbook prints.
 _MONTHS = ("January", "February", "March", "April", "May", "June", "July",
            "August", "September", "October", "November", "December")
 
 # Roots whose balances read positive in natural presentation: the book keeps
 # them as credits (negative), a reader expects liabilities, equity and income
-# as positive figures. Only the renderers flip; `collect` keeps the book's sign.
+# as positive figures. Only the workbook flips; `collect` keeps the book's sign.
 _CREDIT_ROOTS = ("Liabilities", "Equity", "Income")
 
 
@@ -392,11 +387,6 @@ def _period_names(start: str, end: str) -> tuple[str, str]:
         return (f"{_MONTHS[s.month - 1]} – {_MONTHS[e.month - 1]} {s.year}",
                 f"{_MONTHS[s.month - 1][:3]} – {_MONTHS[e.month - 1][:3]}")
     return f"{_day(start)} – {_day(end)}", "Period"
-
-
-def _short(account: str) -> str:
-    # Inside a section headed "Assets", "Bank:Wise" says it; the root is noise.
-    return account.split(":", 1)[1] if ":" in account else account
 
 
 def _foreign(amount: float, currency: str) -> str:
@@ -440,7 +430,7 @@ def _entries(d: dict) -> list[dict]:
 
 
 def _statement(d: dict) -> dict:
-    """Every figure both renderers print, in natural presentation, and the
+    """Every figure the workbook prints, in natural presentation, and the
     check that the balance sheet closes."""
     ccy = d["currency"]
     t = d["totals"]
@@ -452,13 +442,10 @@ def _statement(d: dict) -> dict:
     expenses = _dec(t["expenses"])
     gap = assets - (liabilities + equity)
     title, column = _period_names(d["period_start"], d["as_of"])
-    empty = not any(d[k] for k in ("assets", "liabilities", "equity", "income", "expenses",
-                                   "transactions"))
     return {
         "ccy": ccy, "title": title, "column": column, "profit": profit,
         "assets": assets, "liabilities": liabilities, "equity": equity,
-        "income": income, "expenses": expenses, "net_assets": _dec(t["net_worth"]),
-        "gap": gap, "empty": empty,
+        "income": income, "expenses": expenses, "gap": gap,
         "foreign": any(_held(r, ccy) for k in BALANCE_ROOTS for r in d[k.lower()]),
         "flagged": [e for e in _entries(d) if e["flag"] == "!"],
         "version": (d.get("version") or {}).get("id"),
@@ -466,563 +453,11 @@ def _statement(d: dict) -> dict:
     }
 
 
-# ---------------------------------------------------------------- HTML -------
-def _num(v, signed: bool = False, unit: str | None = None) -> str:
-    """A figure in the document convention: negatives hung in parentheses,
-    positives plain. A SIGNED result also takes ledger colour, with a leading
-    + when positive, so the sign and the colour always say the same thing."""
-    v = _dec(v)
-    tail = f' <span class="ccy">{html.escape(unit)}</span>' if unit else ""
-    if v == 0:
-        return f'<span class="n zero">0.00</span>{tail}'
-    if v < 0:
-        cls = "n neg paren" if signed else "n paren"
-        return f'<span class="{cls}">({abs(v):,.2f})</span>{tail}'
-    if signed:
-        return f'<span class="n pos">+{v:,.2f}</span>{tail}'
-    return f'<span class="n">{v:,.2f}</span>{tail}'
-
-
-def _dash(why: str = "") -> str:
-    t = f' title="{html.escape(why)}"' if why else ""
-    return f'<span class="n zero"{t}>—</span>'
-
-
-def _status(kind: str, size: int, word: str = "") -> str:
-    w = f'<span class="pword">{html.escape(word)}</span>' if word else ""
-    return (f'<span class="status"><span class="period period--{kind} p{size}" '
-            f'aria-hidden="true"></span>{w}</span>')
-
-
-def _acct(a: str) -> str:
-    # Break a long account only after a colon, never inside a name.
-    return html.escape(a).replace(":", ":<wbr>")
-
-
-def _font_faces() -> str:
-    """The report faces, embedded, so the file renders the same with no network
-    (it is forwarded, opened on a phone, printed). Absent files fall back to
-    the stacks' system faces; Plex 600 is not used on the page."""
-    import base64
-
-    here = Path(__file__).resolve().parent / "fonts"
-    out = []
-    for family, file, weight, fmt in FONT_FILES:
-        if "600" in weight and family == "IBM Plex Mono":
-            continue
-        path = here / file
-        if not path.is_file():
-            continue
-        data = base64.b64encode(path.read_bytes()).decode("ascii")
-        out.append(
-            f'@font-face {{ font-family: "{family}"; font-weight: {weight}; font-style: normal; '
-            f"font-display: swap; unicode-range: {FONT_UNICODE_RANGE}; "
-            f'src: url(data:font/woff2;base64,{data}) format("{fmt}"); }}'
-        )
-    return "\n".join(out)
-
-
-def _root_css() -> str:
-    roles = "\n".join(f"  --{k.replace('_', '-')}: {v};" for k, v in LIGHT.items())
-    return (
-        ":root {\n  color-scheme: light;\n" + roles + "\n"
-        f"  --display: {FONT_DISPLAY};\n  --body: {FONT_BODY};\n  --mono: {FONT_MONO};\n"
-        "  --t5: var(--interactive);\n  --close: 2px;\n  --radius: 2px;\n  --target: 44px;\n}"
-    )
-
-
-def generate_html(
-    ledger: Ledger, out_path: str, as_of: str | None = None, period_start: str | None = None
-) -> str:
-    Path(out_path).write_text(render_html(collect(ledger, as_of, period_start)))
-    return out_path
-
-
-def render_html(d: dict) -> str:
-    s = _statement(d)
-    c = s["ccy"]
-    esc = html.escape
-    start, end = d["period_start"], d["as_of"]
-    version = s["version"]
-    prepared_day = s["prepared"][:10]
-
-    meta = [("Book", esc(d["title"])), ("Period", f"{start} – {end}"), ("Currency", esc(c))]
-    if version:
-        meta.append(("Version", esc(version)))
-    letterhead = (
-        '<header class="letterhead"><dl class="meta">' + "".join(f"<dt>{k}</dt><dd>{v}</dd>" for k, v in meta)
-        + "</dl></header>"
-    )
-    status_meta = ("no entries yet" if s["empty"]
-                   else f"prepared {prepared_day} · not yet reviewed")
-    head = (
-        f'<div class="title"><span class="eyebrow">Report · {start} – {end}</span>'
-        f'<h1>{esc(s["title"])}<span class="acc">.</span></h1>'
-        f'<div class="statusline">{_status("idle", 12, "Open")}'
-        f'<span class="meta2">{esc(status_meta)}</span></div>'
-        + ("" if s["empty"] else
-           f'<p class="lead">Balance sheet, income statement, and every transaction for '
-           f'{esc(d["title"])} — in {esc(c)}.</p>')
-        + "</div>"
-    )
-    foot = (
-        f'<footer class="foot"><span class="l">Generated by beancount-plugin'
-        f'{" · version " + esc(version) if version else ""} · {prepared_day}</span>'
-        "<p>Every number is up to date and is automatically checked for accuracy, "
-        "with a full history of every change.</p></footer>"
-    )
-
-    if s["empty"]:
-        kpis = '<div class="kpis" style="--k:2">' + "".join(
-            f'<div class="kpi"><span class="eyebrow">{k}</span><div class="fig">—</div>'
-            '<p class="why">No entries yet</p></div>'
-            for k in (f"Net assets · {_day(end)[:-5]}", f"Profit · {esc(s['column'])}")
-        ) + "</div>"
-        body = (
-            letterhead + head + kpis
-            + '<div class="empty-state"><p>Your book has nothing in it yet, so there is not '
-              'much to report.</p><p class="why">Tell the bot what you spent, or send a '
-              'statement — the report fills in as entries are recorded.</p></div>' + foot
-        )
-        return _page(f'{d["title"]} — {s["title"]}', body)
-
-    # --- the figures band
-    cash = [r for r in d["assets"]
-            if r["account"].startswith(("Assets:Bank", "Assets:Cash"))]
-    kpi = [
-        (f"Net assets · {_day(end)[:-5]}", _num(s["net_assets"]),
-         f'assets {s["assets"]:,.2f} · liabilities {s["liabilities"]:,.2f}'),
-        (f"Profit · {esc(s['column'])}", _num(s["profit"], signed=True),
-         f'income {s["income"]:,.2f} · expenses {s["expenses"]:,.2f}'),
-    ]
-    if cash:
-        held = [h for r in cash for h in _held(r, c)]
-        sub = ("held as " + " · ".join(_foreign(h["amount"], h["currency"]) for h in held)
-               if held else f"all in {c}")
-        kpi.append((f"Cash at bank · {_day(end)[:-5]}",
-                    _num(sum((_dec(r["amount"]) for r in cash), Decimal(0))), sub))
-    kpis = f'<div class="kpis" style="--k:{len(kpi)}">' + "".join(
-        f'<div class="kpi"><span class="eyebrow">{k}</span><div class="fig">{v}</div>'
-        f'<div class="sub">{esc(sub)}</div></div>' for k, v, sub in kpi
-    ) + "</div>"
-
-    # --- where it went: the period's largest expenses, drawn as bars
-    spent = sorted(((r["account"], _dec(r["amount"])) for r in d["expenses"]
-                    if _dec(r["amount"]) > 0), key=lambda x: -x[1])
-    chart = ""
-    if spent:
-        top, rest = spent[:6], spent[6:]
-        if rest:
-            top.append(("Other", sum((v for _, v in rest), Decimal(0))))
-        mx = max(v for _, v in top)
-        bars = "".join(
-            f'<div class="hb"><span class="a" title="{esc(a)}">{esc(_short(a))}</span>'
-            f'<span class="t"><i style="width:{max(1.0, float(v / mx) * 100):.1f}%"></i></span>'
-            f"{_num(v)}</div>" for a, v in top
-        )
-        chart = (f'<div class="charts"><div class="chart"><span class="eyebrow">Where it went · '
-                 f'{esc(s["column"])} · {esc(c)}</span><div class="hbars">{bars}</div></div></div>')
-
-    # --- balance sheet
-    fx = s["foreign"]
-    span = 4 if fx else 2
-    wide = '<td class="w"></td><td class="w"></td>' if fx else ""
-
-    def bs_row(root: str, label: str, row: dict | None, value: Decimal, sup: str = "") -> str:
-        orig = rate = om = ""
-        if row is not None and fx:
-            held = _held(row, c, root)
-            orig = "<br>".join(_num(h["amount"], unit=h["currency"]) for h in held)
-            rate = "<br>".join(
-                f'<span class="n">{h["rate"]}</span>' if h["rate"] is not None
-                else '<span class="n zero">no rate</span>' for h in held)
-            om = "".join(
-                f'<span class="om">{esc(_foreign(h["amount"], h["currency"]))} @ '
-                f'{h["rate"] if h["rate"] is not None else "no rate"}</span>' for h in held)
-        cells = f'<td class="r w">{orig}</td><td class="r w">{rate}</td>' if fx else ""
-        # A line whose only holding had no rate has no figure in the report
-        # currency: an em dash, not a 0.00 that reads as an empty account.
-        shown = (_dash("no rate") if row is not None and value == 0 and row["unconverted"]
-                 else _num(value))
-        return (f'<tr><td class="acct">{_acct(label)}{sup}{om}</td>{cells}'
-                f'<td class="r">{shown}</td></tr>')
-
-    rows = [f'<tr class="grp"><td colspan="{span}">Assets</td></tr>']
-    rows += [bs_row("Assets", _short(r["account"]), r, _natural("Assets", r["amount"]))
-             for r in d["assets"]]
-    rows.append(f'<tr class="tot"><td>Total assets</td>{wide}<td class="r">{_num(s["assets"])}</td></tr>')
-    rows.append(f'<tr class="grp"><td colspan="{span}">Liabilities</td></tr>')
-    if d["liabilities"]:
-        rows += [bs_row("Liabilities", _short(r["account"]), r, _natural("Liabilities", r["amount"]))
-                 for r in d["liabilities"]]
-    else:
-        rows.append(f'<tr><td class="muted prose">No liabilities at {_day(end)}.</td>{wide}'
-                    f'<td class="r">{_num(0)}</td></tr>')
-    rows.append(f'<tr class="sub"><td>Total liabilities</td>{wide}'
-                f'<td class="r">{_num(s["liabilities"])}</td></tr>')
-    rows.append(f'<tr class="grp"><td colspan="{span}">Equity</td></tr>')
-    entries = _entries(d)
-    tx_fx = any(p["units_currency"] != c for e in entries for p in e["postings"])
-    notes: list[str] = []
-    if fx or tx_fx:
-        notes.append(
-            f"<b>Currency.</b> {esc(d['title'])} keeps its books in {esc(c)}. Balances held in "
-            f"another currency are valued at the rate on {_day(end)}; income and expenses stay "
-            "at the rate of each transaction's date. Rates are the prices recorded in the book.")
-    for r in d["equity"]:
-        derived = ":" not in r["account"]
-        sup = ""
-        if derived:
-            notes.append(
-                f'<b>{esc(r["account"])}</b> is the profit the book recorded before this '
-                "period, each amount at the rate of its own date.")
-            sup = f"<sup>{len(notes)}</sup>"
-        rows.append(bs_row("Equity", r["account"] if derived else _short(r["account"]),
-                           None if derived else r, _natural("Equity", r["amount"]), sup))
-    rows.append(f'<tr><td class="acct">Profit for the period</td>{wide}'
-                f'<td class="r">{_num(s["profit"])}</td></tr>')
-    rows.append(f'<tr class="sub"><td>Total equity</td>{wide}<td class="r">{_num(s["equity"])}</td></tr>')
-    rows.append(f'<tr class="tot"><td>Total liabilities and equity</td>{wide}'
-                f'<td class="r">{_num(s["liabilities"] + s["equity"])}</td></tr>')
-    bs_head = ("<tr><th>Account</th>"
-               + ('<th class="r w">Original amount</th><th class="r w">Rate</th>' if fx else "")
-               + f'<th class="r">{_day(end)}</th></tr>')
-
-    notice = ""
-    if d["unconverted"]:
-        items = "".join(
-            f'<li><span class="mono">{esc(u["account"])}</span> '
-            + _num(_natural(u["account"].split(":", 1)[0], u["amount"]), unit=u["currency"])
-            + "</li>" for u in d["unconverted"])
-        codes = ", ".join(sorted({u["currency"] for u in d["unconverted"]}))
-        notice = (
-            f'<div class="notice">{_status("idle", 8)}<span class="eyebrow">Not converted</span>'
-            f"<div><p>These amounts are shown in {esc(codes)} and left out of the {esc(c)} "
-            f"totals — the book has no {esc(c)} rate for them on the date that applies. Add a "
-            f"rate and the report is recalculated.</p><ul>{items}</ul></div></div>")
-    if s["gap"] == 0:
-        check = (f'<div class="check">{_status("balanced", 8)}<span><strong>Balanced</strong>'
-                 " — assets equal liabilities plus equity.</span></div>")
-    else:
-        check = (
-            f'<div class="check">{_status("idle", 8)}<span><strong>Out by '
-            f'{abs(s["gap"]):,.2f} {esc(c)}</strong> — balances held in another currency are '
-            f"valued at the rate on {_day(end)}, and income at the rate of its own date; the "
-            "difference is not posted as a line yet.</span></div>")
-    bs = (
-        f'<section class="s" aria-labelledby="bs"><div class="sec-h"><h2 id="bs">Balance sheet</h2>'
-        f'<span class="sub">at {end} · {esc(c)}</span></div>{notice}'
-        f'<div class="scroll"><table class="ledger"><thead>{bs_head}</thead>'
-        f'<tbody>{"".join(rows)}</tbody></table></div>{check}</section>'
-    )
-
-    # --- income statement
-    def pnl_rows(root: str) -> str:
-        out = []
-        for r in d[root.lower()]:
-            nc = "".join(
-                f'<span class="om on">{esc(_foreign(_flip(root, o["amount"]), o["currency"]))} · no rate, '
-                "not in the totals</span>" for o in r["unconverted"])
-            out.append(f'<tr><td class="acct">{_acct(_short(r["account"]))}{nc}</td>'
-                       f'<td class="r">{_num(_natural(root, r["amount"]))}</td></tr>')
-        if not out:
-            out.append('<tr><td class="muted prose">No entries yet</td>'
-                       f'<td class="r">{_num(0)}</td></tr>')
-        return "".join(out)
-
-    is_ = (
-        f'<section class="s" aria-labelledby="is"><div class="sec-h"><h2 id="is">Income statement</h2>'
-        f'<span class="sub">{start} – {end} · {esc(c)}</span></div>'
-        f'<div class="scroll"><table class="ledger"><thead><tr><th>Account</th>'
-        f'<th class="r">{esc(s["column"])}</th></tr></thead><tbody>'
-        '<tr class="grp"><td colspan="2">Income</td></tr>' + pnl_rows("Income")
-        + f'<tr class="sub"><td>Total income</td><td class="r">{_num(s["income"])}</td></tr>'
-        '<tr class="grp"><td colspan="2">Expenses</td></tr>' + pnl_rows("Expenses")
-        + f'<tr class="sub"><td>Total expenses</td><td class="r">{_num(s["expenses"])}</td></tr>'
-        '<tr class="gap"><td colspan="2"></td></tr>'
-        f'<tr class="tot"><td>Profit for the period</td>'
-        f'<td class="r">{_num(s["profit"], signed=True)}</td></tr>'
-        "</tbody></table></div></section>"
-    )
-
-    # --- to check
-    flagged = s["flagged"]
-    if flagged:
-        items = []
-        for e in flagged:
-            main = next((p for p in e["postings"] if p["amount"] > 0), e["postings"][0])
-            amt = (_num(main["amount"], unit=c) if main["currency"] == c
-                   else _num(main["units"], unit=main["units_currency"]))
-            items.append(
-                f'<li><span class="st">{_status("refused", 8)}<span class="lab">! Flagged</span></span>'
-                f'<span class="dt">{e["date"]}</span><span class="what"><b>'
-                f'{esc(e["payee"] or e["narration"])}</b> <span class="acc2">{_acct(main["account"])}</span>'
-                + (f'<span class="q">{esc(e["narration"])}</span>' if e["payee"] else "")
-                + f'</span><span class="amt">{amt}</span></li>')
-        flag_body = f'<ul class="flags">{"".join(items)}</ul>'
-        notes.append("<b>Flagged entries</b> are recorded and counted in every total above. "
-                     "Each one waits for an answer; the answer moves it, dated in the period "
-                     "it belongs to.")
-    else:
-        flag_body = f'<p class="plain">Nothing was flagged in {esc(s["title"])}.</p>'
-    n = len(flagged)
-    to_check = (
-        f'<section class="s" aria-labelledby="fl"><div class="sec-h"><h2 id="fl">To check</h2>'
-        f'<span class="sub">{n} flagged {"entry" if n == 1 else "entries"}</span></div>'
-        f"{flag_body}</section>"
-    )
-
-    # --- transactions
-    jrows = []
-    for e in entries:
-        flag = (f'<span class="flag">{_status("refused", 8)}! Flagged</span>'
-                if e["flag"] == "!" else "")
-        title = esc(e["payee"] or e["narration"]) or "—"
-        rest = f" — {esc(e['narration'])}" if e["payee"] and e["narration"] else ""
-        jrows.append(
-            f'<tr class="head"><td class="date w">{e["date"]}</td>'
-            f'<td colspan="{4 if tx_fx else 3}"><span class="dm">{e["date"]} · </span>{flag}'
-            f'<span class="payee">{title}</span>{rest}</td></tr>')
-        for i, p in enumerate(e["postings"]):
-            last = " last" if i == len(e["postings"]) - 1 else ""
-            if p["currency"] != c:  # no rate on the day: no figure in the report currency
-                dr, cr = _dash("no rate on this date"), ""
-            else:
-                v = _dec(p["amount"])
-                dr = _num(v) if v > 0 else ""
-                cr = _num(-v) if v < 0 else ""
-            orig = om = ""
-            if p["units_currency"] != c:
-                orig = _num(abs(_dec(p["units"])), unit=p["units_currency"])
-                om = f'<span class="om">{esc(_foreign(p["units"], p["units_currency"]))}</span>'
-            ocell = f'<td class="r w">{orig}</td>' if tx_fx else ""
-            jrows.append(
-                f'<tr class="post{last}"><td class="w"></td><td class="acct">{_acct(p["account"])}{om}</td>'
-                f'{ocell}<td class="r{" dr" if dr else ""}">{dr}</td>'
-                f'<td class="r{" cr" if cr else ""}">{cr}</td></tr>')
-    if not entries:
-        jrows.append(f'<tr><td colspan="{5 if tx_fx else 4}" class="muted prose">'
-                     f"No entries in {esc(s['title'])}.</td></tr>")
-    jhead = ('<tr><th class="w">Date</th><th>Entry</th>'
-             + ('<th class="r w">Original</th>' if tx_fx else "")
-             + '<th class="r">Debit</th><th class="r">Credit</th></tr>')
-    tally = ""
-    if d.get("transactions_cut"):
-        tally = (f'<div class="tally"><span>Showing the latest {len(entries)} entries of the '
-                 "period; the earlier ones are in the book.</span></div>")
-    txs = (
-        f'<section class="s" aria-labelledby="tx"><div class="sec-h"><h2 id="tx">Transactions</h2>'
-        f'<span class="sub">{len(entries)} {"entry" if len(entries) == 1 else "entries"} · '
-        f"{start} – {end}</span></div>"
-        f'<div class="scroll"><table class="ledger journal"><thead>{jhead}</thead>'
-        f'<tbody>{"".join(jrows)}</tbody></table></div>{tally}</section>'
-    )
-
-    # --- notes
-    notes_html = ""
-    if notes:
-        notes_html = (
-            '<section class="s" aria-labelledby="nt"><div class="sec-h"><h2 id="nt">Notes</h2></div>'
-            '<ol class="notes">' + "".join(f"<li><p>{n}</p></li>" for n in notes) + "</ol></section>")
-
-    # --- preparation and review
-    review = (
-        '<section class="s" aria-labelledby="rv"><div class="sec-h"><h2 id="rv">Preparation and '
-        'review</h2></div><div class="review"><div><span class="eyebrow">Prepared by</span>'
-        '<div class="who">beancount-plugin</div>'
-        + (f'<div class="ln">from version <b>{esc(version)}</b> of the book</div>' if version else "")
-        + f'<div class="ln">prepared <b>{esc(s["prepared"])}</b></div>'
-        "<p>Every entry balanced before it was recorded.</p></div>"
-        '<div><span class="eyebrow">Reviewed by</span><div class="who none">Not yet reviewed</div>'
-        '<div class="act"><button class="btn btn--secondary" type="button" disabled>Ask your CPA '
-        'to review</button> <span class="chip"><span class="period period--refused p8" '
-        'aria-hidden="true"></span>NOT BUILT</span><p class="why">Partner-CPA review is not built '
-        "yet. Today, send this report or the spreadsheet to your accountant.</p></div></div>"
-        "</div></section>"
-    )
-
-    body = letterhead + head + kpis + chart + bs + is_ + to_check + txs + notes_html + review + foot
-    return _page(f'{d["title"]} — {s["title"]}', body)
-
-
-def _page(title: str, body: str) -> str:
-    return (
-        '<!doctype html>\n<html lang="en"><head><meta charset="utf-8">'
-        '<meta name="viewport" content="width=device-width, initial-scale=1">'
-        '<meta name="color-scheme" content="light">'
-        f"<title>{html.escape(title)}</title><style>\n{_font_faces()}\n{_root_css()}\n"
-        f"{_CSS}</style></head><body>"
-        f'<main class="page">{body}</main></body></html>\n'
-    )
-
-
-# The page's sheet. Every colour is a role from :root (theme.LIGHT);
-# radius only 2px (buttons) and 999px (the status period).
-_CSS = r"""
-*, *::before, *::after { box-sizing: border-box; }
-html { -webkit-text-size-adjust: 100%; }
-body { margin: 0; background: var(--ground); color: var(--text); font: 400 16px/1.6 var(--body);
-       -webkit-font-smoothing: antialiased; }
-:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
-.page { max-width: 1040px; margin: 0 auto; padding: 56px 24px 72px; }
-.n, .mono { font-family: var(--mono); font-variant-numeric: tabular-nums; }
-.n.pos { color: var(--ledger-pos); } .n.neg { color: var(--ledger-neg); } .n.zero { color: var(--ledger-zero); }
-.ccy { font-family: var(--mono); color: var(--text-muted); }
-.eyebrow, .lab { font: 500 11px/1.3 var(--mono); letter-spacing: .14em; text-transform: uppercase; color: var(--text-muted); }
-.status { display: inline-flex; align-items: center; gap: 8px; }
-.period { display: inline-block; border-radius: 999px; flex: none; }
-.p8 { width: 8px; height: 8px; } .p12 { width: 12px; height: 12px; }
-.period--balanced { background: var(--ledger-pos); }
-.period--refused { background: var(--ledger-neg); }
-.period--idle { background: var(--text-muted); }
-.chip { display: inline-flex; align-items: center; gap: 6px; font: 500 11px/1.3 var(--mono); letter-spacing: .14em; color: var(--text-muted); white-space: nowrap; }
-.btn { display: inline-flex; align-items: center; justify-content: center; min-height: var(--target); padding: 0 20px;
-       font: 600 15px/1 var(--body); border-radius: var(--radius); border: 1px solid transparent; }
-.btn[disabled] { background: var(--ground); color: var(--text-muted); border: 1px dashed var(--rule-strong); cursor: not-allowed; }
-.why { font: 400 13px/1.55 var(--body); color: var(--text-muted); margin: 6px 0 0; }
-.letterhead { display: flex; justify-content: space-between; align-items: flex-start; gap: 24px;
-              padding-bottom: 24px; border-bottom: var(--close) solid var(--rule-close); }
-.meta { display: grid; grid-template-columns: auto auto; gap: 4px 16px; margin: 0; text-align: right; }
-.meta dt { font: 500 11px/1.9 var(--mono); letter-spacing: .14em; text-transform: uppercase; color: var(--text-muted); }
-.meta dd { margin: 0; font: 400 14px/1.4 var(--mono); color: var(--text); padding-top: 1px; }
-.title { padding: 56px 0 40px; }
-h1 { font: 700 46px/1.2 var(--display); letter-spacing: -.03em; margin: 12px 0 16px; }
-h1 .acc { color: var(--interactive); }
-.statusline { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; font: 400 16px/1.5 var(--body); }
-.statusline .pword { font-weight: 600; }
-.statusline .meta2 { font: 400 14px/1.4 var(--mono); color: var(--text-muted); }
-.lead { font: 400 18px/1.6 var(--body); max-width: 65ch; margin: 16px 0 0; }
-.kpis { display: grid; grid-template-columns: repeat(var(--k), 1fr); border-top: 1px solid var(--rule); border-bottom: 1px solid var(--rule); }
-.kpi { padding: 24px; border-left: 1px solid var(--rule); }
-.kpi:first-child { border-left: 0; padding-left: 0; }
-.kpi .fig { font: 500 32px/1.3 var(--mono); margin: 12px 0 4px; white-space: nowrap; }
-.kpi .sub { font: 400 14px/1.4 var(--mono); color: var(--text-muted); }
-.charts { display: grid; grid-template-columns: 1fr 1fr; gap: 24px; padding: 40px 0 0; }
-.hbars { margin-top: 24px; display: grid; gap: 12px; }
-.hb { display: grid; grid-template-columns: 180px 1fr 110px; align-items: center; gap: 12px; }
-.hb .a { font: 400 14px/1.4 var(--mono); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.hb .t i { display: block; height: 16px; background: var(--t5); }
-.hb .n { text-align: right; font-size: 14px; }
-section.s { padding-top: 72px; }
-.sec-h { display: flex; align-items: baseline; justify-content: space-between; gap: 16px; flex-wrap: wrap; margin-bottom: 16px; }
-h2 { font: 700 32px/1.25 var(--display); letter-spacing: -.02em; margin: 0; }
-.sec-h .sub { font: 400 14px/1.4 var(--mono); color: var(--text-muted); }
-.scroll { overflow-x: auto; }
-table.ledger { width: 100%; border-collapse: collapse; font: 400 16px/1.45 var(--mono); font-variant-numeric: tabular-nums; }
-.ledger th { font: 500 11px/1.3 var(--mono); letter-spacing: .14em; text-transform: uppercase; color: var(--text-muted);
-             text-align: left; padding: 0 0 8px; border-bottom: 1px solid var(--rule); white-space: nowrap; }
-.ledger th.r, .ledger td.r { text-align: right; padding-left: 24px; }
-.ledger th.r { padding-right: 1ch; }
-.ledger td { padding: 10px 0; border-bottom: 1px solid var(--rule); vertical-align: baseline; }
-.ledger td.r { white-space: nowrap; }
-.ledger td.r .n { display: inline-block; margin-right: 1ch; } .ledger td.r .n.paren { margin-right: 0; }
-.ledger td.acct { padding-right: 16px; }
-.ledger .muted { color: var(--text-muted); }
-.ledger .prose { font-family: var(--body); font-size: 15px; }
-.ledger tr.grp td { font: 500 11px/1.3 var(--mono); letter-spacing: .14em; text-transform: uppercase; color: var(--text-muted); padding: 24px 0 8px; }
-.ledger tr.grp:first-child td { padding-top: 8px; }
-.ledger tr.sub td { border-top: 1px solid var(--rule-close); font-weight: 500; }
-.ledger tr.tot td { border-top: var(--close) solid var(--rule-close); border-bottom: 0; font-weight: 500; font-size: 18px; padding-top: 12px; }
-.ledger tr.gap td { border: 0; padding: 12px 0 0; }
-.ledger sup { font: 500 11px/1 var(--mono); color: var(--text-muted); margin-left: 4px; }
-.ledger td .ccy { font-size: 14px; }
-.om { display: none; }
-.om.on { display: block; font: 400 13px/1.4 var(--mono); color: var(--text-muted); margin-top: 2px; }
-.check { display: flex; align-items: baseline; gap: 10px; margin-top: 16px; font: 400 15px/1.5 var(--body); color: var(--text-muted); max-width: 75ch; }
-.check strong { color: var(--text); font-weight: 600; }
-.notice { display: grid; grid-template-columns: auto 1fr; gap: 4px 12px; border-left: 1px solid var(--rule-strong);
-          padding: 4px 0 4px 16px; margin: 0 0 24px; max-width: 75ch; }
-.notice .status { grid-row: span 2; align-self: start; padding-top: 5px; }
-.notice p { margin: 0; font: 400 15px/1.55 var(--body); }
-.notice ul { margin: 8px 0 0; padding-left: 18px; font-size: 14px; }
-.plain { font: 400 16px/1.6 var(--body); margin: 0; }
-.flags { list-style: none; margin: 0; padding: 0; border-top: 1px solid var(--rule); }
-.flags li { display: grid; grid-template-columns: 130px 110px 1fr auto; gap: 4px 16px; align-items: baseline; padding: 14px 0; border-bottom: 1px solid var(--rule); }
-.flags .st { display: inline-flex; align-items: center; gap: 8px; }
-.flags .st .lab { color: var(--text); }
-.flags .dt { font: 400 14px/1.5 var(--mono); color: var(--text-muted); }
-.flags .what { font: 400 16px/1.5 var(--body); }
-.flags .what b { font-weight: 600; }
-.flags .acc2 { font: 400 14px/1.5 var(--mono); }
-.flags .q { display: block; font: 400 14px/1.5 var(--body); color: var(--text-muted); }
-.flags .amt { font: 400 16px/1.5 var(--mono); text-align: right; white-space: nowrap; }
-.dm { display: none; }
-.journal td.date { width: 120px; white-space: nowrap; color: var(--text-muted); font-size: 14px; }
-.journal tr.head td { border-bottom: 0; padding-bottom: 2px; font: 400 16px/1.5 var(--body); }
-.journal tr.head td.date { font: 400 14px/1.5 var(--mono); color: var(--text-muted); }
-.journal tr.head .payee { font-weight: 600; }
-.journal tr.post td { border-bottom: 0; padding: 2px 0; font-size: 15px; }
-.journal tr.post td.acct { padding-left: 24px; }
-.journal tr.post.last td { border-bottom: 1px solid var(--rule); padding-bottom: 12px; }
-.journal .flag { display: inline-flex; align-items: center; gap: 6px; margin-right: 8px; font: 500 11px/1 var(--mono); letter-spacing: .14em; text-transform: uppercase; color: var(--text-muted); }
-.tally { padding-top: 16px; font: 400 15px/1.5 var(--body); color: var(--text-muted); }
-.notes { list-style: none; counter-reset: n; margin: 0; padding: 0; max-width: 75ch; }
-.notes li { counter-increment: n; display: grid; grid-template-columns: 32px 1fr; padding: 12px 0; border-bottom: 1px solid var(--rule); font: 400 15px/1.6 var(--body); }
-.notes li::before { content: counter(n); font: 500 14px/1.7 var(--mono); color: var(--text-muted); }
-.notes li p { margin: 0; }
-.review { display: grid; grid-template-columns: 1fr 1fr; gap: 24px; border-top: 1px solid var(--rule); padding-top: 24px; }
-.review .who { font: 600 18px/1.4 var(--body); margin: 12px 0 4px; }
-.review .who.none { color: var(--text-muted); font-weight: 400; }
-.review .ln { font: 400 14px/1.6 var(--mono); color: var(--text-muted); }
-.review .ln b { color: var(--text); font-weight: 500; }
-.review p { font: 400 15px/1.55 var(--body); margin: 12px 0 0; max-width: 46ch; }
-.review .act { margin-top: 16px; }
-.review .act p.why { font-size: 13px; }
-footer.foot { margin-top: 72px; padding-top: 16px; border-top: 1px solid var(--rule); display: flex; justify-content: space-between; gap: 24px; flex-wrap: wrap; }
-footer.foot .l { font: 400 14px/1.6 var(--mono); color: var(--text-muted); }
-footer.foot p { margin: 0; font: 400 13px/1.5 var(--body); color: var(--text-muted); max-width: 60ch; }
-.empty-state { padding: 24px 0 0; }
-.empty-state p { font: 400 18px/1.6 var(--body); margin: 0; max-width: 60ch; }
-.empty-state p.why { font-size: 15px; margin-top: 12px; }
-/* phones and in-app viewers: compact grid, 16px gutter */
-@media (max-width: 699px) {
-  .page { padding: 24px 16px 48px; }
-  .letterhead { flex-direction: column; gap: 16px; }
-  .meta { text-align: left; grid-template-columns: 96px 1fr; }
-  .title { padding: 32px 0 24px; }
-  h1 { font-size: 32px; letter-spacing: -.02em; }
-  .lead { font-size: 16px; }
-  .kpis { grid-template-columns: 1fr 1fr; }
-  .kpi { padding: 16px 0 16px 16px; }
-  .kpi:nth-child(odd) { border-left: 0; padding-left: 0; }
-  .kpi:nth-child(n+3) { border-top: 1px solid var(--rule); }
-  .kpi .fig { font-size: 20px; white-space: normal; }
-  .kpi .sub { font-size: 13px; overflow-wrap: anywhere; }
-  .charts { grid-template-columns: 1fr; }
-  .hb { grid-template-columns: 110px 1fr 92px; gap: 8px; }
-  section.s { padding-top: 48px; }
-  h2 { font-size: 26px; }
-  table.ledger { font-size: 14px; }
-  .ledger .w { display: none; }
-  .ledger .om { display: block; font: 400 13px/1.4 var(--mono); color: var(--text-muted); margin-top: 2px; }
-  .ledger th.r, .ledger td.r { padding-left: 12px; }
-  .ledger td.acct { overflow-wrap: anywhere; }
-  .dm { display: inline; }
-  .journal tr.post { display: grid; grid-template-columns: 1fr auto; }
-  .journal tr.post td:empty, .journal tr.post td.w { display: none; }
-  .journal tr.post td.acct { padding-left: 12px; font-size: 14px; }
-  .journal tr.post td.dr::before, .journal tr.post td.cr::before { font: 500 11px/1 var(--mono); letter-spacing: .14em; text-transform: uppercase; color: var(--text-muted); margin-right: 8px; }
-  .journal tr.post td.dr::before { content: "Dr"; } .journal tr.post td.cr::before { content: "Cr"; }
-  .journal thead { display: none; }
-  .flags li { grid-template-columns: auto 1fr; }
-  .flags .dt { text-align: right; }
-  .flags .what, .flags .amt { grid-column: 1 / -1; text-align: left; }
-  .notes li { font-size: 14px; }
-  .review { grid-template-columns: 1fr; }
-}
-@media print {
-  .page { padding: 0; max-width: none; }
-  tr { break-inside: avoid; }
-  @page { size: A4; margin: 18mm 16mm; }
-}
-"""
-
-
 # ---------------------------------------------------------------- Excel ------
-# Excel has no Work Sans or Plex: text is Arial, figures Consolas (bundled with
-# Office on Windows and Mac). Negatives in parentheses and in ink — the old
-# `[Red]` format coloured every negative, balance-sheet lines included. Only a
-# signed result (profit) takes ledger colour, and it carries its sign.
+# Text is Arial, figures Consolas (bundled with Office on Windows and Mac).
+# Negatives in parentheses and in ink — the old `[Red]` format coloured every
+# negative, balance-sheet lines included. Only a signed result (profit) takes
+# ledger colour, and it carries its sign.
 _XL_TEXT, _XL_FIG = "Arial", "Consolas"
 _XL_FMT = '#,##0.00;(#,##0.00);0.00'
 _XL_SIGNED = '+#,##0.00;(#,##0.00);0.00'

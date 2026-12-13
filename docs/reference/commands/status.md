@@ -9,8 +9,9 @@ book.
 ## When to reach for it
 
 Type `/beancount:status [question]`, for example `/beancount:status how much did I spend on
-food?`. Use this for a short look at the book in the chat. For a document, use
-[`/beancount:report`](report.md). For trends and gaps, use [`/beancount:assess`](assess.md).
+food?`. Use this for a short look at the book in the chat. For the book in the browser, use
+[`/beancount:report`](report.md). For a document, use `/beancount:report excel`. For trends and
+gaps, use [`/beancount:assess`](assess.md).
 
 ## Prerequisites
 

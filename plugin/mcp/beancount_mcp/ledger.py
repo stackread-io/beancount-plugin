@@ -339,7 +339,7 @@ def _template() -> list[tuple[str, str, str]]:
     # context infers a precision from the numbers it has seen — and the
     # rounding postings above are fractional by design (0.355 VND), so a VND
     # book's balances would start rendering as 85963610.000 VND. reporting.py
-    # parses those rendered strings, so this is also what the HTML/xlsx report
+    # parses those rendered strings, so this is also what the xlsx report
     # shows. `sum(number)` in BQL still returns the exact value.
     rows += [("display_precision", c, "1") for c in ZERO_DECIMAL_CURRENCIES]
     return rows

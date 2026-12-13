@@ -24,7 +24,6 @@ These parts of the plugin are in scope:
 | --- | --- |
 | The MCP server | It reads files by their path, writes the book and runs `git` in the directory of the book. |
 | The importers | They read bank exports and receipts from outside the book. |
-| The HTML report | It shows text from the book in a browser. |
 | The page "Haushaltsbuch" and its HTTP endpoint | The MCP server serves the page and its read tools to the browser on `127.0.0.1`. An address with a token for one use, a session cookie and the checks of `Host` and `Origin` protect it ([ADR 0010](dev/adr/0010-browser-ui-on-the-mcp-server.md)). |
 
 Claude, the Claude desktop app and the packages in
