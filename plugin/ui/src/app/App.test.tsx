@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { act, screen, within } from '@testing-library/react';
+import { act, screen, waitFor, within } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
 import { iconTypes } from '../test/iconTypes';
 import { stubChartSize } from '../test/chartSize';
 import { renderWithEui } from '../test/renderWithEui';
@@ -392,5 +393,23 @@ describe('App "Haushaltsbuch": pages that a later spec builds (ST-1, CR-10)', ()
       page.sentences.flatMap((sentence) => sentence.flatMap((part) => (typeof part === 'string' ? [] : [part.command]))),
     );
     expect(commands.sort()).toEqual(['/beancount:location', '/beancount:status']);
+  });
+});
+
+describe('App "Haushaltsbuch": user menu (spec #131, Q6)', () => {
+  it('opens the page "Allgemein" from "Einstellungen öffnen" and closes the popover', async () => {
+    renderApp('#bericht/ausgaben');
+    const user = userEvent.setup();
+    await user.click(within(banner()).getByRole('button', { name: 'Benutzermenü öffnen' }));
+    const popover = await screen.findByRole('dialog', { name: 'Benutzermenü' });
+    expect(within(popover).getByText('Benutzer')).toBeInTheDocument();
+    const settings = within(popover).getByRole('menuitem', { name: 'Einstellungen öffnen' });
+    expect(settings).toHaveAttribute('href', '#einstellungen/allgemein');
+    await user.click(settings);
+    await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
+    // jsdom does not follow the link of a click. The test goes to the address of the link.
+    goTo(settings.getAttribute('href')!);
+    expect(currentLinks()).toEqual(['Allgemein']);
+    expect(screen.getByRole('heading', { name: 'Allgemein ist noch nicht verfügbar' })).toBeInTheDocument();
   });
 });

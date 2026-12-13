@@ -11,6 +11,8 @@ type Mapping = NonNullable<NonNullable<EuiContextProps['i18n']>['mapping']>;
 export const euiI18nMapping: Mapping = {
   // Side menu (AppFrame)
   'euiSideNav.mobileToggleAriaLabel': 'Menü öffnen oder schließen',
+  // A link of the user menu that opens a new tab (AppFrame, A-13)
+  'euiExternalLinkIcon.newTarget.screenReaderOnlyText': '(öffnet einen neuen Tab)',
   // Search field (ListTable) and the list of books (AppFrame)
   'euiFieldSearch.clearSearchButtonLabel': 'Suche leeren',
   'euiSelectable.loadingOptions': 'Optionen werden geladen',

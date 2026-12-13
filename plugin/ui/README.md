@@ -35,7 +35,7 @@ Run these commands in `plugin/ui/`:
 
 | Path | Content |
 | --- | --- |
-| `src/frame/AppFrame.tsx` | `AppFrame` (PT-11): one header with the logo link, the book button, the two toggles of the display modes and two links that leave the app, and the side menu. No breadcrumbs. |
+| `src/frame/AppFrame.tsx` | `AppFrame` (PT-11): one header and the side menu. The header has the logo link, the book button, the two toggles of the display modes, the language control, two links that leave the app and the user menu. Below the breakpoint `m`, the header shows only the logo link, the book button and the user menu. The user menu then also has the toggles, the language and the two links. No breadcrumbs. |
 | `src/frame/display.tsx` | `DisplayProvider`: `EuiProvider` with the color mode and the high contrast mode of the user. `useDisplay()` changes the modes. See [Display modes](#display-modes). |
 | `src/frame/menu.ts` | Types of the menu configuration (`MenuConfig`, `MenuGroup` for one section with its `icon`, `MenuLink`) and `menuLinks()`. |
 | `src/list/ListTable.tsx` | `ListTable` (PT-10): toolbar, count line, table, pagination, empty states, row and bulk actions, expandable rows. A tab uses it without a page header. |
@@ -181,6 +181,8 @@ export a Testbuch ([Testbücher](../../dev/README.md#testbücher)) with its bank
    icon. The title labels the section and is not a link.
 3. Give `AppFrame` the menu, the hash of the current link (`currentHash`), the home hash and the
    name of the open book (`bookName`). If no link has the hash, the menu marks no link.
+   The user menu shows the prop `userName` (default "Benutzer") and opens the prop `settingsHash`
+   (default `#einstellungen/allgemein`) with "Einstellungen öffnen".
 4. Put `EuiPageTemplate.Header` and `EuiPageTemplate.Section` elements into `AppFrame` as children.
 5. For a sub-page, show the link "Zurück zu (Seite)" above the title (PG-2). `EventDetailPage` has
    the prop `backLink` for it. `AppFrame` has no breadcrumbs.
@@ -192,7 +194,8 @@ the high contrast mode. `DisplayProvider` (`src/frame/display.tsx`) sets them on
 
 - **First value:** each mode follows the system setting (`prefers-color-scheme`,
   `prefers-contrast`) until the user selects a value.
-- **Choice of the user:** the two toggles of the header call `useDisplay()`. The provider saves
+- **Choice of the user:** the two toggles of the header call `useDisplay()`. Below the breakpoint
+  `m`, the user menu has the two toggles. The provider saves
   the choice in `localStorage`: `beancount-plugin.display.colorMode` (`light` or `dark`) and
   `beancount-plugin.display.highContrast` (`true` or `false`). If the storage is blocked, the
   choice stays until the page closes.
