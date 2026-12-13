@@ -89,7 +89,10 @@ describe('AppFrame side menu', () => {
       renderFrame();
       const button = screen.getByRole('button', { name: 'Menü öffnen' });
       expect(button).toHaveAttribute('aria-expanded', 'false');
+      // The menu keeps the name "Navigation" on a small screen (PT-11).
+      expect(screen.getByRole('navigation', { name: 'Navigation' })).toContainElement(button);
       fireEvent.click(button);
+      expect(screen.getByRole('navigation', { name: 'Navigation' })).toBeInTheDocument();
       const open = screen.getByRole('button', { name: 'Menü schließen' });
       expect(open).toBe(button);
       expect(open).toHaveAttribute('aria-expanded', 'true');

@@ -189,6 +189,9 @@ export function AppFrame({ menu, currentHash, homeHash, bookName, children }: Ap
         <EuiPageTemplate.Sidebar sticky>
           <EuiSideNav
             aria-label="Navigation"
+            // On a small screen, EuiSideNav names the menu by its mobile button. That name would
+            // win over aria-label, so the frame removes it.
+            aria-labelledby={undefined}
             mobileTitle={isSideNavOpenOnMobile ? 'Menü schließen' : 'Menü öffnen'}
             toggleOpenOnMobile={() => setIsSideNavOpenOnMobile((open) => !open)}
             isOpenOnMobile={isSideNavOpenOnMobile}

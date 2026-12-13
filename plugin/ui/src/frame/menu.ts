@@ -9,7 +9,7 @@ export interface MenuLink {
 }
 
 /**
- * One section of the side menu. The title labels the section and is not a link: do not mix linked
+ * One section of the side menu (PT-11). The type keeps the name "group" of spec #41. The title labels the section and is not a link: do not mix linked
  * and not linked root items (EuiSideNav page, REF-E8).
  */
 export interface MenuGroup {

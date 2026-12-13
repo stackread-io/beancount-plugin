@@ -36,7 +36,7 @@ Run these commands in `plugin/ui/`:
 | Path | Content |
 | --- | --- |
 | `src/frame/AppFrame.tsx` | `AppFrame` (PT-11): one header with the logo link, the book button and two links that leave the app, and the side menu. No breadcrumbs. |
-| `src/frame/menu.ts` | Types of the menu configuration (`MenuConfig`, `MenuGroup` with its `icon`, `MenuLink`) and `menuLinks()`. |
+| `src/frame/menu.ts` | Types of the menu configuration (`MenuConfig`, `MenuGroup` for one section with its `icon`, `MenuLink`) and `menuLinks()`. |
 | `src/list/ListTable.tsx` | `ListTable` (PT-10): toolbar, count line, table, pagination, empty states, row and bulk actions, expandable rows. A tab uses it without a page header. |
 | `src/list/ListPage.tsx` | `ListPage` (PT-10): page header with the buttons in the order of S-9, optional metric row, `ListTable`. |
 | `src/list/types.ts` | Types of the list configuration (`ListConfig`, `ListColumn`, `ItemAction`, `BulkAction`, `HeaderActions`, `ActionResult`, `Confirmation`). |

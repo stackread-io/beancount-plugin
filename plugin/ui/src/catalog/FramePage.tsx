@@ -1,7 +1,7 @@
 // Catalog page "Rahmen": shows AppFrame (PT-11) around a short description of its parts.
 // EUI pages (CR-15, IM-1): components/templates/page-template/ and its guidelines tab,
 // components/layout/page-header/, components/display/text/.
-// Rules: PG-1 (title and a description of one sentence), L-11 (a list item that is a full
+// Rules: A-6 (the text names the order of the parts, not a direction), PG-1 (title and a description of one sentence), L-11 (a list item that is a full
 // sentence ends with a period), V-11 and the glossary ("Haushaltsbuch").
 import { EuiPageTemplate, EuiText } from '@elastic/eui';
 
@@ -15,12 +15,12 @@ export function FramePage() {
       <EuiPageTemplate.Section>
         <EuiText>
           <ul>
-            <li>Die Kopfzeile zeigt links das Logo und die Schaltfläche mit dem Namen des Haushaltsbuchs.</li>
+            <li>Die Kopfzeile beginnt mit dem Logo und der Schaltfläche mit dem Namen des Haushaltsbuchs.</li>
             <li>Die Schaltfläche öffnet die Liste der Haushaltsbücher. Im Katalog heißt sie „Katalog“.</li>
-            <li>Die Kopfzeile zeigt rechts die Links „Änderungen ansehen“ und „Dokumentation öffnen“.</li>
+            <li>Die Kopfzeile endet mit den Links „Änderungen ansehen“ und „Dokumentation öffnen“.</li>
             <li>Das Seitenmenü zeigt Bereiche mit einem Symbol und ihre Links. Ein Bereich ist kein Link.</li>
             <li>Der aktuelle Link ist hervorgehoben. Der Rahmen hat keinen Seitenpfad und keine Suche.</li>
-            <li>Eine Unterseite hat über ihrem Titel den Link „Zurück zu (Seite)“.</li>
+            <li>Eine Unterseite hat vor ihrem Titel den Link „Zurück zu (Seite)“.</li>
             <li>Auf kleinen Bildschirmen öffnet die Schaltfläche „Menü öffnen“ das Seitenmenü.</li>
           </ul>
         </EuiText>
