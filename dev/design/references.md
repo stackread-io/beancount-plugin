@@ -190,6 +190,13 @@ Source: the MCP specification, the docs of Anthropic and GitHub, read 2026-12-13
   `support.claude.com/en/articles/11175166`). The file `claude_desktop_config.json`, its paths on
   macOS and Windows, the menu **Settings**, **Developer**, **Edit Config**, the logs `mcp.log` and
   `mcp-server-<name>.log`. A Cowork session on the computer of the user can use these servers.
+  A second article (`support.claude.com/en/articles/15811196`) lists local MCP servers as
+  available to a Cowork session in the cloud while the desktop app is open and connected.
+- **REF-S7 MCP Python SDK** (`github.com/modelcontextprotocol/python-sdk`, tag `v1.30.0`,
+  `docs/server.md`, `src/mcp/server/session.py`, `src/mcp/shared/exceptions.py`). A tool sends the
+  request with `ctx.session.create_message(...)`. `ctx.session.client_params.capabilities.sampling`
+  is `None` without the capability. An error answer raises `McpError`. The client of the SDK
+  without a sampling callback answers "Sampling not supported".
 
 ## Enforcement of design rules: diagram-design
 

@@ -23,17 +23,19 @@ UI class: K0. The behaviour of the plugin stays the same. No file of `plugin/` c
 
 The research was done on 2026-12-13. Each answer gives its sources. "Inference" marks a
 conclusion that no source states. The sources are also in
-[`dev/design/references.md`](../design/references.md#mcp-sampling) (REF-S1 to REF-S6).
+[`dev/design/references.md`](../design/references.md#mcp-sampling) (REF-S1 to REF-S7).
 
 ### R1. How does a client declare sampling?
 
 - Revisions 2025-06-18 and 2025-11-25 of the MCP specification: "Clients that support sampling
   MUST declare the `sampling` capability during initialization"
   ([sampling, 2025-11-25](https://modelcontextprotocol.io/specification/2025-11-25/client/sampling)).
-- Revision 2025-11-25 adds the sub-capabilities `sampling.tools` and `sampling.context`.
+- Revision 2025-11-25 adds the sub-capabilities `sampling.tools` and `sampling.context` (the
+  same page, "Capabilities").
 - "Both parties MUST ... Only use capabilities that were successfully negotiated"
   ([lifecycle, 2025-11-25](https://modelcontextprotocol.io/specification/2025-11-25/basic/lifecycle)).
-  A server must not send a sampling request to a client that did not declare the capability.
+  Inference: a server must not send a sampling request to a client that did not declare the
+  capability.
 - Revision 2026-07-28 has no `initialize`. A client declares `sampling` "in
   `_meta.io.modelcontextprotocol/clientCapabilities` on each request"
   ([sampling, 2026-07-28](https://modelcontextprotocol.io/specification/2026-07-28/client/sampling)).
@@ -59,8 +61,8 @@ cannot make sure that a model with image input answers.
 ### R4. Can a sampling message hold an image?
 
 Yes, in the three revisions: a content block of the type `image` with the base64 `data` and the
-`mimeType` (sampling pages of R1). Whether a client accepts the image is a property of the
-client.
+`mimeType` (sampling pages of R1). Inference: whether a client accepts the image is a property
+of the client.
 
 ### R5. Does the specification keep sampling?
 
@@ -83,8 +85,8 @@ No. Revision 2026-07-28, the latest revision on 2026-12-13, deprecates it.
   answers a request of the client. A click in the browser page is not a request of the Claude
   desktop app. Option C needs a sampling request that starts from a click in the browser page.
   Revision 2026-07-28 has no such request.
-- The migration path of the specification is a key of the model provider. Decision Q17 of
-  spec #71 excludes it.
+- Inference: the migration path of the specification needs a key of the model provider.
+  Decision Q17 of spec #71 excludes it.
 
 ### R6. Do the Claude desktop app, Cowork and Claude Code support sampling?
 
@@ -169,19 +171,25 @@ The result of a tool is a JSON object:
 | `request.status` | `answer`, `error`, `timeout` or `not_sent`. |
 | `request.reason` | For the status `not_sent`. |
 | `request.model`, `request.answer`, `request.stop_reason` | For the status `answer`. |
-| `request.error_code`, `request.error_message` | For the status `error`. |
+| `request.error_code` | For the status `error`, when the client answered with an error. |
+| `request.error_message` | For the status `error` and the status `timeout`. |
 | `request.seconds` | The time from the request to the answer or the error. |
 | `request.expected_answer` | Only `sampling_probe_image`: "12,34". |
 
 `tests/test_proto_sampling_server.py` runs the server against a fake client: with a sampling
 callback (answer, rejection by the user, no answer) and without one (`not_sent`, and the error
 with `send_without_capability`). One test starts the server over stdio with the command above.
+The hand check of this command in the cloud container gave the status `not_sent`.
 
 Limits of the test server:
 
 - Each tool sends its sampling request while it answers a tool call of the client. It does not
   test a request that starts from a click in the browser page (R5).
 - It sends no `modelPreferences` and no tools.
+- `send_without_capability` sends a request that the specification does not allow (R1). Use it
+  only for step 13 of the test protocol.
+- `sampling_probe_image` sends the image and the question as two messages of the user. A list of
+  content blocks in one message needs revision 2025-11-25.
 - A result from a cloud session says nothing about the Claude desktop app. In the cloud
   container, only the fake client ran.
 
@@ -199,8 +207,8 @@ result into the table in "Result of the test".
    Terminal: `pwd` in the folder, and `which uv`. Windows, in PowerShell: `Get-Location` in the
    folder, and `(Get-Command uv).Source`.
 3. Check the server outside the app: run
-   `uv run --project plugin python tools/proto_sampling_server.py` in the folder. The command
-   prints nothing and waits. Stop it with Ctrl+C.
+   `uv run --project plugin python tools/proto_sampling_server.py` in the folder. The first run
+   installs the packages. Then the command prints nothing and waits. Stop it with Ctrl+C.
 4. Open the Claude desktop app. Record its version.
 5. Select **Settings**, then the tab **Developer**, then **Edit Config**. The file
    `claude_desktop_config.json` opens (R7).
@@ -226,7 +234,8 @@ result into the table in "Result of the test".
 10. Allow the tool call. Record each prompt that the app shows after it: the text, and whether
     it shows the request "Reply with the one word: pong" before the model answers.
 11. Copy the JSON result into your notes. Fill in the row of the table: `sampling_declared`,
-    the prompt of step 10, `request.status`, `request.answer` or `request.error_message`,
+    the prompt of step 10, `request.status`, `request.answer` or `request.error_message` or
+    `request.reason`,
     `request.model`, `request.seconds`.
 12. Type: `Call the tool sampling_probe_image and show me the full result.` Do steps 10 and 11
     for this probe. The answer is correct when it has "12,34".
@@ -311,5 +320,5 @@ Version of the Claude desktop app, Windows:
 - Test server: `tools/proto_sampling_server.py`, test `tests/test_proto_sampling_server.py`.
 - The option C of the design run: branch `claude/jolly-hopper-iruxzj`, file
   `dev/design/runs/2026-12-11-ui-in-browser/architecture-decision.html`, section 5.
-- References: REF-S1 to REF-S6 of [`dev/design/references.md`](../design/references.md#mcp-sampling).
+- References: REF-S1 to REF-S7 of [`dev/design/references.md`](../design/references.md#mcp-sampling).
 - The links in the sections R1 to R8, read on 2026-12-13.

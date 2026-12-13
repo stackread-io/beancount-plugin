@@ -153,6 +153,8 @@ async def _probe(
     except TimeoutError:
         request.update(status=TIMEOUT,
                        error_message=f"No answer in {timeout_seconds:g} seconds.")
+    except Exception as error:  # a closed stream or an invalid result: keep the client report
+        request.update(status=ERROR, error_message=f"{type(error).__name__}: {error}")
     else:
         request.update(status=ANSWER, model=result.model, stop_reason=result.stopReason,
                        answer=_content_report(result.content))

@@ -2,7 +2,7 @@
 
 A fake client stands in for the Claude desktop app. It runs in this process, on memory streams,
 with or without a sampling callback. One test starts the server as a process over stdio, with
-the command of the test protocol.
+the `uv run` command of the test protocol.
 """
 from __future__ import annotations
 
@@ -11,7 +11,6 @@ import base64
 import importlib.util
 import json
 import struct
-import sys
 import zlib
 from pathlib import Path
 
@@ -82,7 +81,7 @@ def test_the_probe_reports_the_error_of_a_client_without_sampling_when_forced():
     request = report["request"]
     assert request["status"] == probe.ERROR
     assert isinstance(request["error_code"], int)
-    assert request["error_message"]
+    assert request["error_message"] == "Sampling not supported"
 
 
 def test_the_probe_reports_the_error_when_the_user_rejects_the_request():
@@ -104,6 +103,30 @@ def test_the_probe_reports_a_timeout_when_the_client_does_not_answer():
 
     assert request["status"] == probe.TIMEOUT
     assert request["seconds"] < 1.5
+
+
+def test_the_probe_reports_the_type_of_an_answer_that_is_not_text():
+    async def image_answer(context, params):
+        return types.CreateMessageResult(
+            role="assistant", model="fake-model-1",
+            content=types.ImageContent(type="image", data="AAAA", mimeType="image/png"))
+
+    request = _call("sampling_probe", sampling_callback=image_answer)["request"]
+
+    assert request["status"] == probe.ANSWER
+    assert request["answer"] == "<content of type image>"
+
+
+def test_the_probe_reports_an_error_that_is_not_an_answer_of_the_client(monkeypatch):
+    async def broken(self, *args, **kwargs):
+        raise RuntimeError("stream closed")
+
+    monkeypatch.setattr("mcp.server.session.ServerSession.create_message", broken)
+    report = _call("sampling_probe", sampling_callback=_answering_client([]))
+
+    assert report["client"]["name"] == "fake-client"
+    assert report["request"]["status"] == probe.ERROR
+    assert report["request"]["error_message"] == "RuntimeError: stream closed"
 
 
 def test_the_image_probe_sends_a_png_and_the_question():
@@ -150,11 +173,13 @@ def test_the_font_has_each_character_of_the_image_text():
 
 
 def test_the_command_of_the_test_protocol_starts_a_server_over_stdio():
-    """`python tools/proto_sampling_server.py` answers `initialize`, `tools/list` and a probe."""
+    """`uv run --project plugin python tools/proto_sampling_server.py` answers `initialize`, `tools/list` and a probe."""
     seen: list = []
 
     async def run():
-        parameters = StdioServerParameters(command=sys.executable, args=[str(_SCRIPT)])
+        parameters = StdioServerParameters(
+            command="uv", cwd=_ROOT,
+            args=["run", "--quiet", "--project", "plugin", "python", "tools/proto_sampling_server.py"])
         async with stdio_client(parameters) as (read, write):
             async with ClientSession(read, write,
                                      sampling_callback=_answering_client(seen)) as client:
