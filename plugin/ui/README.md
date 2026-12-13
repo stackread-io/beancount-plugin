@@ -10,7 +10,7 @@ The package has two pages:
 
 | Page | Entry | Content |
 | --- | --- | --- |
-| `index.html` | `src/main.tsx` | The app "Haushaltsbuch": the page "Bericht" and the lists "Buchungen" and "Regeln" inside `AppFrame`. It shows a demo household, or a local book ([Show a local book](#show-a-local-book)). The decisions are in spec #73 and [ADR 0007](../../dev/adr/0007-report-in-plugin-ui.md). |
+| `index.html` | `src/main.tsx` | The app "Haushaltsbuch": the pages "Jahresbericht", "Journal" and "Regeln" inside `AppFrame`. Each other link of the side menu shows "Seite nicht gefunden" until its page exists (spec #131). It shows a demo household, or a local book ([Show a local book](#show-a-local-book)). The decisions are in spec #73 and [ADR 0007](../../dev/adr/0007-report-in-plugin-ui.md). The frame is in [ADR 0009](../../dev/adr/0009-app-frame-one-header-five-sections.md). |
 | `katalog.html` | `src/katalog.tsx` | The catalog page: each component with demo data. |
 
 The end user does not see this package yet. The repository has no real book data: git ignores the
@@ -23,7 +23,7 @@ Run these commands in `plugin/ui/`:
 | Command | Result |
 | --- | --- |
 | `npm ci` | Installs the dependencies from `package-lock.json`. |
-| `npm run dev` | Starts both pages. The app is on <http://localhost:5173/>: the page "Bericht" on `#bericht/ausgaben`, `#bericht/einnahmen` and `#bericht/unterschiede`, a view of its year grid on `#bericht/ausgaben/unterschied`, the lists on `#buchungen` and `#regeln`. The catalog page is on <http://localhost:5173/katalog.html#rahmen>: the lists on `#buchungen` and `#regeln`, the grouped table with trend on `#trend`, the four time charts on `#zeitverlauf`, the two year grids on `#monatsraster`. `#details` opens the details of the newest transaction. |
+| `npm run dev` | Starts both pages. The app is on <http://localhost:5173/>: the page "Jahresbericht" on `#bericht/ausgaben`, `#bericht/einnahmen` and `#bericht/unterschiede`, a view of its year grid on `#bericht/ausgaben/unterschied`, the page "Journal" on `#buchungen`, the page "Regeln" on `#regeln`. `src/app/menu.ts` has the hash of each other link of the side menu. A hash without a page shows "Seite nicht gefunden", for example `#budget/xyz`. The catalog page is on <http://localhost:5173/katalog.html#rahmen>: the lists on `#buchungen` and `#regeln`, the grouped table with trend on `#trend`, the four time charts on `#zeitverlauf`, the two year grids on `#monatsraster`. `#details` opens the details of the newest transaction. |
 | `npm test` | Runs the unit tests (Vitest, Testing Library). |
 | `npm run build` | Runs the type check, then builds `index.html` and `katalog.html` into `dist/`. |
 
@@ -35,8 +35,8 @@ Run these commands in `plugin/ui/`:
 
 | Path | Content |
 | --- | --- |
-| `src/frame/AppFrame.tsx` | `AppFrame` (PT-11): two header rows, breadcrumbs, side menu. |
-| `src/frame/menu.ts` | Types of the menu configuration (`MenuConfig`, `MenuGroup`, `MenuLink`, `Crumb`, `PageLink`) and `menuLinks()`. |
+| `src/frame/AppFrame.tsx` | `AppFrame` (PT-11): one header with the logo link, the book button and two links that leave the app, and the side menu. No breadcrumbs. |
+| `src/frame/menu.ts` | Types of the menu configuration (`MenuConfig`, `MenuGroup` for one section with its `icon`, `MenuLink`) and `menuLinks()`. |
 | `src/list/ListTable.tsx` | `ListTable` (PT-10): toolbar, count line, table, pagination, empty states, row and bulk actions, expandable rows. A tab uses it without a page header. |
 | `src/list/ListPage.tsx` | `ListPage` (PT-10): page header with the buttons in the order of S-9, optional metric row, `ListTable`. |
 | `src/list/types.ts` | Types of the list configuration (`ListConfig`, `ListColumn`, `ItemAction`, `BulkAction`, `HeaderActions`, `ActionResult`, `Confirmation`). |
@@ -47,25 +47,26 @@ Run these commands in `plugin/ui/`:
 | `src/trend/Sparkline.tsx` | `Sparkline` (PT-7): one series of 12 values or fewer, without axes, labels, tooltips and legend (C-18 to C-20). |
 | `src/trend/ChangeIndicator.tsx` | `ChangeIndicator` (PT-7): the change with an arrow icon and the text of `formatChangeOrNew()`. |
 | `src/detail/DetailFlyout.tsx` | `DetailFlyout` (PT-8): push flyout with title, date, header actions, tabs, key facts, reason sentence with value tokens, field table, related sections, one primary action in the footer. |
-| `src/event/EventDetailPage.tsx` | `EventDetailPage` (PT-9): title sentence, status badge, one optional primary action, tabs, facts, chart panel, history panel. |
+| `src/event/EventDetailPage.tsx` | `EventDetailPage` (PT-9): optional link back to the parent page (PG-2), title sentence, status badge, one optional primary action, tabs, facts, chart panel, history panel. |
 | `src/event/ThresholdChart.tsx` | `ThresholdChart` (PT-9): actual and plan over time, a band above the threshold and a marker. A configuration of `TimeChart`. |
 | `src/chart/TimeChart.tsx` | `TimeChart` (PT-12): a panel with a header, one chart over time, a legend from 2 entries and a text line. One configuration object sets the series, the bands, the reference lines and the markers. |
 | `src/grid/MonthGrid.tsx` | `MonthGrid` (PT-13): a grid of rows × the 12 months of one year on a custom `EuiTable`, with year columns, group rows with sums, a footer row, a count line and an optional popover with terms. `sumRows()` gives the sums of some rows. |
 | `src/format.ts` | Shared format functions for amounts, whole amounts, signed differences (`formatSignedAmount()`), amounts on an axis (`formatAxisAmount()`), counts, count ranges, changes, changes or "Neu", dates, long dates, months, month names without the year (`formatMonthName()`), short months (`formatShortMonth()`) and ranges of months (F-13), and `dayTimestamp()` for the x values of a time chart. |
 | `src/i18n.ts` | German texts for the English defaults of EUI (CR-1). |
 | `src/mount.tsx` | `mount()`: the shared start of the two pages with `EuiProvider`, the German texts and the CSS file of `@elastic/charts`. |
-| `src/app/` | The app "Haushaltsbuch". `App.tsx` follows `location.hash`; `appPages` maps each hash to its page. `menu.ts` has the side menu: "Übersicht › Bericht", "Daten › Buchungen, Regeln". The lists use `BuchungenPage` and `RegelnPage` of `src/catalog/ListDemoPage.tsx` without the control "Zustand im Katalog". |
-| `src/report/` | The page "Bericht" (PT-1) and its model (PT-0). See [The report folder](#the-report-folder). |
+| `src/app/` | The app "Haushaltsbuch". `App.tsx` follows `location.hash`; `appPages` maps the first part of a hash to its page, and `resolveHash()` finds the link of the side menu for a hash. A hash without a page shows "Seite nicht gefunden" (PG-15). `menu.ts` has the side menu: 5 sections with 11 links (spec #131, Q7). The pages "Journal" and "Regeln" use `BuchungenPage` and `RegelnPage` of `src/catalog/ListDemoPage.tsx` without the control "Zustand im Katalog". |
+| `src/report/` | The page "Jahresbericht" (PT-1) and its model (PT-0). See [The report folder](#the-report-folder). |
 | `src/catalog/` | The catalog page. It follows `location.hash`. `catalogPages` in `Catalog.tsx` maps each hash to its page. The part of the hash after `/` goes to the page as `subPath`, for example the tab in `#ereignis/plan`. |
-| `src/demo/` | Demo data, the demo menu, the list configurations "Buchungen" and "Regeln" and the grouped table "Ausgaben nach Empfänger" of the catalog page. `haushalt.ts` has the demo household of the page "Bericht": `demoHousehold()` gives the same book on each load. |
+| `src/demo/` | Demo data, the demo menu, the list configurations "Buchungen" and "Regeln" and the grouped table "Ausgaben nach Empfänger" of the catalog page. `haushalt.ts` has the demo household of the page "Jahresbericht": `demoHousehold()` gives the same book on each load. |
 | `src/catalog/BuchungDetails.tsx` | The demo details of one transaction in `DetailFlyout`. The hash keeps the open row and its tab: `#buchungen/b-60/verlauf`. |
 | `src/test/setup.ts` | Setup of the unit tests: DOM matchers, cleanup, `matchMedia` and `ResizeObserver` for jsdom. |
 | `src/test/renderWithEui.tsx` | Renders a component with `EuiProvider` and the German texts of `src/i18n.ts`. |
+| `src/test/iconTypes.ts` | The names of the EUI icons, for a test of a configuration that names an icon. |
 | `src/test/chartSize.ts` | `stubChartSize()`: gives a chart a size in jsdom, so that it renders its accessible elements. |
 
 ## The report folder
 
-`src/report/` holds the page "Bericht" of the app. The page shows one book of a household for one
+`src/report/` holds the page "Jahresbericht" of the app. The page shows one book of a household for one
 year.
 
 | Path | Content |
@@ -86,7 +87,7 @@ year.
 | `forecast.ts` | The model of the balance forecast. `upcomingPayments()` gives the payments of the schedules with a status and the balance after each payment. `variableBudget()` gives the budget of the expense categories without a schedule for each month. `dailyBalance()` gives the balance of each day: booked up to `today`, expected after it. The comment at the top of the file defines each value. |
 | `balanceChart.ts` | `balanceChartConfig()`: the `TimeChart` configuration of the tab "Prognose". `balanceWarning()`: the text of the warning callout (E-20). |
 | `ForecastTab.tsx` | `ForecastTab`: the lists "Kommende Zahlungen" and "Variable Ausgaben laut Budget" as configurations of `ListTable`. `HorizonControl`: the button group "Zeitraum der Prognose". |
-| `ReportPage.tsx` | `ReportPage`: page header, warning callout, chart panel, tab panel and the states of the page. `reportCrumbs()` gives the app the breadcrumbs of the page. |
+| `ReportPage.tsx` | `ReportPage`: page header, warning callout, chart panel, tab panel and the states of the page. `REPORT_TITLE` is the title of the page and the label of its link in the side menu. |
 
 The page keeps its state in the hash (PG-3): `#bericht/<tab>` with the tabs `ausgaben`,
 `einnahmen`, `unterschiede` and `prognose`. The view of the year grid follows the tab: `#bericht/ausgaben/budget` and
@@ -102,7 +103,7 @@ hash holds the open row and the event page:
 | --- | --- |
 | `#bericht/unterschiede` | The list "Unterschiede zum Budget". |
 | `#bericht/unterschiede/<id>` | The list and the details of the difference `<id>`, for example `Expenses:Auto-04`. |
-| `#bericht/unterschiede/<id>/verlauf` | The event page of the difference `<id>` in place of the report. The breadcrumb "Bericht" goes back to the open row. |
+| `#bericht/unterschiede/<id>/verlauf` | The event page of the difference `<id>` in place of the report. The link "Zurück zu Jahresbericht" above the title goes back to the open row (PG-2). |
 
 For an `<id>` that the book does not have, the page goes to `#bericht/unterschiede`.
 
@@ -118,7 +119,7 @@ The page has these states:
 
 | State | Result |
 | --- | --- |
-| The data loads | A skeleton with the label "Bericht wird geladen" (ST-4). |
+| The data loads | A skeleton with the label "Jahresbericht wird geladen" (ST-4). |
 | No book has a transaction | The empty state "Noch keine Buchungen" fills the page (ST-3). |
 | No category of the book has a budget | The info callout "Noch kein Budget". |
 | No category of the tab has a budget | The chart shows only the booked amounts, and its title has no "Budget". |
@@ -137,7 +138,7 @@ To add a tab, add an entry to `TABS` in `ReportPage.tsx` and render its content 
 
 ## Show a local book
 
-The page "Bericht" can show a Beancount book of your computer in place of the demo household.
+The page "Jahresbericht" can show a Beancount book of your computer in place of the demo household.
 `tools/export_report_ui.py` reads the book and writes `src/data/local.json`. The tool does not
 change the book.
 
@@ -172,10 +173,13 @@ export a Testbuch ([Testbücher](../../dev/README.md#testbücher)) with its bank
 
 1. Wrap the app in `EuiProvider` and in `EuiContext` with `i18n={{ mapping: euiI18nMapping }}`
    (see `src/mount.tsx`).
-2. Write the menu as a `MenuConfig` object. A group title labels the group and is not a link.
-3. Give `AppFrame` the menu, the hash of the current page, the home hash and the breadcrumbs. The
-   last breadcrumb is the current page. `AppFrame` removes its link (PG-2).
+2. Write the menu as a `MenuConfig` object. Give each section a title and the name of an EUI
+   icon. The title labels the section and is not a link.
+3. Give `AppFrame` the menu, the hash of the current link (`currentHash`), the home hash and the
+   name of the open book (`bookName`). If no link has the hash, the menu marks no link.
 4. Put `EuiPageTemplate.Header` and `EuiPageTemplate.Section` elements into `AppFrame` as children.
+5. For a sub-page, show the link "Zurück zu (Seite)" above the title (PG-2). `EventDetailPage` has
+   the prop `backLink` for it. `AppFrame` has no breadcrumbs.
 
 ## Add a list for a new data type
 
@@ -327,7 +331,7 @@ legend of the library stays at the right side in React `StrictMode` (`npm run de
 
 `MonthGrid` (PT-13) shows rows × the 12 months of one year, with year columns. Use it for a grid
 of categories × months. Use `ListTable` for each other list. Example: `src/report/monthGrid.ts`
-writes the configuration of the page "Bericht", and `src/report/YearGridTab.tsx` renders it.
+writes the configuration of the page "Jahresbericht", and `src/report/YearGridTab.tsx` renders it.
 
 1. Write a `MonthGridConfig` object. Give a `title` with the measure, the unit and the period. It
    is the caption of the table for a screen reader.
