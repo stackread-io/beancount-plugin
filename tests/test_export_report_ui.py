@@ -7,6 +7,7 @@ from __future__ import annotations
 import datetime as dt
 import importlib.util
 import json
+import shutil
 import subprocess
 import sys
 from decimal import Decimal
@@ -368,6 +369,127 @@ def test_unknown_bank_account_is_an_error(write_book):
         tool.export(write_book(household()), "Assets:Bank:Andere", today=TODAY)
 
 
+# ---- entries and events -------------------------------------------------------
+
+FIXTURE_BOOK = _ROOT / "tests" / "fixtures" / "book_private" / "main.beancount"
+FIXTURE_BANK = "Assets:Bank:Musterbank:Giro"
+
+
+def entries_of(book: dict, kind: str) -> list[dict]:
+    return [item for item in book["entries"] if item["type"] == kind]
+
+
+def test_fixture_book_has_the_event_the_note_the_document_and_the_close_and_no_pad():
+    book = tool.export(FIXTURE_BOOK, FIXTURE_BANK).book
+    assert book["events"] == [{"date": "2024-04-01", "type": "location", "description": "Musterstraße 5, Wien"}]
+    assert [(item["date"], item["text"], item["postings"]) for item in entries_of(book, "note")] == [
+        ("2024-03-02", "Anruf von Anna Beispiel", [{"account": FIXTURE_BANK}]),
+    ]
+    # A document has its file name without the folder.
+    assert [(item["date"], item["text"], item["postings"]) for item in entries_of(book, "document")] == [
+        ("2024-03-01", "2024-03-01.rechnung-anna.txt", [{"account": FIXTURE_BANK}]),
+    ]
+    assert [(item["date"], item["postings"]) for item in entries_of(book, "close")] == [
+        ("2025-02-28", [{"account": "Assets:Bank:Musterbank:Sparbuch"}]),
+    ]
+    assert {"date": "2022-01-02", "postings": [{"account": FIXTURE_BANK, "amount": 2500.0, "currency": "EUR"}]}.items() \
+        <= entries_of(book, "balance")[0].items()
+    assert {"Equity:Opening-Balances", FIXTURE_BANK} <= {item["postings"][0]["account"] for item in entries_of(book, "open")}
+    # The book has `2022-01-01 pad`: no entry of that type, and no entry of the transaction that
+    # Beancount makes for it.
+    assert {item["type"] for item in book["entries"]} == {"transaction", "balance", "note", "document", "open", "close"}
+    on_pad_day = [item for item in entries_of(book, "transaction") if item["date"] == "2022-01-01"]
+    assert [item["text"] for item in on_pad_day] == ["Eröffnung Sparbuch Max Muster"]
+    assert len({item["id"] for item in book["entries"]}) == len(book["entries"])
+
+
+def test_ids_stay_the_same_when_the_book_moves_to_another_folder(tmp_path):
+    copy = tmp_path / "copy"
+    shutil.copytree(FIXTURE_BOOK.parent, copy)
+    here = tool.export(FIXTURE_BOOK, FIXTURE_BANK).book["entries"]
+    there = tool.export(copy / "main.beancount", FIXTURE_BANK).book["entries"]
+    assert [item["id"] for item in there] == [item["id"] for item in here]
+    assert there == here
+
+
+def test_entries_of_one_day_have_the_order_of_beancount(write_book):
+    day = (
+        '2026-06-01 note Assets:Sparkonto "Zinsen"\n'
+        + txn("2026-06-01", "Kino", "Expenses:Freizeit", "12.00")
+        + "2026-06-01 balance Assets:Sparkonto 1000.00 EUR\n"
+        + "2026-06-01 open Assets:Bargeld EUR\n"
+    )
+    book = run(write_book(household(day))).book
+    types = [item["type"] for item in book["entries"] if item["date"] == "2026-06-01"]
+    # An opened account and a balance check are first. The other entries keep the order of the file.
+    assert types == ["open", "balance", "note", "transaction"]
+
+
+def test_fixture_book_keeps_the_currency_of_a_posting():
+    book = tool.export(FIXTURE_BOOK, FIXTURE_BANK).book
+    trip = next(item for item in book["entries"] if item["text"].startswith("Urlaub USA"))
+    assert trip["payee"] == "Hotel Seeblick"
+    assert trip["postings"] == [
+        {"account": "Expenses:Urlaub", "amount": 450.0, "currency": "USD"},
+        {"account": FIXTURE_BANK, "amount": -419.04, "currency": "EUR"},
+    ]
+    fund = next(item for item in book["entries"] if item["text"].startswith("Weltfonds Sparplan"))
+    assert fund["postings"][0] == {"account": "Assets:Depot:Wertpapiere", "amount": 3.0, "currency": "FONDS"}
+
+
+def test_entry_of_a_transaction_has_each_posting_with_the_full_account(write_book):
+    split = (
+        '2026-03-05 ! "Supermarkt Nord" "Einkauf und Strom"\n'
+        "  Expenses:Lebensmittel  40.00 EUR\n"
+        "  Expenses:Wohnen:Energie:Strom  20.00 EUR\n"
+        f"  {BANK}  -60.00 EUR\n\n"
+    )
+    book = run(write_book(household(split))).book
+    entry = next(item for item in book["entries"] if item["text"] == "Einkauf und Strom")
+    assert entry["date"] == "2026-03-05" and entry["flag"] == "!" and entry["payee"] == "Supermarkt Nord"
+    # The account is not cut to 3 levels.
+    assert entry["postings"] == [
+        {"account": "Expenses:Lebensmittel", "amount": 40.0, "currency": "EUR"},
+        {"account": "Expenses:Wohnen:Energie:Strom", "amount": 20.0, "currency": "EUR"},
+        {"account": BANK, "amount": -60.0, "currency": "EUR"},
+    ]
+
+
+def test_entries_have_all_years_and_accounts_and_not_custom_price_commodity_query(write_book):
+    extra = (
+        "2024-01-01 commodity EUR\n"
+        "2026-02-01 price USD 0.92 EUR\n"
+        '2026-02-01 query "q" "SELECT account"\n'
+        '2027-01-05 note Assets:Sparkonto "Zinsen prüfen"\n'
+        '2026-05-01 event "Wohnort" "Graz"\n'
+        '2025-01-01 event "Wohnort" "Wien"\n'
+        # A transaction that is not on the bank account.
+        '2025-06-01 * "Umbuchung"\n  Assets:Sparkonto  -10.00 EUR\n  Expenses:Freizeit\n\n'
+    )
+    result = run(write_book(household(PLAN + extra)))
+    book = result.book
+    assert {item["type"] for item in book["entries"]} == {"transaction", "note", "open"}
+    assert len(entries_of(book, "open")) == 10
+    dates = [item["date"] for item in book["entries"]]
+    # The order of the dates. Neither the year nor today cuts the list.
+    assert dates == sorted(dates) and dates[0] == "2024-01-01" and dates[-1] == "2027-01-05"
+    assert any(item["text"] == "Umbuchung" for item in book["entries"])
+    assert book["events"] == [
+        {"date": "2025-01-01", "type": "Wohnort", "description": "Wien"},
+        {"date": "2026-05-01", "type": "Wohnort", "description": "Graz"},
+    ]
+
+
+def test_same_transaction_twice_has_two_ids_and_another_flag_is_open(write_book):
+    twice = txn("2026-04-04", "Kino", "Expenses:Freizeit", "12.00") * 2
+    other = '2026-04-05 # "Kino" ""\n  Expenses:Freizeit  9.00 EUR\n  ' + BANK + "\n\n"
+    result = run(write_book(household(twice + other)))
+    cinema = [item for item in result.book["entries"] if item["date"] == "2026-04-04"]
+    assert len(cinema) == 2 and cinema[1]["id"] == cinema[0]["id"] + "-2"
+    assert next(item for item in result.book["entries"] if item["date"] == "2026-04-05")["flag"] == "!"
+    assert any('not "*" or "!"' in note for note in result.notes)
+
+
 # ---- JSON shape and the file ------------------------------------------------
 
 
@@ -379,7 +501,7 @@ def test_json_shape_is_the_type_book(write_book, tmp_path):
     assert code == 0
     book = json.loads(out.read_text(encoding="utf-8"))
     assert list(book) == ["year", "today", "openingBalance", "overdraftLimit", "categories", "transactions",
-                          "schedules", "notes"]
+                          "schedules", "notes", "entries", "events"]
     assert isinstance(book["year"], int)
     assert dt.date.fromisoformat(book["today"]) == TODAY
     assert isinstance(book["openingBalance"], float) and isinstance(book["overdraftLimit"], float)
@@ -402,6 +524,17 @@ def test_json_shape_is_the_type_book(write_book, tmp_path):
         assert 1 <= item["day"] <= 31 and all(1 <= month <= 12 for month in item["months"])
     for item in book["notes"]:
         assert set(item) == {"account", "month", "text"}
+    assert len({item["id"] for item in book["entries"]}) == len(book["entries"])
+    for item in book["entries"]:
+        assert set(item) - {"flag"} == {"id", "date", "type", "payee", "text", "postings"}
+        assert item["type"] in ("transaction", "balance", "note", "document", "open", "close")
+        assert ("flag" in item) == (item["type"] == "transaction")
+        dt.date.fromisoformat(item["date"])
+        for posting in item["postings"]:
+            assert set(posting) in ({"account"}, {"account", "amount", "currency"})
+            assert isinstance(posting.get("amount", 0.0), float)
+    for item in book["events"]:
+        assert set(item) == {"date", "type", "description"}
     # The file keeps umlauts as text.
     assert "Reisebüro" in out.read_text(encoding="utf-8")
 
