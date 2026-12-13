@@ -4,7 +4,7 @@ import userEvent from '@testing-library/user-event';
 import { iconTypes } from '../test/iconTypes';
 import { stubChartSize } from '../test/chartSize';
 import { renderWithEui } from '../test/renderWithEui';
-import { App, BOOK_NAME, resolveHash, splitHash } from './App';
+import { App, BOOK_NAME, resolveHash, splitHash, splitPage } from './App';
 import { appMenu } from './menu';
 import { plannedPages, sentenceText } from './planned';
 
@@ -29,7 +29,7 @@ const currentLinks = () => [...nav().querySelectorAll('[aria-current="page"]')].
 // The sections and links of spec #131, Q7, with the hashes of the spec.
 const MENU: Array<[string, Array<[string, string]>]> = [
   ['Budget', [['Übersicht', '#budget/uebersicht'], ['Prognose', '#budget/prognose']]],
-  ['Konten', [['Kontenplan', '#konten/kontenplan'], ['Journal', '#buchungen'], ['Ereignisse', '#konten/ereignisse']]],
+  ['Konten', [['Kontenplan', '#konten/kontenplan'], ['Journal', '#konten/journal'], ['Ereignisse', '#konten/ereignisse']]],
   ['Plan', [['Neuer Plan', '#plan/neu'], ['Aktiver Plan', '#plan/aktiv']]],
   ['Berichte', [['Jahresbericht', '#bericht/ausgaben']]],
   [
@@ -153,37 +153,52 @@ describe('App "Haushaltsbuch": pages', () => {
     );
   });
 
-  it('shows the list of transactions with the title "Journal" and "Regeln", without the control of the catalog', () => {
-    renderApp('#buchungen');
-    expect(screen.getByRole('heading', { name: 'Journal', level: 1 })).toBeInTheDocument();
-    expect(screen.queryByRole('heading', { name: 'Buchungen', level: 1 })).toBeNull();
-    expect(currentLinks()).toEqual(['Journal']);
-    expect(screen.queryByText('Zustand im Katalog')).not.toBeInTheDocument();
-    goTo('#regeln');
+  it('shows the page "Regeln" without the control of the catalog', () => {
+    renderApp('#regeln');
     expect(screen.getByRole('heading', { name: 'Regeln', level: 1 })).toBeInTheDocument();
     expect(screen.queryByText('Zustand im Katalog')).not.toBeInTheDocument();
   });
 
-  it('keeps "Journal" current while the details of a transaction are open', () => {
-    renderApp('#buchungen/b-60/verlauf');
-    expect(currentLinks()).toEqual(['Journal']);
+  it('shows the journal of the book at "#konten/journal", with the link "Journal" as the current page', async () => {
+    renderApp('#konten/journal');
     expect(screen.getByRole('heading', { name: 'Journal', level: 1 })).toBeInTheDocument();
+    expect(currentLinks()).toEqual(['Journal']);
+    expect(within(nav()).getByRole('link', { name: 'Journal' })).toHaveAttribute('href', '#konten/journal');
+    expect(await screen.findByText(/^1–25 von [0-9.]+ Einträgen$/)).toBeInTheDocument();
+    expect(screen.queryByText('Zustand im Katalog')).not.toBeInTheDocument();
+    // The page has no empty state of a planned page.
+    expect(screen.queryByText(/^Bis dahin/)).toBeNull();
   });
 
-  it('opens a list with its search text and an open row: "#buchungen/b-60?q=…" (spec #81, Q7)', async () => {
+  it('shows "Seite nicht gefunden" at "#buchungen", the old address of the journal (PG-15)', () => {
+    renderApp('#buchungen');
+    expect(screen.getByRole('heading', { name: 'Seite nicht gefunden' })).toBeInTheDocument();
+    expect(currentLinks()).toEqual([]);
+    goTo('#buchungen/b-60');
+    expect(screen.getByRole('heading', { name: 'Seite nicht gefunden' })).toBeInTheDocument();
+  });
+
+  it('keeps "Journal" current while the details of an entry are open', async () => {
+    renderApp('#konten/journal/n-1');
+    expect(currentLinks()).toEqual(['Journal']);
+    expect(screen.getByRole('heading', { name: 'Journal', level: 1 })).toBeInTheDocument();
+    await waitFor(() => expect(document.querySelector('.euiFlyout')).not.toBeNull());
+  });
+
+  it('opens the journal with its search text and an open row: "#konten/journal/n-1?q=…" (spec #81, Q7)', async () => {
     // Queries by selector: a query by role in the full app is slow in jsdom.
     const flyout = () => document.querySelector('.euiFlyout');
-    const search = () => document.querySelector<HTMLInputElement>('input[type="search"][aria-label="Buchungen durchsuchen"]');
-    renderApp('#buchungen/b-60?q=status%3Aoffen');
-    expect(search()).toHaveValue('status:offen');
-    expect(screen.getByText('1–10 von 10 Buchungen')).toBeInTheDocument();
+    const search = () => document.querySelector<HTMLInputElement>('input[type="search"][aria-label="Einträge durchsuchen"]');
+    renderApp('#konten/journal/n-1?q=art%3Akontonotiz');
     await waitFor(() => expect(flyout()).not.toBeNull());
+    expect(search()).toHaveValue('art:kontonotiz');
+    expect(screen.getByText('1 von 1 Eintrag')).toBeInTheDocument();
     // The row closes; the search text stays in the hash and in the field.
     fireEvent.click(flyout()!.querySelector('button[aria-label="Details schließen"]')!);
     await waitFor(() => expect(flyout()).toBeNull());
-    expect(window.location.hash).toBe('#buchungen?q=status%3Aoffen');
-    expect(search()).toHaveValue('status:offen');
-    expect(screen.getByText('1–10 von 10 Buchungen')).toBeInTheDocument();
+    expect(window.location.hash).toBe('#konten/journal?q=art%3Akontonotiz');
+    expect(search()).toHaveValue('art:kontonotiz');
+    expect(screen.getByText('1 von 1 Eintrag')).toBeInTheDocument();
   });
 
   it('splits the hash into the page and the rest, also with a year and no tab', () => {
@@ -194,6 +209,17 @@ describe('App "Haushaltsbuch": pages', () => {
     expect(splitHash('#buchungen/b-60/verlauf')).toEqual({ page: '#buchungen', subPath: 'b-60/verlauf' });
   });
 
+  it('finds the page of a path below a section of the menu, with the rest of the hash', () => {
+    expect(splitPage('#konten/journal')).toEqual({ page: '#konten/journal', subPath: undefined });
+    expect(splitPage('#konten/journal/t-014')).toEqual({ page: '#konten/journal', subPath: 't-014' });
+    expect(splitPage('#konten/journal/t-014?q=miete')).toEqual({ page: '#konten/journal', subPath: 't-014?q=miete' });
+    expect(splitPage('#konten/journal?q=miete')).toEqual({ page: '#konten/journal', subPath: '?q=miete' });
+    expect(splitPage('#bericht/einnahmen?jahr=2025')).toEqual({ page: '#bericht', subPath: 'einnahmen?jahr=2025' });
+    // A path that only starts with the text of a page is not below it.
+    expect(splitPage('#konten/journalx')).toEqual({ page: '#konten', subPath: 'journalx' });
+    expect(splitPage('#konten/xyz')).toEqual({ page: '#konten', subPath: 'xyz' });
+  });
+
   it('finds the link and the page of a hash', () => {
     expect(resolveHash('#regeln')).toMatchObject({ link: { label: 'Regeln' }, hasPage: true });
     expect(resolveHash('#bericht/einnahmen?jahr=2025')).toMatchObject({
@@ -202,7 +228,14 @@ describe('App "Haushaltsbuch": pages', () => {
       subPath: 'einnahmen?jahr=2025',
       hasPage: true,
     });
-    expect(resolveHash('#buchungen/b-60')).toMatchObject({ link: { label: 'Journal' }, subPath: 'b-60', hasPage: true });
+    expect(resolveHash('#konten/journal/t-014?q=miete')).toMatchObject({
+      link: { label: 'Journal' },
+      page: '#konten/journal',
+      subPath: 't-014?q=miete',
+      hasPage: true,
+    });
+    expect(resolveHash('#buchungen/b-60')).toMatchObject({ link: undefined, hasPage: false });
+    expect(resolveHash('#konten/journalx')).toMatchObject({ link: undefined, hasPage: false });
     expect(resolveHash('#budget/prognose')).toMatchObject({
       link: { label: 'Prognose' },
       hasPage: false,

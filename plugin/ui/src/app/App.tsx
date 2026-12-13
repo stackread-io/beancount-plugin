@@ -10,9 +10,10 @@
 // The app follows location.hash, so a reload shows the same page.
 import { useEffect, useState, type ComponentType } from 'react';
 import { EuiButton, EuiPageTemplate } from '@elastic/eui';
-import { BuchungenPage, RegelnPage } from '../catalog/ListDemoPage';
+import { RegelnPage } from '../catalog/ListDemoPage';
 import { AppFrame } from '../frame/AppFrame';
 import { menuLinks, type MenuLink } from '../frame/menu';
+import { JOURNAL_HASH, JournalPage } from '../konten/JournalPage';
 import { REPORT_HASH, REPORT_TITLE, ReportPage } from '../report/ReportPage';
 import { APP_HOME, appMenu } from './menu';
 import { PlannedPage } from './PlannedPage';
@@ -24,15 +25,33 @@ import { plannedPages, type PlannedPageConfig } from './planned';
  */
 export const BOOK_NAME = 'Haushaltsbuch';
 
-// The page of each first part of the hash. A page gets the rest of the hash as subPath (PG-3).
-// The pages "Journal" and "Regeln" use the list configurations of src/demo/ (spec #73, Q2).
+// The page of each path. A key is the first part of the hash ("#bericht"), or a path below a
+// section of the menu ("#konten/journal"). A page gets the rest of the hash as subPath (PG-3).
+// The page "Regeln" uses the list configuration of src/demo/ (spec #73, Q2).
 // A link of the menu without a page here has an entry in plannedPages (planned.ts) until its
 // page exists.
 const appPages: Record<string, ComponentType<{ subPath?: string }>> = {
   [REPORT_HASH]: ReportPage,
-  '#buchungen': ({ subPath }) => <BuchungenPage subPath={subPath} stateControl={false} title="Journal" />,
+  [JOURNAL_HASH]: JournalPage,
   '#regeln': () => <RegelnPage stateControl={false} />,
 };
+
+/**
+ * The page of a hash: the longest key of `appPages` that is the path of the hash or a part above
+ * it. "#konten/journal/t-014?q=miete" → the page "#konten/journal" and the sub path "t-014?q=miete".
+ * A hash without such a key gives the first part of the hash, as `splitHash()`.
+ */
+export function splitPage(hash: string): { page: string; subPath?: string } {
+  const queryStart = hash.indexOf('?');
+  const path = queryStart < 0 ? hash : hash.slice(0, queryStart);
+  const query = queryStart < 0 ? '' : hash.slice(queryStart);
+  const page = Object.keys(appPages)
+    .filter((key) => path === key || path.startsWith(`${key}/`))
+    .sort((a, b) => b.length - a.length)[0];
+  if (page === undefined) return splitHash(hash);
+  const subPath = path.slice(page.length + 1) + query;
+  return { page, subPath: subPath === '' ? undefined : subPath };
+}
 
 /**
  * "#bericht/einnahmen?jahr=2025" → the page "#bericht" and the sub path "einnahmen?jahr=2025".
@@ -60,14 +79,15 @@ export interface ResolvedHash {
 
 /**
  * The link of the menu for a hash, and its page: a page of `appPages` or a planned page.
- * - A hash that is a link, or that is below a link, has that link: "#buchungen/b-60" → "Journal".
+ * - A hash that is a link, or that is below a link, has that link: "#konten/journal/t-014" →
+ *   "Journal".
  * - A page with tabs has one link for all its tabs: "#bericht/einnahmen" → "Jahresbericht".
  * - A planned page has only its own hash: "#budget/prognose" → "Prognose", also with a query.
  *   It has no page below it: "#budget/prognose/2027" → none (PG-15).
  * - Each other hash has no link, also under a section: "#budget/xyz" → none (PG-15).
  */
 export function resolveHash(hash: string): ResolvedHash {
-  const { page, subPath } = splitHash(hash);
+  const { page, subPath } = splitPage(hash);
   const [path] = hash.split('?');
   const links = menuLinks(appMenu);
   const planned = Object.hasOwn(plannedPages, path) ? plannedPages[path] : undefined;

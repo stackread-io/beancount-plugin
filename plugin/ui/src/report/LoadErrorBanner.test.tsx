@@ -3,6 +3,7 @@ import { screen, waitFor } from '@testing-library/react';
 import { demoHousehold } from '../demo/haushalt';
 import { stubChartSize } from '../test/chartSize';
 import { renderWithEui } from '../test/renderWithEui';
+import { LoadErrorBanner } from './LoadErrorBanner';
 import { loadReportData } from './loadBook';
 import { ReportPage } from './ReportPage';
 import type { Book } from './types';
@@ -85,6 +86,13 @@ describe('ReportPage with a local book (local.json)', () => {
       ),
     ).toBeInTheDocument();
     expect(screen.getByText('Testbuch')).toBeInTheDocument();
+  });
+
+  it('names the page that shows the banner', () => {
+    renderWithEui(<LoadErrorBanner error={{ line: null }} page="das Journal" />);
+    expect(
+      screen.getByText('Die Datei local.json hat einen Fehler. Exportiere das Buch erneut. Bis dahin zeigt das Journal das Testbuch.'),
+    ).toBeInTheDocument();
   });
 
   it('shows the banner without a line when the place of the error is not known', async () => {

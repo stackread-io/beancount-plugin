@@ -2,7 +2,8 @@
 // Put it into AppFrame (PT-11) as a child.
 // EUI pages (read December 2026, CR-15, IM-1): components/layout/page-header/,
 // components/templates/page-template/, components/navigation/buttons/button/,
-// components/display/stat/, components/containers/panel/.
+// components/display/stat/, components/containers/panel/, components/display/badge/ (the gray
+// default badge for a fact that is not a status).
 // Rules: PG-1 (title, description of one sentence, actions on the right), CR-8, S-9 and BU-4
 // (empty buttons, then secondary buttons, then one primary button at the right end), B-1, B-6 and
 // BU-5 (optional metric row, each metric in its own panel, 4 at maximum), AP-1 (accepted
@@ -12,6 +13,7 @@
 // the order of S-9, so the order on the screen and the order of the keyboard are the same.
 import { useCallback, useEffect, useState, type ReactNode } from 'react';
 import {
+  EuiBadge,
   EuiButton,
   EuiButtonEmpty,
   EuiFlexGrid,
@@ -45,6 +47,13 @@ export interface ListPageProps<T extends object> {
    * that shows a result in the toast of the page (ST-6).
    */
   renderDetails?: (onResult: (result: ActionResult | void) => void) => ReactNode;
+  /**
+   * A badge at the right end of the page header, for example "Testbuch" for the demo household.
+   * It tells a fact about the data of the page. It is not a status and not an action.
+   */
+  headerBadge?: string;
+  /** Content above the list, for example the error banner of a book that cannot be read (E-16). */
+  banner?: ReactNode;
 }
 
 /** The buttons of the page header in the order of S-9. Throws for more than one primary action. */
@@ -113,6 +122,8 @@ export function ListPage<T extends object>({
   openItemId,
   onCloseItem,
   renderDetails,
+  headerBadge,
+  banner,
 }: ListPageProps<T>) {
   const metrics = config.metrics && !isLoading ? config.metrics(items) : [];
   // One toast list for the header actions and the table (ST-6).
@@ -130,14 +141,22 @@ export function ListPage<T extends object>({
     setQuery(text);
     writeHashQuery(text);
   }, []);
+  // The first item of rightSideItems is at the right end (page-header page).
+  const rightSideItems = [
+    ...(headerBadge ? [<EuiBadge key="badge">{headerBadge}</EuiBadge>] : []),
+    ...(config.headerActions
+      ? [<HeaderButtons key="actions" actions={config.headerActions} onResult={showResult} />]
+      : []),
+  ];
   return (
     <>
       <EuiPageTemplate.Header
         pageTitle={config.title}
         description={config.description}
-        rightSideItems={config.headerActions ? [<HeaderButtons key="actions" actions={config.headerActions} onResult={showResult} />] : undefined}
+        rightSideItems={rightSideItems.length > 0 ? rightSideItems : undefined}
       />
       <EuiPageTemplate.Section>
+        {banner}
         {metrics.length > 0 && (
           <>
             <MetricRow metrics={metrics} />
