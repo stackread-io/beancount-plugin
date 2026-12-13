@@ -4,9 +4,9 @@ This file is a module of the language standard. Read the core rules in
 [`dev/language-standard.md`](../language-standard.md) first. The rules in this module are mandatory in the
 same way. The section numbers and rule identifiers are the same as in the original single file.
 
-Sources: the decision in [ADR 0001](../adr/0001-design-workflow.md), the existing report prototype
-(`plugin/report-ui-prototype/src/format.ts`, branch `claude/wonderful-feynman-036dsc`) and
-`docs/research/plan-forecast-variance.md` (branch `feature/plan-forecast`).
+Sources: the decision in [ADR 0001](../adr/0001-design-workflow.md), the format functions of the
+report UI (`plugin/ui/src/format.ts`) and `docs/research/plan-forecast-variance.md` (branch
+`feature/plan-forecast`).
 
 ## 17. Numbers, amounts and dates
 
