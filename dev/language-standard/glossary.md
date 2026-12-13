@@ -43,6 +43,8 @@ Its heading is the German name of the target group.
 | Balance of the booked transactions | Gebucht | Gebucht | Gebucht |
 | Note on a transaction or a difference (`narration`, metadata) | Notiz | Kommentar | Anmerkung |
 | Way to a goal: steps and amounts over more than one period | Plan | Plan | Zielplan |
+| Way to a goal that is not approved yet. It is in the working state, not in the book | Entwurf | Entwurf | Entwurf |
+| Approval of a draft: the way to a goal becomes the budget of the book | Freigabe | Freigabe | Freigabe |
 | List of all transactions in the order of their dates | Journal | Journal | Journal |
 | List of all accounts of the book (`open`) | Kontenplan | Kontenplan | Kontenplan |
 | Dated events of the book that are not transactions (`event`) | Ereignisse | Ereignisse | Ereignisse |
