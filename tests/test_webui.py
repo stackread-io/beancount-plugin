@@ -1,0 +1,569 @@
+"""The HTTP entry point for the page "Haushaltsbuch": webui.py, `open_ui` and `book_version`.
+
+Two kinds of test:
+
+- In this process: a `WebUi` endpoint on a free port of 127.0.0.1, with a fake clock for the
+  life of a token. httpx sends the requests.
+- A server process over stdio, as the Claude desktop app starts it. The test writes and reads
+  the JSON-RPC lines itself, so it sees each line of stdout and the end of the process.
+
+The page is a temporary directory with a small index.html. No test opens a browser.
+"""
+from __future__ import annotations
+
+import asyncio
+import json
+import os
+import subprocess
+import sys
+from pathlib import Path
+from urllib.parse import urlsplit
+
+import httpx
+import pytest
+
+from beancount_mcp import webui
+from beancount_mcp.ledger import LedgerError
+
+import gitbook
+
+PAGE = "<!doctype html><title>Haushaltsbuch</title><p>Testseite</p>"
+MCP_HEADERS = {"Accept": "application/json, text/event-stream", "Content-Type": "application/json"}
+
+# The arguments of the call of each tool of HTTP_TOOLS on the Testbuch. A new tool in
+# HTTP_TOOLS needs an entry here: test_each_http_tool_has_arguments fails without it.
+HTTP_TOOL_ARGUMENTS: dict[str, dict] = {
+    "book_version": {},
+}
+
+
+@pytest.fixture
+def page(tmp_path) -> Path:
+    directory = tmp_path / "page"
+    directory.mkdir()
+    (directory / "index.html").write_text(PAGE, encoding="utf-8")
+    return directory
+
+
+@pytest.fixture
+def testbuch(server, isolated_home) -> Path:
+    """The Testbuch small-business as the current book."""
+    target = isolated_home / "testbuch"
+    server._create_demo_book("small-business", str(target))
+    return target
+
+
+class Clock:
+    def __init__(self) -> None:
+        self.now = 1000.0
+
+    def __call__(self) -> float:
+        return self.now
+
+
+def call(name: str, arguments: dict | None = None, request_id: int = 1) -> dict:
+    return {"jsonrpc": "2.0", "id": request_id, "method": "tools/call",
+            "params": {"name": name, "arguments": arguments or {}}}
+
+
+def serve(tools, page: Path, scenario, clock=None):
+    """Run `scenario(ui, client)` against a started endpoint. The client keeps no cookie."""
+    async def main():
+        ui = webui.WebUi(tools, page, **({"clock": clock} if clock else {}))
+        await ui.start()
+        try:
+            async with httpx.AsyncClient(base_url=ui.origin, timeout=10) as client:
+                return await scenario(ui, client)
+        finally:
+            await ui.stop()
+    return asyncio.run(main())
+
+
+async def session_cookie(ui: webui.WebUi, client: httpx.AsyncClient) -> dict[str, str]:
+    """Open a URL with a token and give the cookie header for the next requests."""
+    response = await client.get(ui.new_url())
+    assert response.status_code == 303
+    return {"Cookie": f"{ui.cookie_name}={response.cookies[ui.cookie_name]}"}
+
+
+# ------------------------------------------------------- token and session cookie ---
+def test_a_url_with_a_token_gives_a_redirect_and_the_session_cookie(page):
+    async def scenario(ui, client):
+        url = ui.new_url()
+        assert url.startswith(f"http://127.0.0.1:{ui.port}/?token=")
+        first = await client.get(url)
+        assert first.status_code == 303
+        assert first.headers["location"] == "/"  # the address has no token after the redirect
+        set_cookie = first.headers["set-cookie"]
+        assert set_cookie.startswith(f"beancount_ui_{ui.port}=")
+        assert "HttpOnly" in set_cookie and "SameSite=strict" in set_cookie
+        cookie = {"Cookie": f"{ui.cookie_name}={first.cookies[ui.cookie_name]}"}
+        home = await client.get("/", headers=cookie)
+        assert home.status_code == 200 and home.text == PAGE
+    serve([], page, scenario)
+
+
+def test_a_request_without_the_cookie_gets_the_page_for_no_access(page):
+    async def scenario(ui, client):
+        response = await client.get("/")
+        assert response.status_code == 403
+        assert response.headers["content-type"].startswith("text/html")
+        assert '<html lang="de">' in response.text
+        assert "<h1>Diese Adresse gilt nicht mehr</h1>" in response.text
+        assert "<p>Öffne die Seite im Chat mit /beancount:report.</p>" in response.text
+        assert PAGE not in response.text
+        wrong = await client.get("/", headers={"Cookie": f"{ui.cookie_name}=wrong"})
+        assert wrong.status_code == 403
+    serve([], page, scenario)
+
+
+def test_a_token_works_one_time(page):
+    async def scenario(ui, client):
+        url = ui.new_url()
+        assert (await client.get(url)).status_code == 303
+        second = await client.get(url)
+        assert second.status_code == 403 and "set-cookie" not in second.headers
+        assert (await client.get("/?token=wrong")).status_code == 403
+    serve([], page, scenario)
+
+
+def test_a_used_token_is_refused_also_with_the_cookie(page):
+    async def scenario(ui, client):
+        url = ui.new_url()
+        cookie = await session_cookie(ui, client)
+        assert (await client.get(url, headers=cookie)).status_code == 303
+        assert (await client.get(url, headers=cookie)).status_code == 403
+    serve([], page, scenario)
+
+
+def test_a_token_stops_to_work_after_10_minutes(page):
+    clock = Clock()
+
+    async def scenario(ui, client):
+        in_time, late = ui.new_url(), ui.new_url()
+        clock.now += 599
+        assert (await client.get(in_time)).status_code == 303
+        clock.now += 1
+        response = await client.get(late)
+        assert response.status_code == 403 and "set-cookie" not in response.headers
+    serve([], page, scenario, clock)
+
+
+def test_only_get_uses_a_token(page):
+    async def scenario(ui, client):
+        post, head = ui.new_url(), ui.new_url()
+        response = await client.post(post)
+        assert response.status_code == 403 and "set-cookie" not in response.headers
+        # A HEAD (a link preview) does not use up the URL.
+        response = await client.head(head)
+        assert response.status_code == 403 and "set-cookie" not in response.headers
+        assert (await client.get(head)).status_code == 303
+    serve([], page, scenario)
+
+
+def test_two_urls_each_work_one_time(page):
+    """The browser opens its own URL. The URL in the result of open_ui then still works."""
+    async def scenario(ui, client):
+        browser, result = ui.new_url(), ui.new_url()
+        assert browser != result
+        assert (await client.get(browser)).status_code == 303
+        assert (await client.get(result)).status_code == 303
+        assert (await client.get(result)).status_code == 403
+    serve([], page, scenario)
+
+
+def test_a_discarded_url_does_not_work(page):
+    async def scenario(ui, client):
+        url = ui.new_url()
+        ui.discard_url(url)
+        assert (await client.get(url)).status_code == 403
+    serve([], page, scenario)
+
+
+def test_a_failed_start_is_an_error_and_does_not_end_the_process(page):
+    async def main():
+        ui = webui.WebUi([], page)
+
+        async def broken(scope, receive, send):
+            raise ValueError("broken app")
+        ui.app = broken
+        try:
+            with pytest.raises(RuntimeError, match="did not start"):
+                await ui.start()
+            assert not ui.running
+        finally:
+            await ui.stop()
+    asyncio.run(main())
+
+
+# ------------------------------------------------------------------ Host and Origin ---
+def test_a_foreign_host_gets_421(page):
+    async def scenario(ui, client):
+        cookie = await session_cookie(ui, client)
+        for host in ("attacker.example", f"localhost:{ui.port}", "127.0.0.1"):
+            response = await client.get("/", headers={**cookie, "Host": host})
+            assert response.status_code == 421, host
+            assert response.text == "Diese Adresse gehört nicht zu dieser Seite."
+        # A foreign host cannot use a token.
+        url = ui.new_url()
+        assert (await client.get(url, headers={"Host": "attacker.example"})).status_code == 421
+        assert (await client.get(url)).status_code == 303
+    serve([], page, scenario)
+
+
+def test_post_mcp_without_the_cookie_gets_403_with_a_short_body(server, testbuch, page):
+    async def scenario(ui, client):
+        response = await client.post("/mcp", json=call("book_version"), headers=MCP_HEADERS)
+        assert response.status_code == 403
+        assert response.headers["content-type"].startswith("text/plain")
+        assert "structuredContent" not in response.text
+    serve(server.HTTP_TOOLS, page, scenario)
+
+
+def test_post_mcp_with_a_foreign_origin_gets_403(server, testbuch, page):
+    async def scenario(ui, client):
+        cookie = await session_cookie(ui, client)
+        headers = {**MCP_HEADERS, **cookie}
+        foreign = await client.post(
+            "/mcp", json=call("book_version"),
+            headers={**headers, "Origin": "http://attacker.example"})
+        assert foreign.status_code == 403
+        assert "structuredContent" not in foreign.text
+        other_port = await client.post(
+            "/mcp", json=call("book_version"),
+            headers={**headers, "Origin": f"http://127.0.0.1:{ui.port + 1}"})
+        assert other_port.status_code == 403
+        own = await client.post(
+            "/mcp", json=call("book_version"), headers={**headers, "Origin": ui.origin})
+        assert own.status_code == 200
+    serve(server.HTTP_TOOLS, page, scenario)
+
+
+# ------------------------------------------------------------------ tools over HTTP ---
+def test_each_http_tool_has_arguments(server):
+    names = [tool.__name__ for tool in server.HTTP_TOOLS]
+    assert sorted(names) == sorted(HTTP_TOOL_ARGUMENTS), (
+        "Add the arguments of each tool of HTTP_TOOLS to HTTP_TOOL_ARGUMENTS.")
+
+
+@pytest.mark.parametrize("name", sorted(HTTP_TOOL_ARGUMENTS))
+def test_an_http_tool_gives_a_structured_result(server, testbuch, page, name):
+    async def scenario(ui, client):
+        cookie = await session_cookie(ui, client)
+        response = await client.post(
+            "/mcp", json=call(name, HTTP_TOOL_ARGUMENTS[name]), headers={**MCP_HEADERS, **cookie})
+        assert response.status_code == 200
+        assert response.headers["content-type"].startswith("application/json")
+        return response.json()["result"]
+    result = serve(server.HTTP_TOOLS, page, scenario)
+    assert not result.get("isError"), result
+    assert isinstance(result["structuredContent"], dict) and result["structuredContent"]
+
+
+def test_only_the_tools_of_the_allowlist_are_on_http(server, testbuch, page):
+    async def scenario(ui, client):
+        headers = {**MCP_HEADERS, **await session_cookie(ui, client)}
+        listed = await client.post(
+            "/mcp", json={"jsonrpc": "2.0", "id": 1, "method": "tools/list"}, headers=headers)
+        refused = await client.post(
+            "/mcp", headers=headers,
+            json=call("add_rule", {"kind": "payee", "pattern": "BILLA",
+                                   "account": "Expenses:Wareneinkauf"}))
+        return listed.json()["result"]["tools"], refused.json()
+    before = gitbook.head(testbuch), server.list_rules()
+    tools, refused = serve(server.HTTP_TOOLS, page, scenario)
+    assert sorted(t["name"] for t in tools) == sorted(HTTP_TOOL_ARGUMENTS)
+    assert "error" in refused or refused["result"]["isError"]
+    assert "structuredContent" not in refused.get("result", {})
+    assert (gitbook.head(testbuch), server.list_rules()) == before
+
+
+def test_each_http_tool_reads_only(server):
+    """The allowlist has only tools that do not change the book (ADR 0010)."""
+    registered = {tool.name: tool for tool in asyncio.run(server.mcp.list_tools())}
+    for tool in server.HTTP_TOOLS:
+        assert registered[tool.__name__].annotations.readOnlyHint, tool.__name__
+
+
+# --------------------------------------------------------------------- book_version ---
+def test_book_version_changes_only_with_the_book(server, testbuch):
+    first = server.book_version()
+    assert first.has_book and first.version
+    server.list_rules()  # a read can write the load cache of Beancount
+    server.generate_report("xlsx")  # reports/ is not a part of the version
+    assert server.book_version() == first
+    server.open_accounts("2020-01-01 open Expenses:Probe")
+    server.add_rule("payee", "BILLA", "Expenses:Probe")
+    assert server.book_version().version != first.version
+
+
+def test_book_version_without_a_book_is_data(server):
+    result = server.book_version()
+    assert result.has_book is False and result.version == ""
+
+
+def test_build_changes_with_the_files_of_the_page(server, page, monkeypatch):
+    monkeypatch.setattr(webui, "PACKAGE_PAGE", page)
+    first = server.book_version().build
+    assert first and server.book_version().build == first
+    (page / "app.js").write_text("// new", encoding="utf-8")
+    assert server.book_version().build != first
+
+
+def test_page_dir_prefers_the_package_data(tmp_path, page, monkeypatch):
+    clone = tmp_path / "dist"
+    clone.mkdir()
+    monkeypatch.setattr(webui, "PACKAGE_PAGE", tmp_path / "no-build")
+    monkeypatch.setattr(webui, "CLONE_PAGE", clone)
+    assert webui.page_dir() is None and webui.build_id() == ""
+    (clone / "index.html").write_text(PAGE, encoding="utf-8")
+    assert webui.page_dir() == clone
+    monkeypatch.setattr(webui, "PACKAGE_PAGE", page)
+    assert webui.page_dir() == page
+
+
+# -------------------------------------------------------------------------- open_ui ---
+def open_ui(server, scenario=None):
+    """Call the tool open_ui in a new event loop and stop the endpoint at the end."""
+    async def main():
+        try:
+            result = await server.open_ui()
+            extra = await scenario(result) if scenario else None
+            return result, extra
+        finally:
+            await webui.stop()
+    return asyncio.run(main())
+
+
+def test_open_ui_without_a_book_tells_to_run_init(server, page, monkeypatch):
+    monkeypatch.setattr(webui, "PACKAGE_PAGE", page)
+    with pytest.raises(LedgerError, match=r"No book at .*/beancount:init"):
+        open_ui(server)
+
+
+def test_open_ui_without_a_built_page_tells_the_cause(server, testbuch, tmp_path, monkeypatch):
+    monkeypatch.setattr(webui, "PACKAGE_PAGE", tmp_path / "no-package-data")
+    monkeypatch.setattr(webui, "CLONE_PAGE", tmp_path / "no-clone")
+    with pytest.raises(LedgerError, match="The page is not built.*npm run build"):
+        open_ui(server)
+
+
+def test_open_ui_opens_the_browser_with_its_own_url(server, testbuch, page, monkeypatch):
+    monkeypatch.setattr(webui, "PACKAGE_PAGE", page)
+    opened: list[str] = []
+    monkeypatch.setattr(server, "_open_in_browser", lambda url: opened.append(url) or True)
+
+    async def scenario(result):
+        async with httpx.AsyncClient(timeout=10) as client:
+            again = await server.open_ui()  # a second call uses the running endpoint
+            assert urlsplit(again.url).port == urlsplit(result.url).port
+            return [(await client.get(url)).status_code
+                    for url in (opened[0], result.url, result.url, again.url)]
+    result, codes = open_ui(server, scenario)
+    assert result.opened is True
+    assert result.url.startswith("http://127.0.0.1:") and "/?token=" in result.url
+    assert len(set(opened + [result.url])) == 3  # each URL has its own token
+    assert codes == [303, 303, 403, 303]
+
+
+def test_open_ui_does_not_open_the_browser_when_the_variable_is_set(
+        server, testbuch, page, monkeypatch):
+    monkeypatch.setattr(webui, "PACKAGE_PAGE", page)
+    monkeypatch.setenv("BEANCOUNT_UI_NO_BROWSER", "1")
+    monkeypatch.setattr(server, "_open_in_browser", lambda url: pytest.fail("browser opened"))
+    result, _ = open_ui(server)
+    assert result.opened is False and "/?token=" in result.url
+
+
+def test_open_ui_reports_a_browser_that_did_not_open(server, testbuch, page, monkeypatch):
+    monkeypatch.setattr(webui, "PACKAGE_PAGE", page)
+    tried: list[str] = []
+    monkeypatch.setattr(server, "_open_in_browser", lambda url: bool(tried.append(url)))
+
+    async def scenario(result):
+        async with httpx.AsyncClient(timeout=10) as client:
+            return [(await client.get(url)).status_code for url in (tried[0], result.url)]
+    result, codes = open_ui(server, scenario)
+    assert result.opened is False
+    assert codes == [403, 303]  # the URL that no browser opened does not work
+
+
+def test_book_version_does_not_walk_the_history(server, testbuch, monkeypatch):
+    walked: list[str] = []
+    real = os.walk
+
+    def walk(root):
+        for folder, folders, files in real(root):
+            walked.append(folder)
+            yield folder, folders, files
+    monkeypatch.setattr(webui.os, "walk", walk)
+    server.book_version()
+    assert str(testbuch) in walked
+    assert not [folder for folder in walked if ".git" in Path(folder).parts]
+
+
+# -------------------------------------------------------- one process: stdio and HTTP ---
+# The server process, with the page of the test as the package data.
+BOOTSTRAP = """
+import sys
+from pathlib import Path
+from beancount_mcp import server, webui
+webui.PACKAGE_PAGE = Path(sys.argv[1])
+server.main()
+"""
+
+
+class Stdio:
+    """A small MCP client over stdio. It keeps each line that the server writes to stdout."""
+
+    def __init__(self, page: Path, env: dict[str, str] | None = None) -> None:
+        env = {**os.environ, **(env or {"BEANCOUNT_UI_NO_BROWSER": "1"})}
+        self.process = subprocess.Popen(
+            [sys.executable, "-c", BOOTSTRAP, str(page)], env=env, text=True, encoding="utf-8",
+            stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr=subprocess.PIPE)
+        self.lines: list[str] = []
+        self._id = 0
+        self.request("initialize", {
+            "protocolVersion": "2025-06-18", "capabilities": {},
+            "clientInfo": {"name": "test", "version": "0"}})
+        self._send({"jsonrpc": "2.0", "method": "notifications/initialized"})
+
+    def _send(self, message: dict) -> None:
+        self.process.stdin.write(json.dumps(message) + "\n")
+        self.process.stdin.flush()
+
+    def request(self, method: str, params: dict) -> dict:
+        self._id += 1
+        self._send({"jsonrpc": "2.0", "id": self._id, "method": method, "params": params})
+        while True:
+            line = self.process.stdout.readline()
+            assert line, "The server closed stdout: " + self.process.stderr.read()
+            self.lines.append(line)
+            message = json.loads(line)
+            if message.get("id") == self._id:
+                return message["result"]
+
+    def tool(self, name: str, arguments: dict | None = None) -> dict:
+        result = self.request("tools/call", {"name": name, "arguments": arguments or {}})
+        assert not result.get("isError"), result
+        return result
+
+    def close(self, timeout: float = 5) -> tuple[int, str, str]:
+        """Close stdin as a client that ends. Give the exit code, the rest of stdout, stderr."""
+        self.process.stdin.close()
+        try:
+            code = self.process.wait(timeout)
+        finally:
+            self.process.kill()
+        return code, self.process.stdout.read(), self.process.stderr.read()
+
+
+@pytest.fixture
+def stdio(page, isolated_home):
+    client = Stdio(page)
+    yield client
+    client.process.kill()
+    client.process.wait()
+
+
+def make_testbuch(stdio: Stdio, home: Path) -> None:
+    stdio.tool("create_demo_book", {"target_group": "small-business", "path": str(home / "book")})
+
+
+def test_open_ui_over_stdio_serves_the_page(stdio, isolated_home):
+    make_testbuch(stdio, isolated_home)
+    result = stdio.tool("open_ui")["structuredContent"]
+    assert result["opened"] is False
+    url = urlsplit(result["url"])
+    assert url.hostname == "127.0.0.1" and url.query.startswith("token=")
+    with httpx.Client(timeout=10) as browser:  # it keeps the cookie, as a browser does
+        first = browser.get(result["url"])
+        assert first.status_code == 303 and first.headers["location"] == "/"
+        assert f"beancount_ui_{url.port}" in browser.cookies
+        home = browser.get(f"http://{url.netloc}/")
+        assert home.status_code == 200 and home.text == PAGE
+    assert httpx.get(f"http://{url.netloc}/", timeout=10).status_code == 403
+    assert httpx.get(result["url"], timeout=10).status_code == 403  # the second use
+
+
+def test_stdio_works_before_and_after_http_and_stdout_has_only_json_rpc(stdio, isolated_home):
+    make_testbuch(stdio, isolated_home)
+    before = stdio.tool("book_version")["structuredContent"]
+    url = stdio.tool("open_ui")["structuredContent"]["url"]
+    origin = url.partition("/?")[0]
+    with httpx.Client(timeout=10) as browser:
+        browser.get(url)
+        assert browser.get(origin + "/").status_code == 200
+        assert browser.get(origin + "/missing.js").status_code == 404
+        over_http = browser.post(origin + "/mcp", json=call("book_version"), headers=MCP_HEADERS)
+        assert over_http.json()["result"]["structuredContent"] == before
+        refused = browser.post(
+            origin + "/mcp", headers=MCP_HEADERS,
+            json=call("add_rule", {"kind": "payee", "pattern": "BILLA",
+                                   "account": "Expenses:Wareneinkauf"}))
+        assert "error" in refused.json() or refused.json()["result"]["isError"]
+        # A change over stdio shows in the next call over HTTP.
+        stdio.tool("add_rule", {"kind": "payee", "pattern": "Lieferant",
+                                "account": "Expenses:Wareneinkauf"})
+        after_http = browser.post(origin + "/mcp", json=call("book_version"), headers=MCP_HEADERS)
+    after = stdio.tool("book_version")["structuredContent"]
+    assert after == after_http.json()["result"]["structuredContent"]
+    assert after["version"] != before["version"] and after["build"] == before["build"]
+    code, rest, _ = stdio.close()
+    assert code == 0
+    for line in stdio.lines + rest.splitlines():
+        assert json.loads(line)["jsonrpc"] == "2.0", line
+    assert len(stdio.lines) >= 6
+
+
+def test_the_process_ends_when_the_stdio_client_closes(stdio, isolated_home):
+    make_testbuch(stdio, isolated_home)
+    url = stdio.tool("open_ui")["structuredContent"]["url"]
+    origin = url.partition("/?")[0]
+    # An open connection of a browser must not keep the process alive.
+    with httpx.Client(timeout=10) as browser:
+        browser.get(url)
+        assert browser.get(origin + "/").status_code == 200
+        code, _, stderr = stdio.close(timeout=5)
+    assert code == 0
+    assert "Traceback" not in stderr and "Error" not in stderr, stderr
+    with pytest.raises(httpx.TransportError):
+        httpx.get(origin + "/", timeout=2)
+
+
+def test_the_process_ends_without_a_call_of_open_ui(stdio):
+    code, _, stderr = stdio.close(timeout=5)
+    assert code == 0 and "Traceback" not in stderr, stderr
+
+
+FAKE_BROWSER = """
+import sys
+from pathlib import Path
+print("Opening in existing browser session.")
+print("a warning of the browser", file=sys.stderr)
+Path(sys.argv[1]).write_text(sys.argv[2], encoding="utf-8")
+"""
+
+
+def test_a_browser_that_prints_does_not_write_to_the_stdout_of_the_server(
+        page, isolated_home, tmp_path):
+    """The module webbrowser starts the browser command with the stdout of its process."""
+    script, opened = tmp_path / "browser.py", tmp_path / "opened-url"
+    script.write_text(FAKE_BROWSER, encoding="utf-8")
+    stdio = Stdio(page, {"BROWSER": f"{sys.executable} {script} {opened} %s"})
+    try:
+        make_testbuch(stdio, isolated_home)
+        result = stdio.tool("open_ui")["structuredContent"]
+        assert result["opened"] is True
+        browser_url = opened.read_text(encoding="utf-8")
+        assert browser_url != result["url"]
+        assert httpx.get(browser_url, timeout=10).status_code == 303
+        stdio.tool("book_version")
+        code, rest, stderr = stdio.close()
+    finally:
+        stdio.process.kill()
+        stdio.process.wait()
+    assert code == 0
+    for line in stdio.lines + rest.splitlines():
+        assert json.loads(line)["jsonrpc"] == "2.0", line
+    assert "browser" not in stderr

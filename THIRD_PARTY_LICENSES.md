@@ -20,6 +20,8 @@ else the licence classifier. The project link is the source repository, else `Ho
 | Package | Licence | Project |
 | --- | --- | --- |
 | `mcp` | MIT | <https://github.com/modelcontextprotocol/python-sdk> |
+| `uvicorn` | BSD-3-Clause | <https://github.com/Kludex/uvicorn> |
+| `starlette` | BSD-3-Clause | <https://github.com/Kludex/starlette> |
 | `beancount` | GPL-2.0-only | <https://github.com/beancount/beancount> |
 | `beanquery` | GNU General Public License v2 (GPLv2) | <https://github.com/beancount/beanquery> |
 | `openpyxl` | MIT | <https://foss.heptapod.net/openpyxl/openpyxl> |
