@@ -1293,8 +1293,20 @@ class Ledger:
                 return None
             if text and not text.endswith("\n"):
                 text += "\n"
-            self._write_atomic(gitignore, text + rule + "\n")
-            return self._commit("Ignore the working state of the plugin (.plugin/)", [".gitignore"])
+            existed = gitignore.exists()
+            original = gitignore.read_text() if existed else ""
+            try:
+                self._write_atomic(gitignore, text + rule + "\n")
+                return self._commit(
+                    "Ignore the working state of the plugin (.plugin/)", [".gitignore"]
+                )
+            except BaseException:
+                # A failed commit must not leave a changed file in the book.
+                if existed:
+                    self._restore({".gitignore": original})
+                else:
+                    gitignore.unlink(missing_ok=True)
+                raise
 
     def _posting_numbers(self) -> list[tuple[str, str, str, Decimal]]:
         """Every posting as the book books it: (date, account, currency, number).

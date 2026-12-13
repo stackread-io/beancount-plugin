@@ -141,7 +141,12 @@ def _no_draft(draft_id: str) -> LedgerError:
 
 def _read(path: Path) -> PlanDraft:
     try:
-        return PlanDraft.model_validate_json(path.read_text(encoding="utf-8"))
+        draft = PlanDraft.model_validate_json(path.read_text(encoding="utf-8"))
+        # The file name is the ID. A copied or edited file must not make a
+        # tool write or delete the file of a different draft.
+        if draft.id != path.stem:
+            raise ValueError("the id is not the file name")
+        return draft
     except (ValidationError, ValueError) as exc:
         raise LedgerError(
             f"Die Datei {path} ist kein lesbarer Entwurf. "
@@ -269,7 +274,7 @@ def _parse(proposal: dict) -> Proposal:
                 _NOT_STORED,
                 *fields,
                 "Ein Monat hat die Form JJJJ-MM, ein Betrag ist eine Zahl. "
-                "Korrigier die Felder und speichere den Vorschlag noch einmal.",
+                "Korrigier die Felder und speicher den Vorschlag noch einmal.",
             ])
         ) from None
 
@@ -320,7 +325,14 @@ def check_proposal(proposal: Proposal, book: Book) -> list[str]:
                 expenses[month] = expenses.get(month, Decimal(0)) + amount
 
     over = {month: total for month, total in expenses.items() if total > book.usual_income}
-    if over:
+    if over and book.usual_income <= 0:
+        # Without an income, "lower the amounts" is no repair: tell the cause.
+        problems.append(
+            "Das Haushaltsbuch hat keine regelmäßigen Einnahmen "
+            f"({_period(book.usual_months)}). Ohne Einnahmen kann der Plan keine Ausgaben prüfen. "
+            "Buch zuerst die Einnahmen von mindestens 1 vollen Monat."
+        )
+    elif over:
         month = min(over)
         income = format_amount(book.usual_income, book.currency)
         problems.append(
@@ -328,17 +340,21 @@ def check_proposal(proposal: Proposal, book: Book) -> list[str]:
             f"{format_amount(over[month], book.currency)}. Die Einnahmen eines üblichen Monats sind "
             f"{income} ({_period(book.usual_months)}). Senke die Beträge dieses Monats um "
             f"{format_amount(over[month] - book.usual_income, book.currency)}."
-            + (
-                f" Das gilt auch für {len(over) - 1} weitere Monate: kein Monat plant mehr als {income}."
-                if len(over) > 1 else ""
-            )
+            + _more_months(len(over) - 1, income)
         )
     return problems
 
 
+def _more_months(count: int, income: str) -> str:
+    if count < 1:
+        return ""
+    months = "1 weiteren Monat" if count == 1 else f"{count} weitere Monate"
+    return f" Das gilt auch für {months}. Plane in keinem Monat mehr als {income}."
+
+
 def _period(months: tuple[str, ...]) -> str:
     if not months:
-        return "das Haushaltsbuch hat noch keinen vollen Monat mit Buchungen"
+        return "noch kein voller Monat mit Buchungen"
     if len(months) == 1:
         return f"Durchschnitt aus {format_month(months[0])}"
     first, last = months[0], months[-1]

@@ -72,8 +72,8 @@ def ledger(root):
 
 
 def save(ledger, prop=None, answer="Mit 400,00 € pro Monat bist du im Dezember 2028 schuldenfrei.",
-         draft_id="", name="Schuldenfrei in 2 Jahren") -> str:
-    return plans.save_proposal(ledger, prop or proposal(), answer, draft_id, name, today=TODAY)
+         draft_id="", name="Schuldenfrei in 2 Jahren", today=TODAY) -> str:
+    return plans.save_proposal(ledger, prop or proposal(), answer, draft_id, name, today=today)
 
 
 def only_id(ledger) -> str:
@@ -229,6 +229,45 @@ def test_expenses_above_the_income_of_a_usual_month_are_refused(ledger):
 
     amounts["Liabilities:Kredit"]["2027-02"] = "500.00"  # exactly the income: stored
     save(ledger, proposal(amounts=amounts))
+
+
+def test_more_months_above_the_income_are_counted(ledger):
+    months = {"2027-01": "2600", "2027-02": "2600"}
+    text = refused(ledger, proposal(amounts={"Expenses:Lebensmittel": dict(months)}))
+    assert "Das gilt auch für 1 weiteren Monat. Plane in keinem Monat mehr als 2.500,00\u00a0€." in text
+    months["2027-03"] = "2600"
+    text = refused(ledger, proposal(amounts={"Expenses:Lebensmittel": months}))
+    assert "Das gilt auch für 2 weitere Monate." in text
+
+
+def test_a_book_without_income_gets_a_message_of_its_own(ledger):
+    text = refused(ledger, proposal(), today=datetime.date(2026, 9, 20))
+    assert "Das Haushaltsbuch hat keine regelmäßigen Einnahmen (noch kein voller Monat mit Buchungen)." in text
+    assert "Senke" not in text
+
+
+def test_a_file_with_the_id_of_a_different_draft_is_refused(ledger, root):
+    save(ledger)
+    draft_id = only_id(ledger)
+    folder = root / ".plugin" / "plans"
+    (folder / "copy.json").write_text((folder / f"{draft_id}.json").read_text("utf-8"), "utf-8")
+    with pytest.raises(LedgerError, match="kein lesbarer Entwurf"):
+        plans.delete_draft(ledger, "copy")
+    assert (folder / f"{draft_id}.json").exists()
+
+
+def test_a_failed_commit_of_the_ignore_rule_leaves_the_book_as_it_was(ledger, root, monkeypatch):
+    (root / ".gitignore").write_text("*.xlsx\n")
+    gitbook.commit(root, [".gitignore"], "Old ignore rules")
+
+    def fail(*_args, **_kwargs):
+        raise LedgerError("no commit")
+
+    monkeypatch.setattr(Ledger, "_commit", fail)
+    with pytest.raises(LedgerError, match="no commit"):
+        save(ledger)
+    assert (root / ".gitignore").read_text() == "*.xlsx\n"
+    assert gitbook.is_clean(root)
 
 
 def test_each_problem_is_in_one_message(ledger):

@@ -494,15 +494,16 @@ repair. No draft changes.
 - An account that the book does not have.
 - An amount below 0.
 - A month before `first_month`.
+- A `goal_month` before `first_month`.
 - A month whose amounts are more than the income of a usual month. The amounts of the accounts
   under `Income` do not count. The income of a usual month is the average of the last 3 complete
-  months. An income account without an amount in each of these months does not count.
+  months. A book with fewer complete months uses the months that it has. An income account
+  without an amount in each of these months does not count.
 
 Returns a message with the name and the `id` of the draft. The draft gets the state `vorschlag`.
 
-The drafts are files in the folder `.plugin/plans/` of the book. The history of the book does not
-save them. A book from before this tool gets the ignore rule for `.plugin/` in one commit, on the
-first draft.
+A book from before this tool gets the ignore rule for `.plugin/` in one commit, on the first
+draft. The location of the drafts is in [Location of your data](../learn.md#location-of-your-data).
 
 Concept: [Location of your data](../learn.md#location-of-your-data)
 

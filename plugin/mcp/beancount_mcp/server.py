@@ -648,8 +648,9 @@ def save_plan_proposal(proposal: dict, answer: str, draft_id: str = "", name: st
 
     The tool refuses a proposal with one of these problems, and stores nothing:
     an account that the book does not have; an amount below 0; a month before
-    first_month; a month whose amounts outside `Income` are more than the
-    income of a usual month (the average of the last 3 complete months). The
+    first_month; a goal_month before first_month; a month whose amounts outside `Income` are more than the
+    income of a usual month (the average of the last 3 complete months, or of
+    the complete months that the book has). The
     message names each problem and its repair. Repair the proposal and call the
     tool again. Take the amounts from a tool that calculates them. Do not
     estimate an amount.
