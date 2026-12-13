@@ -23,5 +23,7 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: 22
+      # A pull request to main also checks that the shipped page
+      # (plugin/mcp/beancount_mcp/webui/) is not older than its sources (--page).
       - name: Run all checks
-        run: tools/check.sh
+        run: tools/check.sh ${{ github.base_ref == 'main' && '--page' || '' }}
