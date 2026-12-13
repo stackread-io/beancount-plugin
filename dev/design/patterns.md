@@ -83,8 +83,9 @@ pattern. They are examples, not a model to copy.
 - **Structure:** a list of upcoming payments in date order: date, payee, account, amount, status
   (due, overdue, paid, skipped) and the running balance. A control for the horizon. In the chart of
   PT-1: the forecast as a dashed line. The list uses PT-10.
-- **Base:** `ForecastTab.tsx`, `Schedule` in `types.ts`, both in `plugin/ui/src/report/`, `custom "schedule"` entries,
-  research in `docs/research/plan-forecast-variance.md` (beanahead as model).
+- **Base:** `plugin/ui/src/report/ForecastTab.tsx`, `Schedule` in `plugin/ui/src/report/types.ts`,
+  `custom "schedule"` entries, research in `docs/research/plan-forecast-variance.md` (beanahead as
+  model).
 - **Rules:** `pages`, `status` (HS for the status), `numbers`, `charts`.
 - **Typical decisions:** Tolerance for amount and date when a real transaction matches a planned
   one. Weekend shift. Who creates the schedules (by hand, proposal from history)? Research the

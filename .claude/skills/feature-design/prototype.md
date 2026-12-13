@@ -6,7 +6,8 @@ and for each open question about logic. For class K1, write the texts into the p
 
 ## Branch
 
-1. Start from `main`: `git fetch origin main && git switch -c proto/<YYYY-MM-DD>-<slug> origin/main`.
+1. Start from `main`:
+   `git fetch origin main && git switch -c proto/<YYYY-MM-DD>-<slug> origin/main`.
    The report UI is in `plugin/ui/`.
 2. If the session may push only to one branch, ask the developer where the prototype goes.
 3. Commit the run folder `dev/design/runs/<YYYY-MM-DD>-<slug>/` on the same branch.
