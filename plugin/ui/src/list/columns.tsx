@@ -120,7 +120,10 @@ export function StatusCell<T>({
   // The tooltip needs an element that the keyboard reaches (tooltip page, PG-12).
   return (
     <EuiToolTip content={entry.tooltip}>
-      <span tabIndex={0}>{mark}</span>
+      {/* inline-flex: the mark keeps the line of a mark without a tooltip. */}
+      <span tabIndex={0} style={{ display: 'inline-flex', verticalAlign: 'middle' }}>
+        {mark}
+      </span>
     </EuiToolTip>
   );
 }

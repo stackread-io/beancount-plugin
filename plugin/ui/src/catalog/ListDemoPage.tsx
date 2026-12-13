@@ -6,8 +6,8 @@
 // EUI pages (read December 2026, CR-15, IM-1): components/templates/page-template/,
 // components/forms/selection/button-group/ (EuiButtonGroup with legend and idSelected).
 // Under the list, the catalog has a control for the state of the demo data: with data, without
-// data (empty state ST-1) and loading (skeleton ST-4). The app "Haushaltsbuch" shows the same pages
-// without this control (`stateControl={false}`).
+// data (empty state ST-1) and loading (skeleton ST-4). The app "Haushaltsbuch" shows the page
+// "Regeln" without this control (`stateControl={false}`).
 import { useCallback, useMemo, useState } from 'react';
 import { EuiButtonGroup, EuiPageTemplate, EuiTitle, EuiSpacer } from '@elastic/eui';
 import { formatCount } from '../format';
@@ -97,13 +97,10 @@ export function BuchungenPage({
   subPath,
   pageHash = BUCHUNGEN_HASH,
   stateControl = true,
-  title,
 }: {
   subPath?: string;
   pageHash?: string;
-  /** The page title, if it differs from the title of the list: the menu label of the page (V-11). */
-  title?: string;
-  /** `false` in the app "Haushaltsbuch": no control "Zustand im Katalog". */
+  /** `false`: no control "Zustand im Katalog". */
   stateControl?: boolean;
 }) {
   const { items, store, state, changeState } = useDemoList<Buchung>(demoBuchungen);
@@ -120,10 +117,7 @@ export function BuchungenPage({
     changeState('data');
     return { message: `${formatCount(loaded.length)} Buchungen importiert` };
   };
-  const config = useMemo(() => {
-    const base = buchungenConfig(store, onImport);
-    return title === undefined ? base : { ...base, title };
-  }, [items, title]); // The actions read the current items.
+  const config = useMemo(() => buchungenConfig(store, onImport), [items]); // The actions read the current items.
 
   const setHash = (parts: Array<string | undefined>) => {
     setUseNewest(false);

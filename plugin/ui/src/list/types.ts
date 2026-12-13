@@ -116,6 +116,14 @@ export interface StatusConfig<T> {
 export interface ListFilter<T> {
   field: keyof T & string;
   label: string;
+  /**
+   * Values of the field that the list does not show at first, for example the type "Konto
+   * eröffnet" in a list of entries. The filter button has them as options. An item with one of
+   * these values shows when the search text has a clause of this field: the user selected the
+   * option, or typed `art:"konto eröffnet"`. Without such a clause, the count line and the search
+   * do not have these items. A list in which each item has such a value shows all items.
+   */
+  hiddenValues?: string[];
 }
 
 /** The result of an action that changed the items. ListTable shows it in a toast (ST-6). */

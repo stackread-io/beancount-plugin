@@ -69,7 +69,15 @@ import {
 import { formatCount, formatCountRange } from '../format';
 import { toEuiColumn, type ItemLink } from './columns';
 import { PAGE_SIZE_OPTIONS, loadPageSize, savePageSize } from './pageSize';
-import { executeQuery, fieldMatches, parseQuery, queryFields, setFieldValues, type ParsedQuery } from './querySyntax';
+import {
+  executeQuery,
+  fieldMatches,
+  parseQuery,
+  queryFields,
+  setFieldValues,
+  type ParsedQuery,
+  type QueryToken,
+} from './querySyntax';
 import type { ActionResult, Confirmation, ListConfig, ListFilter } from './types';
 import { SyntaxHelp, syntaxExamples } from './SyntaxHelp';
 import { useResultToast } from './useResultToast';
@@ -153,6 +161,31 @@ function filterValues<T>(config: ListConfig<T>, filter: ListFilter<T>, items: T[
     .map((value) => ({ value, label: value }));
 }
 
+/** The tokens of an empty search text. */
+const NO_TOKENS: never[] = [];
+
+/**
+ * The items that the list shows for a search: without the items that a filter hides at first
+ * (`ListFilter.hiddenValues`). A clause of the field of the filter in the search text shows them.
+ * If the filters hide each item, the list shows all items: it is not empty (ST-1).
+ */
+export function listedItems<T>(
+  config: ListConfig<T>,
+  items: T[],
+  tokens: Array<QueryToken<T>>,
+): T[] {
+  const hiding = (config.filters ?? []).filter(
+    (filter) =>
+      (filter.hiddenValues ?? []).length > 0 &&
+      !tokens.some((token) => token.type === 'clause' && token.field?.field === filter.field),
+  );
+  if (hiding.length === 0) return items;
+  const listed = items.filter(
+    (item) => !hiding.some((filter) => filter.hiddenValues!.includes(String(item[filter.field] ?? ''))),
+  );
+  return listed.length === 0 ? items : listed;
+}
+
 export function ListTable<T extends object>({
   config,
   items,
@@ -176,9 +209,15 @@ export function ListTable<T extends object>({
   const parsed = useMemo(() => parseQuery(search, fields), [search, fields]);
   // The table shows the result of the last search without an error. A ref, not a state: the
   // value follows `parsed` in the same render.
-  const lastValid = useRef<ParsedQuery | null>(null);
-  if (parsed.ok) lastValid.current = parsed.query;
-  const validQuery = lastValid.current;
+  const lastValid = useRef<{ query: ParsedQuery; tokens: Array<QueryToken<T>> } | null>(null);
+  if (parsed.ok) lastValid.current = { query: parsed.query, tokens: parsed.tokens };
+  const validQuery = lastValid.current?.query ?? null;
+  const validTokens = lastValid.current?.tokens;
+  // The items without the items that a filter hides at first (`hiddenValues`).
+  const listed = useMemo(
+    () => listedItems(config, items, validTokens ?? NO_TOKENS),
+    [config, items, validTokens],
+  );
   // The error shows after a pause, so that it does not show while the user types a clause.
   const [queryError, setQueryError] = useState<string | null>(null);
   const [openFilter, setOpenFilter] = useState<string | null>(null);
@@ -199,7 +238,11 @@ export function ListTable<T extends object>({
   // The syntax reference of the list (H-21). Its first example is the placeholder (H-20b).
   const [isHelpOpen, setIsHelpOpen] = useState(false);
   const helpLinkRef = useRef<HTMLButtonElement>(null);
-  const examples = useMemo(() => syntaxExamples(config, fields, items), [config, fields, items]);
+  // The examples come from the items that show at first, so that an example finds a row.
+  const examples = useMemo(
+    () => syntaxExamples(config, fields, listedItems(config, items, NO_TOKENS)),
+    [config, fields, items],
+  );
   // The details of a row open in the same place (PT-8). One flyout shows next to the list: the
   // reference closes when the details open, and the details close before the reference opens.
   const [isHelpPending, setIsHelpPending] = useState(false);
@@ -238,13 +281,13 @@ export function ListTable<T extends object>({
 
   // Search and sort in memory.
   const visibleItems = useMemo(() => {
-    const result = validQuery ? executeQuery(validQuery, items, fields, config.searchFields) : [...items];
+    const result = validQuery ? executeQuery(validQuery, listed, fields, config.searchFields) : [...listed];
     if (sort) {
       const sign = sort.direction === 'asc' ? 1 : -1;
       result.sort((a, b) => sign * compareValues(a[sort.field], b[sort.field]));
     }
     return result;
-  }, [items, validQuery, fields, sort, config.searchFields]);
+  }, [listed, validQuery, fields, sort, config.searchFields]);
 
   const total = visibleItems.length;
   const pageCount = Math.max(1, Math.ceil(total / pageSize));
