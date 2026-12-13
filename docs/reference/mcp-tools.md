@@ -39,7 +39,8 @@ the book does not change. If it passes, git records the change as a commit. Conc
 | Browser page | [`book_version`](#book_version) | No |
 
 Each tool except `book_location`, `set_book_location`, `create_book`, `create_demo_book`,
-`book_status`, `starter_chart` and `book_version` needs a book. Without a book, the tool stops with the message
+`book_status`, `starter_chart` and `book_version` needs a book. Without a book, the tool stops
+with the message
 "No book at <directory>. Create one with `create_book` (or the /beancount:init command)."
 
 ### Prompt and resource

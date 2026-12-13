@@ -363,6 +363,7 @@ plugin/.claude-plugin/plugin.json plugin manifest
 plugin/.mcp.json                  starts the server with `uv run`
 plugin/pyproject.toml             Python package (beancount-mcp)
 plugin/mcp/beancount_mcp/         the MCP server
+plugin/mcp/beancount_mcp/webui.py the HTTP entry point of the server for the page in the browser
 plugin/mcp/beancount_mcp/demo/    Testbücher, one directory for each target group
 plugin/mcp/beancount_importers/   bank importers (Bank Austria), also as beangulp importers
 plugin/commands/                  slash commands

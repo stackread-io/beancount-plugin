@@ -50,8 +50,8 @@ These guides need a terminal on your computer:
 These pages are for the curious. You do not need them to keep your book.
 
 - [MCP tools](reference/mcp-tools.md): the 26 tools that Claude calls for you.
-- [Environment variables](reference/environment.md): `BEANCOUNT_BOOK` and
-  `BEANCOUNT_DISABLE_LOAD_CACHE`.
+- [Environment variables](reference/environment.md): `BEANCOUNT_BOOK`,
+  `BEANCOUNT_UI_NO_BROWSER` and `BEANCOUNT_DISABLE_LOAD_CACHE`.
 
 ## Changelog
 

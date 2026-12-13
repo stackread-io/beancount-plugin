@@ -149,11 +149,15 @@ def test_a_token_stops_to_work_after_10_minutes(page):
     serve([], page, scenario, clock)
 
 
-def test_a_token_does_not_work_with_post(page):
+def test_only_get_uses_a_token(page):
     async def scenario(ui, client):
-        url = ui.new_url()
-        response = await client.post(url)
+        post, head = ui.new_url(), ui.new_url()
+        response = await client.post(post)
         assert response.status_code == 403 and "set-cookie" not in response.headers
+        # A HEAD (a link preview) does not use up the URL.
+        response = await client.head(head)
+        assert response.status_code == 403 and "set-cookie" not in response.headers
+        assert (await client.get(head)).status_code == 303
     serve([], page, scenario)
 
 
@@ -174,6 +178,22 @@ def test_a_discarded_url_does_not_work(page):
         ui.discard_url(url)
         assert (await client.get(url)).status_code == 403
     serve([], page, scenario)
+
+
+def test_a_failed_start_is_an_error_and_does_not_end_the_process(page):
+    async def main():
+        ui = webui.WebUi([], page)
+
+        async def broken(scope, receive, send):
+            raise ValueError("broken app")
+        ui.app = broken
+        try:
+            with pytest.raises(RuntimeError, match="did not start"):
+                await ui.start()
+            assert not ui.running
+        finally:
+            await ui.stop()
+    asyncio.run(main())
 
 
 # ------------------------------------------------------------------ Host and Origin ---
@@ -368,6 +388,20 @@ def test_open_ui_reports_a_browser_that_did_not_open(server, testbuch, page, mon
     assert codes == [403, 303]  # the URL that no browser opened does not work
 
 
+def test_book_version_does_not_walk_the_history(server, testbuch, monkeypatch):
+    walked: list[str] = []
+    real = os.walk
+
+    def walk(root):
+        for folder, folders, files in real(root):
+            walked.append(folder)
+            yield folder, folders, files
+    monkeypatch.setattr(webui.os, "walk", walk)
+    server.book_version()
+    assert str(testbuch) in walked
+    assert not [folder for folder in walked if ".git" in Path(folder).parts]
+
+
 # -------------------------------------------------------- one process: stdio and HTTP ---
 # The server process, with the page of the test as the package data.
 BOOTSTRAP = """
@@ -382,8 +416,8 @@ server.main()
 class Stdio:
     """A small MCP client over stdio. It keeps each line that the server writes to stdout."""
 
-    def __init__(self, page: Path) -> None:
-        env = {**os.environ, "BEANCOUNT_UI_NO_BROWSER": "1"}
+    def __init__(self, page: Path, env: dict[str, str] | None = None) -> None:
+        env = {**os.environ, **(env or {"BEANCOUNT_UI_NO_BROWSER": "1"})}
         self.process = subprocess.Popen(
             [sys.executable, "-c", BOOTSTRAP, str(page)], env=env, text=True, encoding="utf-8",
             stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr=subprocess.PIPE)
@@ -500,3 +534,36 @@ def test_the_process_ends_when_the_stdio_client_closes(stdio, isolated_home):
 def test_the_process_ends_without_a_call_of_open_ui(stdio):
     code, _, stderr = stdio.close(timeout=5)
     assert code == 0 and "Traceback" not in stderr, stderr
+
+
+FAKE_BROWSER = """
+import sys
+from pathlib import Path
+print("Opening in existing browser session.")
+print("a warning of the browser", file=sys.stderr)
+Path(sys.argv[1]).write_text(sys.argv[2], encoding="utf-8")
+"""
+
+
+def test_a_browser_that_prints_does_not_write_to_the_stdout_of_the_server(
+        page, isolated_home, tmp_path):
+    """The module webbrowser starts the browser command with the stdout of its process."""
+    script, opened = tmp_path / "browser.py", tmp_path / "opened-url"
+    script.write_text(FAKE_BROWSER, encoding="utf-8")
+    stdio = Stdio(page, {"BROWSER": f"{sys.executable} {script} {opened} %s"})
+    try:
+        make_testbuch(stdio, isolated_home)
+        result = stdio.tool("open_ui")["structuredContent"]
+        assert result["opened"] is True
+        browser_url = opened.read_text(encoding="utf-8")
+        assert browser_url != result["url"]
+        assert httpx.get(browser_url, timeout=10).status_code == 303
+        stdio.tool("book_version")
+        code, rest, stderr = stdio.close()
+    finally:
+        stdio.process.kill()
+        stdio.process.wait()
+    assert code == 0
+    for line in stdio.lines + rest.splitlines():
+        assert json.loads(line)["jsonrpc"] == "2.0", line
+    assert "browser" not in stderr

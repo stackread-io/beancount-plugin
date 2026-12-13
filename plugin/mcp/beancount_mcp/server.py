@@ -15,6 +15,8 @@ from __future__ import annotations
 import asyncio
 import json
 import os
+import subprocess
+import sys
 import sysconfig
 from datetime import date
 from pathlib import Path
@@ -817,13 +819,28 @@ def book_version() -> webui.BookVersion:
 HTTP_TOOLS = [book_version]
 
 
-def _open_in_browser(url: str) -> bool:
-    import webbrowser
+_OPEN_BROWSER = "import sys, webbrowser; sys.exit(0 if webbrowser.open(sys.argv[1]) else 1)"
+BROWSER_SECONDS = 10
 
+
+def _open_in_browser(url: str) -> bool:
+    """Open `url` in the browser. True when the browser started.
+
+    A helper process calls the module webbrowser, with no stream of this
+    process: a browser command inherits stdout, and stdout is the stdio
+    transport. A browser command that does not return (a browser in the
+    terminal, or BROWSER without "&") keeps the helper alive: it counts as started.
+    """
     try:
-        return bool(webbrowser.open(url))
-    except Exception:  # no browser, or the browser did not start
+        helper = subprocess.Popen(
+            [sys.executable, "-c", _OPEN_BROWSER, url], stdin=subprocess.DEVNULL,
+            stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+    except OSError:
         return False
+    try:
+        return helper.wait(BROWSER_SECONDS) == 0
+    except subprocess.TimeoutExpired:
+        return True
 
 
 @mcp.tool(**_tool("Open the book in the browser", 'read', destructive=False, idempotent=False))

@@ -20,6 +20,7 @@ from __future__ import annotations
 
 import asyncio
 import hashlib
+import os
 import secrets
 import socket
 import time
@@ -102,33 +103,38 @@ def page_dir() -> Path | None:
     return None
 
 
-def _files_digest(root: Path, skip: Callable[[Path], bool]) -> str:
-    """A hash of the name, the change time and the size of each file under `root`."""
-    digest = hashlib.sha256()
-    for path in sorted(root.rglob("*")):
-        relative = path.relative_to(root)
-        if skip(relative):
-            continue
-        try:
-            stat = path.stat()
-        except OSError:  # the file went away during the walk
-            continue
-        if not path.is_file():
-            continue
-        digest.update(f"{relative.as_posix()}\0{stat.st_mtime_ns}\0{stat.st_size}\n".encode())
-    return digest.hexdigest()[:16]
+def _files_digest(root: Path, skip_top: tuple[str, ...] = (), skip_suffix: str = "") -> str:
+    """A hash of the name, the change time and the size of each file under `root`.
+
+    The walk does not enter the folders `skip_top` of `root`: the folder .git of a book grows
+    with each change, and the page asks for the version each 5 seconds.
+    """
+    lines = []
+    for folder, folders, files in os.walk(root):
+        if folder == str(root):
+            folders[:] = [name for name in folders if name not in skip_top]
+        for name in files:
+            if skip_suffix and name.endswith(skip_suffix):
+                continue
+            path = Path(folder, name)
+            try:
+                stat = path.stat()
+            except OSError:  # the file went away during the walk
+                continue
+            lines.append(
+                f"{path.relative_to(root).as_posix()}\0{stat.st_mtime_ns}\0{stat.st_size}\n")
+    return hashlib.sha256("".join(sorted(lines)).encode()).hexdigest()[:16]
 
 
 def book_version(root: Path) -> str:
     """The version of the book in `root`. It changes with each change of a file of the book."""
-    return _files_digest(
-        root, lambda rel: rel.parts[0] in _NOT_IN_VERSION or rel.name.endswith(_CACHE_SUFFIX))
+    return _files_digest(root, _NOT_IN_VERSION, _CACHE_SUFFIX)
 
 
 def build_id() -> str:
     """The version of the built page. Empty when no build exists."""
     directory = page_dir()
-    return _files_digest(directory, lambda rel: False) if directory else ""
+    return _files_digest(directory) if directory else ""
 
 
 # ------------------------------------------------------------------------- endpoint ---
@@ -146,10 +152,15 @@ class WebUi:
         self._tokens: dict[str, float] = {}  # token → the time when it stops to work
         self._task: asyncio.Task | None = None
         self._server: uvicorn.Server | None = None
+        self._start_error: BaseException | None = None
         self._socket = socket.socket(socket.AF_INET, socket.SOCK_STREAM)
-        self._socket.bind((HOST, 0))  # a free port
-        self.port: int = self._socket.getsockname()[1]
-        self.app = self._build_app(tools, directory)
+        try:
+            self._socket.bind((HOST, 0))  # a free port
+            self.port: int = self._socket.getsockname()[1]
+            self.app = self._build_app(tools, directory)
+        except BaseException:
+            self._socket.close()
+            raise
 
     @property
     def host(self) -> str:
@@ -214,7 +225,8 @@ class WebUi:
         is_get = request.method in ("GET", "HEAD")
         token = request.query_params.get("token")
         if token is not None:
-            if is_get and self._use_token(token):
+            # Only GET uses a token: a HEAD of a link preview must not use up the URL.
+            if request.method == "GET" and self._use_token(token):
                 # The redirect removes the token from the address bar and the history entry.
                 response = RedirectResponse("/", status_code=303)
                 response.set_cookie(
@@ -237,14 +249,21 @@ class WebUi:
             self.app, log_config=None, access_log=False, lifespan="on",
             timeout_graceful_shutdown=STOP_SECONDS, server_header=False)
         self._server = uvicorn.Server(config)
-        self._task = asyncio.get_running_loop().create_task(
-            self._server.serve(sockets=[self._socket]))
+        self._task = asyncio.get_running_loop().create_task(self._serve())
         while not self._server.started:
             if self._task.done():
                 self._socket.close()
-                error = self._task.exception()
-                raise RuntimeError(f"The HTTP server of the page did not start: {error}")
+                cause = self._start_error or "uvicorn stopped during its start"
+                raise RuntimeError(f"The HTTP server of the page did not start: {cause!r}")
             await asyncio.sleep(0.01)
+
+    async def _serve(self) -> None:
+        # uvicorn calls sys.exit when its startup fails. Without this catch, the SystemExit ends
+        # the MCP process.
+        try:
+            await self._server.serve(sockets=[self._socket])
+        except (Exception, SystemExit) as error:
+            self._start_error = error
 
     async def stop(self) -> None:
         """Stop the HTTP server and wait for its end."""
