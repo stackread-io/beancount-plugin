@@ -165,7 +165,9 @@ The result of a tool is a JSON object:
 | `protocol_version` | The revision of the protocol that the client asked for. |
 | `capabilities` | The capabilities that the client declared. |
 | `sampling_declared` | `true` when `capabilities` has `sampling`. |
+| `request.prompt`, `request.content_type` | The question of the request, and `text` or `image`. |
 | `request.status` | `answer`, `error`, `timeout` or `not_sent`. |
+| `request.reason` | For the status `not_sent`. |
 | `request.model`, `request.answer`, `request.stop_reason` | For the status `answer`. |
 | `request.error_code`, `request.error_message` | For the status `error`. |
 | `request.seconds` | The time from the request to the answer or the error. |
