@@ -15,6 +15,7 @@ type Shape = Record<string, Check>;
 
 const isNumber: Check = (value) => typeof value === 'number' && Number.isFinite(value);
 const isText: Check = (value) => typeof value === 'string';
+const isFilledText: Check = (value) => typeof value === 'string' && value.length > 0;
 const isWhole = (from: number, to: number): Check => (value) =>
   Number.isInteger(value) && (value as number) >= from && (value as number) <= to;
 const isDate: Check = (value) =>
@@ -52,7 +53,7 @@ const POSTING: Shape = { account: isText, amount: isOptional(isNumber), currency
 const hasAmountAndCurrency = (posting: Record<string, unknown>): boolean =>
   (posting.amount === undefined) === (posting.currency === undefined);
 const ENTRY: Shape = {
-  id: isText,
+  id: isFilledText,
   date: isDate,
   type: isOneOf(ENTRY_TYPES),
   flag: isOptional(isOneOf(ENTRY_FLAGS)),
@@ -87,13 +88,20 @@ function firstWrongItem(items: unknown, list: string, shape: Shape): string | nu
   return null;
 }
 
-/** The first posting of the entries that does not match the type `Posting`, or `null`. */
+/**
+ * The first part of the entries that does not match the types `Entry` and `Posting`, or `null`.
+ * A transaction has a flag, each other entry has none. An entry that is not a transaction has
+ * exactly one posting: its account.
+ */
 function firstWrongPosting(entries: Array<Record<string, unknown>>): string | null {
   for (const [index, entry] of entries.entries()) {
+    const isTransaction = entry.type === 'transaction';
+    if (isTransaction !== (entry.flag !== undefined)) return `entries[${index}].flag`;
     const list = `entries[${index}].postings`;
     const wrong = firstWrongItem(entry.postings, list, POSTING);
     if (wrong) return wrong;
     const postings = entry.postings as Array<Record<string, unknown>>;
+    if (!isTransaction && postings.length !== 1) return list;
     const half = postings.findIndex((posting) => !hasAmountAndCurrency(posting));
     if (half >= 0) return `${list}[${half}].currency`;
   }

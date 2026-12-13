@@ -3,7 +3,7 @@ import { categoryRows, hasBudget, hasTransactions } from '../report/model';
 import { entriesOfAccount, entriesOfPeriod } from '../report/entries';
 import { parseLocalBook } from '../report/localBook';
 import { DEMO_HOUSEHOLD_TODAY, demoHousehold } from './haushalt';
-import { DEMO_CLOSED_ACCOUNT, DEMO_GIRO } from './journal';
+import { DEMO_CLOSED_ACCOUNT, DEMO_GIRO, DEMO_OPENING_ACCOUNT } from './journal';
 
 describe('demoHousehold', () => {
   it('gives the same book on each load', () => {
@@ -64,10 +64,20 @@ describe('demoHousehold', () => {
   it('has one transaction entry for each transaction of the report, with 2 postings that add up to 0', () => {
     const book = demoHousehold();
     const kinds = new Map(book.categories.map((category) => [category.account, category.kind]));
-    const transactions = book.entries.filter((entry) => entry.type === 'transaction');
+    const labels = new Map(book.categories.map((category) => [category.account, category.label]));
+    const [opening, ...transactions] = book.entries.filter((entry) => entry.type === 'transaction');
+    // The first transaction gives the current account the opening balance of the report.
+    expect([opening.date < '2026-01-01', opening.postings]).toEqual([
+      true,
+      [
+        { account: DEMO_GIRO, amount: book.openingBalance, currency: 'EUR' },
+        { account: DEMO_OPENING_ACCOUNT, amount: -book.openingBalance, currency: 'EUR' },
+      ],
+    ]);
     expect(transactions).toHaveLength(book.transactions.length);
     transactions.forEach((entry, index) => {
       const source = book.transactions[index];
+      expect(entry.text).toBe(labels.get(source.account));
       const [category, giro] = entry.postings;
       expect(entry.postings).toHaveLength(2);
       expect([entry.date, entry.payee, category.account, giro.account]).toEqual([source.date, source.payee, source.account, DEMO_GIRO]);
@@ -87,8 +97,12 @@ describe('demoHousehold', () => {
       ['02', '03', '04', '05', '06', '07', '08', '09', '10', '11', '12'].map((month) => `${month}-01`),
     );
     for (const check of checks) {
-      const before = entriesOfAccount(book.entries, DEMO_GIRO).filter((entry) => entry.type === 'transaction' && entry.date < check.date);
-      const sum = before.reduce((total, entry) => total + entry.postings.find((posting) => posting.account === DEMO_GIRO)!.amount!, book.openingBalance);
+      // The balance at the start of the day: the postings of each transaction before the check in the list.
+      const before = book.entries.slice(0, book.entries.indexOf(check));
+      expect(before.every((entry) => entry.date < check.date)).toBe(true);
+      const sum = entriesOfAccount(before, DEMO_GIRO)
+        .filter((entry) => entry.type === 'transaction')
+        .reduce((total, entry) => total + entry.postings.find((posting) => posting.account === DEMO_GIRO)!.amount!, 0);
       expect(check.postings).toEqual([{ account: DEMO_GIRO, amount: Math.round(sum * 100) / 100, currency: 'EUR' }]);
     }
   });

@@ -74,7 +74,7 @@ export interface Posting {
 
 /** One entry of the book: a transaction, a balance check, a note, a document, an opened or a closed account. */
 export interface Entry {
-  /** The key of the entry in the book. */
+  /** The key of the entry in the book. Not empty. */
   id: string;
   /** ISO date "2026-11-18". */
   date: string;
@@ -85,7 +85,7 @@ export interface Entry {
   payee: string;
   /** The narration of a transaction, the comment of a note, the file name of a document, else "". */
   text: string;
-  /** A transaction: each posting. Each other type: one posting with the account of the entry. */
+  /** A transaction: each posting. Each other type: exactly one posting with the account of the entry. */
   postings: Posting[];
 }
 
@@ -110,7 +110,9 @@ export interface Book {
   schedules: Schedule[];
   notes: Note[];
   /**
-   * Each entry of the book, of all years and all accounts, in the order of the dates.
+   * Each entry of the book, of all years and all accounts, in the order of the dates. On one
+   * day, an opened account and a balance check are before the transactions: a balance check
+   * tells the balance at the start of its day.
    * `transactions` has the form of the report. `entries` has the data of the book.
    */
   entries: Entry[];

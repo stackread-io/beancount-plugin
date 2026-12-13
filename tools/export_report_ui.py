@@ -44,8 +44,8 @@ The file has the shape of the type `Book` in plugin/ui/src/report/types.ts:
 - entries: one item for each transaction, `balance`, `note`, `document`, `open` and `close` of the
   book, in the order of the dates. The list has all years and all accounts: `--year`, `--today`
   and `--depth` do not change it. The tool does not write `pad`, `custom`, `query`, `price` and
-  `commodity`, and not the transaction that Beancount makes for a `pad`. Each item has an id (a
-  hash of the entry), the date, the type, the payee and a text: the narration of a transaction,
+  `commodity`, and not a transaction with the flag "P": Beancount makes it for a `pad`. Each item
+  has an id (a hash of the entry: it stays the same until the entry changes), the date, the type, the payee and a text: the narration of a transaction,
   the comment of a `note`, the file name of a `document` without its folder, else "". A
   transaction has its flag: "*", or "!" for each other flag. `postings` has each posting of a
   transaction with the full account, the units and their currency, with the sign of the book. A
@@ -71,7 +71,7 @@ from decimal import Decimal
 from pathlib import Path
 
 from beancount import loader
-from beancount.core import compare, convert, data
+from beancount.core import compare, convert, data, flags
 
 _ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(_ROOT / "plugin" / "mcp"))
@@ -334,7 +334,7 @@ ENTRY_TYPES = {
     data.Close: "close",
 }
 # The flag of the transaction that Beancount makes for a `pad`.
-PAD_FLAG = "P"
+PAD_FLAG = flags.FLAG_PADDING
 
 
 def number(value: Decimal) -> float:
@@ -349,7 +349,6 @@ def _postings(entry) -> list[dict]:
             {"account": posting.account, "amount": number(posting.units.number),
              "currency": posting.units.currency}
             for posting in entry.postings
-            if isinstance(getattr(posting.units, "number", None), Decimal)
         ]
     if isinstance(entry, data.Balance):
         return [{"account": entry.account, "amount": number(entry.amount.number),
@@ -367,7 +366,10 @@ def book_entries(entries, notes: list[str]) -> list[dict]:
         if kind is None or (kind == "transaction" and entry.flag == PAD_FLAG):
             continue
         # The same entry twice in the book has the same hash: the second id gets a number.
-        key = compare.hash_entry(entry, exclude_meta=True)[:12]
+        # The hash of a document uses the file name without its folder: the id stays the same when
+        # the book moves to another folder.
+        hashed = entry._replace(filename=Path(entry.filename).name) if kind == "document" else entry
+        key = compare.hash_entry(hashed, exclude_meta=True)[:12]
         ids[key] += 1
         item = {
             "id": key if ids[key] == 1 else f"{key}-{ids[key]}",

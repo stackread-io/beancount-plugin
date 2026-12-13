@@ -7,6 +7,7 @@ from __future__ import annotations
 import datetime as dt
 import importlib.util
 import json
+import shutil
 import subprocess
 import sys
 from decimal import Decimal
@@ -400,6 +401,28 @@ def test_fixture_book_has_the_event_the_note_the_document_and_the_close_and_no_p
     on_pad_day = [item for item in entries_of(book, "transaction") if item["date"] == "2022-01-01"]
     assert [item["text"] for item in on_pad_day] == ["Eröffnung Sparbuch Max Muster"]
     assert len({item["id"] for item in book["entries"]}) == len(book["entries"])
+
+
+def test_ids_stay_the_same_when_the_book_moves_to_another_folder(tmp_path):
+    copy = tmp_path / "copy"
+    shutil.copytree(FIXTURE_BOOK.parent, copy)
+    here = tool.export(FIXTURE_BOOK, FIXTURE_BANK).book["entries"]
+    there = tool.export(copy / "main.beancount", FIXTURE_BANK).book["entries"]
+    assert [item["id"] for item in there] == [item["id"] for item in here]
+    assert there == here
+
+
+def test_entries_of_one_day_have_the_order_of_beancount(write_book):
+    day = (
+        '2026-06-01 note Assets:Sparkonto "Zinsen"\n'
+        + txn("2026-06-01", "Kino", "Expenses:Freizeit", "12.00")
+        + "2026-06-01 balance Assets:Sparkonto 1000.00 EUR\n"
+        + "2026-06-01 open Assets:Bargeld EUR\n"
+    )
+    book = run(write_book(household(day))).book
+    types = [item["type"] for item in book["entries"] if item["date"] == "2026-06-01"]
+    # An opened account and a balance check are first. The other entries keep the order of the file.
+    assert types == ["open", "balance", "note", "transaction"]
 
 
 def test_fixture_book_keeps_the_currency_of_a_posting():
