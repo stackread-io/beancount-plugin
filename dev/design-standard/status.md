@@ -44,6 +44,16 @@ Use the same six levels and colors for both, everywhere in the product.
     and the dark mode. In the light mode, the dot is a darker shade of the color of the level.
   - Give the status badge the named badge color of the level. HS-0 has no named color: use the
     gray `default` badge. The text of the badge reaches 4.5:1.
+- **HS-10** A page that shows data which changes outside the page keeps its data current
+  ([ADR 0010](../adr/0010-browser-ui-on-the-mcp-server.md), Q20, Q21). Example: Claude changes the
+  book in the chat while the page is open.
+  - Load the data again without a click when the source changes. Do not show a toast for this
+    (ST-7).
+  - Keep the search, the sort and the open row when the data loads again.
+  - When the source gives no answer after the first load, keep the last data on the page. Show an
+    error banner (E-16) that tells that the page shows the last data. Show the banner only while
+    the page shows data.
+  - When the first load fails, show an error page (E-15), not the banner.
 
 ## 15. Trees and nested drag and drop
 

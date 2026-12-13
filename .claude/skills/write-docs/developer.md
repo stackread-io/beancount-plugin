@@ -26,10 +26,10 @@ All developer text is in English and follows the
 
 ## Entry for developers
 
-`dev/README.md` is the entry for developers. It has these sections: development workflow, install for
-development, start the server, tests, docs site, Testbücher, test data from real exports,
-acceptance test, structure of the repository. Each section is short and links to the home of its
-details: the skill, the standard, the ADR, the tool.
+`dev/README.md` is the entry for developers. It has these sections: development workflow,
+architecture, install for development, start the server, tests, docs site, Testbücher, test data
+from real exports, acceptance test, structure of the repository. Each section is short and links
+to the home of its details: the skill, the standard, the ADR, the tool.
 
 When a change adds a file or a folder that a developer must know, add one line to the structure of
 the repository.
@@ -158,6 +158,10 @@ The diagrams of `dev/` follow the method of `diagram-design`
 - The source is an HTML file: `dev/<name>.html`. The rendered image is `dev/<name>.png` next to
   it. Commit both.
 - After each change of the source, render the PNG again and look at it.
+- The architecture diagrams are `dev/architecture.html`, `dev/architecture-interfaces.html` and
+  one `dev/sequence-<use case>.html` for each use case. The section "Architecture" of
+  `dev/README.md` lists each one with its state. A diagram of a part that is not built says
+  "Planned" and names the spec.
 - Each text in the diagram uses the names of the source of truth. `dev/workflow.html` shows each
   step of `develop/SKILL.md` with its number and name. `tests/test_design_docs.py` checks this.
 
