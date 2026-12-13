@@ -26,6 +26,9 @@ The changes of the plugin that you can see, for each release. The newest release
   to the last full month. See [`create_demo_book`](reference/mcp-tools.md#create_demo_book).
 - The guide [Try the plugin with a Testbuch](guides/try-the-plugin-with-a-testbuch.md): try
   the commands on example data, then go back to your own book.
+- Drafts of a plan: Claude can store a proposal for a plan as a draft, list the drafts and
+  delete one. A draft does not change the book. See
+  [`save_plan_proposal`](reference/mcp-tools.md#save_plan_proposal).
 
 ### Changed
 
