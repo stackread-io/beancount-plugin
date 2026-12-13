@@ -16,6 +16,7 @@ export type Severity = 'unknown' | 'good' | 'neutral' | 'warning' | 'risk' | 'da
  * format function (PG-4 to PG-7, CR-6):
  * - `text`: left, the width of the column configuration.
  * - `amount`: right, `formatAmount`, tabular numerals. A cell without a value (`null`) is empty.
+ *   With `currency`: `formatCurrencyAmount` (F-6).
  * - `wholeAmount`: right, `formatWholeAmount`, tabular numerals: the sum of a category in a period
  *   (F-5).
  * - `signedAmount`: right, `formatSignedAmount` in whole euros, tabular numerals: a difference
@@ -88,6 +89,12 @@ export interface ListColumn<T> {
    * account name (F-12). A cell without a text for the tooltip has no tooltip.
    */
   tooltip?: (item: T) => string | undefined;
+  /**
+   * Only for `amount`: the currency of the amount of one item, as an ISO code. The cell then uses
+   * `formatCurrencyAmount`: "1.234,56 €" for "EUR", else the ISO code after the number (F-6).
+   * Without it, the amount is in euro.
+   */
+  currency?: (item: T) => string;
 }
 
 /** The text and the severity of one value of the status field. */

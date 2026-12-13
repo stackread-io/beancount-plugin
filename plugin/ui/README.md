@@ -202,15 +202,16 @@ an other account.
 | Column | Value |
 | --- | --- |
 | "Datum" | The date of the transaction. |
-| "Empfänger" | The payee. Without a payee: the narration. Without both: "Ohne Empfänger". The cell is the link that opens the details. |
+| "Empfänger" | The payee. Without a payee: the narration. Without both: "Ohne Empfänger". The cell is the link that opens the details. The field "Empfänger" of the details shows only the payee, or "Keiner". |
 | "Kategorie" | The label of the one other account from `accountLabels()`, with the full account in a tooltip (F-12). "Mehrere Kategorien" for 2 or more other accounts. "Umbuchung" for a transfer: a transaction with postings only on own accounts. |
 | "Notiz" | The narration. The column is hidden when the list opens. |
 | "Schlagwörter" | The tags. |
 | "Status" | "Offen" for the flag `!`, "Gebucht" for each other flag. |
 | "Betrag" | The sum of the postings on own accounts in the operating currency of the book. An outflow is negative (F-3). A transfer shows the amount of its first posting in the operating currency as an absolute value. Without such a posting in the operating currency, the cell is empty: the page does not convert a currency (F-6). |
 
-The column "Betrag" uses `formatAmount()` and shows the euro sign. A book with a different
-operating currency shows the same sign in this column.
+The column "Betrag" gives its `amount` column the operating currency of the book (`currency` of
+`ListColumn`). A book with a different operating currency than the euro shows the ISO code after
+the number (F-6).
 
 `BuchungDetails` in `src/app/BuchungDetails.tsx` shows one transaction in `DetailFlyout` (PT-8),
 with the tab "Übersicht" only (spec #71, Q9): the status, the amount, the category, the fields

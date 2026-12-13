@@ -134,3 +134,11 @@ describe('transactionRows (spec #71, Q8)', () => {
     expect(buchungenConfig.texts.firstUse.action).toBeUndefined();
   });
 });
+
+describe('column "Betrag" (F-6)', () => {
+  it('gives the amount column the operating currency of the book, and the euro for a book without one', () => {
+    const column = buchungenConfig.columns.find((item) => item.field === 'amount')!;
+    expect(column.currency!(row({}, 'USD'))).toBe('USD');
+    expect(column.currency!(row({}, ''))).toBe('EUR');
+  });
+});

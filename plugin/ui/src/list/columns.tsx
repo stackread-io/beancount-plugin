@@ -20,7 +20,7 @@ import {
   EuiToolTip,
   type EuiBasicTableColumn,
 } from '@elastic/eui';
-import { formatAmount, formatCount, formatDate, formatMonth, formatSignedAmount, formatWholeAmount } from '../format';
+import { formatAmount, formatCurrencyAmount, formatCount, formatDate, formatMonth, formatSignedAmount, formatWholeAmount } from '../format';
 import { ChangeIndicator } from '../trend/ChangeIndicator';
 import { Sparkline } from '../trend/Sparkline';
 import type { ColumnType, ListColumn, Severity, StatusConfig } from './types';
@@ -155,13 +155,22 @@ export function toEuiColumn<T extends object>(
   } as const;
 
   switch (column.type) {
-    case 'amount':
+    case 'amount': {
+      // F-6: an amount in a currency that is not the euro shows the ISO code after the number.
+      const { currency } = column;
       return {
         ...base,
         // An amount without a value gives an empty cell, for example no balance after a paid payment.
-        render: (value: number | null | undefined) =>
-          value === null || value === undefined ? '' : <span style={tabularNums}>{formatAmount(value)}</span>,
+        render: (value: number | null | undefined, item: T) =>
+          value === null || value === undefined ? (
+            ''
+          ) : (
+            <span style={tabularNums}>
+              {currency ? formatCurrencyAmount(value, currency(item)) : formatAmount(value)}
+            </span>
+          ),
       };
+    }
     case 'wholeAmount':
       return { ...base, render: (value: number) => <span style={tabularNums}>{formatWholeAmount(value)}</span> };
     case 'signedAmount':

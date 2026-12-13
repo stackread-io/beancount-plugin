@@ -29,7 +29,7 @@ export const MANY_CATEGORIES = 'Mehrere Kategorien';
 /** The text of a row without a payee and without a narration: the link of the row needs a text. */
 export const NO_PAYEE = 'Ohne Empfänger';
 /** HS-3: the warning status tells where the user repairs the object. */
-export const OPEN_TOOLTIP = 'Das Buch markiert die Buchung als offen. Prüfe die Buchung im Chat.';
+export const OPEN_TOOLTIP = 'Das Haushaltsbuch markiert die Buchung als offen. Prüfe die Buchung im Chat.';
 
 /** One posting of a row, for the details. */
 export interface PostingRow {
@@ -47,6 +47,8 @@ export interface BuchungRow {
   date: string;
   /** The payee. Without a payee: the narration. Without both: "Ohne Empfänger". */
   payee: string;
+  /** The payee of the book, for the details. Empty when the transaction has none. */
+  payeeName: string;
   /** The label of the category (F-12), "Umbuchung" or "Mehrere Kategorien". */
   category: string;
   /** The full account of the category, for its tooltip. Empty without one category account. */
@@ -103,6 +105,7 @@ export function transactionRows(list: TransactionList): BuchungRow[] {
       id: transaction.id,
       date: transaction.date,
       payee: transaction.payee || transaction.narration || NO_PAYEE,
+      payeeName: transaction.payee,
       category: isTransfer ? TRANSFER : categories.length > 1 ? MANY_CATEGORIES : (labels.get(categories[0]) ?? categories[0]),
       account: categories.length === 1 ? categories[0] : '',
       amount: amountOf(own, isTransfer, list.operating_currency),
@@ -146,7 +149,8 @@ export const buchungenConfig: ListConfig<BuchungRow> = {
     { field: 'memo', name: 'Notiz', type: 'text', widthEm: 10, sortable: false, visible: false },
     { field: 'tags', name: 'Schlagwörter', type: 'tags', widthEm: 10 },
     { field: 'status', name: 'Status', type: 'status' },
-    { field: 'amount', name: 'Betrag', type: 'amount' },
+    // F-6: a book with a different operating currency shows its ISO code after the number.
+    { field: 'amount', name: 'Betrag', type: 'amount', currency: (row) => row.currency || 'EUR' },
   ],
   // The payee is the link that opens the details of the row (PT-8).
   linkField: 'payee',

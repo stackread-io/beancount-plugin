@@ -1,7 +1,7 @@
 // Details of one transaction of the book in DetailFlyout (PT-8), for the page "Buchungen".
 // EUI pages (read December 2026, CR-15, IM-1): components/containers/flyout/ (DetailFlyout has
 // the push flyout with `aria-labelledby`, the header, the body and the focus),
-// components/tabular-content/tables/basic-table/ (the table of the postings: `tableCaption`,
+// components/tables/basic/ (the table of the postings: `tableCaption`,
 // `align: 'right'` for amounts), components/display/health/ and components/display/badge/ (the
 // status and the tags come from DetailFlyout and the list: a color with a text).
 // Rules: spec #71 Q9 (the tab "Übersicht" only, no tab "Verlauf"), Q7 (no write action: no
@@ -19,6 +19,8 @@ import type { BuchungRow, PostingRow } from './buchungen';
 const tabularNums = { fontVariantNumeric: 'tabular-nums', whiteSpace: 'nowrap' } as const;
 
 const NONE = 'Keine';
+/** The field "Empfänger" of a transaction without a payee. */
+const NO_PAYEE_FIELD = 'Keiner';
 
 /** The text of an amount that the book does not have in the operating currency. */
 export function noAmountText(currency: string): string {
@@ -77,7 +79,7 @@ export function BuchungDetails({ buchung, status, onClose, returnFocusTo }: Buch
           title: 'Felder',
           items: [
             { title: 'Datum', description: formatDate(buchung.date) },
-            { title: 'Empfänger', description: buchung.payee },
+            { title: 'Empfänger', description: buchung.payeeName || NO_PAYEE_FIELD },
             { title: 'Notiz', description: buchung.memo || NONE },
             { title: 'Schlagwörter', description: buchung.tags.length > 0 ? buchung.tags.join(', ') : NONE },
           ],

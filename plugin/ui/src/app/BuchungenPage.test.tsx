@@ -242,6 +242,28 @@ describe('details of a transaction (spec #71, Q9)', () => {
     expect(details.getByText('−180,00 USD')).toBeInTheDocument();
   });
 
+  it('shows the amounts of a book in a different operating currency with the ISO code, in the list and in the details (F-6)', async () => {
+    const source = new FakeSource();
+    source.transactionsAnswer = transactionList(
+      [transaction({ id: 'usd2', postings: [posting('Expenses:Food', 64.37, 'USD'), posting('Assets:Checking', -64.37, 'USD')] })],
+      'USD',
+    );
+    renderApp(source, '#buchungen/usd2');
+    await waitFor(() => expect(flyout()).not.toBeNull());
+    // The row, the key fact and the posting of the bank account.
+    expect(screen.getAllByText('−64,37 USD')).toHaveLength(3);
+    expect(screen.queryByText(/€/)).not.toBeInTheDocument();
+  });
+
+  it('shows only the payee of the book in the field "Empfänger"', async () => {
+    renderApp(sourceWithBook(), '#buchungen/ccc333');
+    await waitFor(() => expect(flyout()).not.toBeNull());
+    const details = within(flyout()!);
+    expect(details.getByRole('heading', { name: 'Sparen', level: 2 })).toBeInTheDocument();
+    expect(details.getByText('Keiner')).toBeInTheDocument();
+    expect(details.getAllByText('Sparen')).toHaveLength(2);
+  });
+
   it('shows no details for an id that the book does not have', async () => {
     renderApp(sourceWithBook(), '#buchungen/unbekannt');
     expect(await screen.findByText('1–3 von 3 Buchungen')).toBeInTheDocument();
