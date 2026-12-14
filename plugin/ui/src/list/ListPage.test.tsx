@@ -41,16 +41,32 @@ function renderPage(pageConfig: ListConfig<Row>, items: Row[] = rows) {
   );
 }
 
-describe('ListPage empty state (ST-3)', () => {
+describe('ListPage empty state (ST-3, PG-1, spec #136 R9)', () => {
   const section = () => screen.getByRole('main').querySelector('section');
 
-  it('centers the empty state of a list without rows vertically and horizontally', () => {
-    renderPage(config(), []);
+  it('shows only the centered empty state for a list without rows: no page header', () => {
+    renderPage(config({ headerActions: { primary: { label: 'Eintrag anlegen', onClick: () => undefined } } }), []);
     expect(screen.getByRole('heading', { name: 'Noch keine Einträge' }).closest('section')).toBe(section());
     expect(section()?.className).toMatch(/euiPageSection-grow.*center/);
+    expect(screen.getByText('Nach dem Import stehen die Einträge hier.')).toBeInTheDocument();
+    expect(screen.queryByRole('heading', { name: 'Einträge', level: 1 })).not.toBeInTheDocument();
+    expect(screen.queryByText('Alle Einträge des Testbuchs.')).not.toBeInTheDocument();
+    // The buttons of the page header go with the header.
+    expect(screen.queryByRole('button')).not.toBeInTheDocument();
   });
 
-  it('keeps a list with rows and a list that loads at the top', () => {
+  it('shows the action of the first use as the one primary button', () => {
+    const onClick = vi.fn();
+    const withAction = config();
+    withAction.texts = { ...withAction.texts, firstUse: { ...withAction.texts.firstUse, action: { label: 'Kontoauszug importieren', onClick } } };
+    renderPage(withAction, []);
+    const button = screen.getByRole('button', { name: 'Kontoauszug importieren' });
+    expect(button.className).toMatch(/fill/);
+    fireEvent.click(button);
+    expect(onClick).toHaveBeenCalledOnce();
+  });
+
+  it('keeps the page header for a list with rows and for a list that loads, at the top', () => {
     renderPage(config());
     expect(section()?.className).not.toMatch(/center|grow/);
     cleanup();
@@ -59,7 +75,31 @@ describe('ListPage empty state (ST-3)', () => {
         <ListPage config={config()} items={[]} isLoading />
       </EuiPageTemplate>,
     );
+    expect(screen.getByRole('heading', { name: 'Einträge', level: 1 })).toBeInTheDocument();
     expect(section()?.className).not.toMatch(/center|grow/);
+  });
+});
+
+describe('ListPage callout (E-13, spec #136 F4)', () => {
+  it('shows the callout between the page header and the list', () => {
+    renderWithEui(
+      <EuiPageTemplate>
+        <ListPage config={config()} items={rows} callout={<p>Hinweis zur Liste</p>} />
+      </EuiPageTemplate>,
+    );
+    const callout = screen.getByText('Hinweis zur Liste');
+    const header = screen.getByRole('heading', { name: 'Einträge', level: 1 });
+    expect(header.compareDocumentPosition(callout) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    expect(callout.compareDocumentPosition(screen.getByRole('table')) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+  });
+
+  it('does not show the callout on a page without rows', () => {
+    renderWithEui(
+      <EuiPageTemplate>
+        <ListPage config={config()} items={[]} callout={<p>Hinweis zur Liste</p>} />
+      </EuiPageTemplate>,
+    );
+    expect(screen.queryByText('Hinweis zur Liste')).not.toBeInTheDocument();
   });
 });
 

@@ -183,8 +183,8 @@ The base for all lists. The data type sets the content with one configuration ob
 filters, statuses and actions.
 
 - **Structure:** `ListPage` has the page header (title, optional description of one sentence,
-  actions with one primary button at the right end, CR-8, PG-1), an optional metric row and
-  `ListTable`. `ListTable` has, from top to bottom:
+  actions with one primary button at the right end, CR-8, PG-1), an optional callout, an optional
+  metric row and `ListTable`. `ListTable` has, from top to bottom:
   1. Toolbar: search field, filter buttons with the count of options, "Filter zurücksetzen" when
      the search is not empty (FL-9), "Spalten auswählen". The search field reads the search syntax
      `feld:wert`, for example `empfänger:supermarkt betrag<-50` (H-28 to H-34,
@@ -198,6 +198,11 @@ filters, statuses and actions.
   4. Pagination: "Zeilen pro Seite: 25" and the options 10, 25, 50, 100 (TB-7 to TB-9). The
      number of rows is saved in `localStorage` (TB-10).
   5. Empty state in place of the table (ST-1, ST-2).
+
+  A list without any item is a fully empty page: `ListPage` shows only
+  `EuiPageTemplate.EmptyPrompt` with the empty state of the first use, without the page header
+  and its buttons (ST-3, PG-1, spec #136 R9). An optional callout for the whole list stands
+  between the page header and the list (E-13), for example "Aus den Buchungen erkannt".
 
   A tab of a page uses `ListTable` without the page header.
 - **Optional parts:** each list can add a trend column (the column type `sparkline`), a change

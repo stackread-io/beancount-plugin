@@ -186,7 +186,13 @@ export function toEuiColumn<T extends object>(
           value === null || value === undefined ? '' : <span style={tabularNums}>{formatCount(value)}</span>,
       };
     case 'date':
-      return { ...base, render: (value: string) => <span style={tabularNums}>{formatDate(value)}</span> };
+      // A date without a value gives an empty cell, for example a single payment that is over has
+      // no next date (spec #136, R10).
+      return {
+        ...base,
+        render: (value: string | null | undefined) =>
+          value === null || value === undefined ? '' : <span style={tabularNums}>{formatDate(value)}</span>,
+      };
     case 'status':
       return {
         ...base,

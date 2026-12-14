@@ -11,6 +11,8 @@ import type {
   ReportBookAnswer,
   RuleEntry,
   RuleList,
+  ScheduleEntry,
+  ScheduleList,
   SkippedRule,
   TransactionEntry,
   TransactionList,
@@ -204,10 +206,45 @@ export function demoBookInfo(): BookInfo {
   };
 }
 
+/**
+ * A single payment of the year before the demo household: it is over, so the page
+ * "Daueraufträge" shows it with the status "Beendet". The report does not read it: it has no
+ * date in the year of the demo household.
+ */
+export const DEMO_ENDED_SCHEDULE: ScheduleEntry = {
+  account: 'Expenses:Wohnen:Kueche',
+  payee: 'Elektrohandel',
+  amount: 890,
+  day: 20,
+  months: [9],
+  year: 2025,
+  source: 'book',
+};
+
+/**
+ * The schedules of the demo source: the schedules of the demo household, then one single payment
+ * that is over. The transactions are those of the demo household on the accounts of the
+ * schedules.
+ */
+export function demoSchedules(): ScheduleList {
+  const book = demoHousehold();
+  const schedules: ScheduleEntry[] = [
+    ...book.schedules.map((schedule): ScheduleEntry => ({ ...schedule, year: schedule.year ?? null, source: 'book' })),
+    DEMO_ENDED_SCHEDULE,
+  ];
+  const accounts = new Set(schedules.map((schedule) => schedule.account));
+  return {
+    today: book.today,
+    schedules,
+    transactions: book.transactions.filter((transaction) => accounts.has(transaction.account)),
+  };
+}
+
 export const demoSource: DataSource = {
   bookInfo: async () => demoBookInfo(),
   bookVersion: async () => ({ has_book: true, version: 'demo', build: 'demo' }),
   rules: async () => demoRules(),
+  schedules: async () => demoSchedules(),
   transactions: async () => demoTransactions(),
   reportBook: () => demoReportBook(),
 };

@@ -67,8 +67,8 @@ excluded.
 | R6 | `DauerauftraegePage.tsx`, callout | V-15 | "in den letzten Monaten" is vague. | "in den letzten 4 Monaten" (`MONTHS_TO_FIND = 4`). | repaired |
 | R7 | `DauerauftraegePage.tsx`, callout title | V-1 | "deinen" without need. | "Aus den Buchungen erkannt". | repaired |
 | R8 | `DauerauftraegePage.tsx`, empty state | ST-2, L-17, W-3 | "Frag … nach" with an example that creates a schedule. | "Leg im Chat einen Dauerauftrag an, zum Beispiel: …" | repaired |
-| R9 | `ListPage.tsx`, empty state | ST-3, PG-1 | A fully empty list page keeps its page header. The behaviour is in `ListPage` on `main` (also "Regeln"). | Ticket T4 decides with a test: `EuiPageTemplate.EmptyPrompt` without a header, or a recorded exception of PT-10. | open, for T4 |
-| R10 | `DauerauftraegePage.tsx`, column "Nächster Termin" | PG-9 | A row "Beendet" has no date; EUI sorts null first (as F1). | T4 sorts null last, with a test. | open, for T4 |
+| R9 | `ListPage.tsx`, empty state | ST-3, PG-1 | A fully empty list page keeps its page header. The behaviour is in `ListPage` on `main` (also "Regeln"). | Ticket T4 decides with a test: `EuiPageTemplate.EmptyPrompt` without a header, or a recorded exception of PT-10. | repaired in #224: `EuiPageTemplate.EmptyPrompt` without a header (PT-10) |
+| R10 | `DauerauftraegePage.tsx`, column "Nächster Termin" | PG-9 | A row "Beendet" has no date; EUI sorts null first (as F1). | T4 sorts null last, with a test. | repaired in #222 and #224 |
 | R11 | `AllgemeinPage.tsx`, "Letzte Änderung" | F-8, V-11 | Two date formats in one description list. | "07.12.2026, 18:42 Uhr". | repaired |
 | R12 | `AllgemeinPage.tsx`, `lastChangeText` | F-13 | The page builds date and time itself. | T3 adds `formatDateTime` to `format.ts`. | open, for T3 |
 | R13 | `AllgemeinPage.tsx`, "gewählt", "wählst" | W-8 | Verb of the glossary. | "festgelegt", "legst … fest". | repaired |

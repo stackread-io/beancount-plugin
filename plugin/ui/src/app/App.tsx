@@ -22,6 +22,7 @@ import { REPORT_HASH, REPORT_TITLE, ReportPage } from '../report/ReportPage';
 import { ALLGEMEIN_HASH, AllgemeinPage, BOOK_INFO_KEY, loadBookInfo } from './AllgemeinPage';
 import { BUCHUNGEN_HASH, BuchungenPage } from './BuchungenPage';
 import { ConnectionBanner } from './ConnectionBanner';
+import { DAUERAUFTRAEGE_HASH, DauerauftraegePage } from './DauerauftraegePage';
 import { APP_HOME, appMenu } from './menu';
 import { PlannedPage } from './PlannedPage';
 import { plannedPages, type PlannedPageConfig } from './planned';
@@ -49,6 +50,7 @@ const appPages: Record<string, ComponentType<{ subPath?: string }>> = {
 // A page below a section of the menu: its full hash. It has no page below it.
 const appSubPages: Record<string, ComponentType<{ subPath?: string }>> = {
   [ALLGEMEIN_HASH]: AllgemeinPage,
+  [DAUERAUFTRAEGE_HASH]: DauerauftraegePage,
 };
 
 /**
