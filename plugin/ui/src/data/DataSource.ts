@@ -3,21 +3,40 @@
 // (src/data/BookData.tsx). A page has no fetch and no tool name: src/layers.test.ts checks it.
 // A result holds data of the book, not the form of a page: the page makes its rows.
 // A new page adds a method here, in httpSource.ts and in demoSource.ts.
-import type { BookVersion, PlanDrafts, RuleList, TransactionList, WorkingStateVersion } from '../api/types.gen';
+import type {
+  AccountBalances,
+  BookVersion,
+  DebtList,
+  PlanDrafts,
+  RuleList,
+  TransactionList,
+  UsualMonth,
+  WorkingStateVersion,
+} from '../api/types.gen';
 import type { Book, LoadError } from '../report/types';
 
 export type {
+  AccountBalance,
+  AccountBalances,
   BookVersion,
+  // A category of the usual month. The model of the tool has the name `Category`.
+  Category as UsualCategory,
+  DebtList,
+  DebtPath,
+  DebtRow,
   // A message of the chat of a draft. The model of the tool has the name `Message`.
   Message as PlanMessage,
   PlanDraft,
   PlanDrafts,
   PostingEntry,
+  // The proposal of a draft. The model of the tool has the name `Proposal`.
+  Proposal as PlanProposal,
   RuleEntry,
   RuleList,
   SkippedRule,
   TransactionEntry,
   TransactionList,
+  UsualMonth,
   WorkingStateVersion,
 } from '../api/types.gen';
 // A method of a source rejects with a `ToolError`. Its kind tells the page which state to show.
@@ -43,6 +62,15 @@ export interface DataSource {
   workingStateVersion(): Promise<WorkingStateVersion>;
   /** The drafts of a plan, each with its chat, in the order of their names. */
   planDrafts(): Promise<PlanDrafts>;
+  /**
+   * The usual month of the book: the average of each category in the last complete months. A
+   * transfer to an account of `savingAccounts` is a category of the kind "saving".
+   */
+  usualMonth(savingAccounts: string[]): Promise<UsualMonth>;
+  /** Each debt of the book with its balance of today, its interest rate and its minimum payment. */
+  debts(): Promise<DebtList>;
+  /** The balance of today of each `Assets` and `Liabilities` account. */
+  accountBalances(): Promise<AccountBalances>;
   /** The rules of the book: the rules that the book uses and the rules that it skips. */
   rules(): Promise<RuleList>;
   /** All transactions of the book, with the operating currency of the book. */

@@ -4,7 +4,7 @@
 // of src/data/local.json when the file exists. tools/export_report_ui.py writes the file. Git
 // ignores it: it holds real book data.
 import { demoHousehold } from '../demo/haushalt';
-import { demoDrafts } from '../demo/plan';
+import { demoBalances, demoDebts, demoDrafts, demoUsualMonth } from '../demo/plan';
 import { parseLocalBook } from '../report/localBook';
 import type {
   DataSource,
@@ -182,6 +182,9 @@ export const demoSource: DataSource = {
   bookVersion: async () => ({ has_book: true, version: 'demo', build: 'demo' }),
   workingStateVersion: async () => ({ has_book: true, version: 'demo' }),
   planDrafts: async () => ({ drafts: demoDrafts() }),
+  usualMonth: async () => demoUsualMonth(),
+  debts: async () => demoDebts(),
+  accountBalances: async () => demoBalances(),
   rules: async () => demoRules(),
   transactions: async () => demoTransactions(),
   reportBook: () => demoReportBook(),

@@ -25,6 +25,7 @@ the book does not change. If it passes, git records the change as a commit. Conc
 | Read | [`run_query`](#run_query) | No |
 | Read | [`list_transactions`](#list_transactions) | No |
 | Read | [`balances`](#balances) | No |
+| Read | [`account_balances`](#account_balances) | No |
 | Read | [`assess_book`](#assess_book) | No |
 | Statement import | [`propose_transactions`](#propose_transactions) | No |
 | Statement import | [`commit_proposal`](#commit_proposal) | Yes |
@@ -34,6 +35,7 @@ the book does not change. If it passes, git records the change as a commit. Conc
 | Debts | [`list_debts`](#list_debts) | No |
 | Debts | [`set_debt_data`](#set_debt_data) | The first call: no. The second call: yes. |
 | Debts | [`plan_debt_payoff`](#plan_debt_payoff) | No |
+| Debts | [`usual_month`](#usual_month) | No |
 | Plan drafts | [`list_plan_drafts`](#list_plan_drafts) | No |
 | Plan drafts | [`get_plan_draft`](#get_plan_draft) | No |
 | Plan drafts | [`save_plan_proposal`](#save_plan_proposal) | No. It writes a draft to `<book>/.plugin/plans/`. A book without the ignore rule for `.plugin/` gets one commit that adds the rule. |
@@ -296,6 +298,31 @@ Returns one account and its balance in each line, or "(no balances)".
 
 Concept: [Beancount does the bookkeeping, not the LLM](../learn.md#beancount-does-the-bookkeeping-not-the-llm)
 
+## `account_balances`
+
+Gives the balance of today of each open account below `Assets` and `Liabilities`. The browser
+page of a plan draft shows these balances in the tab "Konten und Schulden".
+
+No parameters.
+
+| Field | Meaning |
+| --- | --- |
+| `as_of` | The date of the balances: today. |
+| `currency` | The operating currency of the book. |
+| `accounts` | One item for each account, in the order of the account names. |
+
+| Field of an account | Meaning |
+| --- | --- |
+| `account` | The account, for example `Assets:Bank:Giro`. |
+| `name` | The short name of the account, for example `Giro`. |
+| `kind` | `asset` for an account below `Assets`, `liability` for an account below `Liabilities`. |
+| `balance` | The balance in the operating currency, with the sign of the book: a debt is below 0. |
+
+The tool does not convert a currency. An account that has amounts only in a different currency
+is not in the list. For the other accounts and currencies, use [`balances`](#balances).
+
+Concept: [Beancount does the bookkeeping, not the LLM](../learn.md#beancount-does-the-bookkeeping-not-the-llm)
+
 ## `assess_book`
 
 Examines the book and returns calculated facts as JSON:
@@ -513,8 +540,7 @@ is not in the list.
 
 No parameters.
 
-Returns JSON. `as_of` is the date of the balances: today. `debts` has one item for each
-debt:
+`as_of` is the date of the balances: today. `debts` has one item for each debt:
 
 | Field | Meaning |
 | --- | --- |
@@ -525,11 +551,12 @@ debt:
 | `minimum_payment` | The minimum payment of a month. `null` if the book does not have it. |
 | `missing` | The values that the book does not have: `interest_rate`, `minimum_payment`. |
 | `text` | The balance and the two values in the German format, for example `4,5 % pro Jahr`. |
-| `problems` | Only if a value in the book is not usable, for example text in place of a number. The tool handles such a value as missing. |
-| `other_currencies` | Only if the account also has a balance in a different currency. The tool does not add it to `balance`. |
+| `problems` | Each value in the book that is not usable, for example text in place of a number. The tool handles such a value as missing. Empty: each value is usable. |
+| `other_currencies` | Each other currency in which the account has a balance. The tool does not add it to `balance`. Empty: the account has one currency. |
 
 `message` is a summary in German. Claude asks you for a missing value and writes it with
-[`set_debt_data`](#set_debt_data).
+[`set_debt_data`](#set_debt_data). The browser page of a plan draft shows the interest rate and
+the minimum payment of each debt in the tab "Konten und Schulden".
 
 Concept: [Beancount does the bookkeeping, not the LLM](../learn.md#beancount-does-the-bookkeeping-not-the-llm)
 
@@ -638,6 +665,27 @@ payments that do not pay the debts in 50 years.
 
 Concept: [Beancount does the bookkeeping, not the LLM](../learn.md#beancount-does-the-bookkeeping-not-the-llm)
 
+## `usual_month`
+
+Gives the usual month of the book: the average of each category of income and expenses.
+[`plan_debt_payoff`](#plan_debt_payoff) calculates with the same numbers. The browser page of a
+plan draft shows them in the column "Durchschnitt", next to the proposal. The tool writes nothing.
+
+| Parameter | Meaning | Default |
+| --- | --- | --- |
+| `saving_accounts` | The open accounts below `Assets` that you save to. Their deposits of a month, minus the withdrawals, are a category. | None: a transfer to an account below `Assets` is no category |
+
+| Field | Meaning |
+| --- | --- |
+| `months` | The complete months of the average, the oldest first: the last 3 complete months, or the complete months that the book has. |
+| `categories` | Each category with a booked amount in each of these months: the `account`, the short `name`, the `kind` (`income`, `expense`, `saving`, `debt`), the `amount` of a month and the number of `booked_months`. A payment to a debt of [`list_debts`](#list_debts) has the kind `debt`. |
+| `not_each_month` | Each category with a booked amount in some of these months and not in each one. It is in no sum. |
+| `income`, `expenses` | The sum of the `income` categories, and the sum of all other categories. |
+
+Errors: a saving account that is not an open account below `Assets`.
+
+Concept: [Beancount does the bookkeeping, not the LLM](../learn.md#beancount-does-the-bookkeeping-not-the-llm)
+
 ## `list_plan_drafts`
 
 Lists the drafts of a plan of the book, in the order of their names. A draft is a plan that you
@@ -690,11 +738,14 @@ does not change the budget of the book.
 | `goal_month` | The month in which the plan reaches the goal, `YYYY-MM`. |
 | `reachable` | `false`: the numbers do not reach the goal by the month that you wanted. |
 | `amounts` | For each account, the amount of each month: `{"Expenses:Wohnen:Miete": {"2027-01": "950.00"}}`. |
+| `wanted_month` | The month of the goal that you wanted, `YYYY-MM`. A proposal with `reachable` `false` needs it. Optional for each other proposal. |
+| `payment`, `interest_total`, `debts` | Optional, for a debt plan: the values of the same names in the result of [`plan_debt_payoff`](#plan_debt_payoff). The page of the draft shows them: the payment of a month, the interest until the goal and the chart of the debts. |
 
 The tool refuses a proposal with one of these problems. The message names the problem and the
 repair. No draft changes.
 
-- An account that the book does not have.
+- An account that the book does not have, in `amounts` or in `debts`.
+- `reachable` is `false`, and `wanted_month` is missing.
 - An amount below 0.
 - A month before `first_month`.
 - A `goal_month` before `first_month`.

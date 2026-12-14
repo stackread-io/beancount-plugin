@@ -26,6 +26,7 @@ from mcp.types import ToolAnnotations
 
 from .ledger import Ledger, LedgerError
 from . import approval, assessment, charts, demo_books, instructions, plans, proposals, receipts, reportbook, reporting, rules
+from . import account_balances as account_balances_book
 from . import debt_plan, debt_plan_book, debts, tasks
 from . import transactions
 from . import webui
@@ -609,7 +610,7 @@ def remove_rule(kind: str, pattern: str) -> str:
 
 # ------------------------------------------------------------------ debts ----
 @mcp.tool(**_tool("List debts", 'read', destructive=False, idempotent=True))
-def list_debts() -> str:
+def list_debts() -> debts.DebtList:
     """List each debt of the book: balance, interest rate and minimum payment.
 
     A debt is an open `Liabilities` account that owes an amount today. An
@@ -622,7 +623,44 @@ def list_debts() -> str:
 
     Ask the person for a missing value, then set it with `set_debt_data`.
     """
-    return json.dumps(debts.list_debts(_require(_book())), indent=1, ensure_ascii=False)
+    return debts.DebtList.model_validate(debts.list_debts(_require(_book())))
+
+
+@mcp.tool(**_tool("Usual month of the book", 'read', destructive=False, idempotent=True))
+def usual_month(saving_accounts: list[str] | None = None) -> debt_plan.UsualMonth:
+    """Give the usual month of the book: the average of each category. Writes nothing.
+
+    The usual month is the average of the last 3 complete months, or of the
+    complete months that the book has: `months`. `categories` has each
+    category with a booked amount in each of these months. `not_each_month`
+    has each category with a booked amount in some of them: it is in no sum.
+    `income` and `expenses` are the sums. A payment to a debt of `list_debts`
+    is a category of the kind "debt".
+
+    saving_accounts: the open `Assets` accounts that the user saves to. Their
+      deposits of a month minus their withdrawals are a category of the kind
+      "saving". Empty: a transfer to an `Assets` account is no category.
+
+    `plan_debt_payoff` uses the same numbers and gives them in its result. The
+    browser page of a plan draft calls this tool to show the numbers of today
+    next to a proposal.
+    """
+    return debt_plan_book.usual(_require(_book()), saving_accounts)
+
+
+@mcp.tool(**_tool("Balances of the accounts", 'read', destructive=False, idempotent=True))
+def account_balances() -> account_balances_book.AccountBalances:
+    """Give the balance of today of each open `Assets` and `Liabilities` account.
+
+    `balance` is in the operating currency of the book (`currency`), with the
+    sign of the book: a debt is below 0. An account that has amounts only in a
+    different currency is not in the list. `as_of` is the date of the balances.
+
+    The browser page of a plan draft calls this tool. To answer a question of
+    the user about a balance, `balances` and `run_query` also give the other
+    accounts and currencies.
+    """
+    return account_balances_book.list_balances(_require(_book()))
 
 
 # Not destructive: a new value replaces the old one, as `add_rule` replaces a
@@ -761,6 +799,12 @@ def save_plan_proposal(proposal: dict, answer: str, draft_id: str = "", name: st
         {"Expenses:Wohnen:Miete": {"2027-01": "950.00", "2027-02": "950.00"}}.
         Use the full account name. Write each amount as a string with a
         decimal point, in the currency of the book, 0 or more.
+      wanted_month: the month of the goal that the user wanted, "YYYY-MM".
+        A proposal with reachable false needs it: the page names both months.
+      payment, interest_total, debts: only for a debt plan. Copy the three
+        values from the result of `plan_debt_payoff`, without a change. The
+        page shows them: the payment of a month, the interest until the goal
+        and the balance of each debt for each month.
     answer: a short German text for the user that explains the proposal, in
       plain sentences without Markdown. The tool stores it as your message in
       the chat of the draft.
@@ -769,8 +813,9 @@ def save_plan_proposal(proposal: dict, answer: str, draft_id: str = "", name: st
       2 Jahren". With draft_id: the new name of the draft, or empty.
 
     The tool refuses a proposal with one of these problems, and stores nothing:
-    an account that the book does not have; an amount below 0; a month before
-    first_month; a goal_month before first_month; a month whose amounts outside `Income` are more than the
+    an account (also of `debts`) that the book does not have; an amount below 0; a month before
+    first_month; a goal_month before first_month; reachable false without
+    wanted_month; a month whose amounts outside `Income` are more than the
     income of a usual month (the average of the last 3 complete months, or of
     the complete months that the book has). The
     message names each problem and its repair. Repair the proposal and call the
@@ -1203,6 +1248,8 @@ HTTP_TOOLS = [
     # The pages of "Plan" (spec #134): the drafts, the active plan and the
     # version of the working state.
     list_plan_drafts, get_plan_draft, active_plan, working_state_version,
+    # The numbers of today next to the proposal of a draft (ticket #191).
+    usual_month, list_debts, account_balances,
 ]
 
 

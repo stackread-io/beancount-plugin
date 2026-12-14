@@ -40,8 +40,8 @@ CODE_SPAN = re.compile(r"`([^`\n]+)`")
 IDENTIFIER = re.compile(r"[a-z]+(?:_[a-z]+)+")
 NUMBERED = re.compile(r"^\s*(\d+)\. (.+)$", re.M)
 LIMIT = "Er ist keine Finanzberatung."
-# Values of a parameter and keys of the results of list_debts and set_debt_data. These two tools
-# return JSON text, so no model lists their keys.
+# Values of a parameter and keys of the result of set_debt_data. This tool returns JSON text, so
+# no model lists its keys.
 VALUES = {"highest_rate", "smallest_balance", "proposal_id"}
 
 
@@ -339,7 +339,9 @@ def test_the_steps_of_the_skill_store_a_proposal_for_a_book_with_2_debts(server,
     proposal = {
         "goal_kind": "schulden", "goal_text": goal, "first_month": plan["first_month"],
         "goal_month": plan["goal_month"], "reachable": plan["reachable"],
-        "amounts": plan["amounts"],
+        "amounts": plan["amounts"], "wanted_month": plan["wanted_month"],
+        "payment": plan["payment"], "interest_total": plan["interest_total"],
+        "debts": plan["debts"],
     }
     saved = call("save_plan_proposal", proposal=proposal, answer=answer, draft_id=page.draft_id)
     assert saved.startswith("Vorschlag im Entwurf")
@@ -387,6 +389,8 @@ def test_in_the_chat_the_skill_stores_a_new_draft_and_the_approval_starts_with_a
         "goal_kind": "schulden", "goal_text": "Ich will in 2 Jahren schuldenfrei sein.",
         "first_month": plan["first_month"], "goal_month": plan["goal_month"],
         "reachable": plan["reachable"], "amounts": plan["amounts"],
+        "wanted_month": plan["wanted_month"], "payment": plan["payment"],
+        "interest_total": plan["interest_total"], "debts": plan["debts"],
     })
     (draft,) = call("list_plan_drafts")["drafts"]
     # The message has the identifier ("Kennung") that the skill uses as the draft_id.

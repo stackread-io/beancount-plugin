@@ -41,6 +41,9 @@ HTTP_TOOL_ARGUMENTS: dict[str, dict] = {
     "get_plan_draft": {"draft_id": "<the id of the draft that the test makes>"},
     "active_plan": {},
     "working_state_version": {},
+    "usual_month": {},
+    "list_debts": {},
+    "account_balances": {},
 }
 
 

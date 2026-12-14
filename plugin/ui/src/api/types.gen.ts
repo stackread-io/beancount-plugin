@@ -3,6 +3,27 @@
 // The Pydantic model of a tool is the one source of the contract (ADR 0011, layer L4).
 // After a change of a tool, run: uv run --project plugin python tools/gen_ui_types.py
 
+/** One account with its balance. */
+export interface AccountBalance {
+  account: string;
+  /** The short name of the account. */
+  name: string;
+  /** "asset": an `Assets` account. "liability": a `Liabilities` account. */
+  kind: "asset" | "liability";
+  /** The balance in the currency of the book, with the sign of the book: a debt is below 0. */
+  balance: number | string;
+}
+
+/** The balances of the `Assets` and `Liabilities` accounts of the book. */
+export interface AccountBalances {
+  /** The ISO date of the balances. */
+  as_of: string;
+  /** The operating currency of the book. */
+  currency: string;
+  /** The accounts in the order of their names. */
+  accounts: Array<AccountBalance>;
+}
+
 /** The plan that is the budget of the book. */
 export interface ActivePlan {
   /** The name of the draft that the user approved. */
@@ -19,7 +40,7 @@ export interface ActivePlan {
   reachable: boolean;
   currency: string;
   /** The budget of each account and month, from first_month. */
-  amounts: Record<string, Record<string, never>>;
+  amounts: Record<string, Record<string, (number | string)>>;
 }
 
 /** The active plan of a book, or none. */
@@ -38,6 +59,87 @@ export interface BookVersion {
   version: string;
   /** Changes with the files of the page. Empty when the page is not built. */
   build: string;
+}
+
+/** One category in a usual month. */
+export interface Category {
+  account: string;
+  /** The short name of the account. */
+  name: string;
+  /** "income", "expense", "saving" (a transfer to a saving account) or "debt" (a payment to a debt). */
+  kind: "income" | "expense" | "saving" | "debt";
+  /** The average of a month, 0 or more. */
+  amount: number | string;
+  /** The number of the months with a booked amount. */
+  booked_months: number;
+}
+
+/** The debts of the book. */
+export interface DebtList {
+  /** The ISO date of the balances. */
+  as_of: string;
+  debts: Array<DebtRow>;
+  /** A summary in German for the person. */
+  message: string;
+}
+
+/** One debt in one month of the plan. */
+export interface DebtMonth {
+  /** The interest of the month: balance × rate / 12. */
+  interest: number | string;
+  /** The payment of the month, with the interest. */
+  payment: number | string;
+  /** The balance at the end of the month. */
+  balance: number | string;
+}
+
+/** One debt for each month of the plan. */
+export interface DebtPath {
+  account: string;
+  name: string;
+  /** The balance at the start of the plan. */
+  balance: number | string;
+  interest_rate: number | string;
+  /** An amount in the currency of the book. */
+  minimum_payment: number | string;
+  /** The month of the last payment. */
+  paid_off_month: string;
+  /** The sum of all payments: balance plus interest. */
+  payments_total: number | string;
+  /** An amount in the currency of the book. */
+  interest_total: number | string;
+  months: Record<string, DebtMonth>;
+}
+
+/** One debt: a `Liabilities` account that owes an amount. */
+export interface DebtRow {
+  account: string;
+  /** The short name of the account. */
+  name: string;
+  currency: string;
+  /** The amount owed today, above 0, as a decimal string. */
+  balance: string;
+  /** The interest rate of a year in percent, as a decimal string. Null: the book does not have it. */
+  interest_rate: string | null;
+  /** The minimum payment of a month, as a decimal string. Null: the book does not have it. */
+  minimum_payment: string | null;
+  /** The values that the book does not have. */
+  missing: Array<"interest_rate" | "minimum_payment">;
+  text: DebtText;
+  /** Each value of the book that the tool cannot read, in German. */
+  problems: Array<string>;
+  /** Each other currency in which the account has an amount. */
+  other_currencies: Array<string>;
+}
+
+/** The values of a debt in the format for the person. */
+export interface DebtText {
+  /** The balance, for example "2.600,00 €". */
+  balance: string;
+  /** The interest rate, for example "12,9 %", or "fehlt". */
+  interest_rate: string;
+  /** The minimum payment, for example "80,00 €", or "fehlt". */
+  minimum_payment: string;
 }
 
 /** One message of the chat of a draft. */
@@ -89,7 +191,15 @@ export interface Proposal {
   /** False: the numbers do not reach the goal by the wanted month. */
   reachable: boolean;
   /** The amount of each account and month, in the currency of the book, 0 or more. */
-  amounts: Record<string, Record<string, never>>;
+  amounts: Record<string, Record<string, (number | string)>>;
+  /** The month of the goal that the end user wanted. A proposal with `reachable` false needs it. */
+  wanted_month: string | null;
+  /** A debt plan: the sum of the debt payments of a month. */
+  payment: number | string | null;
+  /** A debt plan: the interest of all debts until the goal. */
+  interest_total: number | string | null;
+  /** A debt plan: each debt with its interest, its payment and its balance for each month of the plan, as `plan_debt_payoff` gives it. */
+  debts: Array<DebtPath> | null;
 }
 
 /** The result of the tool `report_book`: one year of one bank account of the book. */
@@ -241,6 +351,20 @@ export interface TransactionList {
   transactions: Array<TransactionEntry>;
 }
 
+/** The average of the last complete months of the book (Q10). */
+export interface UsualMonth {
+  /** The complete months of the average, oldest first. */
+  months: Array<string>;
+  /** Each category with a booked amount in each of the months. */
+  categories: Array<Category>;
+  /** Each category with a booked amount in some of the months, not in each one. They are not in `income` and not in `expenses` (Q19). */
+  not_each_month: Array<Category>;
+  /** The sum of the income categories. */
+  income: number | string;
+  /** The sum of all other categories. */
+  expenses: number | string;
+}
+
 /** The version of the working state of a book: drafts and tasks. */
 export interface WorkingStateVersion {
   /** False: no book exists at the location. */
@@ -251,24 +375,30 @@ export interface WorkingStateVersion {
 
 /** The result of each tool that the browser page can call. */
 export interface ToolResults {
+  account_balances: AccountBalances;
   active_plan: ActivePlanResult;
   book_version: BookVersion;
   get_plan_draft: PlanDraft;
+  list_debts: DebtList;
   list_plan_drafts: PlanDrafts;
   list_rules: RuleList;
   list_transactions: TransactionList;
   report_book: ReportBook;
+  usual_month: UsualMonth;
   working_state_version: WorkingStateVersion;
 }
 
 /** The arguments of each tool that the browser page can call. */
 export interface ToolArguments {
+  account_balances: Record<string, never>;
   active_plan: Record<string, never>;
   book_version: Record<string, never>;
   get_plan_draft: { draft_id: string };
+  list_debts: Record<string, never>;
   list_plan_drafts: Record<string, never>;
   list_rules: Record<string, never>;
   list_transactions: { date_from?: string; date_to?: string };
   report_book: { year?: number; account?: string };
+  usual_month: { saving_accounts?: Array<string> | null };
   working_state_version: Record<string, never>;
 }

@@ -220,8 +220,10 @@ Call `save_plan_proposal`:
 
 - `proposal.goal_kind`: `schulden`.
 - `proposal.goal_text`: the first message of the user, word for word.
-- `proposal.first_month`, `proposal.goal_month`, `proposal.reachable`, `proposal.amounts`: the
-  values of the result of step 8, without a change.
+- `proposal.first_month`, `proposal.goal_month`, `proposal.reachable`, `proposal.amounts`,
+  `proposal.wanted_month`, `proposal.payment`, `proposal.interest_total`, `proposal.debts`: the
+  values of the result of step 8, without a change. The page of the draft shows the chart of
+  the debts from `debts`.
 - `answer`: the answer text. See below.
 
 The answer text tells these facts, in this order. Each number is from the result of step 8. Start from the `message` of the result:

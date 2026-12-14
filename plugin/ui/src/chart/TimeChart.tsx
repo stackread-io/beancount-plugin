@@ -52,9 +52,11 @@ import {
   EuiSpacer,
   EuiText,
   EuiTitle,
+  makeHighContrastColor,
   shade,
   tint,
   useEuiTheme,
+  type EuiThemeColorModeStandard,
   type IconType,
 } from '@elastic/eui';
 import { dayTimestamp, formatAxisAmount, formatDate, formatMonth, formatShortMonth, formatWholeAmount } from '../format';
@@ -83,7 +85,11 @@ export interface TimeSeries {
   type: 'bar' | 'line' | 'dashedLine';
   /** The values in date order. */
   data: TimePoint[];
-  /** The index of the hue in the palette of the theme. Default: the order of the series. */
+  /**
+   * The index of the hue: 0 to 4, the 5 hues of the palette of the theme (BU-1, D-20). Default:
+   * the order of the series. Each series has its own hue, with a contrast of 3:1 on the panel in
+   * each display mode (PG-12).
+   */
   hue?: number;
   tone?: SeriesTone;
   /**
@@ -179,6 +185,60 @@ export function legendEntries(series: TimeSeries[]): string[] {
   return series.flatMap((item) => (item.projected ? [item.label, item.projected.label] : [item.label]));
 }
 
+/** The smallest contrast of a mark that carries a meaning on its background (PG-12). */
+export const SERIES_CONTRAST = 3;
+
+/**
+ * The hues of the series: each second color of the palette of the chart theme. The palette has
+ * pairs of one hue, a strong color and a light color. The light color of a pair suggests an
+ * order with its strong color, so it is not the hue of a different series (D-20).
+ */
+export function seriesHues(palette: readonly string[]): string[] {
+  return palette.filter((_, index) => index % 2 === 0);
+}
+
+/** The colors that `seriesColor()` needs from the theme of the display mode. */
+export interface SeriesColorTheme {
+  colorMode: EuiThemeColorModeStandard;
+  /** The palette of the chart theme: `LIGHT_THEME.colors.vizColors` or `DARK_THEME.colors.vizColors`. */
+  palette: readonly string[];
+  /** The background of the panel: `euiTheme.colors.backgroundBasePlain`. */
+  background: string;
+  /** The color of a budget or a plan: `euiTheme.colors.darkShade` (D-23). */
+  neutral: string;
+  /** The color of a chart without a palette: `euiTheme.colors.primary`. */
+  fallback: string;
+}
+
+/**
+ * The color of a series: its hue in its tone (D-23), changed until it has a contrast of 3:1 on
+ * the panel (PG-12). EUI moves the color away from the background and keeps the hue. `index` is
+ * the position of the series in the chart.
+ */
+export function seriesColor(item: Pick<TimeSeries, 'hue' | 'tone'>, index: number, theme: SeriesColorTheme): string {
+  const hues = seriesHues(theme.palette);
+  let color = theme.neutral;
+  if (item.tone !== 'neutral') {
+    const hue = hues[(item.hue ?? index) % Math.max(hues.length, 1)] ?? theme.fallback;
+    // D-23: the average has more contrast to the background than its values. On a dark
+    // background, the lighter color has more contrast.
+    const strong = theme.colorMode === 'DARK' ? tint : shade;
+    const weak = theme.colorMode === 'DARK' ? shade : tint;
+    color = item.tone === 'light' ? weak(hue, 0.45) : item.tone === 'dark' ? strong(hue, 0.35) : hue;
+  }
+  return makeHighContrastColor(color, SERIES_CONTRAST)(theme.background);
+}
+
+/**
+ * The years of the second level of a month axis (D-12): the calendar years of the values, when
+ * they cover more than one year. One year or no value: an empty list, and the title of the chart
+ * names the year (D-14).
+ */
+export function axisYears(series: TimeSeries[]): number[] {
+  const years = new Set(series.flatMap((item) => item.data.map((point) => Number(point.date.slice(0, 4)))));
+  return years.size > 1 ? [...years].sort((a, b) => a - b) : [];
+}
+
 /** The date of a timestamp of the time axis, as an ISO date "2026-11-18". */
 function isoDate(timestamp: number): string {
   return new Date(timestamp).toISOString().slice(0, 10);
@@ -241,17 +301,16 @@ export function TimeChart({
     chartMargins: { top: hasTopLabels ? 28 : 0, right: hasRightLabels ? 56 : 0 },
   };
 
-  const colorOf = (item: TimeSeries, index: number): string => {
-    if (item.tone === 'neutral') return euiTheme.colors.darkShade;
-    const hue = palette[(item.hue ?? index) % Math.max(palette.length, 1)] ?? euiTheme.colors.primary;
-    // D-23: the average has more contrast to the background than its values. On a dark
-    // background, the lighter color has more contrast.
-    const strong = colorMode === 'DARK' ? tint : shade;
-    const weak = colorMode === 'DARK' ? shade : tint;
-    if (item.tone === 'light') return weak(hue, 0.45);
-    if (item.tone === 'dark') return strong(hue, 0.35);
-    return hue;
+  const colorTheme: SeriesColorTheme = {
+    colorMode,
+    palette,
+    background: euiTheme.colors.backgroundBasePlain,
+    neutral: euiTheme.colors.darkShade,
+    fallback: euiTheme.colors.primary,
   };
+  const colorOf = (item: TimeSeries, index: number): string => seriesColor(item, index, colorTheme);
+  // D-12: a month axis that covers more than one calendar year has the year as its second level.
+  const years = unit === 'month' ? axisYears(series) : [];
 
   const tooltipHeader = ({ value }: { value: unknown }) =>
     unit === 'month' ? formatMonth(isoDate(Number(value))) : formatDate(isoDate(Number(value)));

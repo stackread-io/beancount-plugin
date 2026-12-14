@@ -409,6 +409,9 @@ def test_the_plan_of_the_tool_passes_the_check_of_a_proposal(ledger):
         goal_kind="schulden", goal_text="Ich will schuldenfrei sein.",
         first_month=result.first_month, goal_month=result.goal_month,
         reachable=result.reachable, amounts=result.amounts,
+        # The fields of ticket #191: the page of the draft shows them.
+        wanted_month=result.wanted_month, payment=result.payment,
+        interest_total=result.interest_total, debts=result.debts,
     )
     book = plans.read_book(ledger, TODAY)
     assert book.usual_income == result.usual_month.income

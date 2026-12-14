@@ -1,8 +1,11 @@
 // A fake DataSource for the unit tests: each answer is a field that a test can change.
 import { demoHousehold } from '../demo/haushalt';
+import { demoBalances, demoDebts, demoUsualMonth } from '../demo/plan';
 import {
   ToolError,
+  type AccountBalances,
   type BookVersion,
+  type DebtList,
   type DataSource,
   type PlanDraft,
   type PlanDrafts,
@@ -12,6 +15,7 @@ import {
   type ToolErrorKind,
   type TransactionEntry,
   type TransactionList,
+  type UsualMonth,
   type WorkingStateVersion,
 } from '../data/DataSource';
 
@@ -87,7 +91,23 @@ export class FakeSource implements DataSource {
   working: WorkingStateVersion | ToolErrorKind = { has_book: true, version: 'w1' };
   /** The answer of `planDrafts`, or the kind of its error. */
   draftsAnswer: PlanDrafts | ToolErrorKind = { drafts: [] };
-  calls = { bookVersion: 0, workingStateVersion: 0, planDrafts: 0, rules: 0, transactions: 0, reportBook: 0 };
+  /** The answers of `usualMonth`, `debts` and `accountBalances`, or the kind of their error. The default is the demo household. */
+  usualAnswer: UsualMonth | ToolErrorKind = demoUsualMonth();
+  debtsAnswer: DebtList | ToolErrorKind = demoDebts();
+  balancesAnswer: AccountBalances | ToolErrorKind = demoBalances();
+  /** The saving accounts of the last call of `usualMonth`. */
+  savingAccounts: string[] = [];
+  calls = {
+    bookVersion: 0,
+    workingStateVersion: 0,
+    planDrafts: 0,
+    usualMonth: 0,
+    debts: 0,
+    accountBalances: 0,
+    rules: 0,
+    transactions: 0,
+    reportBook: 0,
+  };
 
   private static answer<T extends object>(value: T | ToolErrorKind): Promise<T> {
     return typeof value === 'string'
@@ -108,6 +128,22 @@ export class FakeSource implements DataSource {
   planDrafts(): Promise<PlanDrafts> {
     this.calls.planDrafts++;
     return FakeSource.answer(this.draftsAnswer);
+  }
+
+  usualMonth(savingAccounts: string[]): Promise<UsualMonth> {
+    this.calls.usualMonth++;
+    this.savingAccounts = savingAccounts;
+    return FakeSource.answer(this.usualAnswer);
+  }
+
+  debts(): Promise<DebtList> {
+    this.calls.debts++;
+    return FakeSource.answer(this.debtsAnswer);
+  }
+
+  accountBalances(): Promise<AccountBalances> {
+    this.calls.accountBalances++;
+    return FakeSource.answer(this.balancesAnswer);
   }
 
   rules(): Promise<RuleList> {
