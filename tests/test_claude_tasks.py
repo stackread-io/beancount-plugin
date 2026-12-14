@@ -189,16 +189,43 @@ def test_a_task_without_an_answer_is_not_completed(ledger):
     assert [t.state for t in tasks.list_tasks(ledger).tasks] == ["rechnet"]
 
 
-def test_the_last_task_of_a_draft_that_waits_is_not_completed(ledger):
+def test_each_task_needs_an_answer_after_its_own_message(ledger):
     first = tasks.request_task(ledger, "plan", GOAL)
     assert "hat noch keine Antwort" in refused(tasks.complete_task, ledger, first.id)  # not started
+    second = tasks.request_task(ledger, "plan", "Bis Dezember 2028.", first.draft_id)
+    assert (first.message_index, second.message_index) == (0, 1)
 
     tasks.start_task(ledger, first.id)
+    # A second open task is no answer to the first one.
+    assert "hat noch keine Antwort" in refused(tasks.complete_task, ledger, first.id)
     tasks.ask_question(ledger, first.draft_id, QUESTION, ANSWERS)
-    second = tasks.request_task(ledger, "plan", "200,00 €", first.draft_id)
-    tasks.complete_task(ledger, first.id)  # the second task brings the answer
-    assert "hat noch keine Antwort" in refused(tasks.complete_task, ledger, second.id)
-    assert [t.id for t in tasks.list_tasks(ledger).tasks] == [second.id]
+    tasks.complete_task(ledger, first.id)
+    tasks.complete_task(ledger, second.id)  # one answer after 2 messages answers both
+
+    third = tasks.request_task(ledger, "plan", "200,00 €", first.draft_id)
+    assert "hat noch keine Antwort" in refused(tasks.complete_task, ledger, third.id)
+    assert [t.id for t in tasks.list_tasks(ledger).tasks] == [third.id]
+
+
+def test_a_chat_that_stopped_after_the_answer_goes_on_without_a_second_answer(ledger):
+    task = tasks.request_task(ledger, "plan", GOAL)
+    tasks.start_task(ledger, task.id)
+    tasks.ask_question(ledger, task.draft_id, QUESTION, ANSWERS)
+
+    # The chat stopped before complete_task. /beancount:inbox runs again.
+    assert tasks.start_task(ledger, task.id).state == "rechnet"
+    draft = plans.get_draft(ledger, task.draft_id)
+    assert draft.state == "frage" and len(draft.messages) == 2  # the question stays
+    tasks.complete_task(ledger, task.id)
+    assert tasks.list_tasks(ledger).tasks == []
+
+
+def test_delete_of_a_draft_deletes_its_tasks(book, ledger, root):
+    task = tasks.request_task(ledger, "plan", GOAL)
+    other = tasks.request_task(ledger, "plan", "Urlaub im Sommer 2027")
+
+    asyncio.run(book.mcp.call_tool("delete_plan_draft", {"draft_id": task.draft_id}))
+    assert [p.stem for p in (root / ".plugin" / "tasks").glob("*.json")] == [other.id]
 
 
 def test_a_proposal_answers_a_task(ledger):

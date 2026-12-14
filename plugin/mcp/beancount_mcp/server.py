@@ -718,7 +718,10 @@ def delete_plan_draft(draft_id: str) -> str:
     no tool brings a deleted draft back. Tell the user the name of the draft
     and wait for a "yes" before you call this tool.
     """
-    return plans.delete_draft(_require(_book()), draft_id)
+    ledger = _require(_book())
+    message = plans.delete_draft(ledger, draft_id)
+    tasks.forget_draft(ledger, draft_id.strip())
+    return message
 
 
 # ---------------------------------------------------------------- reports ----
@@ -948,6 +951,8 @@ def start_claude_task(task_id: str) -> tasks.ClaudeTask:
     The task and its draft get the state "rechnet": the page shows "Claude
     antwortet…". Then read the draft with `get_plan_draft` and answer with
     `ask_plan_question` or `save_plan_proposal`. A task that is done is refused.
+    If the chat of the draft already has your answer after the message of the
+    task, do not answer again: call `complete_claude_task`.
     """
     return tasks.start_task(_require(_book()), task_id)
 
@@ -959,8 +964,8 @@ def complete_claude_task(task_id: str) -> str:
     task_id: the `id` of the task, from `list_claude_tasks`.
 
     Call this tool after `ask_plan_question` or `save_plan_proposal`. The tool
-    refuses the last open task of a draft that has no answer yet (state
-    "wartet" or "rechnet"), and a task that is already done.
+    refuses a task whose message has no answer on the draft yet, and a task
+    that is already done.
     """
     return tasks.complete_task(_require(_book()), task_id)
 

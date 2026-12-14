@@ -48,6 +48,9 @@ class ClaudeTask(plans._Model):
     kind: Literal["plan"] = Field(description='"plan": a message on a draft of a plan.')
     draft_id: str = Field(description="The `id` of the draft that has the message.")
     text: str = Field(min_length=1, description="The message of the end user.")
+    message_index: int = Field(
+        ge=0, description="The position of the message in `messages` of the draft, from 0."
+    )
     state: Literal["wartet", "rechnet", "erledigt"] = Field(
         description=(
             '"wartet": the task waits for Claude. "rechnet": Claude works on it. '
@@ -196,6 +199,7 @@ def request_task(
         draft.state = "wartet"
         task = ClaudeTask(
             id=_new_id(ledger), kind="plan", draft_id=draft.id, text=text,
+            message_index=len(draft.messages) - 1,
             state="wartet", time=time, prompt=prompt_for(draft),
         )
         # The draft first: a stopped call leaves a message without a task, and
@@ -225,13 +229,14 @@ def start_task(ledger: Ledger, task_id: str) -> ClaudeTask:
     """Set a task to running and its draft to ``rechnet``.
 
     A task that already runs starts again: a chat that stopped can go on.
+    A draft that already has the answer to the task keeps its state.
     """
     with ledger.write_lock():
         task = _get(ledger, task_id)
         if task.state == "erledigt":
             raise _done(task)
         draft = plans.get_draft(ledger, task.draft_id)
-        if draft.state != "rechnet":
+        if draft.state != "rechnet" and not _answered(task, draft):
             draft.state = "rechnet"
             plans._write(plans._path(ledger, draft.id), draft)
         if task.state != "rechnet":
@@ -247,9 +252,9 @@ def complete_task(ledger: Ledger, task_id: str) -> str:
         if task.state == "erledigt":
             raise _done(task)
         draft = _draft_or_none(ledger, task.draft_id)
-        if draft is not None and draft.state in ("wartet", "rechnet") and not _other_open(ledger, task):
-            # The last message has no answer, and no other task will bring one:
-            # the page would show "Wartet auf Claude" or "Claude antwortet…" for ever.
+        if draft is not None and not _answered(task, draft):
+            # Without an answer the page would show "Wartet auf Claude" or
+            # "Claude antwortet…" for ever.
             raise LedgerError(
                 f"Die Aufgabe {task.id} ist nicht erledigt. Der Entwurf „{draft.name}“ hat noch "
                 "keine Antwort. Stell zuerst eine Frage mit ask_plan_question oder speicher "
@@ -261,12 +266,20 @@ def complete_task(ledger: Ledger, task_id: str) -> str:
     return f"Aufgabe {task.id}{name} erledigt."
 
 
-def _other_open(ledger: Ledger, task: ClaudeTask) -> bool:
-    """True: the draft of ``task`` has one more open task."""
-    return any(
-        other.draft_id == task.draft_id and other.id != task.id
-        for other in list_tasks(ledger).tasks
-    )
+def _answered(task: ClaudeTask, draft: PlanDraft) -> bool:
+    """True: the chat has a message of Claude after the message of ``task``."""
+    return any(m.author == "claude" for m in draft.messages[task.message_index + 1:])
+
+
+def forget_draft(ledger: Ledger, draft_id: str) -> None:
+    """Delete each task of a deleted draft. Nobody waits for its answer."""
+    folder = tasks_dir(ledger)
+    if not folder.is_dir():
+        return
+    with ledger.write_lock():
+        for path in sorted(folder.glob("*.json")):
+            if _read(path).draft_id == draft_id:
+                path.unlink()
 
 
 def _done(task: ClaudeTask) -> LedgerError:

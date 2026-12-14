@@ -49,7 +49,8 @@ the book does not change. If it passes, git records the change as a commit. Conc
 | History | [`revert`](#revert) | Yes |
 
 Each tool except `book_location`, `set_book_location`, `create_book`, `create_demo_book`,
-`book_status`, `starter_chart` and `working_state_version` needs a book. Without a book, the tool stops with the message
+`book_status`, `starter_chart` and
+`working_state_version` needs a book. Without a book, the tool stops with the message
 "No book at <directory>. Create one with `create_book` (or the /beancount:init command)."
 
 ### Prompt and resource
@@ -587,7 +588,7 @@ Deletes one draft of a plan, with its chat and its proposal. Claude asks you fir
 | --- | --- | --- |
 | `draft_id` | The `id` of the draft, as `list_plan_drafts` shows it. | Required |
 
-The book and each other draft do not change. [`revert`](#revert) does not bring a deleted draft
+The tool also deletes each task for Claude of the draft. The book and each other draft do not change. [`revert`](#revert) does not bring a deleted draft
 back, because the history does not save a draft. Error: the book has no draft with this `id`.
 
 Concept: [Location of your data](../learn.md#location-of-your-data)
@@ -611,6 +612,7 @@ The draft gets the message and the state `wartet`. Returns JSON with the fields 
 | `kind` | The kind of task: `plan`. |
 | `draft_id` | The `id` of the draft that has the message. |
 | `text` | Your message. |
+| `message_index` | The position of your message in `messages` of the draft, from 0. |
 | `state` | `wartet`: the task waits for Claude. `rechnet`: Claude works on it. `erledigt`: the task is done. |
 | `time` | The time when the tool stored the task. |
 | `prompt` | The sentence that you send in the Claude desktop app to start the task. It names the draft and `/beancount:inbox`. |
@@ -645,7 +647,8 @@ message.
 | `task_id` | The `id` of the task, as `list_claude_tasks` shows it. | Required |
 
 Returns JSON with the fields of the task. A task in the state `rechnet` starts again without a
-change. Errors: the book has no task with this `id`, the task is done, or its draft is deleted.
+change: [`working_state_version`](#working_state_version) keeps its value. A draft that already
+has the answer of Claude to the message keeps its state. Errors: the book has no task with this `id`, the task is done, or its draft is deleted.
 
 Concept: [Location of your data](../learn.md#location-of-your-data)
 
@@ -677,8 +680,7 @@ Returns a message with the `id` of the task. A task is done one time. Errors:
 
 - The book has no task with this `id`.
 - The task is already done.
-- The draft has the state `wartet` or `rechnet`, and the task is its last open task: Claude
-  stored no question and no proposal for your last message yet.
+- The chat of the draft has no question and no proposal of Claude after the message of the task.
 
 Concept: [Location of your data](../learn.md#location-of-your-data)
 

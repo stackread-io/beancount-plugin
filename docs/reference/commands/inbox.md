@@ -18,15 +18,11 @@ it. To make a plan in the chat only, ask Claude in your own words: you do not ne
 
 ## The tasks
 
-Each message that you write on a draft is a **task** for Claude. For each open task, Claude does
-these steps:
+Each message that you write on a draft is a **task** for Claude. Claude answers each open task
+with one of these results on the draft:
 
-1. Claude starts the task. The draft shows that Claude works on it.
-2. Claude reads the chat of the draft.
-3. If a fact is missing, Claude stores one question on the draft, with at most 3 answers. If
-   Claude recommends an answer, it is first.
-4. If Claude has each fact, Claude stores a proposal on the draft.
-5. Claude ends the task.
+- A question, with at most 3 answers. If Claude recommends an answer, it is first.
+- A proposal for the plan.
 
 You answer a question on the draft, not in the chat. Your answer is a new task: type the command
 again.
