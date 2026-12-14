@@ -55,10 +55,10 @@ Run these commands in `plugin/ui/`:
 | `src/detail/DetailFlyout.tsx` | `DetailFlyout` (PT-8): push flyout with title, date, header actions, tabs, key facts, reason sentence with value tokens, field table, related sections, one primary action in the footer. |
 | `src/event/EventDetailPage.tsx` | `EventDetailPage` (PT-9): optional link back to the parent page (PG-2), title sentence, status badge, one optional primary action, tabs, facts, chart panel, history panel. |
 | `src/event/ThresholdChart.tsx` | `ThresholdChart` (PT-9): actual and plan over time, a band above the threshold and a marker. A configuration of `TimeChart`. |
-| `src/chart/TimeChart.tsx` | `TimeChart` (PT-12): a panel with a header, one chart over time, a legend from 2 entries and a text line. One configuration object sets the series, the bands, the reference lines and the markers. |
+| `src/chart/TimeChart.tsx` | `TimeChart` (PT-12): a panel with a header, one chart over time, a legend from 2 entries and a text line. One configuration object sets the series, the bands, the reference lines and the markers. Each series has its own hue with a contrast of 3:1 on the panel (`seriesColor()`), and a month axis of more than one calendar year shows the years (`yearMarks()`). |
 | `src/chart/ChartStyles.tsx` | `ChartStyles`: loads the CSS file of `@elastic/charts` for the active color mode. `DisplayProvider` renders it. |
 | `src/grid/MonthGrid.tsx` | `MonthGrid` (PT-13): a grid of rows × the 12 months of one year on a custom `EuiTable`, with year columns, group rows with sums, a footer row, a count line and an optional popover with terms. `sumRows()` gives the sums of some rows. |
-| `src/format.ts` | Shared format functions for amounts, whole amounts, signed differences (`formatSignedAmount()`), amounts in a different currency (`formatCurrencyAmount()`, F-6), amounts on an axis (`formatAxisAmount()`), counts, count ranges, changes, changes or "Neu", dates, long dates, months, month names without the year (`formatMonthName()`), short months (`formatShortMonth()`), ranges of months, the time of day (`formatTime()`, F-16) and the date with the time of day (`formatDateTime()`) (F-13), and `dayTimestamp()` for the x values of a time chart. |
+| `src/format.ts` | Shared format functions for amounts, whole amounts, signed differences (`formatSignedAmount()`), amounts in a different currency (`formatCurrencyAmount()`, F-6), amounts on an axis (`formatAxisAmount()`), counts, count ranges, changes, changes or "Neu", interest rates (`formatRate()`, F-15), dates, long dates, months, month names without the year (`formatMonthName()`), short months (`formatShortMonth()`), ranges of months, the time of day (`formatTime()`, F-16) and the date with the time of day (`formatDateTime()`) (F-13), and `dayTimestamp()` for the x values of a time chart. |
 | `src/i18n.ts` | German texts for the English defaults of EUI (CR-1). |
 | `src/mount.tsx` | `mount()`: the shared start of the two pages with `DisplayProvider` and the German texts. |
 | `src/app/` | The app "Haushaltsbuch". `App.tsx` follows `location.hash`; `appPages` maps the first part of a hash to its page, and `resolveHash()` finds the link of the side menu for a hash. `menu.ts` has the side menu: 5 sections with 11 links (spec #131, Q7). `App.tsx` adds one link for each draft of a plan ([The pages of "Plan"](#the-pages-of-plan)). `planned.ts` has one entry for each of the 7 links whose page a later spec builds (specs #132 to #136). An entry has 2 sentences. It has `reportHash` if a tab of the page "Jahresbericht" has the values today: the action "Jahresbericht öffnen" opens that tab. `PlannedPage.tsx` shows an entry as the empty state "(Seite) ist noch nicht verfügbar" without a page header (ST-1, ST-3). A spec that builds a page adds it to `appPages` and removes its entry from `planned.ts`. Each other hash shows "Seite nicht gefunden" (PG-15), also a hash below a planned page. `RegelnPage.tsx` and `regeln.ts` are the list "Regeln" with the rules of the book. `BuchungenPage.tsx`, `buchungen.ts` and `BuchungDetails.tsx` are the page "Journal" with the transactions of the book and the details of one transaction ([The list "Buchungen"](#the-list-buchungen)). `PageState.tsx` has the states of a page without data, `ConnectionBanner.tsx` the error banner of the app, `bundledIcons.ts` the icons that show without a server. |
@@ -66,6 +66,7 @@ Run these commands in `plugin/ui/`:
 | `src/chat/claudeLink.ts` | `claudeChatLink(prompt)`: the link `claude://claude.ai/new?q=<prompt>` that opens the Claude desktop app with a prepared message. `openClaudeChat(prompt)` opens it. |
 | `src/plan/PlanPages.tsx` | The pages "Neuer Plan" and the page of each draft of a plan, and `menuWithDrafts()`. See [The pages of "Plan"](#the-pages-of-plan). |
 | `src/plan/PlanChat.tsx` | `NewPlanChat` and `DraftChat`: the chat of the pages of "Plan" with the input of each state. See [The pages of "Plan"](#the-pages-of-plan). |
+| `src/plan/ProposalView.tsx`, `src/plan/proposal.ts` | The results below the chat of a draft with a proposal: the facts, the chart of the debts and 3 tabs. `proposal.ts` has the model without an EUI component. See [The pages of "Plan"](#the-pages-of-plan). |
 | `src/api/` | The client of the MCP tools: `callTool()` in `client.ts` and the generated types in `types.gen.ts`. See [Data of the book](#data-of-the-book). |
 | `src/data/` | The data layer: the interface `DataSource`, `httpSource`, `demoSource`, `BookDataProvider` and the hooks `useBookData()`, `useWorkingData()` and `useBookWrite()`. See [Data of the book](#data-of-the-book). |
 | `src/account.ts` | `accountLabels()`: the label of each account of one list (F-12). The label is the last part of the account, or more parts when two accounts of the list have the same last part. |
@@ -200,7 +201,7 @@ A page of the app reads the book through three layers
 | --- | --- | --- |
 | Client | `src/api/client.ts` | `callTool(name, args)`: one `POST /mcp` for one MCP tool. It gives the typed result of the tool, or throws a `ToolError` with a kind: `noAnswer`, `refused` (403 or 421) or `tool`. A call without an answer within 20 seconds is `noAnswer`. Each call sends the XSRF value of the page as a header ([Start the server](../../dev/README.md#start-the-server)). |
 | Client | `src/api/types.gen.ts` | The result type and the argument type of each tool of `HTTP_TOOLS`. `tools/gen_ui_types.py` writes the file from the Pydantic models of the tools. Do not edit it. |
-| Data layer | `src/data/DataSource.ts` | The interface `DataSource`: one method for each kind of data (`rules()`, `transactions()`, `reportBook()`, `planDrafts()`, `claudeTasks()`), `bookVersion()` and `workingStateVersion()`, and one method that writes: `sendMessage(text, draftId)`. |
+| Data layer | `src/data/DataSource.ts` | The interface `DataSource`: one method for each kind of data (`rules()`, `transactions()`, `reportBook()`, `planDrafts()`, `claudeTasks()`, `usualMonth()`, `debts()`, `accountBalances()`), `bookVersion()` and `workingStateVersion()`, and one method that writes: `sendMessage(text, draftId)`. |
 | Data layer | `src/data/httpSource.ts` | `httpSource`: each method calls one tool. The built page uses it (`src/main.tsx`). |
 | Data layer | `src/data/demoSource.ts` | `demoSource`: demo data without a server. `npm run dev` and the unit tests use it. `createDemoSource()` gives a source with its own working state: `sendMessage()` changes the demo drafts in the memory of the page, and no Claude answers. `demoReportBook()` gives the report the local book of `src/data/local.json` when the file exists, else the demo household. For a file that it cannot read, it gives the demo household and `loadError`. The unit tests do not read the file. The catalog page does not read the book. |
 | Data layer | `src/data/BookData.tsx` | `BookDataProvider` and the hooks `useBookData(key, load)`, `useWorkingData(key, load)` and `useBookWrite()`. The comment at the top of the file tells how they work. |
@@ -581,6 +582,9 @@ error without `ariaLabel` or `ariaDescription`.
      `tone: 'dark'` on the average (D-23).
    - For projected values, set `projected` with the first projected date and a name for the
      legend, for example "Erwartet bis Monatsende" (D-37).
+   - Give 5 series at maximum (BU-1). Each series gets its own hue: one of the 5 hues of the
+     chart theme, in the order of the series. Set `hue` (0 to 4) only when 2 series need the
+     same hue.
 5. Optional: give `bands` (`above` or `below` a threshold, from a date), `referenceLines` (at a
    value or at a date) and `markers` (date, icon, label, optional count as text). Give each one a
    text label (D-36). The text line under the chart shows the label of each band. If you give an
@@ -595,6 +599,20 @@ error without `ariaLabel` or `ariaDescription`.
    `valueFormat` only for a different axis format.
 8. Set `panel={false}` only when the page already puts the chart into a panel, for example
    `EventDetailPage`.
+
+`TimeChart` sets these parts itself:
+
+- **Colors.** `seriesColor()` gives each series its hue in its tone and changes it until it has
+  a contrast of 3:1 on the panel, in each display mode (PG-12, D-20). The palette of the chart
+  theme has pairs of a strong and a light color of one hue. `seriesHues()` takes only the strong
+  colors, so 2 series do not look like 2 steps of one value. `TimeChart.test.tsx` computes the
+  contrast of each hue and tone in the 4 display modes.
+- **Years on a month axis.** With `unit: 'month'`, the axis has one level with the short month
+  names of `src/format.ts` ("Jän.", F-9). When the values cover more than one calendar year,
+  `yearMarks()` adds the second level: a darker line at the first month of each year and the
+  year under the month labels (D-12, D-12a). A first year with fewer than 3 months has no label
+  of its own: the title names the first month. The library cannot draw this level itself: its
+  axis with two levels ignores the tick format and writes "Jul", not "Juli".
 
 The legend comes from `TimeChart`, not from `@elastic/charts`. It shows the line style and the
 texture of each entry, so a projected part differs from its series without color (CR-4). The
@@ -677,7 +695,8 @@ The chat shows a whole message. It does not stream text (D-3).
 | Hash | Page |
 | --- | --- |
 | `#plan/neu` | "Neuer Plan": the page header and `NewPlanChat`: one sentence, the combo box "Beispiel (optional)", the text area "Ziel" with the limit of the plan, and "Plan erstellen". |
-| `#plan/entwurf/<id>` | The page of one draft: its name and `ChatStateBadge` in the page header, `DraftChat` with the messages of the draft and the input of its state, and the empty state "Noch kein Vorschlag" for a draft without a proposal. A hash without a draft shows "Entwurf nicht gefunden" with the action "Plan erstellen" (PG-15). |
+| `#plan/entwurf/<id>` | The page of one draft: its name and `ChatStateBadge` in the page header, `DraftChat` with the messages of the draft and the input of its state, and below the chat `ProposalView` for a draft with a proposal, or the empty state "Noch kein Vorschlag". A hash without a draft shows "Entwurf nicht gefunden" with the action "Plan erstellen" (PG-15). |
+| `#plan/entwurf/<id>?ansicht=<tab>&jahr=<year>` | The same page with a tab of the results (`monate`, `konten`) and a year of the tab "Kategorien und Monate" (PG-3). The first tab and the first year of the plan have no part in the hash. `draftViewHash()` writes the hash, `parseDraftView()` reads it. |
 | `#plan/aktiv` | "Aktiver Plan": a planned page in `src/app/planned.ts`. |
 
 - The pages read the drafts with `useWorkingData('planDrafts', loadDrafts)`. They show a new
@@ -686,10 +705,27 @@ The chat shows a whole message. It does not stream text (D-3).
   state of `Chat`.
 - `menuWithDrafts()` adds one link for each draft to the side menu, between "Neuer Plan" and
   "Aktiver Plan". `App.tsx` calls it. `resolveHash(hash, menu)` finds the link of the open draft.
-- A draft with a proposal shows no result below the chat yet.
+- A draft with a proposal shows its results below the chat (`ProposalView`), in this order:
+  1. A warning callout directly under the page header, when the goal is not reachable (E-20).
+     `notReachable()` gives its text with the wanted month and the earliest month.
+  2. The panel "Vorschlag" with the facts of `proposalFacts()`.
+  3. The chart of the debts: `debtChart()` gives the `TimeChart` configuration. A proposal
+     without `debts` has no chart.
+  4. 3 tabs. "Übersicht": `overview()` gives 2 tables, "Einnahmen" and "Ausgaben", with the usual
+     month, the budget and the first month of the plan. "Kategorien und Monate": `planGrid()`
+     gives the `MonthGrid` configuration of one year. "Konten und Schulden": `accountRows()` and
+     `debtRows()`.
+- The chart and the facts come from the proposal of the draft. The tabs also need the numbers
+  of today: `usualMonth()`, `debts()`, `accountBalances()` and `reportBook()` of the data layer,
+  each with `useBookData()`. The report gives the label, the group and the budget of a category.
+  When one of them does not load, the tab shows an error banner and the chart stays (E-16).
+- Each amount of the results is in whole euros, because the chart shows whole euros (F-5).
+- The demo source has 2 drafts with a proposal: `#plan/entwurf/schulden-24` (24 months) and
+  `#plan/entwurf/schulden-3` (a goal that is not reachable). `src/demo/plan.ts` calculates them
+  from the demo household.
 - `isPlanPath()` tells which sub paths of `#plan` are a page. Each other hash of the section
   shows "Seite nicht gefunden".
-- The pages do not show a proposal or approve a draft yet.
+- The pages do not approve a draft yet.
 
 `src/plan/PlanChat.tsx` has the input of the chat. Each message of the end user is one call of
 `DataSource.sendMessage()` through `useBookWrite()`: the tool

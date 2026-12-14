@@ -13,7 +13,7 @@ from datetime import date
 from decimal import Decimal
 
 from . import debt_plan, debts
-from .debt_plan import Booking, Debt, DebtPlan, PlanError, Sources, format_month
+from .debt_plan import Booking, Debt, DebtPlan, PlanError, Sources, UsualMonth, format_month
 from .ledger import LedgerError
 
 _MONTH_RE = re.compile(r"^\d{4}-(0[1-9]|1[0-2])$")
@@ -129,6 +129,21 @@ def _bookings(book, debt_accounts: set[str], saving: set[str]) -> tuple[list[Boo
             elif account in saving:
                 bookings.append(Booking(month, account, "saving", units.number))
     return bookings, first
+
+
+def usual(ledger, saving_accounts: list[str] | None = None, today: date | None = None) -> UsualMonth:
+    """The usual month of the book, as a debt plan of today uses it. Writes nothing.
+
+    A payment to an account of ``debts.list_debts`` is a ``debt`` category. A
+    debt without an interest rate or a minimum payment counts too: the usual
+    month needs only the account.
+    """
+    today = today or date.today()
+    book = debts._Book(ledger)
+    saving = _saving_accounts(book, saving_accounts or [])
+    debt_accounts = {row["account"] for row in debts.list_debts(ledger, today)["debts"]}
+    bookings, first = _bookings(book, debt_accounts, saving)
+    return debt_plan.usual_month(bookings, debt_plan.complete_months(today, first))
 
 
 def plan_payoff(

@@ -11,6 +11,7 @@ import {
   formatCountRange,
   formatDate,
   formatDateTime,
+  formatRate,
   formatTime,
   formatWholeAmount,
   formatLongDate,
@@ -52,6 +53,20 @@ describe('formatCount (F-1)', () => {
   });
   it('uses the minus sign U+2212', () => {
     expect(formatCount(-12)).toBe(`${MINUS}12`);
+  });
+});
+
+describe('formatRate (F-15, F-7, review R14)', () => {
+  it('writes an interest rate with 1 decimal place at minimum and 2 at maximum', () => {
+    expect(formatRate(4)).toBe(`4,0${NBSP}%`);
+    expect(formatRate(12.9)).toBe(`12,9${NBSP}%`);
+    expect(formatRate(7.25)).toBe(`7,25${NBSP}%`);
+    expect(formatRate(7.254)).toBe(`7,25${NBSP}%`);
+    expect(formatRate(0)).toBe(`0,0${NBSP}%`);
+  });
+  it('uses the minus sign and no negative zero', () => {
+    expect(formatRate(-0.5)).toBe(`${MINUS}0,5${NBSP}%`);
+    expect(formatRate(-0.001)).toBe(`0,0${NBSP}%`);
   });
 });
 

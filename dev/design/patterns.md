@@ -31,9 +31,9 @@ PT-7 to PT-13 are reusable components in the package [`plugin/ui/`](../../plugin
 (spec #41, [ADR 0005](../adr/0005-eui-component-library.md); PT-12 and PT-13: spec #73,
 [ADR 0007](../adr/0007-report-in-plugin-ui.md)). PT-7 to PT-13 are built. The lists of PT-2, PT-4,
 PT-5 and PT-6 use PT-10. PT-14 is built in parts: spec #134 builds it
-([ADR 0013](../adr/0013-plan-from-a-chat-with-claude.md)). Its chat component and the read part of
-its pages are built, and the input of the chat: the goal, an answer, a message and the hand-over
-to Claude.
+([ADR 0013](../adr/0013-plan-from-a-chat-with-claude.md)). Its chat component, the read part of
+its pages, the input of the chat (the goal, an answer, a message and the hand-over to Claude) and
+the results below the chat are built.
 The reference IDs are in [`references.md`](references.md). They show where an earlier run saw the
 pattern. They are examples, not a model to copy.
 
@@ -277,8 +277,12 @@ panel header, the axes, the legend and the accessible text are the same in each 
   lines at a value or at a date with a label ("0 €", "Jahreswechsel"). Markers with an icon, a
   label and an optional count as text ("8 Kategorien", A-10). The time unit is a day (two levels on
   the time axis, D-12) or a month ("Jän.", F-9). A month axis that covers more than one
-  calendar year has the year as its second level (D-12, D-12a). `TimeChart` does not draw this
-  level yet: spec #134 adds it.
+  calendar year has the year as its second level: a darker line at the first month of each
+  year, and the year under the month labels (D-12, D-12a). The first level keeps the short month
+  names of F-9. A first year with fewer than 3 months on the axis gets no year label: at a small
+  width, its label touches the label of the next year (D-15). The title names the first month
+  with its year (D-7), so the axis keeps its context. Each series has its own hue with a contrast of 3:1 on the panel in each display
+  mode (PG-12, D-20), 5 series at maximum (BU-1).
 - **Base:** `TimeChart` in `plugin/ui/src/chart/`. Use it as
   [`plugin/ui/README.md`](../../plugin/ui/README.md#use-timechart) tells. Model: the four chart
   panels of REF-E5 (`research.md` of the run `2026-12-11-report-rebuild`, section "Model of

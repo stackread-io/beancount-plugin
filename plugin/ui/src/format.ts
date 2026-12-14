@@ -5,6 +5,7 @@
 // F-5 (whole euros, "Tsd." and "Mio." on axes), F-7 (no-break space before the unit),
 // F-8 (date "07.12.2026"), F-9 ("Jänner", "Jän."),
 // F-13 (one function for each type of value), F-14 (no de-AT number format),
+// F-15 (percent: "4,0 %"), F-16 (time of day: "14:05"),
 // F-6 (the ISO code after the number for a currency that is not the euro).
 
 /** Minus sign U+2212 (F-2). */
@@ -115,6 +116,17 @@ export function formatChange(percent: number): string {
   if (rounded === 0) return `±0${NBSP}%`;
   const sign = rounded > 0 ? '+' : MINUS;
   return `${sign}${countFormat.format(Math.abs(rounded))}${NBSP}%`;
+}
+
+// F-15: an interest rate has 1 decimal place at minimum and 2 at maximum.
+const rateFormat = new Intl.NumberFormat('de-DE', { minimumFractionDigits: 1, maximumFractionDigits: 2 });
+
+/**
+ * Percent value of an interest rate: "4,0 %", "7,25 %", "12,9 %" (F-15, F-7). `percent` is the
+ * rate in percent: 4 gives "4,0 %". For a change with a sign, use `formatChange()`.
+ */
+export function formatRate(percent: number): string {
+  return `${withMinusSign(rateFormat.format(noNegativeZero(percent, 2)))}${NBSP}%`;
 }
 
 /**

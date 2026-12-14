@@ -371,3 +371,46 @@ def test_the_read_tools_publish_the_model_as_their_contract(server):
     assert "drafts" in tools["list_plan_drafts"].outputSchema["properties"]
     for name in ("list_plan_drafts", "get_plan_draft", "save_plan_proposal", "delete_plan_draft"):
         assert tools[name].description.strip()
+
+
+# ---- the fields of ticket #191: what the page of a draft shows ---------------
+DEBT_PATH = {
+    "account": "Liabilities:Kredit", "name": "Kredit", "balance": "800.00",
+    "interest_rate": "6", "minimum_payment": "150.00", "paid_off_month": "2027-02",
+    "payments_total": "806.00", "interest_total": "6.00",
+    "months": {
+        "2027-01": {"interest": "4.00", "payment": "400.00", "balance": "404.00"},
+        "2027-02": {"interest": "2.00", "payment": "406.00", "balance": "0.00"},
+    },
+}
+
+
+def test_a_proposal_keeps_the_data_of_a_debt_plan(ledger):
+    save(ledger, proposal(wanted_month="2028-12", payment="400.00", interest_total="6.00",
+                          debts=[DEBT_PATH]))
+    stored = plans.list_drafts(ledger).drafts[0].proposal
+    assert (stored.wanted_month, stored.payment, stored.interest_total) == (
+        "2028-12", Decimal("400.00"), Decimal("6.00"))
+    (debt,) = stored.debts
+    assert debt.months["2027-02"].balance == Decimal("0.00")
+    assert debt.paid_off_month == "2027-02"
+
+
+def test_a_proposal_without_the_new_fields_is_still_a_proposal(ledger):
+    # A draft that an older version stored has only the first 6 fields (spec #71, Q24).
+    stored = plans.Proposal.model_validate(proposal())
+    assert (stored.wanted_month, stored.payment, stored.interest_total, stored.debts) == (
+        None, None, None, None)
+    assert plans.check_proposal(stored, plans.read_book(ledger, TODAY)) == []
+
+
+def test_a_goal_that_is_not_reachable_needs_the_wanted_month(ledger):
+    text = refused(ledger, proposal(reachable=False))
+    assert "Der Vorschlag erreicht das Ziel nicht, und der gewünschte Monat fehlt." in text
+    assert "„wanted_month“" in text
+    assert save(ledger, proposal(reachable=False, wanted_month="2027-03")).startswith("Vorschlag")
+
+
+def test_a_debt_on_an_account_that_the_book_does_not_have_is_refused(ledger):
+    text = refused(ledger, proposal(debts=[{**DEBT_PATH, "account": "Liabilities:Auto"}]))
+    assert "Das Haushaltsbuch hat das Konto „Liabilities:Auto“ nicht." in text

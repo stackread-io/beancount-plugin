@@ -49,7 +49,7 @@ def root(book, isolated_home):
 
 
 def listed(book) -> dict[str, dict]:
-    return {row["account"]: row for row in json.loads(book.list_debts())["debts"]}
+    return {row["account"]: row for row in book.list_debts().model_dump()["debts"]}
 
 
 def preview(book, *args) -> dict:
@@ -74,7 +74,7 @@ def test_missing_values_have_a_marker(book, root):
     assert loan["interest_rate"] is None and loan["minimum_payment"] is None
     assert loan["missing"] == ["interest_rate", "minimum_payment"]
     assert loan["text"]["interest_rate"] == "fehlt"
-    message = json.loads(book.list_debts())["message"]
+    message = book.list_debts().model_dump()["message"]
     assert message.startswith("2 Schulden. Es fehlt: Kredit (Zinssatz und Mindestrate)")
 
 
@@ -83,7 +83,7 @@ def test_an_account_with_a_balance_of_0_is_not_listed(book, root):
 
 
 def test_a_book_without_debts_says_so(book):
-    out = json.loads(book.list_debts())
+    out = book.list_debts().model_dump()
     assert out["debts"] == []
     assert out["message"].startswith("Keine Schulden gefunden.")
 
@@ -353,3 +353,12 @@ def test_the_testbuch_takes_and_returns_the_values(server, tmp_path):
     assert (rows[CARD]["interest_rate"], rows[CARD]["minimum_payment"]) == ("12.9", "50.00")
     assert rows[CARD]["missing"] == []
     Ledger(tmp_path / "demo").validate()
+
+
+def test_the_tool_returns_a_model_for_the_page(book, root):
+    # The browser page reads the debts over HTTP: the model is the contract (ticket #191).
+    result = book.list_debts()
+    assert isinstance(result, debts.DebtList)
+    assert all(row.problems == [] and row.other_currencies == [] for row in result.debts)
+    assert {"account", "name", "balance", "interest_rate", "minimum_payment", "missing", "text"} <= set(
+        result.model_dump()["debts"][0])
