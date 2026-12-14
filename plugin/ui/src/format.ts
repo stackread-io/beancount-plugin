@@ -169,6 +169,20 @@ export function formatShortMonth(value: string | Date): string {
 }
 
 /**
+ * Label of a tick on a time axis with one value per day (F-9, F-8).
+ * - With `firstMonth` (an axis with one tick for each month): the short month name, "Nov.". The
+ *   tick of `firstMonth` and each Jänner also show the year: "Nov. 2026", "Jän. 2027".
+ * - Without `firstMonth` (an axis with days): day and month, "08.11.".
+ */
+export function formatDayAxisTick(value: string | Date, firstMonth?: string | Date): string {
+  const { year, month, day } = dateParts(value);
+  if (firstMonth === undefined) return `${pad(day)}.${pad(month)}.`;
+  const first = dateParts(firstMonth);
+  const isFirst = first.year === year && first.month === month;
+  return month === 1 || isFirst ? `${SHORT_MONTHS[month - 1]} ${year}` : SHORT_MONTHS[month - 1];
+}
+
+/**
  * Range of months with an en dash without spaces (F-10): "Jänner–Dezember 2026" in one year,
  * "November 2025–Februar 2026" across two years. Accepts "2026-01" or a full date.
  */
