@@ -62,7 +62,7 @@ builds the part.
 | [Components and interfaces](architecture-interfaces.png) ([source](architecture-interfaces.html)) | The two entry points, the one process and the interfaces I1 to I4. A table gives the contract, the callers and the credentials of each interface. | Spec #71. I3 (tasks for Claude): planned |
 | [Sequence: open the page and read the book](sequence-open-and-read.png) ([source](sequence-open-and-read.html)) | `/beancount:report` calls `open_ui`, the browser gets a session cookie, the page reads with the MCP tools over HTTP. | Spec #71 |
 | [Sequence: a change in the chat](sequence-change-in-chat.png) ([source](sequence-change-in-chat.html)) | Claude writes after a yes, the page polls `book_version` and loads its data again. | Spec #71 |
-| [Sequence: write from the browser](sequence-write-from-browser.png) ([source](sequence-write-from-browser.html)) | A click writes one commit, and the toast offers the undo. | Planned: a later spec (spec #71, Q7) |
+| [Sequence: write from the browser](sequence-write-from-browser.png) ([source](sequence-write-from-browser.html)) | A click writes one commit, and the toast offers the undo. | Planned: a later spec (spec #71, Q7). The XSRF check is built (spec #134) |
 | [Sequence: an action that needs Claude](sequence-claude-task.png) ([source](sequence-claude-task.html)) | The page stores a task, and Claude runs it in the chat with the login of the end user. | Planned: a later spec (spec #71, Q15) |
 
 ## Install for development
@@ -163,9 +163,38 @@ To get the address without a browser, set
 [`BEANCOUNT_UI_NO_BROWSER`](../docs/reference/environment.md#beancount_ui_no_browser). The tests in
 `tests/test_webui.py` do this.
 
-A tool that the page calls must be in the list `HTTP_TOOLS` of `server.py`. The list holds only
-tools that read. Each tool in the list returns a Pydantic model and needs an entry in
-`HTTP_TOOL_ARGUMENTS` of `tests/test_webui.py`.
+A tool that the page calls must be in the list `HTTP_TOOLS` of `server.py`. Each tool in the list
+returns a Pydantic model and needs an entry in `HTTP_TOOL_ARGUMENTS` of `tests/test_webui.py`.
+
+`webui.py` protects each request in this order (ADR 0011, Q22 and Q25;
+[ADR 0013](adr/0013-plan-from-a-chat-with-claude.md)):
+
+1. The header `Host` is the address of the endpoint. If not, the answer is 421.
+2. The request has the session cookie `beancount_ui_<port>`. A URL with a token sets it.
+3. A request that is not GET, HEAD or OPTIONS has the XSRF value in the header `X-XSRF-Token`.
+   So each tool call needs it: a tool call is a POST. The URL with a token sets the value as the
+   cookie `beancount_ui_xsrf_<port>`. This cookie is not `HttpOnly`: `callTool()` of
+   `plugin/ui/src/api/client.ts` reads it and sends the header. The endpoint compares the header
+   with its own value, not with the cookie.
+4. The MCP SDK checks `Host` and `Origin` of each request to `/mcp`.
+
+A request that fails check 2 or 3 gets 403. The page shows this as the error kind `refused`.
+
+Most tools of the list read only. To add a tool that writes:
+
+1. Add the tool to `HTTP_TOOLS` and to `HTTP_WRITE_TOOLS` of `server.py`, and its name to
+   `HTTP_WRITE_TOOLS` of `tests/test_webui.py`. The test
+   `test_each_http_tool_reads_only_or_is_a_known_write_tool` fails without the two entries.
+2. Do not give the tool the annotation `destructive`. A tool that changes the book follows I4 of
+   [ADR 0011](adr/0011-browser-ui-on-the-mcp-server.md): the page shows a preview or asks for a
+   confirmation before the call (CR-11), and the result has the commit for the undo (FL-1).
+3. Add a test that proves: without the XSRF value, the server refuses the call and nothing
+   changes. The model is `test_a_write_without_the_xsrf_value_is_refused_and_stores_no_task`.
+4. In the page, add a method to `DataSource` and call it with `useBookWrite()`
+   ([Data of the book](../plugin/ui/README.md#data-of-the-book)).
+
+The first tool that writes is `request_claude_task`. It changes the working state (`.plugin/`),
+not the book.
 
 ## Tests
 

@@ -6,11 +6,13 @@ import { demoDrafts } from '../demo/plan';
 import { stubChartSize } from '../test/chartSize';
 import { FakeSource, planDraft } from '../test/fakeSource';
 import { renderWithEui } from '../test/renderWithEui';
+import { stubTextMeasure } from '../test/textMeasure';
 import type { DataSource, PlanDraft } from '../data/DataSource';
 import { draftHash, isPlanPath, menuWithDrafts } from './PlanPages';
 import { appMenu } from '../app/menu';
 
 stubChartSize();
+stubTextMeasure();
 
 function renderApp(hash: string, source?: DataSource) {
   window.location.hash = hash;
@@ -67,9 +69,8 @@ describe('page "Neuer Plan" (#plan/neu)', () => {
       ['H1', 'Neuer Plan'],
       ['H2', 'Chat mit Claude'],
     ]);
-    // Until the page can send a goal, the panel tells what to do in the chat (ST-2): no button.
-    expect(main().getByText(/Beschreib dein Ziel im Chat der Claude-App/)).toBeInTheDocument();
-    expect(main().queryAllByRole('button')).toEqual([]);
+    // One sentence tells what to do (spec #134, Q23).
+    expect(main().getByText(/^Beschreib dein Ziel in eigenen Worten: Claude stellt dir Fragen/)).toBeInTheDocument();
     expect(main().queryByRole('table')).toBeNull();
     expect(screen.queryByText('Neuer Plan ist noch nicht verfügbar')).toBeNull();
     await waitFor(() => expect(currentLinks()).toEqual(['Neuer Plan']));
@@ -128,11 +129,12 @@ describe('page of a draft (#plan/entwurf/<id>)', () => {
   });
 
   it.each([
-    ['wartet', 'Wartet auf Claude', 'hat noch nicht geantwortet', /sende dort \/beancount:inbox\./],
-    ['rechnet', 'Claude antwortet', 'antwortet…', /Claude arbeitet an der Antwort\./],
-    ['frage', 'Claude fragt', null, /Beantworte die Frage im Chat der Claude-App\./],
-    ['vorschlag', 'Vorschlag liegt vor', null, /Für eine Änderung am Vorschlag schreib Claude/],
-  ] as const)('shows the state "%s" as the badge "%s" and as a text in the chat (CR-4)', async (state, label, inChat, nextStep) => {
+    // The fake source has no task for the draft: the page offers the field for a message.
+    ['wartet', 'Wartet auf Claude', 'hat noch nicht geantwortet', 'Nachricht an Claude'],
+    ['rechnet', 'Claude antwortet', 'antwortet…', 'Nächster Schritt'],
+    ['frage', 'Claude fragt', null, 'Antwort an Claude'],
+    ['vorschlag', 'Vorschlag liegt vor', null, 'Nachricht an Claude'],
+  ] as const)('shows the state "%s" as the badge "%s" and as a text in the chat (CR-4)', async (state, label, inChat, inputLabel) => {
     renderApp('#plan/entwurf/e1', sourceWith([planDraft({ state })]));
     const heading = await title(/^Schuldenfrei in 2 Jahren/);
     expect(within(heading).getByText(label)).toBeInTheDocument();
@@ -141,19 +143,7 @@ describe('page of a draft (#plan/entwurf/<id>)', () => {
     if (inChat) expect(items.at(-1)?.querySelector('.euiCommentEvent__headerEvent')).toHaveTextContent(inChat);
     else expect(items).toHaveLength(1);
     expect(log.querySelectorAll('.euiLoadingSpinner')).toHaveLength(state === 'rechnet' ? 1 : 0);
-    expect(screen.getByLabelText('Nächster Schritt')).toHaveTextContent(nextStep);
-  });
-
-  it('names the command of the chat in code format while the draft waits (L-22, ST-2)', async () => {
-    renderApp('#plan/entwurf/e1', sourceWith([planDraft()]));
-    await title(/^Schuldenfrei/);
-    const step = within(screen.getByLabelText('Nächster Schritt'));
-    expect(step.getByRole('heading', { name: 'Claude antwortet in der Claude-App', level: 3 })).toBeInTheDocument();
-    expect(step.getByText('/beancount:inbox').tagName).toBe('CODE');
-    // The only button is the handle of the chat: the page has no send action yet.
-    expect(main().getAllByRole('button').map((button) => button.getAttribute('aria-label'))).toEqual([
-      'Höhe der Bereiche mit den Pfeiltasten ändern',
-    ]);
+    expect(screen.getByRole('group', { name: inputLabel })).toBeInTheDocument();
   });
 
   it('shows the 6 messages of the demo draft in a list that scrolls inside its panel and shows its end', async () => {

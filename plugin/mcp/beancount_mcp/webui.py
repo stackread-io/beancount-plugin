@@ -11,7 +11,12 @@ Protection:
 - A URL of `new_url()` has a token. The token works one time, for `TOKEN_SECONDS`. The endpoint
   answers it with a redirect and a session cookie. Each other request needs the cookie.
 - The MCP SDK checks `Host` and `Origin` of each request to `/mcp`.
-- The name of the cookie has the port: the browser shares the cookies of 127.0.0.1 between ports.
+- Each request that is not GET, HEAD or OPTIONS needs the XSRF value in the header `XSRF_HEADER`
+  (ADR 0011, Q7 and Q25; ADR 0013). So each call of a tool needs it, and a tool that writes can be
+  in the allowlist. The redirect of a token sets the value as a second cookie that the script of
+  the page can read. A page of a different origin cannot read the cookie and cannot set the
+  header. The endpoint compares the header with its own value, not with the cookie.
+- The name of each cookie has the port: the browser shares the cookies of 127.0.0.1 between ports.
 
 Nothing here writes to stdout: stdout is the stdio transport. uvicorn runs without an access log
 and without its log configuration.
@@ -40,6 +45,10 @@ from starlette.types import ASGIApp, Receive, Scope, Send
 HOST = "127.0.0.1"
 TOKEN_SECONDS = 600
 STOP_SECONDS = 3
+# The header of a request with the XSRF value. plugin/ui/src/api/client.ts sends it.
+XSRF_HEADER = "X-XSRF-Token"
+# A method that changes nothing needs no XSRF value (RFC 9110, safe methods).
+_SAFE_METHODS = ("GET", "HEAD", "OPTIONS")
 
 # The shipped page as package data (`npm run build:page` in plugin/ui writes it, git holds it),
 # else the build output of `npm run build` in a clone.
@@ -163,6 +172,7 @@ class WebUi:
     ) -> None:
         self._clock = clock
         self._session = secrets.token_urlsafe(32)
+        self._xsrf = secrets.token_urlsafe(32)
         self._tokens: dict[str, float] = {}  # token → the time when it stops to work
         self._task: asyncio.Task | None = None
         self._server: uvicorn.Server | None = None
@@ -187,6 +197,10 @@ class WebUi:
     @property
     def cookie_name(self) -> str:
         return f"beancount_ui_{self.port}"
+
+    @property
+    def xsrf_cookie_name(self) -> str:
+        return f"beancount_ui_xsrf_{self.port}"
 
     @property
     def running(self) -> bool:
@@ -232,6 +246,10 @@ class WebUi:
         cookie = request.cookies.get(self.cookie_name, "")
         return secrets.compare_digest(cookie.encode(), self._session.encode())
 
+    def _has_xsrf(self, request: Request) -> bool:
+        value = request.headers.get(XSRF_HEADER, "")
+        return secrets.compare_digest(value.encode(), self._xsrf.encode())
+
     def refusal(self, request: Request) -> Response | None:
         """The answer for a request that must not pass, or None when the request can pass."""
         if request.headers.get("host") != self.host:
@@ -245,11 +263,15 @@ class WebUi:
                 response = RedirectResponse("/", status_code=303)
                 response.set_cookie(
                     self.cookie_name, self._session, httponly=True, samesite="strict", path="/")
+                # Not HttpOnly: the script of the page reads the value and sends it as a header.
+                response.set_cookie(
+                    self.xsrf_cookie_name, self._xsrf, httponly=False, samesite="strict", path="/")
                 response.headers["Cache-Control"] = "no-store"
                 response.headers["Referrer-Policy"] = "no-referrer"
                 return response
         elif self._has_session(request):
-            return None
+            if request.method in _SAFE_METHODS or self._has_xsrf(request):
+                return None
         if is_get:
             return HTMLResponse(_NO_ACCESS_PAGE, status_code=403,
                                 headers={"Cache-Control": "no-store"})

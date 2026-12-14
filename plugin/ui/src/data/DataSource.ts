@@ -3,11 +3,14 @@
 // (src/data/BookData.tsx). A page has no fetch and no tool name: src/layers.test.ts checks it.
 // A result holds data of the book, not the form of a page: the page makes its rows.
 // A new page adds a method here, in httpSource.ts and in demoSource.ts.
-import type { BookVersion, PlanDrafts, RuleList, TransactionList, WorkingStateVersion } from '../api/types.gen';
+// A method that writes goes through the hook `useBookWrite` (src/data/BookData.tsx).
+import type { BookVersion, ClaudeTask, ClaudeTasks, PlanDrafts, RuleList, TransactionList, WorkingStateVersion } from '../api/types.gen';
 import type { Book, LoadError } from '../report/types';
 
 export type {
   BookVersion,
+  ClaudeTask,
+  ClaudeTasks,
   // A message of the chat of a draft. The model of the tool has the name `Message`.
   Message as PlanMessage,
   PlanDraft,
@@ -43,6 +46,17 @@ export interface DataSource {
   workingStateVersion(): Promise<WorkingStateVersion>;
   /** The drafts of a plan, each with its chat, in the order of their names. */
   planDrafts(): Promise<PlanDrafts>;
+  /**
+   * The open tasks for Claude, the oldest first (ADR 0013). A task has the `prompt` that the end
+   * user sends in the Claude desktop app, and the `draft_id` of its draft.
+   */
+  claudeTasks(): Promise<ClaudeTasks>;
+  /**
+   * Store a message of the end user as a task for Claude. Without `draftId`: on a new draft
+   * with a name from the message. The draft gets the message and the state `wartet`. This
+   * changes the working state of the book, not the book.
+   */
+  sendMessage(text: string, draftId?: string): Promise<ClaudeTask>;
   /** The rules of the book: the rules that the book uses and the rules that it skips. */
   rules(): Promise<RuleList>;
   /** All transactions of the book, with the operating currency of the book. */

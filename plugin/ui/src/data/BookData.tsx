@@ -22,8 +22,13 @@
 // - The server refuses a call, or a tool gives an error: the page shows the error state of this
 //   kind. The provider drops the data of the key, because the page cannot tell how old it is.
 //   The load runs again with each answer of `bookVersion`, until it gives data.
+// - `useBookWrite()` gives a page the function for a write: it calls a method of the source that
+//   writes and then asks for the versions at once, so the page shows the change without a wait
+//   for the next interval. A write without an answer shows the banner. Each other error goes to
+//   the page: the page shows it and keeps the input of the end user.
 import {
   createContext,
+  useCallback,
   useContext,
   useEffect,
   useLayoutEffect,
@@ -157,6 +162,8 @@ interface BookContext {
   dispatch: Dispatch<Action>;
   /** The loads that run: the key with its version. */
   loads: Set<string>;
+  /** Ask for the versions now, not at the next interval. */
+  refresh: () => Promise<void>;
 }
 
 const Context = createContext<BookContext | null>(null);
@@ -177,10 +184,15 @@ export function BookDataProvider({ source, onNewBuild = reloadPage, children }: 
   const [state, dispatch] = useReducer(reduce, INITIAL);
   // The loads that run. A new source starts with no running load.
   const loads = useMemo(() => new Set<string>(), [source]);
+  // The function `poll` of the effect below, for `refresh`.
+  const pollRef = useRef<() => Promise<void>>(() => Promise.resolve());
+  const refresh = useCallback(() => pollRef.current(), []);
 
   useEffect(() => {
     let stopped = false;
     let busy = false;
+    // A call came while a call ran: the answer of the running call can be older than a write.
+    let again = false;
     let build: string | null = null;
     // The last version of the working state. A page of the book does not need it: when its call
     // fails, the pages of the book keep their data, and the data of the working state stays.
@@ -195,7 +207,11 @@ export function BookDataProvider({ source, onNewBuild = reloadPage, children }: 
       );
     const poll = async () => {
       // A hidden tab does not call the server. It calls at once when it shows again.
-      if (stopped || busy || document.visibilityState !== 'visible') return;
+      if (stopped || document.visibilityState !== 'visible') return;
+      if (busy) {
+        again = true;
+        return;
+      }
       busy = true;
       try {
         const [answer, working] = await Promise.all([source.bookVersion(), readWorking()]);
@@ -218,8 +234,13 @@ export function BookDataProvider({ source, onNewBuild = reloadPage, children }: 
         if (!stopped) dispatch({ type: 'failed', kind: errorKind(error) });
       } finally {
         busy = false;
+        if (again) {
+          again = false;
+          void poll();
+        }
       }
     };
+    pollRef.current = poll;
     void poll();
     const timer = window.setInterval(poll, POLL_MS);
     document.addEventListener('visibilitychange', poll);
@@ -232,13 +253,13 @@ export function BookDataProvider({ source, onNewBuild = reloadPage, children }: 
     };
   }, [source, onNewBuild, loads]);
 
-  const context = useMemo(() => ({ source, state, dispatch, loads }), [source, state, loads]);
+  const context = useMemo(() => ({ source, state, dispatch, loads, refresh }), [source, state, loads, refresh]);
   return <Context.Provider value={context}>{children}</Context.Provider>;
 }
 
 function useBook(): BookContext {
   const context = useContext(Context);
-  if (!context) throw new Error('useBookData, useWorkingData and useConnectionLost need a BookDataProvider.');
+  if (!context) throw new Error('useBookData, useWorkingData, useBookWrite and useConnectionLost need a BookDataProvider.');
   return context;
 }
 
@@ -336,6 +357,37 @@ export function useWorkingData<T>(
   { inFrame = false }: { inFrame?: boolean } = {},
 ): BookData<T> {
   return useData(key, load, { follows: 'working', inFrame });
+}
+
+/** The result of a write: the result of the method, or the kind of its error. */
+export type WriteResult<T> = { ok: true; value: T } | { ok: false; kind: ToolErrorKind };
+
+/**
+ * The function for a write of a page, for example a message for Claude:
+ * `write((source) => source.sendMessage(text))`.
+ *
+ * After a write that worked, the provider asks for the versions at once: the data of
+ * `useBookData` and `useWorkingData` loads again when the write changed it. The function does not
+ * throw. A write without an answer (`noAnswer`) shows the error banner of the app (E-16). For
+ * each kind of error, the page keeps the input of the end user and shows the error.
+ */
+export function useBookWrite(): <T>(action: (source: DataSource) => Promise<T>) => Promise<WriteResult<T>> {
+  const { source, dispatch, refresh } = useBook();
+  return useCallback(
+    async <T,>(action: (source: DataSource) => Promise<T>): Promise<WriteResult<T>> => {
+      let value: T;
+      try {
+        value = await action(source);
+      } catch (error) {
+        const kind = errorKind(error);
+        if (kind === 'noAnswer') dispatch({ type: 'failed', kind });
+        return { ok: false, kind };
+      }
+      await refresh();
+      return { ok: true, value };
+    },
+    [source, dispatch, refresh],
+  );
 }
 
 /**

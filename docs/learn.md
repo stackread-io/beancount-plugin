@@ -326,7 +326,10 @@ Type [`/beancount:report`](reference/commands/report.md) in the chat. The browse
 with your book. When you change the book in the chat, the page shows the change after some
 seconds.
 
-The page only reads the book. Each change of the book goes through the chat. The page comes from
+The page only reads the book. Each change of the book goes through the chat. On "Neuer Plan"
+and on a draft of a plan, you can write a message for Claude: the message is not in the book,
+and Claude answers it after you send a prepared message in the chat
+([`/beancount:inbox`](reference/commands/inbox.md)). The page comes from
 the plugin on your computer. Only your computer can open it, and it works while the Claude
 desktop app runs.
 

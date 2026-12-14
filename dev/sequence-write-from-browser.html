@@ -35,8 +35,8 @@
   <div class="frame">
     <p class="eyebrow">Architecture · beancount-plugin</p>
     <h1>Sequence: write from the browser, with undo</h1>
-    <p class="status">Planned. Spec #71 builds only the reading part (Q7). A later spec builds this use case.</p>
-    <p>The click is the yes. The change is one commit in the history of the book, so the toast offers the undo (FL-1, ST-6). A write over HTTP needs a check against requests from other sites (XSRF).</p>
+    <p class="status">Planned. Spec #71 builds only the reading part (Q7). A later spec builds this use case. The XSRF check is built (spec #134).</p>
+    <p>The click is the yes. The change is one commit in the history of the book, so the toast offers the undo (FL-1, ST-6). A write over HTTP needs a check against requests from other sites (XSRF): the page sends the XSRF value of its cookie as the header <code>X-XSRF-Token</code> with each tool call, and <code>webui.py</code> refuses a POST without it. The first tool of the page that writes is <code>request_claude_task</code>: it changes the working state, not the book.</p>
 <div class="diagram-container">
 <svg viewBox="0 0 1280 740" xmlns="http://www.w3.org/2000/svg" role="img" aria-labelledby="uc3-title uc3-desc">
 <title id="uc3-title">Use case 3: write from the browser, with undo</title>
