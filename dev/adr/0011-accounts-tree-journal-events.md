@@ -51,6 +51,10 @@ directive, the newest first. The description of the page tells the difference to
 **Data:** the accounts come from the data that spec #132 adds. This spec adds the open and close
 date and the parent of each account, the entries and the events. The UI only reads.
 
+Note of 2026-12-14: spec #132 does not add the accounts (Q23 of spec #133). Ticket #218 of this
+spec adds the list `accounts` to the data: each account with its type, the open and close date,
+the balance at `today` and the units.
+
 ## Alternatives
 
 - **A flyout for the details of an account** (the request, PT-8): not selected. The developer

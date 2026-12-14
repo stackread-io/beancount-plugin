@@ -23,7 +23,8 @@ export const DEMO_PRICES: Readonly<Record<string, number>> = { FONDS: 123.55 };
 
 /**
  * The opening balances of the other accounts on the day of the opening entry, each against the
- * opening account. The depot has 12 units of a fund that cost 1.400 € in total.
+ * opening account. The depot has 12 units of a fund that cost 1,400 EUR in total. The type
+ * `Posting` has no cost, so the depot entry does not balance in each currency as in Beancount.
  */
 const OPENING_BALANCES: Array<{ id: string; text: string; posting: Posting; equity: number }> = [
   { id: 'e-1', text: 'Depot zum Jahresbeginn', posting: { account: DEMO_DEPOT, amount: 12, currency: 'FONDS' }, equity: -1400 },
@@ -165,19 +166,21 @@ export function demoAccounts(entries: Entry[], today: string): BookAccount[] {
     const account = entry.postings[0].account;
     const type = ACCOUNT_TYPES[account.split(':')[0]];
     if (!type) continue;
-    let balance = 0;
+    let balance: number | null = 0;
     const units: Units[] = [];
     const positions = [...(held.get(account) ?? [])].sort(([a], [b]) => a.localeCompare(b));
     for (const [currency, amount] of positions) {
       if (amount === 0) continue;
       if (currency === 'EUR') {
-        balance += amount;
+        if (balance !== null) balance += amount;
       } else {
         units.push({ amount, currency });
-        balance += amount * DEMO_PRICES[currency];
+        // A position without a price has no value in euro, as in tools/export_report_ui.py.
+        const price = DEMO_PRICES[currency];
+        balance = balance === null || price === undefined ? null : balance + amount * price;
       }
     }
-    accounts.push({ account, type, open: entry.date, close: closed.get(account) ?? null, balance: toCents(balance) + 0, units });
+    accounts.push({ account, type, open: entry.date, close: closed.get(account) ?? null, balance: balance === null ? null : toCents(balance) + 0, units });
   }
   return accounts.sort((a, b) => a.account.localeCompare(b.account));
 }

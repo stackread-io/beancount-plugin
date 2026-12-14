@@ -490,9 +490,6 @@ def test_same_transaction_twice_has_two_ids_and_another_flag_is_open(write_book)
     assert any('not "*" or "!"' in note for note in result.notes)
 
 
-# ---- JSON shape and the file ------------------------------------------------
-
-
 # ---- accounts -----------------------------------------------------------------
 
 
@@ -520,9 +517,10 @@ def test_fixture_book_values_units_at_the_last_price_up_to_today():
     # 7 purchases of 3 units, then a sale of 6 units: 15 units at 118.40 EUR (price of 2025-02-27).
     assert fund["units"] == [{"amount": 15.0, "currency": "FONDS"}]
     assert fund["balance"] == 15 * 118.40
-    # The account in EUR and USD: the USD count at the price of 2024-07-01.
+    # The account in EUR and USD: 120.00 EUR, and 450 USD at the price of 2024-07-01 (0.9312 EUR).
     trip = account_of(book, "Expenses:Urlaub")
     assert trip["units"] == [{"amount": 450.0, "currency": "USD"}]
+    assert trip["balance"] == pytest.approx(120.00 + 450 * 0.9312, abs=0.005)
 
 
 def test_fixture_book_balance_counts_the_pad():
@@ -574,6 +572,9 @@ def test_price_after_today_does_not_count(write_book):
 """
     depot = account_of(run(write_book(household(extra))).book, "Assets:Depot")
     assert depot["balance"] == 220.0
+
+
+# ---- JSON shape and the file ------------------------------------------------
 
 
 def test_json_shape_is_the_type_book(write_book, tmp_path):

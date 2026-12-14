@@ -194,8 +194,8 @@ Rules:
 The docstring of `tools/export_report_ui.py` is the home of the details: the options, the `custom`
 entries for the budget (`plan`), the schedules (`schedule`) and the notes (`variance-note`), the
 metadata `gruppe:` and `rahmen:`, the entries, the events and the accounts of the book, and each
-default. To try the export without a book of your own, export a Testbuch ([Testbücher](../../dev/README.md#testbücher)) with its bank account
-`Assets:Bank:Geschaeftskonto`.
+default. To try the export without a book of your own, export a Testbuch
+([Testbücher](../../dev/README.md#testbücher)) with its bank account `Assets:Bank:Geschaeftskonto`.
 
 ## Use AppFrame
 
