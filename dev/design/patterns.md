@@ -31,8 +31,8 @@ PT-7 to PT-13 are reusable components in the package [`plugin/ui/`](../../plugin
 (spec #41, [ADR 0005](../adr/0005-eui-component-library.md); PT-12 and PT-13: spec #73,
 [ADR 0007](../adr/0007-report-in-plugin-ui.md)). PT-7 to PT-13 are built. The lists of PT-2, PT-4,
 PT-5 and PT-6 use PT-10.
-The table and the page of PT-16 are built. The tickets #203 to #207 of spec #132 build its
-period control, its search, its chart and its forecast mode
+The table, the page and the period control of PT-16 are built. The tickets #204 to #207 of spec
+#132 build its search, its chart and its forecast mode
 ([ADR 0014](../adr/0014-budget-pages-grouped-period-table-and-forecast.md)).
 The reference IDs are in [`references.md`](references.md). They show where an earlier run saw the
 pattern. They are examples, not a model to copy.
@@ -372,11 +372,13 @@ state up to the last booked day, and a forecast that adds the amounts of the act
   - `model.ts`: the rows and the sums of a period of whole months across the books (PT-0).
   - `overview.ts`: the UI texts and the two table configurations of the page.
   - `OverviewPage.tsx`: the page "Budget > Übersicht" with the page header, the count line, the
-    link "Begriffe anzeigen", the two tables and the empty state. Its period is the running year
-    up to the running month.
+    link "Begriffe anzeigen", the two tables and the empty state. It reads its period from the
+    hash (`von`, `bis`). The default period is the running year up to the running month.
+  - `PeriodControl.tsx` and `period.ts`: the period control of the page header and the ranges,
+    the hash and the month fields of a period (FL-8). Use it as
+    [`plugin/ui/README.md`](../../plugin/ui/README.md#use-periodcontrol) tells.
   - Demo: `#zeitraumtabelle` on the catalog page.
-  - Not built: the period control (ticket #203 of spec #132), the search with the filter group
-    (#204), the chart (#205), the callouts and the state without a budget (#206), the forecast
+  - Not built: the search with the filter group (ticket #204 of spec #132), the chart (#205), the callouts and the state without a budget (#206), the forecast
     mode (#207).
 - **Rules:** `pages` (PG-1, PG-3 to PG-9, PG-11 to PG-14, TB-2), `flows` (FL-8, FL-9, ST-1, ST-2,
   ST-4), `charts` (D-7, D-37), the budget BU-1, `numbers` (F-1 to F-5, F-9 to F-11, F-13),

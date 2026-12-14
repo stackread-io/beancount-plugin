@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { ERROR_STATES, NO_BOOK } from '../app/PageState';
@@ -35,9 +35,10 @@ describe('OverviewView: page header (PG-1, Q11)', () => {
     renderWithEui(<OverviewView data={demo()} />);
     expect(screen.getByRole('heading', { name: 'Übersicht', level: 1 })).toBeInTheDocument();
     expect(screen.getByText('Gebucht bis 07.12.2026.')).toBeInTheDocument();
-    // The page does not write (ST-2): the only buttons are the terms and the group buttons.
+    // The page does not write (ST-2): the only buttons are the period, the terms and the group buttons.
     const buttons = screen.getAllByRole('button').map((button) => button.textContent || button.getAttribute('aria-label'));
     expect(buttons).toEqual([
+      'Jänner–Dezember 2026',
       'Begriffe anzeigen',
       'Gruppe Einnahmen einklappen',
       'Gruppe Fixkosten einklappen',
@@ -222,8 +223,8 @@ describe('OverviewView: states', () => {
         'Das Haushaltsbuch hat für Jänner–Dezember 2026 keine Buchung und kein Budget. Importiere im Chat einen Kontoauszug.',
       ),
     ).toBeInTheDocument();
-    // Only the chat has the action: no button.
-    expect(screen.queryByRole('button')).toBeNull();
+    // In the running year only the chat has the action: no button but the period control.
+    expect(screen.getAllByRole('button').map((button) => button.textContent)).toEqual(['Jänner–Dezember 2026']);
     expect(screen.queryByRole('table')).toBeNull();
   });
 
@@ -313,5 +314,64 @@ describe('texts of the page', () => {
     ]);
     const single = overviewTables(rows.filter((row) => row.label === 'Energie'), { from: '2026-01', to: '2026-12' });
     expect(single.expenses!.groups[0].warning?.tooltip).toBe('Die Kategorie dieser Gruppe ist über dem Budget.');
+  });
+});
+
+describe('OverviewView: the period (ticket #203, FL-8, PG-3)', () => {
+  const button = () => screen.getByRole('button', { name: /^Zeitraum auswählen, / });
+
+  it('shows the running year up to the running month without a period in the hash (Q11)', () => {
+    renderWithEui(<OverviewView data={demo()} />);
+    expect(button()).toHaveTextContent('Jänner–Dezember 2026');
+    expect(table(EXPENSES)).toBeInTheDocument();
+  });
+
+  it('writes "von" and "bis" into the hash when the user selects "Letzter Monat"', async () => {
+    const user = userEvent.setup();
+    const onNavigate = vi.fn();
+    renderWithEui(<OverviewView data={demo()} onNavigate={onNavigate} />);
+    await user.click(button());
+    await user.click(within(screen.getByRole('dialog')).getByRole('button', { name: 'Letzter Monat' }));
+    expect(onNavigate).toHaveBeenCalledWith('#budget/uebersicht?von=2026-11&bis=2026-11');
+  });
+
+  it('shows the values of the period of the hash (a reload keeps it)', () => {
+    renderWithEui(<OverviewView data={demo()} subPath="?von=2026-11&bis=2026-11" />);
+    expect(button()).toHaveTextContent(/^November 2026$/);
+    const november = 'Ausgaben nach Gruppe und Kategorie, November 2026';
+    expect(table(november)).toBeInTheDocument();
+    const rows = periodRows(demo().books, { from: '2026-11', to: '2026-11' });
+    const miete = rows.find((row) => row.label === 'Miete')!;
+    expect(amount(cellsOf('Miete', november)[0])).toBe(miete.budget);
+    expect(amount(cellsOf('Miete', november)[1])).toBe(miete.booked);
+  });
+
+  it('keeps the other parameters of the hash, for example the search', async () => {
+    const user = userEvent.setup();
+    const onNavigate = vi.fn();
+    renderWithEui(<OverviewView data={demo()} subPath="?q=miete" onNavigate={onNavigate} />);
+    await user.click(button());
+    await user.click(within(screen.getByRole('dialog')).getByRole('button', { name: 'Dieser Monat' }));
+    expect(onNavigate).toHaveBeenCalledWith('#budget/uebersicht?q=miete&von=2026-12&bis=2026-12');
+  });
+
+  it('gives the default period for a wrong value in the hash', () => {
+    for (const subPath of ['?von=2026-13&bis=2026-12', '?von=2026-05&bis=2026-03', '?von=2026-01&bis=2027-06', '?von=x']) {
+      const { unmount } = renderWithEui(<OverviewView data={demo()} subPath={subPath} />);
+      expect(button()).toHaveTextContent('Jänner–Dezember 2026');
+      unmount();
+    }
+  });
+
+  it('shows the empty state with the action "Dieses Jahr anzeigen" for a period without data (ST-2)', async () => {
+    const user = userEvent.setup();
+    const onNavigate = vi.fn();
+    renderWithEui(<OverviewView data={demo()} subPath="?von=2020-01&bis=2020-12" onNavigate={onNavigate} />);
+    expect(button()).toHaveTextContent('Jänner–Dezember 2020');
+    expect(screen.getByRole('heading', { name: 'Keine Buchungen in diesem Zeitraum', level: 2 })).toBeInTheDocument();
+    expect(screen.getByText('Das Haushaltsbuch hat für Jänner–Dezember 2020 keine Buchung und kein Budget.')).toBeInTheDocument();
+    expect(screen.queryByRole('table')).toBeNull();
+    await user.click(screen.getByRole('button', { name: 'Dieses Jahr anzeigen' }));
+    expect(onNavigate).toHaveBeenCalledWith('#budget/uebersicht?von=2026-01&bis=2026-12');
   });
 });
