@@ -36,6 +36,10 @@ The changes of the plugin that you can see, for each release. The newest release
   the balance of each debt for each month with a tested tool. If the month is not reachable,
   the tool gives the earliest month and the plan for it. See
   [`plan_debt_payoff`](reference/mcp-tools.md#plan_debt_payoff).
+- Approval of a plan: Claude can approve a draft after a preview. The plan is then the budget of
+  the book from the next month. You can undo the approval. See
+  [`approve_plan`](reference/mcp-tools.md#approve_plan) and
+  [`active_plan`](reference/mcp-tools.md#active_plan).
 
 ### Changed
 

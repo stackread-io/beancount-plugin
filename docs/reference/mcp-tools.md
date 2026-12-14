@@ -1,6 +1,6 @@
 # MCP tools
 
-The MCP server of the plugin has 31 tools. Claude calls them for you. You select a command or
+The MCP server of the plugin has 33 tools. Claude calls them for you. You select a command or
 ask in your own words. You do not call a tool yourself.
 
 Each tool that changes the book first checks the result with `bean-check`. If the check fails,
@@ -37,6 +37,8 @@ the book does not change. If it passes, git records the change as a commit. Conc
 | Plan drafts | [`get_plan_draft`](#get_plan_draft) | No |
 | Plan drafts | [`save_plan_proposal`](#save_plan_proposal) | No. It writes a draft to `<book>/.plugin/plans/`. A book without the ignore rule for `.plugin/` gets one commit that adds the rule. |
 | Plan drafts | [`delete_plan_draft`](#delete_plan_draft) | No. It deletes a draft in `<book>/.plugin/plans/`. |
+| Plan | [`approve_plan`](#approve_plan) | The first call: no. The second call: yes. |
+| Plan | [`active_plan`](#active_plan) | No |
 | Receipt import | [`stage_receipt`](#stage_receipt) | No. It stores the file outside the book. |
 | Receipt import | [`propose_receipt_transaction`](#propose_receipt_transaction) | No |
 | Report | [`generate_report`](#generate_report) | No. It writes a file to `<book>/reports/`. |
@@ -653,6 +655,95 @@ The book and each other draft do not change. [`revert`](#revert) does not bring 
 back, because the history does not save a draft. Error: the book has no draft with this `id`.
 
 Concept: [Location of your data](../learn.md#location-of-your-data)
+
+## `approve_plan`
+
+Approves a draft of a plan: the proposal of the draft becomes the budget of the book. The tool
+works in 2 calls. The first call shows a preview and changes nothing. The second call writes.
+
+| Parameter | Meaning | Default |
+| --- | --- | --- |
+| `draft_id` | The `id` of the draft, as `list_plan_drafts` shows it. | Required |
+| `preview_id` | The id (`pln_…`) from the first call. Empty: the tool returns the preview. | Empty |
+
+The preview tells the goal, the first month, the month of the goal, the count of categories,
+accounts and months, and the plan that the approval replaces. Claude shows you the preview and
+asks you first. The second call needs the `preview_id` of the preview.
+
+The write is one commit. It writes these entries into the file `plan.beancount` of the book:
+
+```beancount
+2026-12-13 custom "plan-goal" "Ich will in 2 Jahren schuldenfrei sein."
+  name: "Schuldenfrei in 2 Jahren"
+  goal-kind: "schulden"
+  first-month: "2027-01"
+  goal-month: "2028-12"
+  reachable: TRUE
+2027-01-01 custom "plan" Expenses:Wohnen:Miete "2027-01" 950.00 EUR
+```
+
+- The `plan-goal` entry has the date of the approval, the goal and the name of the draft.
+- Each `plan` entry is the budget of one account in one month.
+- If the book has no `plan.beancount`, the tool creates it and adds `include "plan.beancount"` to
+  `main.beancount`, in the same commit.
+- The book has one active plan. An approval replaces the `plan-goal` entry and the `plan` entries
+  from the first month of the new plan. The months before keep their entries.
+- After the write, the tool deletes the draft.
+
+The tool refuses a draft with one of these problems. The message names the problem and the
+repair. The book and the draft do not change.
+
+- The draft has no proposal, or the proposal has no amount.
+- The draft or the plan of the book changed after the preview. Read the new preview.
+- The proposal is already the plan of the book, with the same name and the same date.
+- The first month of the proposal is not after the current month. A plan applies from the month
+  after the approval. Ask Claude for a new proposal.
+- The proposal does not pass the checks of [`save_plan_proposal`](#save_plan_proposal) on the day
+  of the approval, for example because the book closed an account.
+- A different file of the book has `custom "plan"` entries from the first month of the proposal.
+  The report would add them to the plan. Remove them from that file in a text editor first.
+
+Returns JSON with these fields:
+
+| Field | Meaning |
+| --- | --- |
+| `written` | `false`: a preview. `true`: the plan is in the book. |
+| `message` | The text for you: the preview, or the result with the id of the commit. |
+| `draft_id`, `name` | The draft. |
+| `first_month`, `last_month`, `goal_month` | The first month, the last month with an amount and the month of the goal, `YYYY-MM`. |
+| `preview_id` | The id of the preview, for the second call. |
+| `categories` | The count of accounts under `Expenses` or `Income` with an amount. |
+| `accounts` | The count of the other accounts with an amount, for example a debt. |
+| `months` | The count of months with an amount. |
+| `replaces` | The `name` and the date `approved` of the plan that the approval replaces, or `null`. |
+| `commit` | The id of the commit, or `null` for a preview. |
+
+To undo an approval, use [`revert`](#revert) with the `commit`. An undo does not bring the draft
+back.
+
+Concept: [Git history and undo](../learn.md#git-history-and-undo)
+
+## `active_plan`
+
+Reads the active plan of the book: the plan that you approved with
+[`approve_plan`](#approve_plan).
+
+No parameters.
+
+Returns JSON with the fields `plan` and `message`. `plan` is `null` if the book has no approved
+plan. `message` is one line of text for you. `plan` has these fields:
+
+| Field | Meaning |
+| --- | --- |
+| `name` | The name of the draft that you approved. |
+| `goal_kind`, `goal_text` | The kind of goal and the goal in your words. |
+| `approved` | The date of the approval. |
+| `first_month`, `goal_month` | The first month of the plan and the month of the goal, `YYYY-MM`. |
+| `reachable` | `false`: the numbers do not reach the goal by the month that you wanted. |
+| `currency` | The currency of the amounts. |
+| `amounts` | For each account, the budget of each month from `first_month`. |
+
+Concept: [The book](../learn.md#the-book)
 
 ## `stage_receipt`
 

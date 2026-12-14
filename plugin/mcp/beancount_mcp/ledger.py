@@ -104,6 +104,10 @@ RULES_FILE_HEADER = (
     "; text beats iban beats payee; within a kind the newer rule wins.\n"
 )
 
+# The approved plan (`custom "plan"` and `custom "plan-goal"` entries, see
+# approval.py). Written only by the approval of a draft.
+PLAN_FILE = "plan.beancount"
+
 _OPEN_PREFIXES = ("open ", "close ", "commodity ", "note ", "document ")
 
 # What a book will accept from a write tool. This is an ALLOW-list on purpose:
@@ -1206,6 +1210,39 @@ class Ledger:
                 return self._commit(message, sorted(changes))
             except BaseException:
                 self._restore(backups)
+                raise
+
+    def edit_plan(self, compose: Callable[[str | None], str], message: str) -> CommitResult:
+        """Replace ``plan.beancount`` under the write lock, validate, commit.
+
+        ``compose(old_text)`` runs INSIDE the lock and returns the new text of
+        the file; ``old_text`` is None for a book without the file. It composes
+        the entries from checked values, never from caller text, which is why
+        this bypasses the gate that refuses ``custom`` (the model of
+        ``edit_rules``). A book without the file gets it, and an ``include`` of
+        it at the end of ``main.beancount``, in the same commit.
+        """
+        with self.write_lock():
+            path = self.root / PLAN_FILE
+            old = path.read_text() if path.exists() else None
+            main_text = self.main.read_text()
+            changes = {PLAN_FILE: compose(old)}
+            if not re.search(
+                r'^include\s+"' + re.escape(PLAN_FILE) + r'"', main_text, re.MULTILINE
+            ):
+                sep = "" if main_text.endswith("\n") or not main_text else "\n"
+                changes["main.beancount"] = main_text + sep + f'include "{PLAN_FILE}"\n'
+            try:
+                for name, content in changes.items():
+                    self._write_atomic(self.root / name, content)
+                self.validate()
+                return self._commit(message, sorted(changes))
+            except BaseException:
+                if old is None:
+                    path.unlink(missing_ok=True)
+                    self._restore({"main.beancount": main_text})
+                else:
+                    self._restore({PLAN_FILE: old, "main.beancount": main_text})
                 raise
 
     def upgrade_template(self) -> CommitResult | None:
