@@ -58,14 +58,14 @@ function makeConfig(overrides: Partial<ListConfig<Item>> = {}): ListConfig<Item>
   };
 }
 
-const helpLink = () => screen.getByRole('button', { name: 'Suchsyntax anzeigen' });
+const helpButton = () => screen.getByRole('button', { name: 'Suchsyntax anzeigen' });
 const searchBox = () => screen.getByRole('searchbox', { name: 'Buchungen durchsuchen' }) as HTMLInputElement;
 const helpTitle = () => screen.getByRole('heading', { name: 'Suchsyntax der Buchungen', level: 2 });
 const flyout = () => document.querySelector('.euiFlyout') as HTMLElement;
 
 function openHelp(config = makeConfig(), list = items) {
   renderWithEui(<ListTable config={config} items={list} />);
-  fireEvent.click(helpLink());
+  fireEvent.click(helpButton());
   return within(flyout());
 }
 
@@ -123,7 +123,7 @@ describe('syntaxExamples (H-22, H-34)', () => {
 describe('Syntax reference of ListTable (spec #81 Q6, spec #132 V31, H-21, H-22)', () => {
   it('shows the button "Suchsyntax anzeigen" with a documentation icon under the search field (V31)', async () => {
     renderWithEui(<ListTable config={makeConfig()} items={items} />);
-    const button = helpLink();
+    const button = helpButton();
     expect(button).toHaveAttribute('aria-expanded', 'false');
     // An empty button in the primary color, small and flush left (implementation module, IM-1).
     expect(button.className).toMatch(/euiButtonEmpty/);
@@ -154,7 +154,7 @@ describe('Syntax reference of ListTable (spec #81 Q6, spec #132 V31, H-21, H-22)
     expect(panel.className).toMatch(/push/);
     expect(panel.className).not.toMatch(/overlay/);
     expect(document.querySelector('.euiOverlayMask')).toBeNull();
-    expect(helpLink()).toHaveAttribute('aria-expanded', 'true');
+    expect(helpButton()).toHaveAttribute('aria-expanded', 'true');
   });
 
   it('lists the fields of the list with type and format', () => {
@@ -215,15 +215,15 @@ describe('Syntax reference of ListTable (spec #81 Q6, spec #132 V31, H-21, H-22)
     openHelp();
     fireEvent.keyDown(helpTitle(), { key: 'Escape' });
     await waitFor(() => expect(document.querySelector('.euiFlyout')).toBeNull());
-    await waitFor(() => expect(helpLink()).toHaveFocus());
-    expect(helpLink()).toHaveAttribute('aria-expanded', 'false');
+    await waitFor(() => expect(helpButton()).toHaveFocus());
+    expect(helpButton()).toHaveAttribute('aria-expanded', 'false');
   });
 
   it('closes with the close button "Suchsyntax schließen" and gives the focus back to the button', async () => {
     const help = openHelp();
     fireEvent.click(help.getByRole('button', { name: 'Suchsyntax schließen' }));
     await waitFor(() => expect(document.querySelector('.euiFlyout')).toBeNull());
-    await waitFor(() => expect(helpLink()).toHaveFocus());
+    await waitFor(() => expect(helpButton()).toHaveFocus());
   });
 
   it('has no footer: the close button at the upper right is the one close button (V31)', () => {
@@ -242,7 +242,7 @@ describe('Syntax reference of ListTable (spec #81 Q6, spec #132 V31, H-21, H-22)
 
   it('closes with a second click on the link', () => {
     openHelp();
-    fireEvent.click(helpLink());
+    fireEvent.click(helpButton());
     expect(document.querySelector('.euiFlyout')).toBeNull();
   });
 
@@ -278,17 +278,17 @@ describe('Syntax reference of ListTable (spec #81 Q6, spec #132 V31, H-21, H-22)
   it('closes the details of a row before it opens, so that one flyout shows (H-11, PT-8)', () => {
     const onCloseItem = vi.fn();
     renderWithEui(<Page initialOpen="1" onCloseItem={onCloseItem} />);
-    fireEvent.click(helpLink());
+    fireEvent.click(helpButton());
     expect(onCloseItem).toHaveBeenCalledTimes(1);
     expect(helpTitle()).toHaveFocus();
   });
 
   it('closes when the details of a row open', () => {
     renderWithEui(<Page />);
-    fireEvent.click(helpLink());
+    fireEvent.click(helpButton());
     expect(flyout()).not.toBeNull();
     fireEvent.click(screen.getByRole('button', { name: 'Zeile öffnen' }));
     expect(document.querySelector('.euiFlyout')).toBeNull();
-    expect(helpLink()).toHaveAttribute('aria-expanded', 'false');
+    expect(helpButton()).toHaveAttribute('aria-expanded', 'false');
   });
 });

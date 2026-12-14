@@ -190,8 +190,6 @@ The page has these states:
 | The book has no difference to the budget | The tab label is "Unterschiede (0)". The empty state "Keine Unterschiede zum Budget" replaces the list (ST-1). |
 | The data is the demo household | The badge "Testbuch" in the page header. |
 | The book changes | The page shows the new data without a skeleton and without a toast. It keeps its tab, its view and its open row (HS-10). |
-| The search and the filters find no category | The search with its filters and the empty state "Keine Kategorie gefunden" with the action "Filter zurücksetzen" (ST-2). |
-| The search has an error | After 700 ms the error under the field. The tables keep the last valid result; the count line adds "Ergebnis der letzten gültigen Suche". |
 | `npm run dev`: `local.json` exists and cannot be read | The error banner "Der Bericht kann die Datei local.json nicht lesen" under the page header, with the line of the error or the name of the entry. The page shows the demo household (E-2, E-16). |
 | The expected balance goes below zero within the horizon | The warning callout "Kontostand sinkt im … auf …" under the page header, on each tab. Its link opens the list of payments. |
 | `today` is not in the year of the book | The tab "Prognose" shows only the booked balance of the year and the empty state "Keine Prognose für …". The page shows no warning callout. |

@@ -41,7 +41,7 @@ import type { ColumnType, ListConfig } from './types';
 /** The name of the close button at the upper right (CR-2, V-10). */
 export const CLOSE_SYNTAX_HELP_LABEL = 'Suchsyntax schließen';
 /** The text of the button under the search field that opens the syntax reference (H-21, CR-2, A-4). */
-export const SYNTAX_HELP_LINK = 'Suchsyntax anzeigen';
+export const SYNTAX_HELP_BUTTON = 'Suchsyntax anzeigen';
 /** The narrowest width of the flyout in pixels (V31). */
 export const SYNTAX_HELP_MIN_WIDTH = 320;
 /** The widest width of the flyout in pixels: the page behind stays usable (H-11, review T2 of spec #132). */
@@ -342,7 +342,7 @@ export function SyntaxHelpButton({ isOpen, onClick, buttonRef }: SyntaxHelpButto
       <EuiSpacer size="s" />
       <div>
         <EuiButtonEmpty buttonRef={buttonRef} size="xs" iconType="documentation" flush="left" onClick={onClick} aria-expanded={isOpen}>
-          {SYNTAX_HELP_LINK}
+          {SYNTAX_HELP_BUTTON}
         </EuiButtonEmpty>
       </div>
     </>

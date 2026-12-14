@@ -83,7 +83,7 @@ const ICON_EXPAND: EuiIconType = 'chevronSingleRight';
 const ICON_COLLAPSE: EuiIconType = 'chevronSingleDown';
 
 export { QUERY_ERROR_DELAY_MS } from './useQuerySearch';
-export { SYNTAX_HELP_LINK } from './SyntaxHelp';
+export { SYNTAX_HELP_BUTTON } from './SyntaxHelp';
 
 export interface ListTableProps<T extends object> {
   config: ListConfig<T>;
@@ -189,7 +189,7 @@ export function ListTable<T extends object>({
   const [pending, setPending] = useState<{ confirmation: Confirmation; run: () => ActionResult | void } | null>(null);
   // The syntax reference of the list (H-21). Its first example is the placeholder (H-20b).
   const [isHelpOpen, setIsHelpOpen] = useState(false);
-  const helpLinkRef = useRef<HTMLButtonElement>(null);
+  const helpButtonRef = useRef<HTMLButtonElement>(null);
   const examples = useMemo(() => syntaxExamples(config, fields, items), [config, fields, items]);
   // The details of a row open in the same place (PT-8). One flyout shows next to the list: the
   // reference closes when the details open, and the details close before the reference opens.
@@ -440,7 +440,7 @@ export function ListTable<T extends object>({
         </EuiFormRow>
         {/* The button to the syntax reference is under the field, with a documentation icon in
             the primary color (H-21, V31). A click opens and closes the reference. */}
-        <SyntaxHelpButton isOpen={isHelpOpen} onClick={toggleHelp} buttonRef={helpLinkRef} />
+        <SyntaxHelpButton isOpen={isHelpOpen} onClick={toggleHelp} buttonRef={helpButtonRef} />
       </EuiFlexItem>
       {(config.filters ?? []).length > 0 && (
         <EuiFlexItem grow={false}>
@@ -710,7 +710,7 @@ export function ListTable<T extends object>({
           fields={fields}
           examples={examples}
           onClose={() => setIsHelpOpen(false)}
-          triggerRef={helpLinkRef}
+          triggerRef={helpButtonRef}
         />
       )}
       {!onResult && ownToastList}
