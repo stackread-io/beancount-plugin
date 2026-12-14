@@ -42,6 +42,10 @@ dependencies = [
   "mcp>=1.28,<2",
   # The contract of each tool that a page reads (mcp needs the same package).
   "pydantic>=2,<3",
+  # The HTTP entry point for the page in the browser (webui.py) imports both.
+  # mcp installs them too. The lower bounds are the bounds of mcp.
+  "uvicorn>=0.31.1,<1",
+  "starlette>=0.27,<2",
   "beancount>=3.2.3,<4",
   "beanquery>=0.2.0,<1",
   "openpyxl>=3.1.5,<4",
@@ -78,14 +82,14 @@ package-dir = { "" = "mcp" }
 [tool.setuptools.dynamic]
 version = { attr = "beancount_mcp.__version__" }
 
-# The report embeds its fonts (SIL OFL 1.1, licences beside them) so it renders
-# the same with no network; reporting.py falls back to system faces when they
-# are absent. `*.md` is the bookkeeping instruction pack (bookkeeping.md), read
+# `*.md` is the bookkeeping instruction pack (bookkeeping.md), read
 # at IMPORT by instructions.py — a wheel without it does not start.
 # `demo/*/*.beancount` are the Testbücher, one directory for each target group
 # (tools/generate_demo_book.py).
+# `webui/` is the shipped page "Haushaltsbuch" (`npm run build:page` in plugin/ui).
+# The tool open_ui serves it: the end user has no Node.js.
 [tool.setuptools.package-data]
-beancount_mcp = ["fonts/*.woff2", "fonts/*.txt", "*.md", "demo/*/*.beancount"]
+beancount_mcp = ["*.md", "demo/*/*.beancount", "webui/*", "webui/assets/*"]
 
 [tool.setuptools.packages.find]
 where = ["mcp"]

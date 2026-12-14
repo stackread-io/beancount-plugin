@@ -1,4 +1,4 @@
-# ADR 0011: A plan comes from a chat with Claude in the page and becomes the budget after an approval
+# ADR 0013: A plan comes from a chat with Claude in the page and becomes the budget after an approval
 
 Status: accepted, 2026-12-13. Ticket #182 of spec #134 copied this file from the run folder of
 the design run (see [Sources](#sources)).
@@ -120,7 +120,7 @@ Facts that limit the design:
 - The standards get rows and rules in the first ticket (#182): the IM-1 rows for the
   components of the chat; a new pattern "Chat with Claude in a page" (PT-14); rules for content
   that Claude writes (V-18), for answer buttons of a question (V-17), for a workflow state
-  (HS-10), for a percent value (F-15) and for a time of day (F-16); changes of F-10, F-13 and
+  (HS-11), for a percent value (F-15) and for a time of day (F-16); changes of F-10, F-13 and
   D-12 (gaps).
 - Blocked by spec #71 (base, `report_book`) for each ticket that reads or writes over HTTP.
 - Accepted conflicts and costs:

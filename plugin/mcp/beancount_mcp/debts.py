@@ -3,7 +3,7 @@
 A debt is a ``Liabilities`` account with a balance. The balance comes from the
 transactions of the book. The interest rate of a year in percent and the minimum
 payment of a month are metadata of the ``open`` entry of the account (spec #134,
-Q6, ADR 0011), the same model as ``gruppe:`` and ``rahmen:``:
+Q6, ADR 0013), the same model as ``gruppe:`` and ``rahmen:``:
 
     2024-01-01 open Liabilities:Bank:Kredit EUR
       zinssatz: 4.5

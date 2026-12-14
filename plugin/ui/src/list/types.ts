@@ -16,6 +16,7 @@ export type Severity = 'unknown' | 'good' | 'neutral' | 'warning' | 'risk' | 'da
  * format function (PG-4 to PG-7, CR-6):
  * - `text`: left, the width of the column configuration.
  * - `amount`: right, `formatAmount`, tabular numerals. A cell without a value (`null`) is empty.
+ *   With `currency`: `formatCurrencyAmount` (F-6).
  * - `wholeAmount`: right, `formatWholeAmount`, tabular numerals: the sum of a category in a period
  *   (F-5).
  * - `signedAmount`: right, `formatSignedAmount` in whole euros, tabular numerals: a difference
@@ -83,6 +84,17 @@ export interface ListColumn<T> {
    * with the main values (D-33, CR-14).
    */
   ariaDescription?: (item: T) => string;
+  /**
+   * Only for `text`: a tooltip on the cell of one item, for example the full account of a short
+   * account name (F-12). A cell without a text for the tooltip has no tooltip.
+   */
+  tooltip?: (item: T) => string | undefined;
+  /**
+   * Only for `amount`: the currency of the amount of one item, as an ISO code. The cell then uses
+   * `formatCurrencyAmount`: "1.234,56 €" for "EUR", else the ISO code after the number (F-6).
+   * Without it, the amount is in euro.
+   */
+  currency?: (item: T) => string;
 }
 
 /** The text and the severity of one value of the status field. */
@@ -106,6 +118,12 @@ export interface StatusConfig<T> {
   display: 'health' | 'badge';
   /** The values of the field in their order, with text and severity. */
   values: Record<string, StatusValue>;
+  /**
+   * The tooltip of the status of one item, when it depends on the item and not only on the value:
+   * the cause of an error and where the user repairs it (HS-3). It replaces `StatusValue.tooltip`.
+   * Fewer than 40 words (H-5).
+   */
+  tooltip?: (item: T) => string | undefined;
 }
 
 /**

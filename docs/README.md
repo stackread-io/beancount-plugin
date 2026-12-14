@@ -12,7 +12,8 @@ Install the plugin in the Claude desktop app and create your first book:
 
 [Learn](learn.md) explains the ideas behind the plugin, in learning order: double-entry
 bookkeeping, the book, the checks of Beancount, the part that Claude does, proposal and preview,
-categorisation rules, the history of changes, and where the plugin and your data are.
+categorisation rules, the history of changes, where the plugin and your data are, and the page
+in the browser.
 
 ## Guides
 
@@ -34,7 +35,8 @@ One entry for each command that you type in the chat:
 - [`/beancount:init`](reference/commands/init.md): create the book and a starter chart of accounts.
 - [`/beancount:location`](reference/commands/location.md): show or set the folder of the book.
 - [`/beancount:ingest`](reference/commands/ingest.md): import a statement, a receipt or a text.
-- [`/beancount:report`](reference/commands/report.md): make an HTML report or an Excel workbook.
+- [`/beancount:report`](reference/commands/report.md): open the book in the browser, or make an
+  Excel workbook.
 - [`/beancount:status`](reference/commands/status.md): show the net worth and the recent changes.
 - [`/beancount:assess`](reference/commands/assess.md): examine the book for trends and gaps.
 - [`/beancount:undo`](reference/commands/undo.md): revert a change.
@@ -50,9 +52,9 @@ These guides need a terminal on your computer:
 
 These pages are for the curious. You do not need them to keep your book.
 
-- [MCP tools](reference/mcp-tools.md): the 39 tools that Claude calls for you.
-- [Environment variables](reference/environment.md): `BEANCOUNT_BOOK` and
-  `BEANCOUNT_DISABLE_LOAD_CACHE`.
+- [MCP tools](reference/mcp-tools.md): the 43 tools that Claude calls for you.
+- [Environment variables](reference/environment.md): `BEANCOUNT_BOOK`,
+  `BEANCOUNT_UI_NO_BROWSER` and `BEANCOUNT_DISABLE_LOAD_CACHE`.
 
 ## Changelog
 

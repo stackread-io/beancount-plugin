@@ -1,6 +1,6 @@
 # MCP tools
 
-The MCP server of the plugin has 39 tools. Claude calls them for you. You select a command or
+The MCP server of the plugin has 43 tools. Claude calls them for you. You select a command or
 ask in your own words. You do not call a tool yourself.
 
 Each tool that changes the book first checks the result with `bean-check`. If the check fails,
@@ -23,6 +23,7 @@ the book does not change. If it passes, git records the change as a commit. Conc
 | Read | [`list_accounts`](#list_accounts) | No |
 | Read | [`get_ledger`](#get_ledger) | No |
 | Read | [`run_query`](#run_query) | No |
+| Read | [`list_transactions`](#list_transactions) | No |
 | Read | [`balances`](#balances) | No |
 | Read | [`assess_book`](#assess_book) | No |
 | Statement import | [`propose_transactions`](#propose_transactions) | No |
@@ -50,9 +51,13 @@ the book does not change. If it passes, git records the change as a commit. Conc
 | Report | [`generate_report`](#generate_report) | No. It writes a file to `<book>/reports/`. |
 | History | [`history`](#history) | No |
 | History | [`revert`](#revert) | Yes |
+| Browser page | [`open_ui`](#open_ui) | No |
+| Browser page | [`book_version`](#book_version) | No |
+| Browser page | [`report_book`](#report_book) | No |
 
 Each tool except `book_location`, `set_book_location`, `create_book`, `create_demo_book`,
-`book_status`, `starter_chart` and `working_state_version` needs a book. Without a book, the tool stops with the message
+`book_status`, `starter_chart`, `book_version` and `working_state_version` needs a book. Without a
+book, the tool stops with the message
 "No book at <directory>. Create one with `create_book` (or the /beancount:init command)."
 
 ### Prompt and resource
@@ -244,6 +249,41 @@ Returns the rows as JSON, or "(no rows)". A query with an error returns the erro
 
 Concept: [Beancount does the bookkeeping, not the LLM](../learn.md#beancount-does-the-bookkeeping-not-the-llm)
 
+## `list_transactions`
+
+Lists the transactions of the book as data, one entry for each transaction with its postings.
+The list "Journal" of the page "Haushaltsbuch" calls this tool. For a sum, a count, a balance
+or a filter on an account, [`run_query`](#run_query) gives a shorter answer.
+
+| Parameter | Meaning | Default |
+| --- | --- | --- |
+| `date_from` | The first day of the period, as an ISO date, for example `2026-12-01`. The day is included. | Empty: from the first transaction |
+| `date_to` | The last day of the period, as an ISO date. The day is included. | Empty: to the last transaction |
+
+Returns two values:
+
+| Value | Meaning |
+| --- | --- |
+| `operating_currency` | The first operating currency of the book. Empty when the book sets none. |
+| `transactions` | The transactions of the period, in the order of the date. |
+
+Each transaction has these values:
+
+| Value | Meaning |
+| --- | --- |
+| `id` | An id of the transaction. It stays the same while the transaction does not change. It does not depend on the line in the file or on the period. |
+| `date` | The date, as an ISO date. |
+| `flag` | `*` for a booked transaction, `!` for an open transaction, or a different flag of Beancount. |
+| `payee` | The payee. Empty when the transaction has none. |
+| `narration` | The narration. Empty when the transaction has none. |
+| `tags` | The tags without `#`, in alphabetical order. |
+| `where` | The file, relative to the directory of the book, and the line. |
+| `postings` | Each posting with `account`, `amount` and `currency`. `amount` is a decimal string with a point, for example `-64.37`. Beancount computes an amount that the book leaves out. |
+
+Errors: `date_from` or `date_to` is not an ISO date; `date_from` is after `date_to`.
+
+Concept: [Beancount does the bookkeeping, not the LLM](../learn.md#beancount-does-the-bookkeeping-not-the-llm)
+
 ## `balances`
 
 Shows the balance of each account.
@@ -392,9 +432,28 @@ file of each rule.
 
 No parameters.
 
-Returns JSON. `problems` lists the rules with an error, for example an account that is not open
-or a pattern that is not correct. `rules_file` tells whether `rules.beancount` exists and
-whether `main.beancount` includes it.
+Returns four values:
+
+| Value | Meaning |
+| --- | --- |
+| `rules_file` | `exists` tells whether `rules.beancount` exists. `included` tells whether `main.beancount` includes it. |
+| `rules` | The rules that the book uses. Each rule has `kind`, `pattern`, `account`, `date` and `where` (the file and the line). |
+| `problems` | One English sentence for each rule that the book skips, for example for an account that is not open. |
+| `skipped` | The rules that the book skips, in the order of `problems`. Each rule has `where`, `kind`, `pattern` and `account` as the book has them, and `reason`. |
+
+`reason` is one of these codes:
+
+| Code | The book skips the rule because |
+| --- | --- |
+| `account_not_open` | The account is not open. |
+| `bad_account` | The account is not written as an account name, for example in quotation marks. |
+| `bad_pattern` | The pattern is empty, has more than one line, is not in quotation marks or is not a regular expression. |
+| `bad_iban` | The pattern of an `iban` rule is not an IBAN. |
+| `unknown_kind` | The kind is not `iban`, `payee` or `text`. |
+| `other` | A different cause, for example a missing value. `problems` tells it. |
+
+The page "Haushaltsbuch" calls this tool for its list "Regeln". The list shows a skipped rule with
+the status "Fehler".
 
 Concept: [Categorisation rules](../learn.md#categorisation-rules)
 
@@ -911,16 +970,19 @@ Concept: [Proposal and preview](../learn.md#proposal-and-preview)
 
 ## `generate_report`
 
-Makes a report from the book and writes it to `<book>/reports/`.
+Makes an Excel workbook from the book and writes it to `<book>/reports/`. The workbook has the
+sheets Balance sheet, Income statement, Transactions and To check. For the report in the browser,
+see [`open_ui`](#open_ui).
 
 | Parameter | Meaning | Default |
 | --- | --- | --- |
-| `format` | `html` (one page without external parts) or `xlsx` (a workbook with the sheets Balance sheet, Income statement, Transactions and To check). | `html` |
+| `format` | `xlsx` (or `excel`). This is the only format. | `xlsx` |
 | `as_of` | The date of the balance sheet, `YYYY-MM-DD`. | Today |
 | `period_start` | The first day of the income statement, `YYYY-MM-DD`. | 1 January of the year of `as_of` |
 
-Returns the path of the file, for example `<book>/reports/report-latest.html`. Error: an unknown
-format.
+Returns the path of the file, for example `<book>/reports/report-latest.xlsx`. Error: a format
+that does not exist. For `html`, the message names `open_ui` and `xlsx`: the plugin does not make
+an HTML report any more.
 
 Concept: [Beancount does the bookkeeping, not the LLM](../learn.md#beancount-does-the-bookkeeping-not-the-llm)
 
@@ -950,3 +1012,86 @@ with a conflict (the plugin cancels it); the book is not valid after the revert.
 the book does not change.
 
 Concept: [Git history and undo](../learn.md#git-history-and-undo)
+
+## `open_ui`
+
+Opens the page "Haushaltsbuch" in the browser of your computer. The page only reads the book.
+
+No parameters.
+
+On the first call, the tool starts a local web server in the MCP server of the plugin. The web
+server uses a free port of `127.0.0.1`. Thus, only your computer can get to the page. The web
+server stops when the Claude desktop app stops the plugin.
+
+Returns two values:
+
+| Value | Meaning |
+| --- | --- |
+| `opened` | `true` when the browser opened the page. `false` when no browser opened, or when [`BEANCOUNT_UI_NO_BROWSER`](environment.md#beancount_ui_no_browser) is set. |
+| `url` | An address of the page, for the case that the browser did not open. It works one time, for 10 minutes, on your computer only. |
+
+An address that you used before shows the message "Diese Adresse gilt nicht mehr". Then ask
+Claude to open the page again.
+
+Errors: no book in the directory, or the files of the page are missing.
+
+Concept: [The page in the browser](../learn.md#the-page-in-the-browser)
+
+## `book_version`
+
+Gives the version of the files of the book and of the page "Haushaltsbuch". The page calls this
+tool to see a change of the book. Claude does not need it to answer you.
+
+No parameters.
+
+Returns three values:
+
+| Value | Meaning |
+| --- | --- |
+| `has_book` | `false` when the directory has no book. This is not an error. |
+| `version` | A text that changes with each change of a file of the book. The folders `.git` and `reports` and the load cache of Beancount do not count. |
+| `build` | A text that changes with each change of the files of the page. |
+
+Concept: [The book](../learn.md#the-book)
+
+## `report_book`
+
+Gives the data of the report "Jahresbericht" for one bank account and one year: the transactions of the
+bank account with their categories, the budget, the payments that come back and the notes. The
+page "Haushaltsbuch" calls this tool for its report "Jahresbericht". For a sum or a balance,
+[`run_query`](#run_query) and [`balances`](#balances) give a shorter answer.
+
+| Parameter | Meaning | Default |
+| --- | --- | --- |
+| `year` | The year of the report, for example `2026`. | `0`: the year of the last transaction of the bank account that is not after today |
+| `account` | The bank account, for example `Assets:Bank:Giro`. | Empty: the Assets account with the most transactions of `year`. Without `year`, the 12 months up to the last transaction on an Assets account count. A transaction after today does not count. |
+
+Returns these values:
+
+| Value | Meaning |
+| --- | --- |
+| `account` | The bank account that the tool used. |
+| `year` | The year of the report. |
+| `today` | The last booked day, as an ISO date: the date of the last transaction of the bank account that is not after today. |
+| `openingBalance` | The balance of the bank account on 1 January of `year`. |
+| `overdraftLimit` | The overdraft limit of the bank account: 0 or a negative amount. The metadata `rahmen:` on the `open` entry of the bank account sets it. |
+| `categories` | One category for each account with a transaction, a budget or a schedule. Each category has `account`, `label` (the short name), `kind` (`expense` or `income`), `group` and `budget` (12 amounts, January to December). |
+| `transactions` | One item for each posting on a different account in a transaction of the bank account, from 1 January of `year` to `today`. Each item has `date`, `account`, `payee` and `amount`. The amount is positive for an expense on an expense category and for an income on an income category. A refund is negative. |
+| `schedules` | The payments that come back. Each one has `account`, `payee`, `amount`, `day`, `months` and `year`. `year` is `null` for a payment of each year. |
+| `notes` | The notes on a difference to the budget. Each one has `account`, `month` and `text`. |
+
+The tool uses these defaults:
+
+- The budget comes from the `custom "plan"` entries of the year. Without such an entry, each month
+  gets the monthly average of the year before. Without a transaction in the year before, the
+  budget is 0.
+- The schedules come from the `custom "schedule"` entries. Without such an entry, the tool finds
+  the monthly payments of the last 4 complete months.
+- The tool cuts each account to 3 levels, for example `Expenses:Wohnen:Miete`.
+- The tool does not convert currencies. It leaves out a posting that is not in the currency of the
+  bank account.
+
+Errors: the book has no transaction on an Assets account; the book has no account `account`;
+`year` is not a year; the metadata `rahmen:` is not a number.
+
+Concept: [Beancount does the bookkeeping, not the LLM](../learn.md#beancount-does-the-bookkeeping-not-the-llm)

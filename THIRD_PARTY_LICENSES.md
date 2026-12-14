@@ -21,6 +21,8 @@ else the licence classifier. The project link is the source repository, else `Ho
 | --- | --- | --- |
 | `mcp` | MIT | <https://github.com/modelcontextprotocol/python-sdk> |
 | `pydantic` | MIT | <https://github.com/pydantic/pydantic> |
+| `uvicorn` | BSD-3-Clause | <https://github.com/Kludex/uvicorn> |
+| `starlette` | BSD-3-Clause | <https://github.com/Kludex/starlette> |
 | `beancount` | GPL-2.0-only | <https://github.com/beancount/beancount> |
 | `beanquery` | GNU General Public License v2 (GPLv2) | <https://github.com/beancount/beanquery> |
 | `openpyxl` | MIT | <https://foss.heptapod.net/openpyxl/openpyxl> |
@@ -30,12 +32,17 @@ else the licence classifier. The project link is the source repository, else `Ho
 
 ## Packages of plugin/ui
 
-The repository does not contain these packages. `npm ci` installs them from the npm registry into
-`plugin/ui/node_modules`. The table lists each entry of `dependencies` in
-[`plugin/ui/package.json`](plugin/ui/package.json). The plugin does not ship `plugin/ui` yet. Each
+`npm ci` installs these packages from the npm registry into `plugin/ui/node_modules`. The table
+lists each entry of `dependencies` in [`plugin/ui/package.json`](plugin/ui/package.json). Each
 installed package keeps its licence notice in its folder in `plugin/ui/node_modules`. The notice
 of the `@elastic` packages is `LICENSE.txt`: Elastic License 2.0 or Server Side Public License v1,
 and Apache License 2.0 for the files whose header states it.
+
+The shipped page is the build of `plugin/ui` in `plugin/mcp/beancount_mcp/webui/`. The files in
+its directory `assets/` contain the code of these packages and of the packages that they need. The
+file [`LICENSES.txt`](plugin/mcp/beancount_mcp/webui/LICENSES.txt) of the shipped page lists each
+package in the bundle with its version, its licence and the text of its licence notice. The build
+writes it ([The shipped page](plugin/ui/README.md#the-shipped-page)).
 
 | Package | Licence | Project |
 | --- | --- | --- |
@@ -46,17 +53,6 @@ and Apache License 2.0 for the files whose header states it.
 | `@emotion/react`, `@emotion/css` | MIT | <https://github.com/emotion-js/emotion> |
 | `moment` | MIT | <https://github.com/moment/moment> |
 | `moment-timezone` | MIT | <https://github.com/moment/moment-timezone> |
-
-## Fonts
-
-The report embeds these fonts. The fonts and their licence files are in
-`plugin/mcp/beancount_mcp/fonts/`.
-
-| Font | Licence | Licence file |
-| --- | --- | --- |
-| IBM Plex Mono | SIL Open Font License 1.1 | [`OFL-ibmplexmono.txt`](plugin/mcp/beancount_mcp/fonts/OFL-ibmplexmono.txt) |
-| Inter | SIL Open Font License 1.1 | [`OFL-inter.txt`](plugin/mcp/beancount_mcp/fonts/OFL-inter.txt) |
-| Work Sans | SIL Open Font License 1.1 | [`OFL-worksans.txt`](plugin/mcp/beancount_mcp/fonts/OFL-worksans.txt) |
 
 ## Adapted texts
 

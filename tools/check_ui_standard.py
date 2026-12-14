@@ -40,7 +40,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parent.parent
 BASELINE = ROOT / "tools" / "ui_standard_baseline.txt"
 
-# Files that --all checks: the component package plugin/ui and the HTML/Excel report.
+# Files that --all checks: the component package plugin/ui and the Excel report.
 DEFAULT_GLOBS = (
     "plugin/ui/src/**/*.ts",
     "plugin/ui/src/**/*.tsx",

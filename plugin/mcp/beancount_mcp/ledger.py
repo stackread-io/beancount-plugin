@@ -212,7 +212,7 @@ GITIGNORE_LINES = ("*.xlsx", "*.html", "__pycache__/", "*.picklecache", ".plugin
 
 # The working state of a book: drafts of a plan and other files of the plugin
 # that are not data of the book. The folder is in the book folder and outside
-# its history (ADR 0011).
+# its history (ADR 0013).
 WORKING_STATE_DIR = ".plugin"
 
 # One lock object per book root, shared by every Ledger instance in the process.
@@ -348,7 +348,7 @@ def _template() -> list[tuple[str, str, str]]:
     # context infers a precision from the numbers it has seen — and the
     # rounding postings above are fractional by design (0.355 VND), so a VND
     # book's balances would start rendering as 85963610.000 VND. reporting.py
-    # parses those rendered strings, so this is also what the HTML/xlsx report
+    # parses those rendered strings, so this is also what the xlsx report
     # shows. `sum(number)` in BQL still returns the exact value.
     rows += [("display_precision", c, "1") for c in ZERO_DECIMAL_CURRENCIES]
     return rows

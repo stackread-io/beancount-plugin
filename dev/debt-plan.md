@@ -2,7 +2,7 @@
 
 This page explains how the plugin calculates the goal "pay off debts by a date" and where the
 limits of the calculation are. The decisions are in
-[ADR 0011](adr/0011-plan-from-a-chat-with-claude.md), section "Calculation" (spec #134, Q10, Q14,
+[ADR 0013](adr/0013-plan-from-a-chat-with-claude.md), section "Calculation" (spec #134, Q10, Q14,
 Q19). The inputs and the fields of the result are in the entry
 [`plan_debt_payoff`](../docs/reference/mcp-tools.md#plan_debt_payoff).
 
