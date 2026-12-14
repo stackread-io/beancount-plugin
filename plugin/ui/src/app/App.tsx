@@ -11,14 +11,15 @@
 // The app follows location.hash, so a reload shows the same page.
 // The pages read the book through the data layer (ADR 0011, layer L5): `source` is the HTTP
 // source in the shipped page (src/main.tsx) and the demo source in `npm run dev` and in the tests.
-import { useEffect, useState, type ComponentType } from 'react';
+import { useEffect, useState, type ComponentType, type ReactNode } from 'react';
 import { EuiButton, EuiPageTemplate } from '@elastic/eui';
-import { BookDataProvider } from '../data/BookData';
+import { BookDataProvider, useBookData } from '../data/BookData';
 import type { DataSource } from '../data/DataSource';
 import { demoSource } from '../data/demoSource';
 import { AppFrame } from '../frame/AppFrame';
 import { menuLinks, type MenuLink } from '../frame/menu';
 import { REPORT_HASH, REPORT_TITLE, ReportPage } from '../report/ReportPage';
+import { ALLGEMEIN_HASH, AllgemeinPage, BOOK_INFO_KEY, loadBookInfo } from './AllgemeinPage';
 import { BUCHUNGEN_HASH, BuchungenPage } from './BuchungenPage';
 import { ConnectionBanner } from './ConnectionBanner';
 import { APP_HOME, appMenu } from './menu';
@@ -27,10 +28,13 @@ import { plannedPages, type PlannedPageConfig } from './planned';
 import { RegelnPage } from './RegelnPage';
 
 /**
- * The name of the open book in the book button. The tools that the page reads give no name of the
- * book yet, so the button shows the word of the glossary (spec #131, R6).
+ * The name in the book button while the facts of the book load, on an error, and for a book
+ * without a title: the word of the glossary (spec #131, R6). Else the button shows the title of
+ * the book (spec #136, R11).
  */
 export const BOOK_NAME = 'Haushaltsbuch';
+/** The name in the user menu while the facts load, on an error, and without a name (spec #136, Q5). */
+export const USER_NAME = 'Benutzer';
 
 // The page of each first part of the hash. A page gets the rest of the hash as subPath (PG-3).
 // The pages "Journal" and "Regeln" show the transactions and the rules of the book (spec #71).
@@ -40,6 +44,11 @@ const appPages: Record<string, ComponentType<{ subPath?: string }>> = {
   [REPORT_HASH]: ReportPage,
   [BUCHUNGEN_HASH]: BuchungenPage,
   '#regeln': RegelnPage,
+};
+
+// A page below a section of the menu: its full hash. It has no page below it.
+const appSubPages: Record<string, ComponentType<{ subPath?: string }>> = {
+  [ALLGEMEIN_HASH]: AllgemeinPage,
 };
 
 /**
@@ -60,8 +69,10 @@ export interface ResolvedHash {
   link?: MenuLink;
   page: string;
   subPath?: string;
-  /** True: `appPages` has the page of the hash. */
+  /** True: `appPages` or `appSubPages` has the page of the hash. */
   hasPage: boolean;
+  /** The page of the hash, when `hasPage` is true. */
+  component?: ComponentType<{ subPath?: string }>;
   /** The empty state of the hash, if a later spec builds its page. */
   planned?: PlannedPageConfig;
 }
@@ -72,6 +83,8 @@ export interface ResolvedHash {
  * - A page with tabs has one link for all its tabs: "#bericht/einnahmen" → "Jahresbericht".
  * - A planned page has only its own hash: "#budget/prognose" → "Prognose", also with a query.
  *   It has no page below it: "#budget/prognose/2027" → none (PG-15).
+ * - A page of `appSubPages` has only its own hash, as a planned page:
+ *   "#einstellungen/allgemein" → "Allgemein", "#einstellungen/allgemein/x" → none (PG-15).
  * - Each other hash has no link, also under a section: "#budget/xyz" → none (PG-15).
  */
 export function resolveHash(hash: string): ResolvedHash {
@@ -81,12 +94,16 @@ export function resolveHash(hash: string): ResolvedHash {
   const planned = Object.hasOwn(plannedPages, path) ? plannedPages[path] : undefined;
   const plannedLink = planned ? links.find((item) => item.hash === path) : undefined;
   if (planned && plannedLink) return { link: plannedLink, page, subPath, hasPage: false, planned };
+  const subPageLink = Object.hasOwn(appSubPages, path) ? links.find((item) => item.hash === path) : undefined;
+  if (subPageLink) return { link: subPageLink, page, hasPage: true, component: appSubPages[path] };
   const hasPage = Object.hasOwn(appPages, page);
   const link = hasPage
     ? (links.find((item) => path === item.hash || path.startsWith(`${item.hash}/`)) ??
       links.find((item) => splitHash(item.hash).page === page))
     : undefined;
-  return { link, page, subPath, hasPage: hasPage && link !== undefined };
+  return hasPage && link !== undefined
+    ? { link, page, subPath, hasPage: true, component: appPages[page] }
+    : { link, page, subPath, hasPage: false };
 }
 
 function currentHash(): string {
@@ -123,18 +140,11 @@ export function App({ source = demoSource, onNewBuild }: AppProps) {
     return () => window.removeEventListener('hashchange', onHashChange);
   }, []);
 
-  const { link, page, subPath, hasPage, planned } = resolveHash(hash);
-  const Page = hasPage ? appPages[page] : undefined;
+  const { link, subPath, component: Page, planned } = resolveHash(hash);
 
   return (
     <BookDataProvider source={source} onNewBuild={onNewBuild}>
-      <AppFrame
-        menu={appMenu}
-        currentHash={link?.hash ?? ''}
-        homeHash={APP_HOME}
-        bookName={BOOK_NAME}
-        banner={<ConnectionBanner />}
-      >
+      <Frame currentHash={link?.hash ?? ''}>
         {Page ? (
           <Page subPath={subPath} />
         ) : planned && link ? (
@@ -142,7 +152,29 @@ export function App({ source = demoSource, onNewBuild }: AppProps) {
         ) : (
           <NotFoundPage />
         )}
-      </AppFrame>
+      </Frame>
     </BookDataProvider>
+  );
+}
+
+/**
+ * The frame with the name of the book and of the user from the facts of the book (spec #136,
+ * R3, R11). While the facts load, and on an error, the header shows the words of the glossary:
+ * the page shows the state of the error (E-15, E-16).
+ */
+function Frame({ currentHash, children }: { currentHash: string; children: ReactNode }) {
+  const info = useBookData(BOOK_INFO_KEY, loadBookInfo, { frame: true });
+  const facts = info.status === 'ready' ? info.data : null;
+  return (
+    <AppFrame
+      menu={appMenu}
+      currentHash={currentHash}
+      homeHash={APP_HOME}
+      bookName={facts?.title || BOOK_NAME}
+      userName={facts?.user || USER_NAME}
+      banner={<ConnectionBanner />}
+    >
+      {children}
+    </AppFrame>
   );
 }

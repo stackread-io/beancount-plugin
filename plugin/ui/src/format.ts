@@ -3,7 +3,7 @@
 //
 // Rules: F-1 (amount "1.234,56 €"), F-2 (minus sign U+2212), F-4 (sign of a change),
 // F-5 (whole euros, "Tsd." and "Mio." on axes), F-7 (no-break space before the unit),
-// F-8 (date "07.12.2026"), F-9 ("Jänner", "Jän."),
+// F-8 (date "07.12.2026", date and time "07.12.2026, 18:42 Uhr"), F-9 ("Jänner", "Jän."),
 // F-13 (one function for each type of value), F-14 (no de-AT number format),
 // F-6 (the ISO code after the number for a currency that is not the euro).
 
@@ -144,6 +144,17 @@ const pad = (n: number): string => String(n).padStart(2, '0');
 export function formatDate(value: string | Date): string {
   const { year, month, day } = dateParts(value);
   return `${pad(day)}.${pad(month)}.${year}`;
+}
+
+/**
+ * Date and time of a moment: "07.12.2026, 18:42 Uhr" (F-8 for the date, F-7 no-break space before
+ * "Uhr"). The value is an ISO time, for example "2026-12-07T18:42:05+01:00". The function shows
+ * the date and the time as the value writes them: it does not convert the time zone.
+ */
+export function formatDateTime(value: string): string {
+  const match = /^(\d{4}-\d{2}-\d{2})T(\d{2}):(\d{2})/.exec(value);
+  if (!match || Number(match[2]) > 23 || Number(match[3]) > 59) throw new Error(`Not an ISO time: ${value}`);
+  return `${formatDate(match[1])}, ${match[2]}:${match[3]}${NBSP}Uhr`;
 }
 
 /** Date in running text and titles: "18. November 2026" (F-8, F-9). */

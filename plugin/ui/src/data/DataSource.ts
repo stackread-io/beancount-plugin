@@ -3,10 +3,11 @@
 // (src/data/BookData.tsx). A page has no fetch and no tool name: src/layers.test.ts checks it.
 // A result holds data of the book, not the form of a page: the page makes its rows.
 // A new page adds a method here, in httpSource.ts and in demoSource.ts.
-import type { BookVersion, RuleList, TransactionList } from '../api/types.gen';
+import type { BookInfo, BookVersion, RuleList, TransactionList } from '../api/types.gen';
 import type { Book, LoadError } from '../report/types';
 
 export type {
+  BookInfo,
   BookVersion,
   PostingEntry,
   RuleEntry,
@@ -29,6 +30,8 @@ export interface ReportBookAnswer {
 }
 
 export interface DataSource {
+  /** The facts of the book and the name of the user (page "Allgemein" and the header). */
+  bookInfo(): Promise<BookInfo>;
   /** The version of the book and of the built page. The provider calls it each 5 seconds. */
   bookVersion(): Promise<BookVersion>;
   /** The rules of the book: the rules that the book uses and the rules that it skips. */

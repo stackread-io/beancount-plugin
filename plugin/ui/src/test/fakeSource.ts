@@ -1,7 +1,9 @@
 // A fake DataSource for the unit tests: each answer is a field that a test can change.
 import { demoHousehold } from '../demo/haushalt';
+import { demoBookInfo } from '../data/demoSource';
 import {
   ToolError,
+  type BookInfo,
   type BookVersion,
   type DataSource,
   type PostingEntry,
@@ -55,6 +57,8 @@ export function transactionList(transactions: TransactionEntry[], operating_curr
 }
 
 export class FakeSource implements DataSource {
+  /** The answer of `bookInfo`, or the kind of its error. The default is the demo book. */
+  bookInfoAnswer: BookInfo | ToolErrorKind = demoBookInfo();
   /** The answer of `bookVersion`, or the kind of its error. */
   version: BookVersion | ToolErrorKind = { has_book: true, version: 'v1', build: 'b1' };
   /** The answer of `rules`, or the kind of its error. */
@@ -63,12 +67,17 @@ export class FakeSource implements DataSource {
   transactionsAnswer: TransactionList | ToolErrorKind = transactionList([]);
   /** The answer of `reportBook`, or the kind of its error. The default is the demo household. */
   reportAnswer: ReportBookAnswer | ToolErrorKind = { book: demoHousehold(), isDemo: true };
-  calls = { bookVersion: 0, rules: 0, transactions: 0, reportBook: 0 };
+  calls = { bookInfo: 0, bookVersion: 0, rules: 0, transactions: 0, reportBook: 0 };
 
   private static answer<T extends object>(value: T | ToolErrorKind): Promise<T> {
     return typeof value === 'string'
       ? Promise.reject(new ToolError(value, `The fake source gives the error ${value}.`))
       : Promise.resolve(value);
+  }
+
+  bookInfo(): Promise<BookInfo> {
+    this.calls.bookInfo++;
+    return FakeSource.answer(this.bookInfoAnswer);
   }
 
   bookVersion(): Promise<BookVersion> {
