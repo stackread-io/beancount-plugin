@@ -192,7 +192,7 @@ function LanguageControl() {
         <EuiContextMenuPanel
           // Without a minimum width, the labels of a short menu wrap. EuiContextMenuPanel 124 has
           // no size or width prop (context-menu page).
-          css={{ minInlineSize: `calc(${euiTheme.size.base} * 14)` }} // ui-standard-ignore: IM-2 c: the labels of the language menu wrap without a minimum width, EuiContextMenuPanel has no width prop
+          css={{ minInlineSize: `calc(${euiTheme.size.base} * 14)` }} // ui-standard-ignore: IM-2 c: the labels of the language menu wrap without a minimum width
           items={[
             // The check icon and aria-current mark the current language (context-menu page, CR-4).
             <EuiContextMenuItem key="de-AT" icon="check" aria-current="true" onClick={close}>
@@ -249,7 +249,7 @@ function UserMenu({ userName, settingsHash, isSmall }: { userName: string; setti
       >
         <EuiPopoverTitle paddingSize="s">{userName}</EuiPopoverTitle>
         <EuiContextMenuPanel
-          css={{ minInlineSize: `calc(${euiTheme.size.base} * 16)` }} // ui-standard-ignore: IM-2 c: the labels of the user menu wrap without a minimum width, EuiContextMenuPanel has no width prop
+          css={{ minInlineSize: `calc(${euiTheme.size.base} * 16)` }} // ui-standard-ignore: IM-2 c: the labels of the user menu wrap without a minimum width; EuiContextMenuPanel has no width prop
           items={[
             ...(isSmall ? smallScreenItems : []),
             <EuiContextMenuItem key="settings" icon="gear" href={settingsHash} onClick={close}>
@@ -316,7 +316,7 @@ function BookButton({ bookName }: { bookName: string }) {
         {(list) => list}
       </EuiSelectable>
       <EuiPopoverFooter paddingSize="s">
-        <EuiText size="xs" color="subdued" css={{ maxInlineSize: `calc(${euiTheme.size.base} * 17)` }} /* ui-standard-ignore: IM-2 c: the hint wraps inside the width of the book list, EuiText has no width prop */>
+        <EuiText size="xs" color="subdued" css={{ maxInlineSize: `calc(${euiTheme.size.base} * 17)` }} /* ui-standard-ignore: IM-2 c: the hint wraps inside the width of the book list; EuiText has no width prop */>
           <p>
             Ein neues Haushaltsbuch legst du im Chat mit <EuiCode>/beancount:init</EuiCode> an.
           </p>
@@ -375,7 +375,8 @@ export function AppFrame({
             shorter, so the user menu of the right section stays visible. The style prop adds to
             the styles of EUI. A section item has no style prop, and its css prop replaces the
             styles of EUI (EuiHeaderSectionItem 124 spreads the css prop over its own), so the css
-            of an item repeats them: position, display and alignItems. */}
+            of an item repeats them: position, display and alignItems. It does not repeat the
+            minimum width of EUI on a small screen: the book item needs minInlineSize 0. */}
         <EuiHeaderSection style={{ minInlineSize: 0, flexShrink: 1 }} /* ui-standard-ignore: IM-2 e: spec #131, a long book name gets shorter and the user menu stays visible */>
           <EuiHeaderSectionItem
             css={{ position: 'relative', display: 'flex', alignItems: 'center', flexShrink: 0 }} // ui-standard-ignore: IM-2 e: spec #131, the logo keeps its width when the book name gets shorter
