@@ -13,7 +13,8 @@
 // the library, only the margins change), D-3 (no decoration: no axis titles, no time range bar),
 // D-6a (panel header: bold title, subtitle, a link with verb and noun and an arrow icon at the
 // upper right), D-7 and D-14 (the title tells measure, unit, period and split,
-// so the axes have no title), D-12 and D-12a (two levels on the time axis), D-15 and F-5 (short
+// so the axes have no title), D-12 and D-12a (not met: the time axis has one level, see
+// dayAxisTicks and PT-12), D-15 and F-5 (short
 // amounts on the value axis through format.ts), D-17 (legend only from 2 entries), D-23 (the
 // average dark, its value light in the same hue; a budget or plan dark, neutral and dashed),
 // FL-8 (the control of a period that applies only to this chart is in its panel),
@@ -57,7 +58,15 @@ import {
   useEuiTheme,
   type IconType,
 } from '@elastic/eui';
-import { dayTimestamp, formatAxisAmount, formatDate, formatMonth, formatShortMonth, formatWholeAmount } from '../format';
+import {
+  dayTimestamp,
+  formatAxisAmount,
+  formatDate,
+  formatDayAxisTick,
+  formatMonth,
+  formatShortMonth,
+  formatWholeAmount,
+} from '../format';
 
 /** One value: an ISO date ("2026-11-18", or "2026-11" for a month) and an amount in euro. */
 export interface TimePoint {
@@ -184,6 +193,26 @@ function isoDate(timestamp: number): string {
   return new Date(timestamp).toISOString().slice(0, 10);
 }
 
+/**
+ * The ticks of a time axis with one value per day (F-9, D-12). The library writes the labels of a
+ * time axis with two levels itself and ignores a tick format, so the day axis has one level.
+ * - Over 2 months or more: `count` asks the library for one tick for each month, and `firstMonth`
+ *   is the first day of the first month on the axis (its label gets the year). The library uses
+ *   fewer ticks when the labels do not fit, for example every 3 months on a narrow chart. Then the
+ *   first tick can be without the year: the title tells the period (D-7).
+ * - Under 2 months: no `count` and no `firstMonth`. The library selects the days.
+ */
+export function dayAxisTicks(series: TimeSeries[]): { count?: number; firstMonth?: string } {
+  const dates = series.flatMap((item) => item.data.map((point) => dayTimestamp(point.date)));
+  if (dates.length === 0) return {};
+  const start = new Date(Math.min(...dates));
+  const end = new Date(Math.max(...dates));
+  // The first day of a month on or after the first date.
+  const first = start.getUTCDate() === 1 ? start : new Date(Date.UTC(start.getUTCFullYear(), start.getUTCMonth() + 1, 1));
+  const months = (end.getUTCFullYear() - first.getUTCFullYear()) * 12 + end.getUTCMonth() - first.getUTCMonth() + 1;
+  return months >= 2 ? { count: months, firstMonth: isoDate(first.getTime()) } : {};
+}
+
 interface Part {
   id: string;
   name: string;
@@ -230,6 +259,7 @@ export function TimeChart({
   const baseTheme = colorMode === 'DARK' ? DARK_THEME : LIGHT_THEME;
   const palette = baseTheme.colors.vizColors ?? [];
   const Heading = `h${titleLevel}` as const;
+  const dayTicks = dayAxisTicks(series);
 
   // D-17: a legend only for 2 entries or more. It is under the chart at each width (D-29).
   const showLegend = legendEntries(series).length >= 2;
@@ -416,8 +446,18 @@ export function TimeChart({
             />
           ))}
           {unit === 'day' ? (
-            // D-12, D-12a: two levels on the time axis, the days and under them the month.
-            <Axis id="time" position={Position.Bottom} timeAxisLayerCount={2} gridLine={{ visible: true }} />
+            // F-9: the short month names "Nov.", "Jän. 2027" or the days "08.11." through format.ts,
+            // on one level: the library ignores a tick format on an axis with two levels (D-12, see
+            // dayAxisTicks). The first month and each Jänner tell the year; the title tells the
+            // period (D-7).
+            <Axis
+              id="time"
+              position={Position.Bottom}
+              timeAxisLayerCount={0}
+              ticks={dayTicks.count}
+              gridLine={{ visible: true }}
+              tickFormat={(value: number) => formatDayAxisTick(isoDate(value), dayTicks.firstMonth)}
+            />
           ) : (
             // F-9: the short month names "Jän.", "März" through format.ts. The library ignores a
             // tick format on an axis with two levels (its default), so this axis has one level. The

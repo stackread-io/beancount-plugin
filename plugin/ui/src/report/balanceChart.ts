@@ -4,8 +4,9 @@
 // Rules: C-3 and C-4 (a line for the balance), D-7, F-10 and F-11 (title with measure, unit, period
 // and split; the period follows the horizon), D-24 and D-37 (the expected part in the hue of the
 // booked part, dashed, with its own name), D-36 and CR-4 (the band and each line have a text
-// label; the explanation line names the band), D-12 and D-12a (TimeChart draws two levels on the
-// time axis; the line "Jahreswechsel" marks the new year), D-33 (description with the main
+// label; the explanation line names the band), D-12 and D-12a (not met: TimeChart draws one level
+// with the short month names of F-9, see PT-12; the first month, each Jänner and the title tell the
+// year; the line "Jahreswechsel" marks the new year), D-33 (description with the main
 // message), E-20, T-2 and CR-2 (warning: the fact with its value and date, the cause, the
 // recommendation), F-2, F-5, F-8 and F-13 (each value through format.ts: whole euros for the
 // balance of the chart, 2 decimal places for a single payment), V-11 and the glossary (Gebucht).
