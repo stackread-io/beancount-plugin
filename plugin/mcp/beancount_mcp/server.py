@@ -1088,7 +1088,9 @@ def request_claude_task(kind: str, text: str, draft_id: str = "") -> tasks.Claud
 
     The draft gets the message and the state "wartet". The result is the task.
     Its `prompt` is the sentence that the user sends in the Claude desktop app.
-    The tool changes the working state (`.plugin/`), not the book.
+    The tool changes the working state (`.plugin/`), not the entries of the
+    book. A book without the ignore rule for `.plugin/` gets one commit that
+    adds the rule.
     """
     return tasks.request_task(_require(_book()), kind, text, draft_id)
 
@@ -1240,17 +1242,25 @@ def report_book(year: int = 0, account: str = "") -> reportbook.ReportBook:
     return reportbook.build(_require(_book()).main, account, year=year or None).book
 
 
-# The tools that the browser page can call. Only tools that read the book or
-# its working state (ADR 0011, ADR 0013). Each tool here needs arguments in
-# tests/test_webui.py.
+# The tools that the browser page can call (ADR 0011, ADR 0013). Each tool here
+# needs arguments in tests/test_webui.py. HTTP_WRITE_TOOLS has the tools of
+# this list that write. The rule for a new one is in dev/README.md, "Start the
+# server".
 HTTP_TOOLS = [
     book_version, list_rules, list_transactions, report_book,
     # The pages of "Plan" (spec #134): the drafts, the active plan and the
     # version of the working state.
     list_plan_drafts, get_plan_draft, active_plan, working_state_version,
+    # The chat of a draft: the open tasks have the prompt for the Claude
+    # desktop app, and a message of the page is a new task.
+    list_claude_tasks, request_claude_task,
     # The numbers of today next to the proposal of a draft (ticket #191).
     usual_month, list_debts, account_balances,
 ]
+# request_claude_task changes the working state (`.plugin/`), not the entries
+# of the book. A book without the ignore rule for `.plugin/` gets one commit
+# that adds the rule to .gitignore (tasks.request_task).
+HTTP_WRITE_TOOLS = [request_claude_task]
 
 
 _OPEN_BROWSER = "import sys, webbrowser; sys.exit(0 if webbrowser.open(sys.argv[1]) else 1)"

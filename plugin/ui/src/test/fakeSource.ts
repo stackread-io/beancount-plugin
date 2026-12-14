@@ -5,6 +5,8 @@ import {
   ToolError,
   type AccountBalances,
   type BookVersion,
+  type ClaudeTask,
+  type ClaudeTasks,
   type DebtList,
   type DataSource,
   type PlanDraft,
@@ -91,6 +93,12 @@ export class FakeSource implements DataSource {
   working: WorkingStateVersion | ToolErrorKind = { has_book: true, version: 'w1' };
   /** The answer of `planDrafts`, or the kind of its error. */
   draftsAnswer: PlanDrafts | ToolErrorKind = { drafts: [] };
+  /** The answer of `claudeTasks`, or the kind of its error. `sendMessage` adds its task. */
+  tasksAnswer: ClaudeTasks | ToolErrorKind = { tasks: [] };
+  /** Set: `sendMessage` fails with this kind of error and stores nothing. */
+  sendError: ToolErrorKind | null = null;
+  /** Each call of `sendMessage` in its order, also a call that failed. */
+  sent: Array<{ text: string; draftId?: string }> = [];
   /** The answers of `usualMonth`, `debts` and `accountBalances`, or the kind of their error. The default is the demo household. */
   usualAnswer: UsualMonth | ToolErrorKind = demoUsualMonth();
   debtsAnswer: DebtList | ToolErrorKind = demoDebts();
@@ -101,6 +109,7 @@ export class FakeSource implements DataSource {
     bookVersion: 0,
     workingStateVersion: 0,
     planDrafts: 0,
+    claudeTasks: 0,
     usualMonth: 0,
     debts: 0,
     accountBalances: 0,
@@ -144,6 +153,42 @@ export class FakeSource implements DataSource {
   accountBalances(): Promise<AccountBalances> {
     this.calls.accountBalances++;
     return FakeSource.answer(this.balancesAnswer);
+  }
+
+  claudeTasks(): Promise<ClaudeTasks> {
+    this.calls.claudeTasks++;
+    return FakeSource.answer(this.tasksAnswer);
+  }
+
+  /**
+   * As the tool: the draft gets the message and the state "wartet", a message without a draft
+   * makes the draft "neu-<n>", and the version of the working state changes.
+   */
+  sendMessage(text: string, draftId?: string): Promise<ClaudeTask> {
+    this.sent.push({ text, draftId });
+    if (this.sendError) return FakeSource.answer<ClaudeTask>(this.sendError);
+    const drafts = typeof this.draftsAnswer === 'string' ? [] : this.draftsAnswer.drafts;
+    const old = drafts.find((item) => item.id === draftId);
+    const time = new Date(2026, 11, 13, 12, this.sent.length % 60).toISOString();
+    const draft: PlanDraft = {
+      ...(old ?? { id: `neu-${this.sent.length}`, name: text.slice(0, 28), proposal: null }),
+      state: 'wartet',
+      messages: [...(old?.messages ?? []), { author: 'du', time, text, answers: null }],
+    };
+    const task: ClaudeTask = {
+      id: `t-${this.sent.length}`,
+      kind: 'plan',
+      draft_id: draft.id,
+      text,
+      message_index: draft.messages.length - 1,
+      state: 'wartet',
+      time,
+      prompt: `Bearbeite die Nachricht zum Entwurf „${draft.name}“ & mehr?`,
+    };
+    const tasks = typeof this.tasksAnswer === 'string' ? [] : this.tasksAnswer.tasks;
+    this.tasksAnswer = { tasks: [...tasks, task] };
+    this.setDrafts([...drafts.filter((item) => item !== old), draft], `after-${task.id}`);
+    return Promise.resolve(task);
   }
 
   rules(): Promise<RuleList> {

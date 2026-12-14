@@ -23,6 +23,20 @@ function message(author: PlanMessage['author'], time: string, text: string, answ
   return { author, time: `${DAY}T${time}:00+01:00`, text, answers };
 }
 
+/** The longest name of a draft, as `NAME_LENGTH` of the tool `request_claude_task`. */
+const NAME_LENGTH = 28;
+
+/** The name of a new demo draft: the start of its first message, cut with "…" (L-8). */
+export function demoDraftName(text: string): string {
+  const line = text.split(/\s+/).filter(Boolean).join(' ');
+  return line.length <= NAME_LENGTH ? line : `${line.slice(0, NAME_LENGTH - 1).trimEnd()}…`;
+}
+
+/** The sentence for the Claude desktop app, as the tool `request_claude_task` writes it (L-22). */
+export function demoPrompt(draftName: string): string {
+  return `Bearbeite im Haushaltsbuch die offene Nachricht zum Entwurf „${draftName}“ mit \`/beancount:inbox\`.`;
+}
+
 const TRIP = formatWholeAmount(2400);
 const SAVINGS = formatWholeAmount(6200);
 const RATE = formatWholeAmount(400);

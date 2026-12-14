@@ -1067,6 +1067,8 @@ Concept: [Git history and undo](../learn.md#git-history-and-undo)
 ## `open_ui`
 
 Opens the page "Haushaltsbuch" in the browser of your computer. The page only reads the book.
+In the section "Plan", it stores your messages for Claude with
+[`request_claude_task`](#request_claude_task).
 
 No parameters.
 

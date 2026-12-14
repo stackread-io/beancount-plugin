@@ -41,10 +41,14 @@ HTTP_TOOL_ARGUMENTS: dict[str, dict] = {
     "get_plan_draft": {"draft_id": "<the id of the draft that the test makes>"},
     "active_plan": {},
     "working_state_version": {},
+    "list_claude_tasks": {},
+    "request_claude_task": {"kind": "plan", "text": "Ich will in 2 Jahren schuldenfrei sein."},
     "usual_month": {},
     "list_debts": {},
     "account_balances": {},
 }
+# The tools of HTTP_TOOLS that write. Each other tool of the list reads only.
+HTTP_WRITE_TOOLS = {"request_claude_task"}
 
 
 @pytest.fixture
@@ -90,10 +94,19 @@ def serve(tools, page: Path, scenario, clock=None):
 
 
 async def session_cookie(ui: webui.WebUi, client: httpx.AsyncClient) -> dict[str, str]:
-    """Open a URL with a token and give the cookie header for the next requests."""
+    """Open a URL with a token and give the headers of the page for the next requests.
+
+    The headers are the session cookie and the XSRF value, as the script of the page sends them.
+    """
     response = await client.get(ui.new_url())
     assert response.status_code == 303
-    return {"Cookie": f"{ui.cookie_name}={response.cookies[ui.cookie_name]}"}
+    return {"Cookie": f"{ui.cookie_name}={response.cookies[ui.cookie_name]}",
+            webui.XSRF_HEADER: response.cookies[ui.xsrf_cookie_name]}
+
+
+def browser_headers(browser: httpx.Client, port: int) -> dict[str, str]:
+    """The headers of a tool call of the page, for a client that keeps the cookies."""
+    return {**MCP_HEADERS, webui.XSRF_HEADER: browser.cookies[f"beancount_ui_xsrf_{port}"]}
 
 
 # ------------------------------------------------------- token and session cookie ---
@@ -293,11 +306,110 @@ def test_only_the_tools_of_the_allowlist_are_on_http(server, testbuch, page):
     assert (gitbook.head(testbuch), server.list_rules()) == before
 
 
-def test_each_http_tool_reads_only(server):
-    """The allowlist has only tools that do not change the book (ADR 0011)."""
+def test_each_http_tool_reads_only_or_is_a_known_write_tool(server):
+    """A tool of the allowlist reads only, or it is in HTTP_WRITE_TOOLS (ADR 0011, ADR 0013)."""
     registered = {tool.name: tool for tool in asyncio.run(server.mcp.list_tools())}
-    for tool in server.HTTP_TOOLS:
-        assert registered[tool.__name__].annotations.readOnlyHint, tool.__name__
+    writes = {tool.__name__ for tool in server.HTTP_TOOLS
+              if not registered[tool.__name__].annotations.readOnlyHint}
+    assert writes == HTTP_WRITE_TOOLS == {tool.__name__ for tool in server.HTTP_WRITE_TOOLS}
+    for name in writes:  # no tool of the page deletes or overwrites data
+        assert registered[name].annotations.destructiveHint is False, name
+
+
+# ------------------------------------------------------------- XSRF and write tools ---
+GOAL = "Ich will in 2 Jahren schuldenfrei sein."
+
+
+def working_state(server) -> tuple:
+    return server.list_plan_drafts().drafts, server.list_claude_tasks().tasks
+
+
+def test_the_redirect_of_a_token_sets_the_xsrf_cookie_for_the_script_of_the_page(page):
+    async def scenario(ui, client):
+        first = await client.get(ui.new_url())
+        cookies = {line.split("=", 1)[0]: line for line in first.headers.get_list("set-cookie")}
+        assert sorted(cookies) == sorted([ui.cookie_name, ui.xsrf_cookie_name])
+        xsrf = cookies[ui.xsrf_cookie_name]
+        assert ui.xsrf_cookie_name == f"beancount_ui_xsrf_{ui.port}"
+        assert "HttpOnly" not in xsrf and "SameSite=strict" in xsrf and "Path=/" in xsrf
+        assert "HttpOnly" in cookies[ui.cookie_name]
+        # The two values are different: the XSRF value does not give the session.
+        assert first.cookies[ui.xsrf_cookie_name] != first.cookies[ui.cookie_name]
+        again = await client.get(ui.new_url())  # a second tab gets the same value
+        assert again.cookies[ui.xsrf_cookie_name] == first.cookies[ui.xsrf_cookie_name]
+    serve([], page, scenario)
+
+
+def test_a_write_without_the_xsrf_value_is_refused_and_stores_no_task(server, testbuch, page):
+    write = call("request_claude_task", {"kind": "plan", "text": GOAL})
+
+    async def scenario(ui, client):
+        headers = {**MCP_HEADERS, **await session_cookie(ui, client)}
+        cookie_only = {k: v for k, v in headers.items() if k != webui.XSRF_HEADER}
+        answers = [
+            await client.post("/mcp", json=write, headers=cookie_only),
+            await client.post("/mcp", json=write, headers={**cookie_only, webui.XSRF_HEADER: ""}),
+            await client.post("/mcp", json=write, headers={**headers, webui.XSRF_HEADER: "wrong"}),
+            # The value of the session cookie is not the XSRF value.
+            await client.post("/mcp", json=write, headers={
+                **headers, webui.XSRF_HEADER: headers["Cookie"].partition("=")[2]}),
+            # A cookie alone is not the header: a foreign site sends the cookies, not the header.
+            await client.post("/mcp", json=write, headers={
+                **cookie_only,
+                "Cookie": f"{headers['Cookie']}; {ui.xsrf_cookie_name}={headers[webui.XSRF_HEADER]}"}),
+        ]
+        for answer in answers:
+            assert answer.status_code == 403
+            assert answer.headers["content-type"].startswith("text/plain")
+            assert "structuredContent" not in answer.text
+        # A read is a POST too: it needs the value. A GET of the page does not.
+        read = await client.post("/mcp", json=call("book_version"), headers=cookie_only)
+        assert read.status_code == 403
+        assert (await client.get("/", headers=cookie_only)).status_code == 200
+    before = working_state(server)
+    serve(server.HTTP_TOOLS, page, scenario)
+    assert working_state(server) == before == ([], [])
+
+
+def test_a_write_with_a_foreign_origin_is_refused_and_stores_no_task(server, testbuch, page):
+    write = call("request_claude_task", {"kind": "plan", "text": GOAL})
+
+    async def scenario(ui, client):
+        headers = {**MCP_HEADERS, **await session_cookie(ui, client)}
+        # The page on a different port of 127.0.0.1 can read the XSRF cookie: browsers share the
+        # cookies of a host between ports. It sends the right value, and its Origin refuses it.
+        for origin in ("http://attacker.example", f"http://127.0.0.1:{ui.port + 1}", "null"):
+            answer = await client.post("/mcp", json=write, headers={**headers, "Origin": origin})
+            assert answer.status_code == 403, origin
+            assert "structuredContent" not in answer.text
+    serve(server.HTTP_TOOLS, page, scenario)
+    assert working_state(server) == ([], [])
+
+
+def test_a_write_of_the_page_stores_a_draft_that_waits_and_its_task(server, testbuch, page):
+    """The first write over HTTP: a goal of the page is a new draft and a task (spec #134)."""
+    async def scenario(ui, client):
+        headers = {**MCP_HEADERS, **await session_cookie(ui, client), "Origin": ui.origin}
+        first = await client.post(
+            "/mcp", json=call("request_claude_task", {"kind": "plan", "text": GOAL}),
+            headers=headers)
+        assert first.status_code == 200
+        task = first.json()["result"]["structuredContent"]
+        answer = await client.post(
+            "/mcp", headers=headers, json=call("request_claude_task", {
+                "kind": "plan", "text": "Nur der Autokredit", "draft_id": task["draft_id"]}))
+        tasks = await client.post("/mcp", json=call("list_claude_tasks"), headers=headers)
+        return task, answer.json()["result"], tasks.json()["result"]["structuredContent"]["tasks"]
+    task, answer, tasks = serve(server.HTTP_TOOLS, page, scenario)
+    assert not answer.get("isError"), answer
+    [draft] = server.list_plan_drafts().drafts
+    assert draft.id == task["draft_id"] and draft.state == "wartet"
+    assert [(m.author, m.text) for m in draft.messages] == [
+        ("du", GOAL), ("du", "Nur der Autokredit")]
+    assert task["state"] == "wartet" and task["text"] == GOAL
+    # The page reads the prompt of the open task of a draft for "Chat öffnen".
+    assert [t["draft_id"] for t in tasks] == [draft.id, draft.id]
+    assert tasks[0]["prompt"] == task["prompt"] and "/beancount:inbox" in task["prompt"]
 
 
 # --------------------------------------------------------------------- book_version ---
@@ -510,17 +622,18 @@ def test_stdio_works_before_and_after_http_and_stdout_has_only_json_rpc(stdio, i
         browser.get(url)
         assert browser.get(origin + "/").status_code == 200
         assert browser.get(origin + "/missing.js").status_code == 404
-        over_http = browser.post(origin + "/mcp", json=call("book_version"), headers=MCP_HEADERS)
+        headers = browser_headers(browser, urlsplit(url).port)
+        over_http = browser.post(origin + "/mcp", json=call("book_version"), headers=headers)
         assert over_http.json()["result"]["structuredContent"] == before
         refused = browser.post(
-            origin + "/mcp", headers=MCP_HEADERS,
+            origin + "/mcp", headers=headers,
             json=call("add_rule", {"kind": "payee", "pattern": "BILLA",
                                    "account": "Expenses:Wareneinkauf"}))
         assert "error" in refused.json() or refused.json()["result"]["isError"]
         # A change over stdio shows in the next call over HTTP.
         stdio.tool("add_rule", {"kind": "payee", "pattern": "Lieferant",
                                 "account": "Expenses:Wareneinkauf"})
-        after_http = browser.post(origin + "/mcp", json=call("book_version"), headers=MCP_HEADERS)
+        after_http = browser.post(origin + "/mcp", json=call("book_version"), headers=headers)
     after = stdio.tool("book_version")["structuredContent"]
     assert after == after_http.json()["result"]["structuredContent"]
     assert after["version"] != before["version"] and after["build"] == before["build"]

@@ -3,9 +3,12 @@
 // (src/data/BookData.tsx). A page has no fetch and no tool name: src/layers.test.ts checks it.
 // A result holds data of the book, not the form of a page: the page makes its rows.
 // A new page adds a method here, in httpSource.ts and in demoSource.ts.
+// A method that writes goes through the hook `useBookWrite` (src/data/BookData.tsx).
 import type {
   AccountBalances,
   BookVersion,
+  ClaudeTask,
+  ClaudeTasks,
   DebtList,
   PlanDrafts,
   RuleList,
@@ -19,6 +22,8 @@ export type {
   AccountBalance,
   AccountBalances,
   BookVersion,
+  ClaudeTask,
+  ClaudeTasks,
   // A category of the usual month. The model of the tool has the name `Category`.
   Category as UsualCategory,
   DebtList,
@@ -62,6 +67,18 @@ export interface DataSource {
   workingStateVersion(): Promise<WorkingStateVersion>;
   /** The drafts of a plan, each with its chat, in the order of their names. */
   planDrafts(): Promise<PlanDrafts>;
+  /**
+   * The open tasks for Claude, the oldest first (ADR 0013). A task has the `prompt` that the end
+   * user sends in the Claude desktop app, and the `draft_id` of its draft.
+   */
+  claudeTasks(): Promise<ClaudeTasks>;
+  /**
+   * Store a message of the end user as a task for Claude. Without `draftId`: on a new draft
+   * with a name from the message. The draft gets the message and the state `wartet`. This
+   * changes the working state of the book, not its entries. A book without the ignore rule for
+   * `.plugin/` gets one commit that adds the rule.
+   */
+  sendMessage(text: string, draftId?: string): Promise<ClaudeTask>;
   /**
    * The usual month of the book: the average of each category in the last complete months. A
    * transfer to an account of `savingAccounts` is a category of the kind "saving".
