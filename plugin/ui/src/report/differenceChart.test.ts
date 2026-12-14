@@ -29,6 +29,7 @@ function book(amounts: Array<[day: number, amount: number]>, budget = 400): Book
     notes: [{ account: 'Expenses:Lebensmittel', month: 2, text: 'Besuch' }],
     entries: [],
     events: [],
+    accounts: [],
   };
 }
 
