@@ -1,6 +1,6 @@
 # MCP tools
 
-The MCP server of the plugin has 30 tools. Claude calls them for you. You select a command or
+The MCP server of the plugin has 38 tools. Claude calls them for you. You select a command or
 ask in your own words. You do not call a tool yourself.
 
 Each tool that changes the book first checks the result with `bean-check`. If the check fails,
@@ -36,6 +36,12 @@ the book does not change. If it passes, git records the change as a commit. Conc
 | Plan drafts | [`get_plan_draft`](#get_plan_draft) | No |
 | Plan drafts | [`save_plan_proposal`](#save_plan_proposal) | No. It writes a draft to `<book>/.plugin/plans/`. A book without the ignore rule for `.plugin/` gets one commit that adds the rule. |
 | Plan drafts | [`delete_plan_draft`](#delete_plan_draft) | No. It deletes a draft in `<book>/.plugin/plans/`. |
+| Tasks for Claude | [`request_claude_task`](#request_claude_task) | No. It writes a task to `<book>/.plugin/tasks/` and a message to a draft. A book without the ignore rule for `.plugin/` gets one commit that adds the rule. |
+| Tasks for Claude | [`list_claude_tasks`](#list_claude_tasks) | No |
+| Tasks for Claude | [`start_claude_task`](#start_claude_task) | No. It changes a task and its draft in `<book>/.plugin/`. |
+| Tasks for Claude | [`ask_plan_question`](#ask_plan_question) | No. It changes a draft in `<book>/.plugin/plans/`. |
+| Tasks for Claude | [`complete_claude_task`](#complete_claude_task) | No. It changes a task in `<book>/.plugin/tasks/`. |
+| Tasks for Claude | [`working_state_version`](#working_state_version) | No |
 | Plan | [`approve_plan`](#approve_plan) | The first call: no. The second call: yes. |
 | Plan | [`active_plan`](#active_plan) | No |
 | Receipt import | [`stage_receipt`](#stage_receipt) | No. It stores the file outside the book. |
@@ -45,7 +51,7 @@ the book does not change. If it passes, git records the change as a commit. Conc
 | History | [`revert`](#revert) | Yes |
 
 Each tool except `book_location`, `set_book_location`, `create_book`, `create_demo_book`,
-`book_status` and `starter_chart` needs a book. Without a book, the tool stops with the message
+`book_status`, `starter_chart` and `working_state_version` needs a book. Without a book, the tool stops with the message
 "No book at <directory>. Create one with `create_book` (or the /beancount:init command)."
 
 ### Prompt and resource
@@ -583,8 +589,117 @@ Deletes one draft of a plan, with its chat and its proposal. Claude asks you fir
 | --- | --- | --- |
 | `draft_id` | The `id` of the draft, as `list_plan_drafts` shows it. | Required |
 
-The book and each other draft do not change. [`revert`](#revert) does not bring a deleted draft
+The tool also deletes each task for Claude of the draft. The book and each other draft do not
+change. [`revert`](#revert) does not bring a deleted draft
 back, because the history does not save a draft. Error: the book has no draft with this `id`.
+
+Concept: [Location of your data](../learn.md#location-of-your-data)
+
+## `request_claude_task`
+
+Stores a message that you wrote on a page of the app as a task for Claude. The page calls this
+tool. Claude runs the task with [`/beancount:inbox`](commands/inbox.md).
+
+| Parameter | Meaning | Default |
+| --- | --- | --- |
+| `kind` | The kind of task. `plan`: a message on a draft of a plan. | Required |
+| `text` | Your message. | Required |
+| `draft_id` | The `id` of an existing draft. Empty: the tool creates a draft. Its name is the start of the message, at most 28 characters. | Empty |
+
+The draft gets the message and the state `wartet`. Returns JSON with the fields of the task:
+
+| Field | Meaning |
+| --- | --- |
+| `id` | The identifier of the task. The other tools use it. |
+| `kind` | The kind of task: `plan`. |
+| `draft_id` | The `id` of the draft that has the message. |
+| `text` | Your message. |
+| `message_index` | The position of your message in `messages` of the draft, from 0. |
+| `state` | `wartet`: the task waits for Claude. `rechnet`: Claude works on it. `erledigt`: the task is done. |
+| `time` | The time when the tool stored the task. |
+| `prompt` | The sentence that you send in the Claude desktop app to start the task. It names the draft and `/beancount:inbox`. |
+
+Errors: a `kind` that the tool does not know, an empty `text`, a `draft_id` that the book does not
+have. No file changes.
+
+A book from before this tool gets the ignore rule for `.plugin/` in one commit, as with
+[`save_plan_proposal`](#save_plan_proposal).
+
+Concept: [Location of your data](../learn.md#location-of-your-data)
+
+## `list_claude_tasks`
+
+Lists the open tasks for Claude, the oldest first. A task is open in the states `wartet` and
+`rechnet`. The task of a deleted draft is not in the list.
+
+No parameters.
+
+Returns JSON with the list `tasks`. Each task has the fields of
+[`request_claude_task`](#request_claude_task).
+
+Concept: [Location of your data](../learn.md#location-of-your-data)
+
+## `start_claude_task`
+
+Sets a task and its draft to the state `rechnet`: the draft shows that Claude works on the
+message.
+
+| Parameter | Meaning | Default |
+| --- | --- | --- |
+| `task_id` | The `id` of the task, as `list_claude_tasks` shows it. | Required |
+
+Returns JSON with the fields of the task. A task in the state `rechnet` starts again without a
+change: [`working_state_version`](#working_state_version) keeps its value. A draft that already
+has the answer of Claude to the message keeps its state. Errors: the book has no task with this
+`id`, the task is done, or its draft is deleted.
+
+Concept: [Location of your data](../learn.md#location-of-your-data)
+
+## `ask_plan_question`
+
+Stores one question of Claude in the chat of a draft. You answer on the page of the draft.
+
+| Parameter | Meaning | Default |
+| --- | --- | --- |
+| `draft_id` | The `id` of the draft. | Required |
+| `text` | The question. | Required |
+| `answers` | At most 3 answers that you can select. The answer that Claude recommends is first. Empty: the question needs a text from you, for example an amount. | Empty |
+
+The draft gets the state `frage`. Returns a message with the name of the draft. Errors: more than
+3 answers, an empty question or answer, a `draft_id` that the book does not have. The draft does
+not change.
+
+Concept: [Location of your data](../learn.md#location-of-your-data)
+
+## `complete_claude_task`
+
+Ends a task: sets it to the state `erledigt`. The draft does not change.
+
+| Parameter | Meaning | Default |
+| --- | --- | --- |
+| `task_id` | The `id` of the task, as `list_claude_tasks` shows it. | Required |
+
+Returns a message with the `id` of the task. A task is done one time. Errors:
+
+- The book has no task with this `id`.
+- The task is already done.
+- The chat of the draft has no question and no proposal of Claude after the message of the task.
+
+Concept: [Location of your data](../learn.md#location-of-your-data)
+
+## `working_state_version`
+
+Gives a value that changes with each change of a draft or a task. A page of the app calls this
+tool at an interval and loads its data again after a change.
+
+No parameters.
+
+Returns JSON with these fields:
+
+| Field | Meaning |
+| --- | --- |
+| `has_book` | `false`: no book exists at the location. This is not an error. |
+| `version` | A short text. It changes when a file in `<book>/.plugin/` changes. A change of the book does not change it. Empty without a book. |
 
 Concept: [Location of your data](../learn.md#location-of-your-data)
 
