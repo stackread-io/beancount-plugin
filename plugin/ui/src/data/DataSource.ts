@@ -3,17 +3,22 @@
 // (src/data/BookData.tsx). A page has no fetch and no tool name: src/layers.test.ts checks it.
 // A result holds data of the book, not the form of a page: the page makes its rows.
 // A new page adds a method here, in httpSource.ts and in demoSource.ts.
-import type { BookVersion, RuleList, TransactionList } from '../api/types.gen';
+import type { BookVersion, PlanDrafts, RuleList, TransactionList, WorkingStateVersion } from '../api/types.gen';
 import type { Book, LoadError } from '../report/types';
 
 export type {
   BookVersion,
+  // A message of the chat of a draft. The model of the tool has the name `Message`.
+  Message as PlanMessage,
+  PlanDraft,
+  PlanDrafts,
   PostingEntry,
   RuleEntry,
   RuleList,
   SkippedRule,
   TransactionEntry,
   TransactionList,
+  WorkingStateVersion,
 } from '../api/types.gen';
 // A method of a source rejects with a `ToolError`. Its kind tells the page which state to show.
 export { ToolError, type ToolErrorKind } from '../api/client';
@@ -31,6 +36,13 @@ export interface ReportBookAnswer {
 export interface DataSource {
   /** The version of the book and of the built page. The provider calls it each 5 seconds. */
   bookVersion(): Promise<BookVersion>;
+  /**
+   * The version of the working state of the book: the drafts of a plan and the tasks for Claude
+   * (ADR 0013). The provider calls it with `bookVersion`.
+   */
+  workingStateVersion(): Promise<WorkingStateVersion>;
+  /** The drafts of a plan, each with its chat, in the order of their names. */
+  planDrafts(): Promise<PlanDrafts>;
   /** The rules of the book: the rules that the book uses and the rules that it skips. */
   rules(): Promise<RuleList>;
   /** All transactions of the book, with the operating currency of the book. */

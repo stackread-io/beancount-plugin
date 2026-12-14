@@ -58,24 +58,26 @@ Run these commands in `plugin/ui/`:
 | `src/chart/TimeChart.tsx` | `TimeChart` (PT-12): a panel with a header, one chart over time, a legend from 2 entries and a text line. One configuration object sets the series, the bands, the reference lines and the markers. |
 | `src/chart/ChartStyles.tsx` | `ChartStyles`: loads the CSS file of `@elastic/charts` for the active color mode. `DisplayProvider` renders it. |
 | `src/grid/MonthGrid.tsx` | `MonthGrid` (PT-13): a grid of rows × the 12 months of one year on a custom `EuiTable`, with year columns, group rows with sums, a footer row, a count line and an optional popover with terms. `sumRows()` gives the sums of some rows. |
-| `src/format.ts` | Shared format functions for amounts, whole amounts, signed differences (`formatSignedAmount()`), amounts in a different currency (`formatCurrencyAmount()`, F-6), amounts on an axis (`formatAxisAmount()`), counts, count ranges, changes, changes or "Neu", dates, long dates, months, month names without the year (`formatMonthName()`), short months (`formatShortMonth()`) and ranges of months (F-13), and `dayTimestamp()` for the x values of a time chart. |
+| `src/format.ts` | Shared format functions for amounts, whole amounts, signed differences (`formatSignedAmount()`), amounts in a different currency (`formatCurrencyAmount()`, F-6), amounts on an axis (`formatAxisAmount()`), counts, count ranges, changes, changes or "Neu", dates, long dates, months, month names without the year (`formatMonthName()`), short months (`formatShortMonth()`), ranges of months, the time of day (`formatTime()`, F-16) and the date with the time of day (`formatDateTime()`) (F-13), and `dayTimestamp()` for the x values of a time chart. |
 | `src/i18n.ts` | German texts for the English defaults of EUI (CR-1). |
 | `src/mount.tsx` | `mount()`: the shared start of the two pages with `DisplayProvider` and the German texts. |
-| `src/app/` | The app "Haushaltsbuch". `App.tsx` follows `location.hash`; `appPages` maps the first part of a hash to its page, and `resolveHash()` finds the link of the side menu for a hash. `menu.ts` has the side menu: 5 sections with 11 links (spec #131, Q7). `planned.ts` has one entry for each of the 8 links whose page a later spec builds (specs #132 to #136). An entry has 2 sentences. It has `reportHash` if a tab of the page "Jahresbericht" has the values today: the action "Jahresbericht öffnen" opens that tab. `PlannedPage.tsx` shows an entry as the empty state "(Seite) ist noch nicht verfügbar" without a page header (ST-1, ST-3). A spec that builds a page adds it to `appPages` and removes its entry from `planned.ts`. Each other hash shows "Seite nicht gefunden" (PG-15), also a hash below a planned page. `RegelnPage.tsx` and `regeln.ts` are the list "Regeln" with the rules of the book. `BuchungenPage.tsx`, `buchungen.ts` and `BuchungDetails.tsx` are the page "Journal" with the transactions of the book and the details of one transaction ([The list "Buchungen"](#the-list-buchungen)). `PageState.tsx` has the states of a page without data, `ConnectionBanner.tsx` the error banner of the app, `bundledIcons.ts` the icons that show without a server. |
+| `src/app/` | The app "Haushaltsbuch". `App.tsx` follows `location.hash`; `appPages` maps the first part of a hash to its page, and `resolveHash()` finds the link of the side menu for a hash. `menu.ts` has the side menu: 5 sections with 11 links (spec #131, Q7). `App.tsx` adds one link for each draft of a plan ([The pages of "Plan"](#the-pages-of-plan)). `planned.ts` has one entry for each of the 7 links whose page a later spec builds (specs #132 to #136). An entry has 2 sentences. It has `reportHash` if a tab of the page "Jahresbericht" has the values today: the action "Jahresbericht öffnen" opens that tab. `PlannedPage.tsx` shows an entry as the empty state "(Seite) ist noch nicht verfügbar" without a page header (ST-1, ST-3). A spec that builds a page adds it to `appPages` and removes its entry from `planned.ts`. Each other hash shows "Seite nicht gefunden" (PG-15), also a hash below a planned page. `RegelnPage.tsx` and `regeln.ts` are the list "Regeln" with the rules of the book. `BuchungenPage.tsx`, `buchungen.ts` and `BuchungDetails.tsx` are the page "Journal" with the transactions of the book and the details of one transaction ([The list "Buchungen"](#the-list-buchungen)). `PageState.tsx` has the states of a page without data, `ConnectionBanner.tsx` the error banner of the app, `bundledIcons.ts` the icons that show without a server. |
+| `src/chat/Chat.tsx` | `ChatPanel`, `Chat` and `ChatStateBadge` (PT-14): the panel "Chat mit Claude", the messages with the state of the task above a handle, and an input area below it. See [Use Chat](#use-chat). |
+| `src/plan/PlanPages.tsx` | The pages "Neuer Plan" and the page of each draft of a plan, and `menuWithDrafts()`. See [The pages of "Plan"](#the-pages-of-plan). |
 | `src/api/` | The client of the MCP tools: `callTool()` in `client.ts` and the generated types in `types.gen.ts`. See [Data of the book](#data-of-the-book). |
-| `src/data/` | The data layer: the interface `DataSource`, `httpSource`, `demoSource`, `BookDataProvider` and the hook `useBookData()`. See [Data of the book](#data-of-the-book). |
+| `src/data/` | The data layer: the interface `DataSource`, `httpSource`, `demoSource`, `BookDataProvider` and the hooks `useBookData()` and `useWorkingData()`. See [Data of the book](#data-of-the-book). |
 | `src/account.ts` | `accountLabels()`: the label of each account of one list (F-12). The label is the last part of the account, or more parts when two accounts of the list have the same last part. |
 | `src/layers.test.ts` | The check of the layers: `fetch(` only in `src/api/`, `callTool(` only in `src/api/` and `src/data/`. |
 | `src/report/` | The page "Jahresbericht" (PT-1) and its model (PT-0). See [The report folder](#the-report-folder). |
 | `src/catalog/` | The catalog page. It follows `location.hash`. `catalogPages` in `Catalog.tsx` maps each hash to its page. The part of the hash after `/` goes to the page as `subPath`, for example the tab in `#ereignis/plan`. The router ignores the part after `?`. |
-| `src/demo/` | Demo data, the demo menu, the list configurations "Buchungen" and "Regeln" and the grouped table "Ausgaben nach Empfänger" of the catalog page. `haushalt.ts` has the demo household of the page "Jahresbericht": `demoHousehold()` gives the same book on each load. |
+| `src/demo/` | Demo data, the demo menu, the list configurations "Buchungen" and "Regeln" and the grouped table "Ausgaben nach Empfänger" of the catalog page. `haushalt.ts` has the demo household of the page "Jahresbericht": `demoHousehold()` gives the same book on each load. `plan.ts` has the 2 demo drafts of a plan: `demoDrafts()`. |
 | `src/catalog/BuchungDetails.tsx` | The demo details of one transaction in `DetailFlyout`. The hash keeps the open row and its tab: `#buchungen/b-60/verlauf`. |
 | `src/test/setup.ts` | Setup of the unit tests: DOM matchers, cleanup, `matchMedia` and `ResizeObserver` for jsdom. |
 | `src/test/renderWithEui.tsx` | Renders a component with `EuiProvider` and the German texts of `src/i18n.ts`. |
 | `src/test/iconTypes.ts` | The names of the EUI icons, for a test of a configuration that names an icon. |
 | `src/test/chartSize.ts` | `stubChartSize()`: gives a chart a size in jsdom, so that it renders its accessible elements. |
 | `src/test/systemSettings.ts` | `stubSystem()`: sets the system settings of a test, for example a system in the dark mode. |
-| `src/test/fakeSource.ts` | `FakeSource`: a `DataSource` for the unit tests. A test sets each answer or its kind of error. `setTabVisible()` makes the tab visible or hidden. |
+| `src/test/fakeSource.ts` | `FakeSource`: a `DataSource` for the unit tests. A test sets each answer or its kind of error. `setTabVisible()` makes the tab visible or hidden. `planDraft()` gives one draft of a plan. |
 
 ## The report folder
 
@@ -195,11 +197,11 @@ A page of the app reads the book through three layers
 | --- | --- | --- |
 | Client | `src/api/client.ts` | `callTool(name, args)`: one `POST /mcp` for one MCP tool. It gives the typed result of the tool, or throws a `ToolError` with a kind: `noAnswer`, `refused` (403 or 421) or `tool`. A call without an answer within 20 seconds is `noAnswer`. |
 | Client | `src/api/types.gen.ts` | The result type and the argument type of each tool of `HTTP_TOOLS`. `tools/gen_ui_types.py` writes the file from the Pydantic models of the tools. Do not edit it. |
-| Data layer | `src/data/DataSource.ts` | The interface `DataSource`: one method for each kind of data (`rules()`, `transactions()`, `reportBook()`), and `bookVersion()`. |
+| Data layer | `src/data/DataSource.ts` | The interface `DataSource`: one method for each kind of data (`rules()`, `transactions()`, `reportBook()`, `planDrafts()`), `bookVersion()` and `workingStateVersion()`. |
 | Data layer | `src/data/httpSource.ts` | `httpSource`: each method calls one tool. The built page uses it (`src/main.tsx`). |
 | Data layer | `src/data/demoSource.ts` | `demoSource`: demo data without a server. `npm run dev` and the unit tests use it. `demoReportBook()` gives the report the local book of `src/data/local.json` when the file exists, else the demo household. For a file that it cannot read, it gives the demo household and `loadError`. The unit tests do not read the file. The catalog page does not read the book. |
-| Data layer | `src/data/BookData.tsx` | `BookDataProvider` and the hook `useBookData(key, load)`. The comment at the top of the file tells how they work. |
-| Page | `src/app/`, `src/report/`, `src/list/` | A page calls only `useBookData()`. It has no `fetch` and no tool name. It makes its rows from the data. |
+| Data layer | `src/data/BookData.tsx` | `BookDataProvider` and the hooks `useBookData(key, load)` and `useWorkingData(key, load)`. The comment at the top of the file tells how they work. |
+| Page | `src/app/`, `src/report/`, `src/list/`, `src/plan/` | A page calls only `useBookData()` or `useWorkingData()`. It has no `fetch` and no tool name. It makes its rows from the data. |
 
 `useBookData()` gives a page one of four states:
 
@@ -210,8 +212,22 @@ A page of the app reads the book through three layers
 | `noBook` | The page header and `PageState`: the empty state "Noch kein Buch". |
 | `error` | The page header and `PageState`: the error state of the kind `noAnswer`, `refused` or `tool` (E-15). The banner does not show. The load runs again with each answer of `bookVersion()`. |
 
-`BookDataProvider` calls `bookVersion()` each 5 seconds while the tab is visible. A different
-`version` loads the data of the page again. A different `build` loads the page again.
+`BookDataProvider` calls `bookVersion()` and `workingStateVersion()` each 5 seconds while the tab
+is visible. A different `version` of the book loads the data of the page again. A different
+`build` loads the page again.
+
+The working state of the book holds the drafts of a plan and the tasks for Claude. It is outside
+the book ([ADR 0013](../../dev/adr/0013-plan-from-a-chat-with-claude.md)), so a change of a draft
+does not change the version of the book. A page reads data of the working state with
+`useWorkingData()`:
+
+- The hook gives the same four states as `useBookData()`.
+- The data loads again after a change of the working state and after a change of the book. A
+  change of the working state does not load the data of `useBookData()` again.
+- Two hooks with the same key share one load. Example: the side menu and the page of a draft
+  read the key `planDrafts`.
+- With the option `inFrame`, the data shows in the frame of the app, not in the page. The error
+  banner does not count it as data of the page (HS-10).
 
 To give a new page the data of the book:
 
@@ -223,7 +239,7 @@ To give a new page the data of the book:
 3. Add a method to `DataSource`, to `httpSource` and to `demoSource`. Add it to `FakeSource` in
    `src/test/fakeSource.ts`.
 4. In the page, call `useBookData('<key>', (source) => source.<method>())`. Give each kind of data
-   its own key.
+   its own key. For data of the working state, call `useWorkingData()` with the same arguments.
 5. For a state without data, show the page header and `PageState`:
    `if (hasNoData(data)) return <><EuiPageTemplate.Header … /><PageState state={data} /></>`.
    Example: `src/app/RegelnPage.tsx`.
@@ -595,6 +611,63 @@ writes the configuration of the page "Jahresbericht", and `src/report/YearGridTa
 
 The grid shows all rows on one page and has no pagination (PG-13). It scrolls horizontally in its
 panel, and the first column stays visible.
+
+## Use Chat
+
+`Chat` (PT-14) shows a chat between the end user and Claude in a page. The page has no model: a
+message is a task that Claude runs in the Claude desktop app
+([ADR 0013](../../dev/adr/0013-plan-from-a-chat-with-claude.md)). Example:
+`src/plan/PlanPages.tsx`. The catalog page `#chat` shows the 4 states.
+
+1. Put the chat into `ChatPanel`. It is the panel with the title "Chat mit Claude". Put the panel
+   at the top of the page content, not into a flyout (B-3).
+2. Give `Chat` the `messages`, the oldest first. A message has `author` (`du` or `claude`), `time`
+   (an ISO date with a time and a time zone), `text` and, for a question of Claude, `answers`.
+   The chat shows the answers as a numbered list (V-16).
+3. Give the `state` of the task. `CHAT_STATES` has the text and the level of each state (HS-11):
+
+   | `state` | Badge | The list of messages shows at its end |
+   | --- | --- | --- |
+   | `waiting` | "Wartet auf Claude" | A clock and "Claude hat noch nicht geantwortet" |
+   | `answering` | "Claude antwortet" | A spinner and "Claude antwortet…" |
+   | `question` | "Claude fragt" | The question of Claude |
+   | `result` | "Vorschlag liegt vor" | The answer of Claude |
+
+4. Show `ChatStateBadge` with the same state in the page header (PG-11).
+5. Give `label`, the accessible name of the list of messages, and `inputLabel`, the accessible
+   name of the area below the handle.
+6. Put the field and the send action into the children of `Chat`. They show in the subdued area
+   below the handle. Each send action is a text button (CR-2).
+7. For a start state without messages, put `ChatPanel.Intro` with one sentence and
+   `ChatPanel.Input` with the field into `ChatPanel`, without `Chat`.
+
+The messages, the handle and the input area have a fixed height together: `CHAT_HEIGHT`, 520 px.
+The list of messages scrolls inside its part and shows its end after each new message. The
+keyboard reaches the list, the handle and the input area. The arrow keys move the handle (PG-12).
+The chat shows a whole message. It does not stream text (D-3).
+
+## The pages of "Plan"
+
+`src/plan/PlanPages.tsx` has the pages of the section "Plan" that show a draft of a plan (spec
+#134, [PT-14](../../dev/design/patterns.md#pt-14-chat-with-claude-in-a-page)). `appPages` maps
+`#plan` to `PlanPages`.
+
+| Hash | Page |
+| --- | --- |
+| `#plan/neu` | "Neuer Plan": the page header and `ChatPanel` with one text. |
+| `#plan/entwurf/<id>` | The page of one draft: its name and `ChatStateBadge` in the page header, `Chat` with the messages of the draft, and the empty state "Noch kein Vorschlag" for a draft without a proposal. A hash without a draft shows "Entwurf nicht gefunden" with the action "Plan erstellen" (PG-15). |
+| `#plan/aktiv` | "Aktiver Plan": a planned page in `src/app/planned.ts`. |
+
+- The pages read the drafts with `useWorkingData('planDrafts', loadDrafts)`. They show a new
+  message without a reload ([Data of the book](#data-of-the-book)).
+- `DRAFT_STATES` maps the state of a draft (`wartet`, `rechnet`, `frage`, `vorschlag`) to the
+  state of `Chat`.
+- `menuWithDrafts()` adds one link for each draft to the side menu, between "Neuer Plan" and
+  "Aktiver Plan". `App.tsx` calls it. `resolveHash(hash, menu)` finds the link of the open draft.
+- `isPlanPath()` tells which sub paths of `#plan` are a page. Each other hash of the section
+  shows "Seite nicht gefunden".
+- The pages do not send a message, show a proposal or approve a draft yet. Until then, the area
+  below the handle tells what the end user does in the chat of the Claude desktop app (ST-2).
 
 ## Add a component
 

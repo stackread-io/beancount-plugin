@@ -1,7 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { act, cleanup, render, screen } from '@testing-library/react';
-import { FakeSource, ruleList, setTabVisible } from '../test/fakeSource';
-import { BookDataProvider, POLL_MS, useBookData, useConnectionLost } from './BookData';
+import { FakeSource, planDraft, ruleList, setTabVisible } from '../test/fakeSource';
+import { BookDataProvider, POLL_MS, useBookData, useConnectionLost, useWorkingData } from './BookData';
 import type { DataSource } from './DataSource';
 
 const loadRules = (source: DataSource) => source.rules();
@@ -235,5 +235,91 @@ describe('BookDataProvider and useBookData (ADR 0011, layer L5, HS-10)', () => {
 
   it('throws without a provider', () => {
     expect(() => render(<Probe />)).toThrow('BookDataProvider');
+  });
+});
+
+const loadDrafts = (source: DataSource) => source.planDrafts();
+
+/** Shows the names of the drafts: "ready: A, B". */
+function DraftsProbe({ inFrame = false }: { inFrame?: boolean }) {
+  const data = useWorkingData('drafts', loadDrafts, { inFrame });
+  const detail = data.status === 'ready' ? `: ${data.data.drafts.map((draft) => draft.name).join(', ')}` : data.status === 'error' ? `: ${data.kind}` : '';
+  return <p data-testid="drafts">{`${data.status}${detail}`}</p>;
+}
+
+function renderDrafts(source: FakeSource, { inFrame = false, withRules = true } = {}) {
+  render(
+    <BookDataProvider source={source} onNewBuild={vi.fn()}>
+      <Banner />
+      {withRules && <Probe />}
+      <DraftsProbe inFrame={inFrame} />
+      {inFrame && <DraftsProbe inFrame />}
+    </BookDataProvider>,
+  );
+}
+
+const drafts = () => screen.getAllByTestId('drafts').map((item) => item.textContent);
+
+describe('useWorkingData: the working state of the book (ADR 0013, HS-10)', () => {
+  it('reads the version of the working state with each call of bookVersion', async () => {
+    const source = new FakeSource();
+    renderDrafts(source);
+    await settle();
+    await nextPoll();
+    expect(source.calls).toMatchObject({ bookVersion: 2, workingStateVersion: 2, planDrafts: 1, rules: 1 });
+    expect(drafts()).toEqual(['ready: ']);
+  });
+
+  it('loads the drafts again after a change of the working state, and not the data of the book', async () => {
+    const source = new FakeSource();
+    renderDrafts(source);
+    await settle();
+    source.setDrafts([planDraft({ name: 'Schuldenfrei' })], 'w2');
+    await nextPoll();
+    expect(drafts()).toEqual(['ready: Schuldenfrei']);
+    expect(source.calls).toMatchObject({ planDrafts: 2, rules: 1 });
+  });
+
+  it('loads the drafts again after a change of the book too', async () => {
+    const source = new FakeSource();
+    renderDrafts(source);
+    await settle();
+    source.setVersion('v2');
+    await nextPoll();
+    expect(source.calls).toMatchObject({ planDrafts: 2, rules: 2 });
+  });
+
+  it('does not read the working state while the tab is hidden', async () => {
+    const source = new FakeSource();
+    setTabVisible(false);
+    renderDrafts(source);
+    await nextPoll();
+    expect(source.calls.workingStateVersion).toBe(0);
+    act(() => setTabVisible(true));
+    await settle();
+    expect(source.calls.workingStateVersion).toBe(1);
+  });
+
+  it('loads one key one time for two hooks, and data in the frame does not show the banner', async () => {
+    const source = new FakeSource();
+    renderDrafts(source, { inFrame: true, withRules: false });
+    await settle();
+    expect(drafts()).toEqual(['ready: ', 'ready: ']);
+    expect(source.calls.planDrafts).toBe(1);
+    // No answer: the frame keeps its data, and no page shows data, so the banner does not show.
+    source.working = 'noAnswer';
+    await nextPoll();
+    expect(drafts()).toEqual(['ready: ', 'ready: ']);
+    expect(banner()).toBe('no banner');
+  });
+
+  it('shows the banner for data of the working state in a page after a lost connection', async () => {
+    const source = new FakeSource();
+    renderDrafts(source, { withRules: false });
+    await settle();
+    source.working = 'noAnswer';
+    await nextPoll();
+    expect(drafts()).toEqual(['ready: ']);
+    expect(banner()).toBe('banner');
   });
 });

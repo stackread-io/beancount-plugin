@@ -9,6 +9,8 @@ import { formatCount } from './format';
 type Mapping = NonNullable<NonNullable<EuiContextProps['i18n']>['mapping']>;
 
 export const euiI18nMapping: Mapping = {
+  // Handle between the messages and the input of a chat (Chat)
+  'euiResizableButton.verticalResizerAriaLabel': 'Höhe der Bereiche mit den Pfeiltasten ändern',
   // Side menu (AppFrame)
   'euiSideNav.mobileToggleAriaLabel': 'Menü öffnen oder schließen',
   // A link of the user menu that opens a new tab (AppFrame, A-13)
