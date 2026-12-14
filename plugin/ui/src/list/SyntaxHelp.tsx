@@ -8,6 +8,7 @@
 //     below the breakpoint "l" the flyout is an overlay)
 //   components/display/description-list/ (listItems, type="column", columnWidths, compressed)
 //   components/display/code/ (EuiCode: static inline code in a read-only context)
+//   getting-started/theming/utilities/typography/ (eui-textNoWrap: code on one line, IM-2)
 //   components/display/title/ (EuiTitle with a heading tag), components/display/text/,
 //   components/navigation/buttons/button/ (EuiButtonEmpty with flush in the footer)
 // Rules: H-11 (pushed flyout), H-22 (the title tells the scope; sections for scanning; code that
@@ -56,7 +57,7 @@ export interface SyntaxExample {
 
 /** Code that the end user can copy. It stays on one line (spec #81, review R9). */
 function code(text: string): ReactElement {
-  return <EuiCode style={{ whiteSpace: 'nowrap' }}>{text}</EuiCode>;
+  return <EuiCode className="eui-textNoWrap">{text}</EuiCode>;
 }
 
 const quote = (text: string) => `„${text}“`;
