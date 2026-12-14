@@ -6,6 +6,7 @@
 import { demoHousehold } from '../demo/haushalt';
 import { parseLocalBook } from '../report/localBook';
 import type {
+  BookInfo,
   DataSource,
   ReportBookAnswer,
   RuleEntry,
@@ -181,7 +182,30 @@ export async function demoReportBook(source: LocalBookSource = readLocalFile): P
   return 'book' in result ? { book: result.book, isDemo: false } : { ...demo, loadError: result.error };
 }
 
+/**
+ * The facts of the demo book. No personal data (AGENTS.md): an invented title, path and user name.
+ * The counts and the dates are those of the demo transactions.
+ */
+export function demoBookInfo(): BookInfo {
+  const { transactions } = demoTransactions();
+  const dates = transactions.map((transaction) => transaction.date).sort();
+  const accounts = new Set(transactions.flatMap((transaction) => transaction.postings.map((posting) => posting.account)));
+  return {
+    title: 'Haushaltsbuch Muster',
+    location: '/Users/demo/Dokumente/Haushaltsbuch',
+    locationSource: 'config',
+    currency: 'EUR',
+    accounts: accounts.size,
+    transactions: transactions.length,
+    firstDate: dates[0],
+    lastDate: dates[dates.length - 1],
+    lastChange: '2026-12-07T18:42:00+01:00',
+    user: 'Alex',
+  };
+}
+
 export const demoSource: DataSource = {
+  bookInfo: async () => demoBookInfo(),
   bookVersion: async () => ({ has_book: true, version: 'demo', build: 'demo' }),
   rules: async () => demoRules(),
   transactions: async () => demoTransactions(),

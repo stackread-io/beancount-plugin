@@ -10,6 +10,7 @@ import {
   formatCount,
   formatCountRange,
   formatDate,
+  formatDateTime,
   formatWholeAmount,
   formatLongDate,
   dayTimestamp,
@@ -83,6 +84,21 @@ describe('formatDate (F-8)', () => {
   });
   it('rejects a value that is not an ISO date', () => {
     expect(() => formatDate('7.12.2026')).toThrow();
+  });
+});
+
+describe('formatDateTime (F-8, F-7)', () => {
+  it('writes the date, a comma, the time and "Uhr" after a no-break space', () => {
+    expect(formatDateTime('2026-12-07T18:42:05+01:00')).toBe(`07.12.2026, 18:42${NBSP}Uhr`);
+  });
+  it('shows the time as the value writes it, without a change of the time zone', () => {
+    expect(formatDateTime('2026-01-03T00:05:00-08:00')).toBe(`03.01.2026, 00:05${NBSP}Uhr`);
+    expect(formatDateTime('2026-06-30T23:59')).toBe(`30.06.2026, 23:59${NBSP}Uhr`);
+  });
+  it('rejects a value that is not an ISO time', () => {
+    expect(() => formatDateTime('2026-12-07')).toThrow();
+    expect(() => formatDateTime('2026-12-07T24:00')).toThrow();
+    expect(() => formatDateTime('07.12.2026, 18:42')).toThrow();
   });
 });
 

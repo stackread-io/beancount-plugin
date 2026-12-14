@@ -31,6 +31,11 @@ The changes of the plugin that you can see, for each release. The newest release
   "Regeln". The page stays
   current while the Claude desktop app runs. See
   [The page in the browser](learn.md#the-page-in-the-browser).
+- The page "Einstellungen > Allgemein" of the page "Haushaltsbuch": the name, the folder and the
+  currency of the book, the number of accounts and transactions, the first and the last
+  transaction, the last change, and your name. The header of the page shows the name of the book
+  and your name. Tell Claude your name in the chat, for example "Nenn mich Alex"
+  ([`set_user_name`](reference/mcp-tools.md#set_user_name)).
 
 ### Changed
 

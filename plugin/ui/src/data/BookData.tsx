@@ -217,8 +217,16 @@ function dataOf<T>(
  *
  * After a change of the book, the hook gives the old data until the new data is there: the page
  * shows no skeleton and keeps its search, its sort and its open row (HS-10, ST-7).
+ *
+ * `options.frame`: the hook belongs to the frame, not to a page, for example the name of the book
+ * in the header. Its data does not count as "the page shows data", so the error banner and the
+ * error state of a page never show together (HS-10, E-16).
  */
-export function useBookData<T>(key: string, load: (source: DataSource) => Promise<T>): BookData<T> {
+export function useBookData<T>(
+  key: string,
+  load: (source: DataSource) => Promise<T>,
+  options: { frame?: boolean } = {},
+): BookData<T> {
   const { source, state, dispatch } = useBook();
   const entry = state.entries[key];
   const version = state.book?.hasBook ? state.book.version : null;
@@ -252,7 +260,7 @@ export function useBookData<T>(key: string, load: (source: DataSource) => Promis
   );
   // The banner shows only while a page shows data (HS-10). A layout effect: the banner and the
   // error state of a page without data never show in the same frame.
-  const showsData = data.status === 'ready';
+  const showsData = data.status === 'ready' && !options.frame;
   useLayoutEffect(() => {
     if (!showsData) return;
     dispatch({ type: 'shown', delta: 1 });
