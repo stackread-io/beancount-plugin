@@ -1,7 +1,7 @@
 // The pages of the section "Plan" that show a draft (spec #134, ADR 0013, PT-14, variant C):
 // "Neuer Plan" (#plan/neu) and the page of each draft (#plan/entwurf/<id>).
-// This file has the read part. The fields and the send actions come with ticket #190, the
-// results below the chat with #191, the approval and "Aktiver Plan" with #192.
+// The chat with its fields and its send actions is in PlanChat.tsx. The results below the chat
+// come with ticket #191, the approval and "Aktiver Plan" with #192.
 // EUI pages (read December 2026, CR-15, IM-1): components/templates/page-template/ and its
 // guidelines tab (a page header with `pageTitle` and `description`; a fully empty page uses only
 // EuiPageTemplate.EmptyPrompt; the loading state keeps the page header),
@@ -14,26 +14,22 @@
 // the current link of the menu tell the place), PG-11 and HS-11 (the state of a draft is a badge
 // with a text in the page header), PG-15, ST-1 and CR-2 (an address without a draft shows
 // "Entwurf nicht gefunden" with one action), ST-1, ST-2 and CR-10 (the area of the results has an
-// empty state; until the page can send a message, the text tells what to do in the chat of the
-// Claude desktop app), ST-4 (a skeleton for the first load), HS-10 (the page loads the drafts
-// again after a change of the working state, without a toast), L-22 (a slash command in code
-// format inside the sentence), V-1 ("du"), V-11 (one word for one thing: "Entwurf", "Vorschlag",
-// "Plan erstellen").
-import { EuiButton, EuiCode, EuiEmptyPrompt, EuiPageTemplate, EuiSkeletonText, EuiSpacer, EuiText, EuiTitle } from '@elastic/eui';
+// empty state), ST-4 (a skeleton for the first load), HS-10 (the page loads the drafts again
+// after a change of the working state, without a toast), V-1 ("du"), V-11 (one word for one
+// thing: "Entwurf", "Vorschlag", "Plan erstellen").
+import { EuiButton, EuiEmptyPrompt, EuiPageTemplate, EuiSkeletonText, EuiSpacer } from '@elastic/eui';
 import { hasNoData, PageState } from '../app/PageState';
-import { Chat, ChatPanel, ChatStateBadge, type ChatState } from '../chat/Chat';
+import { ChatStateBadge, type ChatState } from '../chat/Chat';
 import { useWorkingData } from '../data/BookData';
 import type { DataSource, PlanDraft } from '../data/DataSource';
 import type { MenuConfig } from '../frame/menu';
+import { CREATE_PLAN, DraftChat, NewPlanChat } from './PlanChat';
 
 /** The first part of the hash of each page of the section "Plan". */
 export const PLAN_HASH = '#plan';
 export const NEW_PLAN_HASH = '#plan/neu';
 export const NEW_PLAN_TITLE = 'Neuer Plan';
-/** The action that opens "Neuer Plan" (spec #134, Q28). */
-export const CREATE_PLAN = 'Plan erstellen';
-/** The command of the chat that hands the open messages to Claude (ticket #187). */
-export const INBOX_COMMAND = '/beancount:inbox';
+export { CREATE_PLAN };
 
 const DRAFT_PATH = 'entwurf/';
 
@@ -92,41 +88,10 @@ export const DRAFT_STATES: Record<PlanDraft['state'], ChatState> = {
 const NEW_PLAN_DESCRIPTION = 'Ein Plan zeigt, wie du ein Ziel erreichst, und ist nach der Freigabe dein Budget.';
 const DRAFT_DESCRIPTION = 'Dieser Entwurf ändert dein Budget erst nach der Freigabe.';
 
-/**
- * What the end user does for each state of a draft. Until ticket #190, the page cannot send a
- * message: the text names the chat of the Claude desktop app (ST-2).
- */
-function NextStep({ state }: { state: ChatState }) {
-  if (state === 'waiting') {
-    return (
-      <>
-        <EuiTitle size="xxs">
-          <h3>Claude antwortet in der Claude-App</h3>
-        </EuiTitle>
-        <EuiSpacer size="xs" />
-        <EuiText size="s">
-          <p>
-            Diese Seite kann Claude nicht selbst starten. Öffne den Chat der Claude-App und sende dort{' '}
-            <EuiCode>{INBOX_COMMAND}</EuiCode>. Die Antwort erscheint dann hier.
-          </p>
-        </EuiText>
-      </>
-    );
-  }
-  return (
-    <EuiText size="s">
-      <p>
-        {state === 'answering'
-          ? 'Claude arbeitet an der Antwort. Sie erscheint hier, sobald sie fertig ist.'
-          : state === 'question'
-            ? 'Beantworte die Frage im Chat der Claude-App. Die nächste Nachricht von Claude erscheint dann hier.'
-            : 'Für eine Änderung am Vorschlag schreib Claude im Chat der Claude-App. Die Antwort erscheint dann hier.'}
-      </p>
-    </EuiText>
-  );
+/** Open the page of a draft: the app follows the hash. */
+function openDraft(id: string): void {
+  window.location.hash = draftHash(id);
 }
-
-const NEXT_STEP_LABEL = 'Nächster Schritt';
 
 function NeuerPlanPage() {
   const drafts = useWorkingData(DRAFTS_KEY, loadDrafts);
@@ -137,14 +102,7 @@ function NeuerPlanPage() {
         <PageState state={drafts} />
       ) : (
         <EuiPageTemplate.Section>
-          <ChatPanel>
-            <ChatPanel.Intro>
-              <p>
-                Beschreib dein Ziel im Chat der Claude-App in eigenen Worten: Claude stellt dir Fragen und speichert den Plan als
-                Entwurf, den du dann im Menü unter „Plan“ findest.
-              </p>
-            </ChatPanel.Intro>
-          </ChatPanel>
+          <NewPlanChat drafts={drafts.status === 'ready' ? drafts.data : []} onOpenDraft={openDraft} />
         </EuiPageTemplate.Section>
       )}
     </>
@@ -178,11 +136,8 @@ function DraftPage({ draft }: { draft: PlanDraft }) {
         description={DRAFT_DESCRIPTION}
       />
       <EuiPageTemplate.Section>
-        <ChatPanel>
-          <Chat label={`Chat zum Entwurf ${draft.name}`} inputLabel={NEXT_STEP_LABEL} messages={draft.messages} state={state}>
-            <NextStep state={state} />
-          </Chat>
-        </ChatPanel>
+        {/* "Plan freigeben" is the primary action of a draft with a proposal (ticket #192). */}
+        <DraftChat draft={draft} state={state} hasPrimaryAction={draft.proposal !== null} />
         {draft.proposal === null && (
           <>
             <EuiSpacer size="l" />

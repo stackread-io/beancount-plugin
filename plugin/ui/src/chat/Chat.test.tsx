@@ -1,8 +1,8 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { screen, within } from '@testing-library/react';
+import { fireEvent, screen, within } from '@testing-library/react';
 import { formatDateTime } from '../format';
 import { renderWithEui } from '../test/renderWithEui';
-import { Chat, CHAT_HEIGHT, CHAT_STATES, ChatPanel, ChatStateBadge, type ChatMessage, type ChatState } from './Chat';
+import { answerLabel, answerText, Chat, CHAT_HEIGHT, CHAT_STATES, ChatPanel, ChatStateBadge, type ChatMessage, type ChatState } from './Chat';
 
 const at = (minute: number) => new Date(2026, 11, 13, 9, minute).toISOString();
 
@@ -131,5 +131,65 @@ describe('Chat (PT-14)', () => {
     const input = screen.getByLabelText('Eingabe');
     expect(input).toHaveTextContent('Feld der Seite');
     expect(handle.compareDocumentPosition(input) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+  });
+
+  it('gives the last question one button for each answer and sends the answer without "(empfohlen)" (V-17)', () => {
+    const sent: string[] = [];
+    const chat = (state: ChatState, messages: ChatMessage[], isAnswerDisabled = false) => (
+      <ChatPanel>
+        <Chat label="Chat zum Entwurf Urlaub" inputLabel="Eingabe" messages={messages} state={state} onAnswer={(text) => sent.push(text)} isAnswerDisabled={isAnswerDisabled}>
+          <p>Feld der Seite</p>
+        </Chat>
+      </ChatPanel>
+    );
+    const older: ChatMessage = { ...QUESTION, time: at(10), text: 'Ab wann sparst du?', answers: ['Ab Jänner 2027 (empfohlen)', 'Ab Februar 2027'] };
+    const { rerender } = renderWithEui(chat('question', [GOAL, older, ANSWER, QUESTION]));
+    const buttons = () => within(log()).queryAllByRole('button');
+    // Only the last question has buttons: the older one has its answer in the chat.
+    expect(buttons().map((item) => item.textContent)).toEqual(['Antwort 1 senden', 'Antwort 2 senden']);
+    expect(comments()[3]).toContainElement(buttons()[0]);
+    // The numbered list keeps the text of each answer, and the label does not repeat it.
+    expect([...comments()[3].querySelectorAll('ol > li')].map((item) => item.textContent)).toEqual(QUESTION.answers);
+    fireEvent.click(buttons()[0]);
+    fireEvent.click(buttons()[1]);
+    expect(sent).toEqual(['Nein, der Plan spart neu an', 'Ja, der Urlaub kommt vom Sparkonto']);
+    // While a message is sent, the buttons are not available.
+    rerender(chat('question', [GOAL, older, ANSWER, QUESTION], true));
+    expect(buttons().map((item) => (item as HTMLButtonElement).disabled)).toEqual([true, true]);
+    // No button after the end user answered, and none without `onAnswer`.
+    rerender(chat('waiting', [GOAL, older, ANSWER, QUESTION, ANSWER]));
+    expect(buttons()).toEqual([]);
+  });
+
+  it('shows no button of an answer without `onAnswer`', () => {
+    renderChat([GOAL, QUESTION], 'question');
+    expect(within(log()).queryAllByRole('button')).toEqual([]);
+  });
+
+  it('gives the text and the label of an answer', () => {
+    expect(answerText('Freizeit (empfohlen)')).toBe('Freizeit');
+    expect(answerText('Freizeit  (empfohlen) ')).toBe('Freizeit');
+    expect(answerText('Nicht (empfohlen) von mir')).toBe('Nicht (empfohlen) von mir');
+    expect(answerText('Lebensmittel')).toBe('Lebensmittel');
+    expect([0, 1, 2].map(answerLabel)).toEqual(['Antwort 1 senden', 'Antwort 2 senden', 'Antwort 3 senden']);
+  });
+
+  it('shows the input area of the start state below the text, with its name (ChatPanel.Input)', () => {
+    renderWithEui(
+      <ChatPanel>
+        <ChatPanel.Intro>
+          <p>Ein Satz.</p>
+        </ChatPanel.Intro>
+        <ChatPanel.Input label="Ziel für Claude">
+          <p>Feld der Seite</p>
+        </ChatPanel.Input>
+      </ChatPanel>,
+    );
+    const input = screen.getByRole('group', { name: 'Ziel für Claude' });
+    expect(input).toHaveTextContent('Feld der Seite');
+    expect(screen.getByText('Ein Satz.').compareDocumentPosition(input) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    // The same subdued area as the input area of `Chat`, without a handle.
+    expect(input.closest('.euiPanel')?.className).toContain('subdued');
+    expect(document.querySelector('.euiResizableContainer')).toBeNull();
   });
 });

@@ -32,7 +32,8 @@ PT-7 to PT-13 are reusable components in the package [`plugin/ui/`](../../plugin
 [ADR 0007](../adr/0007-report-in-plugin-ui.md)). PT-7 to PT-13 are built. The lists of PT-2, PT-4,
 PT-5 and PT-6 use PT-10. PT-14 is built in parts: spec #134 builds it
 ([ADR 0013](../adr/0013-plan-from-a-chat-with-claude.md)). Its chat component and the read part of
-its pages are built.
+its pages are built, and the input of the chat: the goal, an answer, a message and the hand-over
+to Claude.
 The reference IDs are in [`references.md`](references.md). They show where an earlier run saw the
 pattern. They are examples, not a model to copy.
 
@@ -364,10 +365,10 @@ The page has no model. Each message is a task that Claude runs in the Claude des
 - **Messages:** the page shows a whole message when it is stored. No streaming of text and no
   animation that types a text (D-3).
 - **Base:** `Chat.tsx` in `plugin/ui/src/chat/` (`ChatPanel`, `Chat`, `ChatStateBadge`, on
-  `EuiCommentList` and `EuiResizableContainer`) and `PlanPages.tsx` in `plugin/ui/src/plan/` (the
-  page "Neuer Plan" and the page of a draft). See
-  [Use Chat](../../plugin/ui/README.md#use-chat). Spec #134 builds the input, the results and the
-  approval. EUI has no chat component (REF-E10). Do not copy the prototype (`plugin/ui/src/plan/`
+  `EuiCommentList` and `EuiResizableContainer`), `PlanPages.tsx` in `plugin/ui/src/plan/` (the
+  page "Neuer Plan" and the page of a draft) and `PlanChat.tsx` next to it (the input of each
+  state). See [Use Chat](../../plugin/ui/README.md#use-chat). Spec #134 builds the results and
+  the approval. EUI has no chat component (REF-E10). Do not copy the prototype (`plugin/ui/src/plan/`
   on the branch `proto/2026-12-13-plan-with-claude`).
 - **Rules:** `pages` (B-3, PG-1, PG-3, PG-11, PG-12, S-9), `charts` (D-3, and the rules of PT-12), `flows` (ST-1, ST-4 to ST-6, FL-1,
   FL-6), `status` (HS-9, HS-11), `prevention` (P-2, P-3), `implementation` (CR-15, IM-1:

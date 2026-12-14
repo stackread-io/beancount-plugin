@@ -4,10 +4,12 @@
 // of src/data/local.json when the file exists. tools/export_report_ui.py writes the file. Git
 // ignores it: it holds real book data.
 import { demoHousehold } from '../demo/haushalt';
-import { demoDrafts } from '../demo/plan';
+import { demoDrafts, demoDraftName, demoPrompt } from '../demo/plan';
 import { parseLocalBook } from '../report/localBook';
 import type {
+  ClaudeTask,
   DataSource,
+  PlanDraft,
   ReportBookAnswer,
   RuleEntry,
   RuleList,
@@ -178,11 +180,58 @@ export async function demoReportBook(source: LocalBookSource = readLocalFile): P
   return 'book' in result ? { book: result.book, isDemo: false } : { ...demo, loadError: result.error };
 }
 
-export const demoSource: DataSource = {
-  bookVersion: async () => ({ has_book: true, version: 'demo', build: 'demo' }),
-  workingStateVersion: async () => ({ has_book: true, version: 'demo' }),
-  planDrafts: async () => ({ drafts: demoDrafts() }),
-  rules: async () => demoRules(),
-  transactions: async () => demoTransactions(),
-  reportBook: () => demoReportBook(),
-};
+/**
+ * A demo source with its own working state. The state starts with the demo drafts. A message of
+ * the page changes it in the memory of the page: a reload of the page gives the demo drafts
+ * again. No Claude answers a message: a new draft stays in the state "wartet".
+ */
+export function createDemoSource(): DataSource {
+  const drafts: PlanDraft[] = demoDrafts();
+  let count = 0;
+  const task = (draft: PlanDraft, text: string, state: ClaudeTask['state'], time: string): ClaudeTask => ({
+    id: `demo-aufgabe-${++count}`,
+    kind: 'plan',
+    draft_id: draft.id,
+    text,
+    message_index: draft.messages.length - 1,
+    state,
+    time,
+    prompt: demoPrompt(draft.name),
+  });
+  // Each demo draft that waits for Claude has an open task, as in a book.
+  const tasks: ClaudeTask[] = drafts
+    .filter((draft) => draft.state === 'wartet' || draft.state === 'rechnet')
+    .map((draft) => {
+      const last = draft.messages[draft.messages.length - 1];
+      return task(draft, last.text, draft.state === 'rechnet' ? 'rechnet' : 'wartet', last.time);
+    });
+  let version = 0;
+  return {
+    bookVersion: async () => ({ has_book: true, version: 'demo', build: 'demo' }),
+    workingStateVersion: async () => ({ has_book: true, version: `demo-${version}` }),
+    // A copy: a change of the state must not change the data that a page already has.
+    planDrafts: async () => ({ drafts: drafts.map((draft) => ({ ...draft, messages: [...draft.messages] })) }),
+    claudeTasks: async () => ({ tasks: tasks.filter((item) => drafts.some((draft) => draft.id === item.draft_id)) }),
+    sendMessage: async (text, draftId = '') => {
+      const time = new Date().toISOString();
+      let draft = drafts.find((item) => item.id === draftId);
+      if (!draft) {
+        draft = { id: `demo-entwurf-${++count}`, name: demoDraftName(text), state: 'wartet', messages: [], proposal: null };
+        drafts.push(draft);
+        // The tool gives the drafts in the order of their names.
+        drafts.sort((a, b) => a.name.localeCompare(b.name, 'de'));
+      }
+      draft.messages.push({ author: 'du', time, text, answers: null });
+      draft.state = 'wartet';
+      const stored = task(draft, text, 'wartet', time);
+      tasks.push(stored);
+      version++;
+      return stored;
+    },
+    rules: async () => demoRules(),
+    transactions: async () => demoTransactions(),
+    reportBook: () => demoReportBook(),
+  };
+}
+
+export const demoSource: DataSource = createDemoSource();

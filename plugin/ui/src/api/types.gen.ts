@@ -40,6 +40,30 @@ export interface BookVersion {
   build: string;
 }
 
+/** A message of the end user that Claude runs in the chat. */
+export interface ClaudeTask {
+  id: string;
+  /** "plan": a message on a draft of a plan. */
+  kind: "plan";
+  /** The `id` of the draft that has the message. */
+  draft_id: string;
+  /** The message of the end user. */
+  text: string;
+  /** The position of the message in `messages` of the draft, from 0. */
+  message_index: number;
+  /** "wartet": the task waits for Claude. "rechnet": Claude works on it. "erledigt": the task is done. */
+  state: "wartet" | "rechnet" | "erledigt";
+  /** When the task was stored, with the time zone. */
+  time: string;
+  /** The sentence that the end user sends in the Claude desktop app to start the task. */
+  prompt: string;
+}
+
+/** The open tasks of a book. */
+export interface ClaudeTasks {
+  tasks: Array<ClaudeTask>;
+}
+
 /** One message of the chat of a draft. */
 export interface Message {
   /** "du": the end user. "claude": Claude. */
@@ -254,10 +278,12 @@ export interface ToolResults {
   active_plan: ActivePlanResult;
   book_version: BookVersion;
   get_plan_draft: PlanDraft;
+  list_claude_tasks: ClaudeTasks;
   list_plan_drafts: PlanDrafts;
   list_rules: RuleList;
   list_transactions: TransactionList;
   report_book: ReportBook;
+  request_claude_task: ClaudeTask;
   working_state_version: WorkingStateVersion;
 }
 
@@ -266,9 +292,11 @@ export interface ToolArguments {
   active_plan: Record<string, never>;
   book_version: Record<string, never>;
   get_plan_draft: { draft_id: string };
+  list_claude_tasks: Record<string, never>;
   list_plan_drafts: Record<string, never>;
   list_rules: Record<string, never>;
   list_transactions: { date_from?: string; date_to?: string };
   report_book: { year?: number; account?: string };
+  request_claude_task: { kind: string; text: string; draft_id?: string };
   working_state_version: Record<string, never>;
 }

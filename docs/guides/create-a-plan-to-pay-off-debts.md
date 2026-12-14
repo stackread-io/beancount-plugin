@@ -24,10 +24,8 @@ advice on credit products, refinancing offers, investments or taxes.
    Ich will in 2 Jahren schuldenfrei sein.
    ```
 
-   You can also write the goal on a draft of a plan in the app. Then Claude asks its questions
-   on the draft, and you answer there. Type
-   [`/beancount:inbox`](../reference/commands/inbox.md) in the chat after each message that you
-   write on the draft.
+   You can also write the goal in the app. Then Claude asks its questions on a draft of a plan,
+   and you answer there: [Write the goal in the app](#write-the-goal-in-the-app).
 2. If the book does not have the interest rate or the minimum payment of a debt, Claude asks for
    them. Give the two values. Claude shows a preview. Confirm it, and Claude writes the values
    into the book.
@@ -48,6 +46,33 @@ advice on credit products, refinancing offers, investments or taxes.
    source of extra money. Claude calculates again.
 6. To make the plan the budget of the book, tell Claude to approve it. Claude shows a preview.
    Confirm it.
+
+## Write the goal in the app
+
+The page "Haushaltsbuch" cannot start Claude. Each message that you write in the page waits
+until you send one prepared message in the Claude desktop app.
+
+1. Type [`/beancount:report`](../reference/commands/report.md) in the chat. The browser opens
+   the page.
+2. Select **Plan** > **Neuer Plan** in the menu.
+3. Write the goal into the field **Ziel**. To start from an example, select one in
+   **Beispiel (optional)** and change its text.
+4. Select **Plan erstellen**. The page stores the goal on a new draft and opens the page of the
+   draft. The draft has the state "Wartet auf Claude". Your browser asks if it can open the
+   Claude desktop app: allow it.
+5. The Claude desktop app shows a new chat with the prepared message. Send it. If the app did
+   not open, select **Chat öffnen** on the draft. If that does not work, select
+   **Nachricht kopieren** and paste the message into a chat of the Claude desktop app.
+6. Go back to the page. After some seconds, the draft shows the question of Claude, with at
+   most 3 numbered answers.
+7. Select **Antwort 1 senden** for the first answer, or the button of a different answer. To
+   answer in your own words, write into the field **Antwort** and select **Antwort senden**.
+8. Send the prepared message again: do step 5 after each message that you write on the draft.
+9. Repeat steps 6 to 8 until the draft has the state "Vorschlag liegt vor". To change the
+   proposal, write into the field **Nachricht**, select **Nachricht senden** and do step 5.
+
+The prepared message has the command [`/beancount:inbox`](../reference/commands/inbox.md). Its
+page tells what Claude does with your messages.
 
 ## Result
 

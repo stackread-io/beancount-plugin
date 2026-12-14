@@ -64,6 +64,18 @@ def test_the_prompt_names_the_draft_and_the_command(ledger):
     )
 
 
+def test_the_link_with_the_longest_prompt_is_shorter_than_the_limit_of_the_app(ledger):
+    """REF-M3: the Claude desktop app cuts the text of a link at about 14,000 characters."""
+    from urllib.parse import quote
+    # The longest name, of characters that need the most bytes in a URL.
+    task = tasks.request_task(ledger, "plan", "€" * 500)
+    name = plans.get_draft(ledger, task.draft_id).name
+    assert len(name) == tasks.NAME_LENGTH and name in task.prompt
+    link = "claude://claude.ai/new?q=" + quote(task.prompt, safe="")
+    assert len(link) < 14000
+
+
+
 @pytest.mark.parametrize("text, name", [
     ("Urlaub im Sommer 2027", "Urlaub im Sommer 2027"),
     ("  Ich will\nsparen.  ", "Ich will sparen."),

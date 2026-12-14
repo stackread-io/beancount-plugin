@@ -1,7 +1,8 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { act, cleanup, render, screen } from '@testing-library/react';
 import { FakeSource, planDraft, ruleList, setTabVisible } from '../test/fakeSource';
-import { BookDataProvider, POLL_MS, useBookData, useConnectionLost, useWorkingData } from './BookData';
+import { BookDataProvider, POLL_MS, useBookData, useBookWrite, useConnectionLost, useWorkingData, type WriteResult } from './BookData';
+import type { ClaudeTask } from './DataSource';
 import type { DataSource } from './DataSource';
 
 const loadRules = (source: DataSource) => source.rules();
@@ -363,5 +364,90 @@ describe('useWorkingData: the working state of the book (ADR 0013, HS-10)', () =
     source.setDrafts([planDraft({ name: 'Schuldenfrei' })], 'w2');
     await nextPoll();
     expect(drafts()).toEqual(['ready: Schuldenfrei']);
+  });
+});
+
+describe('useBookWrite (a write of a page, ADR 0013)', () => {
+  let write: (text: string, draftId?: string) => Promise<WriteResult<ClaudeTask>>;
+
+  function Writer() {
+    const run = useBookWrite();
+    write = (text, draftId) => run((source) => source.sendMessage(text, draftId));
+    return null;
+  }
+
+  function renderWriter(source: FakeSource) {
+    render(
+      <BookDataProvider source={source} onNewBuild={vi.fn()}>
+        <Banner />
+        <Probe />
+        <DraftsProbe />
+        <Writer />
+      </BookDataProvider>,
+    );
+  }
+
+  it('shows the change at once, without a wait for the next interval, and does not load the book again', async () => {
+    const source = new FakeSource();
+    renderWriter(source);
+    await settle();
+    expect(drafts()).toEqual(['ready: ']);
+    let result: WriteResult<ClaudeTask> | undefined;
+    await act(async () => {
+      result = await write('Schuldenfrei');
+    });
+    expect(result).toMatchObject({ ok: true, value: { draft_id: 'neu-1', text: 'Schuldenfrei' } });
+    await settle();
+    expect(drafts()).toEqual(['ready: Schuldenfrei']);
+    expect(source.calls.rules).toBe(1);
+    expect(source.calls.bookVersion).toBe(2);
+  });
+
+  it('asks for the versions again when a call ran during the write: its answer can be older', async () => {
+    const source = new FakeSource();
+    renderWriter(source);
+    await settle();
+    // A call of the interval runs and has the old version. The write ends before its answer.
+    let answerOld: () => void = () => undefined;
+    const old = { has_book: true, version: 'w1' };
+    vi.spyOn(source, 'workingStateVersion').mockImplementationOnce(() => new Promise((resolve) => (answerOld = () => resolve(old))));
+    await nextPoll();
+    await act(async () => {
+      await write('Urlaub');
+    });
+    expect(drafts()).toEqual(['ready: ']);
+    await act(async () => answerOld());
+    await settle();
+    expect(drafts()).toEqual(['ready: Urlaub']);
+  });
+
+  it('gives the kind of the error and stores nothing; without an answer the banner shows', async () => {
+    const source = new FakeSource();
+    renderWriter(source);
+    await settle();
+    source.sendError = 'tool';
+    let result: WriteResult<ClaudeTask> | undefined;
+    await act(async () => {
+      result = await write('Ziel');
+    });
+    expect(result).toEqual({ ok: false, kind: 'tool' });
+    expect(banner()).toBe('no banner');
+    expect(probe()).toBe('ready: BILLA, HOFER');
+    source.sendError = 'refused';
+    await act(async () => {
+      result = await write('Ziel');
+    });
+    expect(result).toEqual({ ok: false, kind: 'refused' });
+    expect(probe()).toBe('ready: BILLA, HOFER');
+    source.sendError = 'noAnswer';
+    await act(async () => {
+      result = await write('Ziel');
+    });
+    expect(result).toEqual({ ok: false, kind: 'noAnswer' });
+    expect(banner()).toBe('banner');
+    expect(drafts()).toEqual(['ready: ']);
+    // The next answer of the server removes the banner.
+    await nextPoll();
+    expect(banner()).toBe('no banner');
   });
 });
