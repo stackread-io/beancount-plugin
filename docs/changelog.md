@@ -32,6 +32,10 @@ The changes of the plugin that you can see, for each release. The newest release
 - Drafts of a plan: Claude can store a proposal for a plan as a draft, list the drafts and
   delete one. A draft does not change the book. See
   [`save_plan_proposal`](reference/mcp-tools.md#save_plan_proposal).
+- A plan to pay off your debts by a month: Claude calculates the payment, the interest and
+  the balance of each debt for each month with a tested tool. If the month is not reachable,
+  the tool gives the earliest month and the plan for it. See
+  [`plan_debt_payoff`](reference/mcp-tools.md#plan_debt_payoff).
 
 ### Changed
 

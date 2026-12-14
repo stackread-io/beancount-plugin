@@ -28,6 +28,7 @@ from typing import Annotated, Literal
 
 from pydantic import BaseModel, ConfigDict, Field, ValidationError
 
+from .debt_plan import Booking, complete_months, usual_month
 from .ledger import WORKING_STATE_DIR, Ledger, LedgerError
 
 PLANS_DIR = "plans"
@@ -385,31 +386,22 @@ def read_book(ledger: Ledger, today: datetime.date) -> Book:
 
     transactions = [e for e in entries if isinstance(e, data.Transaction)]
     months = _usual_months(today, min((t.date for t in transactions), default=None))
-    income: dict[str, dict[str, Decimal]] = {}  # account -> month -> amount
-    for txn in transactions:
-        month = f"{txn.date:%Y-%m}"
-        if month not in months:
-            continue
-        for posting in txn.postings:
-            units = posting.units
-            if posting.account.startswith("Income:") and units and units.currency == currency:
-                by_month = income.setdefault(posting.account, {})
-                by_month[month] = by_month.get(month, Decimal(0)) - units.number
-    regular = [by_month for by_month in income.values() if len(by_month) == len(months)]
-    total = sum((sum(by_month.values()) for by_month in regular), Decimal(0))
-    usual = (total / len(months)).quantize(Decimal("0.01")) if months else Decimal(0)
+    # One definition of the usual month for the check and for the debt plan
+    # (debt_plan.usual_month): a plan of that tool passes this check.
+    usual = usual_month(
+        (
+            Booking(f"{txn.date:%Y-%m}", posting.account, "income", -posting.units.number)
+            for txn in transactions
+            for posting in txn.postings
+            if posting.account.startswith("Income:")
+            and posting.units
+            and posting.units.currency == currency
+        ),
+        months,
+    ).income
     return Book(accounts=accounts, currency=currency, usual_income=usual, usual_months=months)
 
 
 def _usual_months(today: datetime.date, first: datetime.date | None) -> tuple[str, ...]:
     """The last complete months before ``today``, at most 3, not before the first transaction."""
-    if first is None:
-        return ()
-    months = []
-    year, month = today.year, today.month
-    for _ in range(USUAL_MONTHS):
-        year, month = (year, month - 1) if month > 1 else (year - 1, 12)
-        if (year, month) < (first.year, first.month):
-            break
-        months.append(f"{year:04d}-{month:02d}")
-    return tuple(reversed(months))
+    return complete_months(today, first)

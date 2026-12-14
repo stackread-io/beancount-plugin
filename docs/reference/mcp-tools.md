@@ -1,6 +1,6 @@
 # MCP tools
 
-The MCP server of the plugin has 30 tools. Claude calls them for you. You select a command or
+The MCP server of the plugin has 31 tools. Claude calls them for you. You select a command or
 ask in your own words. You do not call a tool yourself.
 
 Each tool that changes the book first checks the result with `bean-check`. If the check fails,
@@ -32,6 +32,7 @@ the book does not change. If it passes, git records the change as a commit. Conc
 | Rules | [`remove_rule`](#remove_rule) | Yes |
 | Debts | [`list_debts`](#list_debts) | No |
 | Debts | [`set_debt_data`](#set_debt_data) | The first call: no. The second call: yes. |
+| Debts | [`plan_debt_payoff`](#plan_debt_payoff) | No |
 | Plan drafts | [`list_plan_drafts`](#list_plan_drafts) | No |
 | Plan drafts | [`get_plan_draft`](#get_plan_draft) | No |
 | Plan drafts | [`save_plan_proposal`](#save_plan_proposal) | No. It writes a draft to `<book>/.plugin/plans/`. A book without the ignore rule for `.plugin/` gets one commit that adds the rule. |
@@ -500,6 +501,73 @@ or one that the tool already wrote; an `open` entry that changed after the first
 `bean-check` rejects the result. After an error, the book does not change.
 
 Concept: [Proposal and preview](../learn.md#proposal-and-preview)
+
+## `plan_debt_payoff`
+
+Calculates a plan that pays all debts of the book by a month. The tool does the arithmetic:
+Claude does not calculate an amount of a debt plan itself. The tool writes nothing.
+
+| Parameter | Meaning | Default |
+| --- | --- | --- |
+| `goal_month` | The month in which the last debt must be paid, `YYYY-MM`. | Required |
+| `first_month` | The first month of the plan, `YYYY-MM`. Not before the month after today. | The month after today |
+| `order` | Which debt gets the rest of the payment after each minimum payment. `highest_rate`: the highest interest rate first. `smallest_balance`: the smallest balance first. | `highest_rate` |
+| `surplus_share` | The largest part of the surplus that the plan can use, in percent, a whole number from 0 to 100. The surplus is the income minus the expenses of a usual month. | `0`: the plan does not use the surplus |
+| `saving_share` | The largest part of the saving amount that the plan can use, in percent, from 0 to 100. | `0` |
+| `saving_accounts` | The open accounts below `Assets` that you save to. Their deposits of a month, minus the withdrawals, are the saving amount. | None |
+| `variable_share` | The largest part of the variable expenses that the plan can use, in percent, from 0 to 100. | `0` |
+| `variable_accounts` | The accounts below `Expenses` that you can lower. | None |
+
+The three parts are the sources of extra money for the debts. Claude asks you which sources the
+plan can use.
+
+The tool reads these numbers from the book:
+
+- The debts, as [`list_debts`](#list_debts) shows them: the balance of today, the interest rate
+  and the minimum payment.
+- The usual month: the average of the last 3 complete months for each category of income and
+  expenses. A book with fewer complete months uses the months that it has. A category with a
+  booked amount in some of these months and not in each one is "not each month". It is in no sum
+  and not in the plan. A payment to a debt and a deposit to a saving account are also categories.
+
+The tool calculates each month of the plan in this sequence:
+
+1. The interest of a debt is its balance × interest rate / 12, rounded to the cent.
+2. Each debt gets its minimum payment.
+3. The rest of the payment goes to the first debt of the `order`. When a debt is paid, its
+   payment goes to the next debt.
+
+The payment of a month is the smallest amount, in steps of 10, that pays all debts by
+`goal_month`. It is never more than the debt payments of the usual month plus the parts that
+you allowed. The plan takes the extra amount first from the surplus, then from the saving
+amount, then from the variable expenses. The plan does not count a new purchase on a debt
+account.
+
+Returns JSON:
+
+| Field | Meaning |
+| --- | --- |
+| `reachable` | `false` if the allowed amounts do not pay all debts by the `goal_month` that you gave. |
+| `first_month`, `wanted_month`, `goal_month`, `months` | The first month, the month that you gave, the month in which the plan pays the last debt, and each month of the plan. If `reachable` is `false`, `goal_month` is the earliest possible month and the plan is the plan for that month. |
+| `payment` | The sum of the debt payments of a month. The last month can have less. |
+| `usual_payment`, `extra` | The debt payments of the usual month, and the part of `payment` above them. |
+| `sources` | Where the extra amount comes from: `surplus`, `saving`, `variable`, each with its amount of a month. |
+| `debts` | Each debt in the order of the payments: for each month the `interest`, the `payment` and the `balance` at the end of the month; the month of the last payment (`paid_off_month`); the sums `payments_total` and `interest_total`. |
+| `interest_total` | The interest of all debts until the goal. |
+| `usual_month` | The `months` of the average, the `categories` with their amounts, the categories that are `not_each_month`, and the sums `income` and `expenses`. |
+| `amounts` | The amount of each category for each month of the plan, in the form that [`save_plan_proposal`](#save_plan_proposal) needs. No amount is below 0. The amounts of a month outside `Income` are never more than the income of the usual month. |
+| `message` | A summary in German. |
+
+Errors: a debt without an interest rate or a minimum payment (the message names the account;
+set the values with [`set_debt_data`](#set_debt_data)); a debt in a currency that is not the
+currency of the book; no debt; no complete month with transactions; a month that does not have
+the form `YYYY-MM`; a `goal_month` before `first_month`; a `first_month` that is not after the
+month of today; an unknown `order`; a part that is not a whole number from 0 to 100; a saving
+account that is not an open account below `Assets`; a variable account without a booked amount
+in each month of the average; minimum payments that are more than the usual month allows;
+payments that do not pay the debts in 50 years.
+
+Concept: [Beancount does the bookkeeping, not the LLM](../learn.md#beancount-does-the-bookkeeping-not-the-llm)
 
 ## `list_plan_drafts`
 
