@@ -33,6 +33,7 @@ MCP_HEADERS = {"Accept": "application/json, text/event-stream", "Content-Type": 
 # The arguments of the call of each tool of HTTP_TOOLS on the Testbuch. A new tool in
 # HTTP_TOOLS needs an entry here: test_each_http_tool_has_arguments fails without it.
 HTTP_TOOL_ARGUMENTS: dict[str, dict] = {
+    "book_info": {},
     "book_version": {},
     "list_rules": {},
     "list_transactions": {},

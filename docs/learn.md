@@ -285,7 +285,7 @@ You want to know which files the plugin writes, and where, for example for a bac
 | Excel workbooks of [`/beancount:report excel`](reference/commands/report.md) | `<book>/reports/`. The history does not save these files (`*.xlsx`). |
 | Statements and import proposals before the import | `<book>/.git/beancount-imports/`. The history does not save these files. |
 | A Testbuch | Default: `~/.beancount/demo-<target group>`, for example `~/.beancount/demo-small-business`. See the guide [Try the plugin with a Testbuch](guides/try-the-plugin-with-a-testbuch.md). |
-| The saved folder of the book | `~/.beancount/config.json` |
+| The saved folder of the book and your name | `~/.beancount/config.json` |
 | Receipt photos and PDF files | `~/.beancount/receipts/`. These files are outside the book. Thus, they do not make the history large. |
 
 `~` is your home folder, for example `/Users/<you>` on macOS. A folder with a name that starts
@@ -312,9 +312,9 @@ expenses of each month, the budget, the list of all transactions.
 
 The plugin has a second entry point to the book: the page "Haushaltsbuch" in your browser. The
 chat and the page are equal. They read the same book with the same tools, and you can use them
-side by side. The page has the report "Jahresbericht", the list of transactions "Journal" and the
-list "Regeln". Each other link of its menu shows "… ist noch nicht verfügbar": a later version of
-the plugin adds that page.
+side by side. The page has the report "Jahresbericht", the list of transactions "Journal", the
+list "Regeln" and the page "Allgemein" with the facts of the book. Each other link of its menu
+shows "… ist noch nicht verfügbar": a later version of the plugin adds that page.
 
 Type [`/beancount:report`](reference/commands/report.md) in the chat. The browser opens the page
 with your book. When you change the book in the chat, the page shows the change after some

@@ -1,6 +1,6 @@
 # MCP tools
 
-The MCP server of the plugin has 28 tools. Claude calls them for you. You select a command or
+The MCP server of the plugin has 30 tools. Claude calls them for you. You select a command or
 ask in your own words. You do not call a tool yourself.
 
 Each tool that changes the book first checks the result with `bean-check`. If the check fails,
@@ -17,6 +17,7 @@ the book does not change. If it passes, git records the change as a commit. Conc
 | Book | [`create_demo_book`](#create_demo_book) | No. It creates a Testbuch in its own directory and changes `~/.beancount/config.json`. |
 | Book | [`book_status`](#book_status) | No |
 | Book | [`starter_chart`](#starter_chart) | No |
+| Book | [`set_user_name`](#set_user_name) | No. It changes `~/.beancount/config.json`. |
 | Write | [`add_transactions`](#add_transactions) | Yes |
 | Write | [`open_accounts`](#open_accounts) | Yes |
 | Write | [`add_directives`](#add_directives) | Yes |
@@ -38,11 +39,12 @@ the book does not change. If it passes, git records the change as a commit. Conc
 | History | [`revert`](#revert) | Yes |
 | Browser page | [`open_ui`](#open_ui) | No |
 | Browser page | [`book_version`](#book_version) | No |
+| Browser page | [`book_info`](#book_info) | No |
 | Browser page | [`report_book`](#report_book) | No |
 
 Each tool except `book_location`, `set_book_location`, `create_book`, `create_demo_book`,
-`book_status`, `starter_chart` and `book_version` needs a book. Without a book, the tool stops
-with the message
+`book_status`, `starter_chart`, `set_user_name` and `book_version` needs a book. Without a book,
+the tool stops with the message
 "No book at <directory>. Create one with `create_book` (or the /beancount:init command)."
 
 ### Prompt and resource
@@ -158,6 +160,22 @@ Claude shows the chart, you remove what you do not want, and [`open_accounts`](#
 opens the rest.
 
 Concept: [Double-entry bookkeeping](../learn.md#double-entry-bookkeeping)
+
+## `set_user_name`
+
+Saves your name in `~/.beancount/config.json`, outside the book. Claude calls it when you tell
+your name in the chat, for example "Nenn mich Alex". The name stays on your computer. No commit
+records it.
+
+| Parameter | Meaning | Default |
+| --- | --- | --- |
+| `name` | Your name. Spaces at the start and at the end are removed. More than one space between words becomes one space. An empty value removes the saved name. | Required |
+
+The saved book location does not change. The page "Haushaltsbuch" shows the name on the page
+"Einstellungen > Allgemein" and in the user menu. Without a name, the page "Allgemein" shows
+"Kein Name" and the user menu shows "Benutzer".
+
+Concept: [The page in the browser](../learn.md#the-page-in-the-browser)
 
 ## `add_transactions`
 
@@ -622,6 +640,30 @@ Returns three values:
 | `build` | A text that changes with each change of the files of the page. |
 
 Concept: [The book](../learn.md#the-book)
+
+## `book_info`
+
+Gives the facts of the book and your name. The page "Haushaltsbuch" calls this tool for the page
+"Einstellungen > Allgemein" and for the name of the book in its header. To answer you, Claude
+uses [`book_status`](#book_status) and [`book_location`](#book_location).
+
+No parameters.
+
+Returns these values:
+
+| Value | Meaning |
+| --- | --- |
+| `title` | The name of the book: `option "title"` in `main.beancount`. `null` when the book has no title. |
+| `location` | The full path of the directory of the book. |
+| `locationSource` | What chose the directory: `env` for [`BEANCOUNT_BOOK`](environment.md#beancount_book), `config` for [`set_book_location`](#set_book_location), `default` for `~/.beancount/main`. |
+| `currency` | The first operating currency of the book, for example `EUR`. Empty when the book sets no operating currency. |
+| `accounts` | The number of open accounts. A closed account does not count. |
+| `transactions` | The number of transactions. |
+| `firstDate`, `lastDate` | The dates of the first and the last transaction. `null` without a transaction. |
+| `lastChange` | The time of the last commit of the book. `null` when the book has no commit. |
+| `user` | Your name from [`set_user_name`](#set_user_name). `null` without a name. |
+
+Concept: [The page in the browser](../learn.md#the-page-in-the-browser)
 
 ## `report_book`
 

@@ -6,6 +6,7 @@ import { bookOfResult } from '../report/localBook';
 import type { DataSource } from './DataSource';
 
 export const httpSource: DataSource = {
+  bookInfo: () => callTool('book_info'),
   bookVersion: () => callTool('book_version'),
   rules: () => callTool('list_rules'),
   transactions: () => callTool('list_transactions'),

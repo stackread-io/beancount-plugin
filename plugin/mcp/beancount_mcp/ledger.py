@@ -1435,6 +1435,19 @@ class Ledger:
 
         return self._git(walk, "log")
 
+    def last_change(self) -> str | None:
+        """The author time of the last commit, as an ISO time in the author's own time zone,
+        for example "2026-12-07T18:42:05+01:00". None in a repository without commits."""
+        def head_time(repo: Repo) -> str | None:
+            head = _head(repo)
+            if head is None:
+                return None
+            commit = repo[head]
+            zone = timezone(timedelta(seconds=commit.author_timezone))
+            return datetime.fromtimestamp(commit.author_time, zone).isoformat(timespec="seconds")
+
+        return self._git(head_time, "log")
+
     def revert(self, ref: str) -> CommitResult:
         """Revert a commit, then prove the book still validates.
 

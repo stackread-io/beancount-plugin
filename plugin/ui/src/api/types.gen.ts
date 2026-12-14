@@ -3,6 +3,30 @@
 // The Pydantic model of a tool is the one source of the contract (ADR 0011, layer L4).
 // After a change of a tool, run: uv run --project plugin python tools/gen_ui_types.py
 
+/** The result of the tool `book_info`. */
+export interface BookInfo {
+  /** The name of the book: `option "title"` of main.beancount. Null when main.beancount sets no title. */
+  title: string | null;
+  /** The absolute path of the directory of the book. */
+  location: string;
+  /** What chose the location: `env` the environment variable BEANCOUNT_BOOK, `config` the location saved with set_book_location, `default` the default location of the plugin. */
+  locationSource: "env" | "config" | "default";
+  /** The first operating currency of the book, for example EUR. Empty when the book sets none. */
+  currency: string;
+  /** The number of open accounts: opened and not closed. */
+  accounts: number;
+  /** The number of transactions of the book. */
+  transactions: number;
+  /** The ISO date of the first transaction. Null without a transaction. */
+  firstDate: string | null;
+  /** The ISO date of the last transaction. Null without a transaction. */
+  lastDate: string | null;
+  /** The time of the last change of the book: the author time of the last commit, as an ISO time in the time zone of the author, for example 2026-12-07T18:42:05+01:00. Null when the book has no commit. */
+  lastChange: string | null;
+  /** The name of the user: the key `user` of ~/.beancount/config.json. Null when the user gave no name. */
+  user: string | null;
+}
+
 /** The result of the tool `book_version`. */
 export interface BookVersion {
   /** False when the book directory has no book. */
@@ -174,6 +198,7 @@ export interface TransactionList {
 
 /** The result of each tool that the browser page can call. */
 export interface ToolResults {
+  book_info: BookInfo;
   book_version: BookVersion;
   list_rules: RuleList;
   list_transactions: TransactionList;
@@ -182,6 +207,7 @@ export interface ToolResults {
 
 /** The arguments of each tool that the browser page can call. */
 export interface ToolArguments {
+  book_info: Record<string, never>;
   book_version: Record<string, never>;
   list_rules: Record<string, never>;
   list_transactions: { date_from?: string; date_to?: string };
