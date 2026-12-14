@@ -140,8 +140,8 @@ function NeuerPlanPage() {
           <ChatPanel>
             <ChatPanel.Intro>
               <p>
-                Beschreib dein Ziel im Chat der Claude-App in eigenen Worten, zum Beispiel „Ich will in 2 Jahren schuldenfrei sein.“ Der
-                Entwurf erscheint dann im Menü unter „Plan“.
+                Beschreib dein Ziel im Chat der Claude-App in eigenen Worten: Claude stellt dir Fragen und speichert den Plan als
+                Entwurf, den du dann im Menü unter „Plan“ findest.
               </p>
             </ChatPanel.Intro>
           </ChatPanel>

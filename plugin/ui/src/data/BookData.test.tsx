@@ -307,7 +307,7 @@ describe('useWorkingData: the working state of the book (ADR 0013, HS-10)', () =
     expect(drafts()).toEqual(['ready: ', 'ready: ']);
     expect(source.calls.planDrafts).toBe(1);
     // No answer: the frame keeps its data, and no page shows data, so the banner does not show.
-    source.working = 'noAnswer';
+    source.version = 'noAnswer';
     await nextPoll();
     expect(drafts()).toEqual(['ready: ', 'ready: ']);
     expect(banner()).toBe('no banner');
@@ -317,9 +317,51 @@ describe('useWorkingData: the working state of the book (ADR 0013, HS-10)', () =
     const source = new FakeSource();
     renderDrafts(source, { withRules: false });
     await settle();
-    source.working = 'noAnswer';
+    source.version = 'noAnswer';
     await nextPoll();
     expect(drafts()).toEqual(['ready: ']);
     expect(banner()).toBe('banner');
+  });
+
+  it('keeps the newer data when an older load ends later, with data or with an error', async () => {
+    const source = new FakeSource();
+    renderDrafts(source, { withRules: false });
+    await settle();
+    // Load 2 (w2) does not end. Load 3 (w3) ends first.
+    const pending: Array<{ resolve: (value: { drafts: ReturnType<typeof planDraft>[] }) => void; reject: (error: unknown) => void }> = [];
+    source.planDrafts = () => new Promise((resolve, reject) => pending.push({ resolve, reject }));
+    source.working = { has_book: true, version: 'w2' };
+    await nextPoll();
+    source.working = { has_book: true, version: 'w3' };
+    await nextPoll();
+    expect(pending).toHaveLength(2);
+    await act(async () => pending[1].resolve({ drafts: [planDraft({ name: 'Neu' })] }));
+    expect(drafts()).toEqual(['ready: Neu']);
+    await act(async () => pending[0].resolve({ drafts: [planDraft({ name: 'Alt' })] }));
+    expect(drafts()).toEqual(['ready: Neu']);
+    // The same for an old load that fails.
+    source.working = { has_book: true, version: 'w4' };
+    await nextPoll();
+    source.working = { has_book: true, version: 'w5' };
+    await nextPoll();
+    await act(async () => pending[3].resolve({ drafts: [planDraft({ name: 'Neuer' })] }));
+    await act(async () => pending[2].reject(new Error('old load')));
+    expect(drafts()).toEqual(['ready: Neuer']);
+  });
+
+  it('keeps the pages of the book when the version of the working state gives an error', async () => {
+    const source = new FakeSource();
+    renderDrafts(source);
+    await settle();
+    source.working = 'tool';
+    source.setVersion('v2');
+    source.rulesAnswer = ruleList(['SPAR']);
+    await nextPoll();
+    expect(probe()).toBe('ready: SPAR');
+    expect(drafts()).toEqual(['ready: ']);
+    // The next answer of the working state loads the drafts again.
+    source.setDrafts([planDraft({ name: 'Schuldenfrei' })], 'w2');
+    await nextPoll();
+    expect(drafts()).toEqual(['ready: Schuldenfrei']);
   });
 });

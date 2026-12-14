@@ -91,6 +91,11 @@ const VERSION_SEPARATOR = '\u0001';
 
 const INITIAL: State = { book: null, connectionLost: false, pollError: null, entries: {}, shown: 0 };
 
+/** True when `version` is the version of the book or of its working state now. */
+function isCurrent(state: State, version: string): boolean {
+  return state.book !== null && state.book.hasBook && (version === state.book.version || version === state.book.working);
+}
+
 function reduce(state: State, action: Action): State {
   switch (action.type) {
     case 'version': {
@@ -117,6 +122,8 @@ function reduce(state: State, action: Action): State {
       };
     }
     case 'loaded':
+      // A load of an old version ended late: the newer load has the data.
+      if (!isCurrent(state, action.version)) return state;
       return {
         ...state,
         entries: { ...state.entries, [action.key]: { data: action.data, version: action.version } },
@@ -125,6 +132,8 @@ function reduce(state: State, action: Action): State {
       // No answer: keep the data. The banner or the error state tells the problem.
       if (action.kind === 'noAnswer') return state.connectionLost ? state : { ...state, connectionLost: true };
       if (action.key === undefined || action.version === undefined) return { ...state, pollError: action.kind };
+      // A load of an old version failed late: keep the data of the newer load (HS-10).
+      if (!isCurrent(state, action.version)) return state;
       return {
         ...state,
         entries: { ...state.entries, [action.key]: { version: action.version, error: action.kind } },
@@ -166,17 +175,30 @@ function reloadPage(): void {
 
 export function BookDataProvider({ source, onNewBuild = reloadPage, children }: BookDataProviderProps) {
   const [state, dispatch] = useReducer(reduce, INITIAL);
+  // The loads that run. A new source starts with no running load.
+  const loads = useMemo(() => new Set<string>(), [source]);
 
   useEffect(() => {
     let stopped = false;
     let busy = false;
     let build: string | null = null;
+    // The last version of the working state. A page of the book does not need it: when its call
+    // fails, the pages of the book keep their data, and the data of the working state stays.
+    let workingVersion = '';
+    const readWorking = () =>
+      source.workingStateVersion().then(
+        (answer) => (workingVersion = answer.version),
+        (error: unknown) => {
+          errorKind(error);
+          return workingVersion;
+        },
+      );
     const poll = async () => {
       // A hidden tab does not call the server. It calls at once when it shows again.
       if (stopped || busy || document.visibilityState !== 'visible') return;
       busy = true;
       try {
-        const [answer, working] = await Promise.all([source.bookVersion(), source.workingStateVersion()]);
+        const [answer, working] = await Promise.all([source.bookVersion(), readWorking()]);
         if (stopped) return;
         // A different build: the plugin got an update. The page loads its new files.
         if (build !== null && build !== answer.build) {
@@ -190,7 +212,7 @@ export function BookDataProvider({ source, onNewBuild = reloadPage, children }: 
           version: answer.version,
           // Data of the working state can name data of the book, for example an account: it
           // loads again after a change of the book too.
-          working: `${answer.version}${VERSION_SEPARATOR}${working.version}`,
+          working: `${answer.version}${VERSION_SEPARATOR}${working}`,
         });
       } catch (error) {
         if (!stopped) dispatch({ type: 'failed', kind: errorKind(error) });
@@ -203,13 +225,13 @@ export function BookDataProvider({ source, onNewBuild = reloadPage, children }: 
     document.addEventListener('visibilitychange', poll);
     return () => {
       stopped = true;
+      // A load of this source that ends later does not write into the state.
+      loads.clear();
       window.clearInterval(timer);
       document.removeEventListener('visibilitychange', poll);
     };
-  }, [source, onNewBuild]);
+  }, [source, onNewBuild, loads]);
 
-  // A new source starts with no running load.
-  const loads = useMemo(() => new Set<string>(), [source]);
   const context = useMemo(() => ({ source, state, dispatch, loads }), [source, state, loads]);
   return <Context.Provider value={context}>{children}</Context.Provider>;
 }
@@ -258,13 +280,15 @@ function useData<T>(key: string, load: (source: DataSource) => Promise<T>, { fol
     const running = `${key}${VERSION_SEPARATOR}${version}`;
     if (loads.has(running)) return;
     loads.add(running);
-    loadRef
-      .current(source)
-      .then(
-        (data) => dispatch({ type: 'loaded', key, version, data }),
-        (error: unknown) => dispatch({ type: 'failed', key, version, kind: errorKind(error) }),
-      )
-      .finally(() => loads.delete(running));
+    // `loads.delete` is false after the provider stopped the loads of its source.
+    loadRef.current(source).then(
+      (data) => {
+        if (loads.delete(running)) dispatch({ type: 'loaded', key, version, data });
+      },
+      (error: unknown) => {
+        if (loads.delete(running)) dispatch({ type: 'failed', key, version, kind: errorKind(error) });
+      },
+    );
   }, [needsLoad, version, source, key, dispatch, loads]);
 
   const { pollError, book, connectionLost } = state;

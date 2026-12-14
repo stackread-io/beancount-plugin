@@ -638,8 +638,8 @@ message is a task that Claude runs in the Claude desktop app
    name of the area below the handle.
 6. Put the field and the send action into the children of `Chat`. They show in the subdued area
    below the handle. Each send action is a text button (CR-2).
-7. For a start state without messages, put `ChatPanel.Intro` with one sentence and
-   `ChatPanel.Input` with the field into `ChatPanel`, without `Chat`.
+7. For a start state without messages, put `ChatPanel.Intro` with one sentence into `ChatPanel`,
+   without `Chat`.
 
 The messages, the handle and the input area have a fixed height together: `CHAT_HEIGHT`, 520 px.
 The list of messages scrolls inside its part and shows its end after each new message. The
@@ -664,6 +664,7 @@ The chat shows a whole message. It does not stream text (D-3).
   state of `Chat`.
 - `menuWithDrafts()` adds one link for each draft to the side menu, between "Neuer Plan" and
   "Aktiver Plan". `App.tsx` calls it. `resolveHash(hash, menu)` finds the link of the open draft.
+- A draft with a proposal shows no result below the chat yet.
 - `isPlanPath()` tells which sub paths of `#plan` are a page. Each other hash of the section
   shows "Seite nicht gefunden".
 - The pages do not send a message, show a proposal or approve a draft yet. Until then, the area

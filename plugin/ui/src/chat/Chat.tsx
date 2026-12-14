@@ -135,8 +135,10 @@ function stateComment(state: ChatState): EuiCommentProps | null {
   return {
     username: CHAT_NAMES.claude,
     event: inChat,
-    timelineAvatar: state === 'answering' ? <EuiLoadingSpinner size="l" aria-label={label} /> : 'clock',
-    timelineAvatarAriaLabel: label,
+    // `timelineAvatarAriaLabel` names an icon. The spinner has its own name.
+    ...(state === 'answering'
+      ? { timelineAvatar: <EuiLoadingSpinner size="l" aria-label={label} /> }
+      : { timelineAvatar: 'clock', timelineAvatarAriaLabel: label }),
   };
 }
 
@@ -156,7 +158,7 @@ export interface ChatPanelProps {
 
 /**
  * The panel "Chat mit Claude" (PT-14). Its content is `Chat`, or in the start state
- * `ChatPanel.Intro` and `ChatPanel.Input`.
+ * `ChatPanel.Intro`.
  */
 export function ChatPanel({ children }: ChatPanelProps) {
   return (
@@ -176,16 +178,6 @@ ChatPanel.Intro = function ChatIntro({ children }: { children: ReactNode }) {
   return (
     <EuiPanel paddingSize="m" color="transparent" hasBorder={false} hasShadow={false}>
       <EuiText size="s">{children}</EuiText>
-    </EuiPanel>
-  );
-};
-
-/** The input area of the start state: subdued, with a line at its upper edge. */
-ChatPanel.Input = function ChatStartInput({ children }: { children: ReactNode }) {
-  const style = useInputAreaStyle();
-  return (
-    <EuiPanel color="subdued" paddingSize="m" borderRadius="none" hasShadow={false} style={style}>
-      {children}
     </EuiPanel>
   );
 };
@@ -254,10 +246,12 @@ export function Chat({ label, inputLabel, messages, state, children }: ChatProps
             paddingSize="m"
             color="subdued"
             tabIndex={0}
-            aria-label={inputLabel}
             style={inputStyle}
           >
-            {children}
+            {/* The name needs a role: a screen reader does not read a name of a plain div. */}
+            <div role="group" aria-label={inputLabel}>
+              {children}
+            </div>
           </EuiResizablePanel>
         </>
       )}
