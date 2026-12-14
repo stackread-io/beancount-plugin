@@ -15,6 +15,7 @@
 import { useEffect, useMemo, useState, type ComponentType } from 'react';
 import { EuiButton, EuiPageTemplate } from '@elastic/eui';
 import { BookDataProvider, useWorkingData } from '../data/BookData';
+import { AppToastProvider } from './AppToast';
 import type { DataSource } from '../data/DataSource';
 import { demoSource } from '../data/demoSource';
 import { AppFrame } from '../frame/AppFrame';
@@ -42,7 +43,7 @@ const appPages: Record<string, ComponentType<{ subPath?: string }>> = {
   [REPORT_HASH]: ReportPage,
   [BUCHUNGEN_HASH]: BuchungenPage,
   '#regeln': RegelnPage,
-  // "Neuer Plan" and the page of each draft (spec #134). "#plan/aktiv" is a planned page.
+  // "Neuer Plan", the page of each draft and "Aktiver Plan" (spec #134).
   [PLAN_HASH]: PlanPages,
 };
 
@@ -156,7 +157,10 @@ export function App({ source = demoSource, onNewBuild }: AppProps) {
 
   return (
     <BookDataProvider source={source} onNewBuild={onNewBuild}>
-      <Pages hash={hash} />
+      {/* One toast list for the app: a toast stays when a write opens a different page (ST-6). */}
+      <AppToastProvider>
+        <Pages hash={hash} />
+      </AppToastProvider>
     </BookDataProvider>
   );
 }

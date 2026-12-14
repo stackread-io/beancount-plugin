@@ -226,8 +226,13 @@ describe('App "Haushaltsbuch": pages', () => {
       hasPage: false,
       planned: plannedPages['#budget/prognose'],
     });
-    expect(resolveHash('#plan/aktiv?jahr=2026')).toMatchObject({ link: { label: 'Aktiver Plan' }, hasPage: false });
-    expect(resolveHash('#plan/aktiv?jahr=2026').planned).toBe(plannedPages['#plan/aktiv']);
+    expect(resolveHash('#plan/aktiv?ansicht=monate')).toMatchObject({
+      link: { label: 'Aktiver Plan' },
+      page: '#plan',
+      subPath: 'aktiv?ansicht=monate',
+      hasPage: true,
+    });
+    expect(resolveHash('#plan/aktiv').planned).toBeUndefined();
     // A planned page has no page below it (PG-15).
     expect(resolveHash('#budget/prognose/2027')).toMatchObject({ link: undefined, hasPage: false });
     expect(resolveHash('#budget/prognose/2027').planned).toBeUndefined();
@@ -292,7 +297,7 @@ describe('App "Haushaltsbuch": page not found (PG-15)', () => {
   });
 });
 
-// The 8 pages that a later spec builds (spec #131, R9): the label of the menu link, the hash, the
+// The 6 pages that a later spec builds (spec #131, R9): the label of the menu link, the hash, the
 // 2 sentences and the slash command of sentence 2.
 const PLANNED: Array<[label: string, hash: string, shows: string, untilThen: string, command?: string]> = [
   [
@@ -321,12 +326,6 @@ const PLANNED: Array<[label: string, hash: string, shows: string, untilThen: str
     'Bis dahin fragst du im Chat nach den Ereignissen.',
   ],
   [
-    'Aktiver Plan',
-    '#plan/aktiv',
-    'Diese Seite zeigt den aktiven Plan.',
-    'Bis dahin fragst du im Chat nach dem Plan.',
-  ],
-  [
     'Allgemein',
     '#einstellungen/allgemein',
     'Diese Seite zeigt Name und Ort des Haushaltsbuchs.',
@@ -352,7 +351,7 @@ describe('App "Haushaltsbuch": pages that a later spec builds (ST-1, CR-10)', ()
 
   it('has one entry for each link of the menu without a page, and for no other hash', () => {
     const withoutPage = LINKS.map(([, hash]) => hash).filter((hash) => !resolveHash(hash).hasPage);
-    expect(withoutPage).toHaveLength(7);
+    expect(withoutPage).toHaveLength(6);
     expect(Object.keys(plannedPages).sort()).toEqual([...withoutPage].sort());
     expect(PLANNED.map(([, hash]) => hash).sort()).toEqual([...withoutPage].sort());
   });

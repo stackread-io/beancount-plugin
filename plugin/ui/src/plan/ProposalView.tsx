@@ -68,6 +68,7 @@ import {
   proposalFacts,
   savingAccounts,
   type AccountRow,
+  type Fact,
   type DebtPlanRow,
   type OverviewRow,
   type OverviewSums,
@@ -81,8 +82,15 @@ export const PROPOSAL_TABS = [
 ] as const;
 export type ProposalTabId = (typeof PROPOSAL_TABS)[number]['id'];
 
-const CHANGE_TOOLTIP = 'Änderung: der Vorschlag minus der Durchschnitt. Ein Pluszeichen bedeutet: Der Vorschlag ist höher.';
-const COLUMNS = { category: 'Kategorie', average: 'Durchschnitt', budget: 'Budget', proposal: 'Vorschlag', change: 'Änderung' } as const;
+/**
+ * The word for the amounts of the view: "Vorschlag" on the page of a draft, "Plan" on the page
+ * "Aktiver Plan" (V-11, glossary: an approved draft is the plan).
+ */
+export type PlanNoun = 'Vorschlag' | 'Plan';
+
+const changeTooltip = (noun: PlanNoun) =>
+  `Änderung: der ${noun} minus der Durchschnitt. Ein Pluszeichen bedeutet: Der ${noun} ist höher.`;
+const COLUMNS = { category: 'Kategorie', average: 'Durchschnitt', budget: 'Budget', change: 'Änderung' } as const;
 // PG-5 and PG-7: an amount stays on one line, with digits of equal width.
 const AMOUNT: CSSProperties = { fontVariantNumeric: 'tabular-nums', whiteSpace: 'nowrap' };
 const BOLD: CSSProperties = { fontWeight: 600 };
@@ -126,7 +134,7 @@ function Section({ title, subtitle, children }: { title: string; subtitle?: stri
 }
 
 /** The 4 amounts of a row of the overview, after its name. */
-function overviewCells(values: OverviewSums, Cell: typeof EuiTableRowCell | typeof EuiTableFooterCell, bold: boolean) {
+function overviewCells(values: OverviewSums, Cell: typeof EuiTableRowCell | typeof EuiTableFooterCell, bold: boolean, noun: PlanNoun) {
   // EuiTableFooterCell has no mobile header: the table never collapses to cards.
   const mobile = (header: string) => (Cell === EuiTableRowCell ? { mobileOptions: { header } } : {});
   return (
@@ -137,7 +145,7 @@ function overviewCells(values: OverviewSums, Cell: typeof EuiTableRowCell | type
       <Cell align="right" {...mobile(COLUMNS.budget)}>
         <Amount value={values.budget} bold={bold} />
       </Cell>
-      <Cell align="right" {...mobile(COLUMNS.proposal)}>
+      <Cell align="right" {...mobile(noun)}>
         <Amount value={values.proposal} bold={bold} />
       </Cell>
       <Cell align="right" {...mobile(COLUMNS.change)}>
@@ -148,6 +156,7 @@ function overviewCells(values: OverviewSums, Cell: typeof EuiTableRowCell | type
 }
 
 interface OverviewTableProps {
+  noun: PlanNoun;
   /** The caption of the table for a screen reader. */
   caption: string;
   /** The groups of the rows. A group with a name shows a group row with its sums. */
@@ -156,7 +165,7 @@ interface OverviewTableProps {
 }
 
 /** One table of the overview: income or expenses, never both (F-3). */
-function OverviewTable({ caption, groups, sums }: OverviewTableProps) {
+function OverviewTable({ noun, caption, groups, sums }: OverviewTableProps) {
   const { euiTheme } = useEuiTheme();
   return (
     <EuiTable tableLayout="auto" scrollableInline compressed responsiveBreakpoint={false}>
@@ -167,7 +176,7 @@ function OverviewTable({ caption, groups, sums }: OverviewTableProps) {
         <EuiTableHeaderCell scope="col" minWidth={NAME_MIN_WIDTH}>
           {COLUMNS.category}
         </EuiTableHeaderCell>
-        {[COLUMNS.average, COLUMNS.budget, COLUMNS.proposal].map((name) => (
+        {[COLUMNS.average, COLUMNS.budget, noun].map((name) => (
           <EuiTableHeaderCell key={name} scope="col" align="right" minWidth={AMOUNT_MIN_WIDTH}>
             {name}
           </EuiTableHeaderCell>
@@ -177,7 +186,7 @@ function OverviewTable({ caption, groups, sums }: OverviewTableProps) {
           align="right"
           minWidth={AMOUNT_MIN_WIDTH}
           // H-4, PG-5: the explanation of the column is a question-mark icon with a tooltip.
-          tooltipProps={{ content: CHANGE_TOOLTIP, icon: 'question' }}
+          tooltipProps={{ content: changeTooltip(noun), icon: 'question' }}
         >
           {COLUMNS.change}
         </EuiTableHeaderCell>
@@ -189,7 +198,7 @@ function OverviewTable({ caption, groups, sums }: OverviewTableProps) {
               <EuiTableRowCell setScopeRow mobileOptions={{ header: COLUMNS.category }}>
                 <span style={BOLD}>{group.name}</span>
               </EuiTableRowCell>
-              {overviewCells(group, EuiTableRowCell, true)}
+              {overviewCells(group, EuiTableRowCell, true, noun)}
             </EuiTableRow>
           ),
           ...group.rows.map((row) => (
@@ -200,7 +209,7 @@ function OverviewTable({ caption, groups, sums }: OverviewTableProps) {
                   {row.label}
                 </span>
               </EuiTableRowCell>
-              {overviewCells(row, EuiTableRowCell, false)}
+              {overviewCells(row, EuiTableRowCell, false, noun)}
             </EuiTableRow>
           )),
         ])}
@@ -209,14 +218,14 @@ function OverviewTable({ caption, groups, sums }: OverviewTableProps) {
         <EuiTableFooterCell>
           <span style={BOLD}>Summe</span>
         </EuiTableFooterCell>
-        {overviewCells(sums, EuiTableFooterCell, true)}
+        {overviewCells(sums, EuiTableFooterCell, true, noun)}
       </EuiTableFooter>
     </EuiTable>
   );
 }
 
-function OverviewTab({ proposal, source }: { proposal: PlanProposal; source: TodayData }) {
-  const data = overview(proposal, source.usual, source.book);
+function OverviewTab({ proposal, source, noun }: { proposal: PlanProposal; source: TodayData; noun: PlanNoun }) {
+  const data = overview(proposal, source.usual, source.book, noun);
   const note = (text: string | null) =>
     text && (
       <>
@@ -234,7 +243,8 @@ function OverviewTab({ proposal, source }: { proposal: PlanProposal; source: Tod
       <Count count={data.income.rows.length} one="Kategorie" other="Kategorien" />
       <EuiSpacer size="s" />
       <OverviewTable
-        caption="Einnahmen pro Monat in €: Durchschnitt, Budget und Vorschlag, nach Kategorie"
+        noun={noun}
+        caption={`Einnahmen pro Monat in €: Durchschnitt, Budget und ${noun}, nach Kategorie`}
         groups={[{ rows: data.income.rows, ...data.income.sums }]}
         sums={data.income.sums}
       />
@@ -246,7 +256,8 @@ function OverviewTab({ proposal, source }: { proposal: PlanProposal; source: Tod
       <Count count={data.expenses.count} one="Kategorie" other="Kategorien" />
       <EuiSpacer size="s" />
       <OverviewTable
-        caption="Ausgaben pro Monat in €: Durchschnitt, Budget und Vorschlag, nach Gruppe und Kategorie"
+        noun={noun}
+        caption={`Ausgaben pro Monat in €: Durchschnitt, Budget und ${noun}, nach Gruppe und Kategorie`}
         groups={data.expenses.groups}
         sums={data.expenses.sums}
       />
@@ -258,7 +269,7 @@ function OverviewTab({ proposal, source }: { proposal: PlanProposal; source: Tod
         columnWidths={[1, 2]}
         listItems={[
           { title: 'Einnahmen minus Ausgaben, Durchschnitt', description: <Amount value={data.balance.average} signed /> },
-          { title: 'Einnahmen minus Ausgaben, Vorschlag', description: <Amount value={data.balance.proposal} signed /> },
+          { title: `Einnahmen minus Ausgaben, ${noun}`, description: <Amount value={data.balance.proposal} signed /> },
         ]}
       />
     </Section>
@@ -267,19 +278,20 @@ function OverviewTab({ proposal, source }: { proposal: PlanProposal; source: Tod
 
 interface MonthsTabProps {
   proposal: PlanProposal;
+  noun: PlanNoun;
   source: TodayData;
   year: number;
   years: number[];
   onSelectYear: (year: number) => void;
 }
 
-function MonthsTab({ proposal, source, year, years, onSelectYear }: MonthsTabProps) {
+function MonthsTab({ proposal, noun, source, year, years, onSelectYear }: MonthsTabProps) {
   // Each option needs an id that is unique on the page.
   const prefix = `${useId()}-`;
   return (
     <Section title="Ausgaben nach Kategorie und Monat">
       <MonthGrid
-        config={planGrid(proposal, source.book, year)}
+        config={planGrid(proposal, source.book, year, noun)}
         controls={
           // PG-3: a button group for the year when the plan covers more than one year.
           years.length > 1 ? (
@@ -394,6 +406,12 @@ function useTodayData(proposal: PlanProposal): BookData<TodayData> {
 
 export interface ProposalViewProps {
   proposal: PlanProposal;
+  /** The word for the amounts. The default: "Vorschlag". */
+  noun?: PlanNoun;
+  /** The title of the first panel. The default: the noun. */
+  title?: string;
+  /** The facts of the first panel. The default: the facts of the proposal. */
+  facts?: Fact[];
   /** The selected tab. The page reads it from the URL hash (PG-3). */
   tab: ProposalTabId;
   /** The selected year of the tab "Kategorien und Monate". Not a year of the plan: the first year. */
@@ -404,7 +422,7 @@ export interface ProposalViewProps {
   onNavigate: (hash: string) => void;
 }
 
-export function ProposalView({ proposal, tab, year, hashOf, onNavigate }: ProposalViewProps) {
+export function ProposalView({ proposal, noun = 'Vorschlag', title = noun, facts, tab, year, hashOf, onNavigate }: ProposalViewProps) {
   const today = useTodayData(proposal);
   const chart = debtChart(proposal);
   const years = planYears(proposal);
@@ -422,13 +440,18 @@ export function ProposalView({ proposal, tab, year, hashOf, onNavigate }: Propos
         color="danger"
         iconType="warning"
         title="Die Seite kann die Zahlen des Haushaltsbuchs nicht lesen"
-        text={<p>Der Vorschlag und das Diagramm sind vollständig. {state.body}</p>}
+        text={
+          <p>
+            Der {noun} und das Diagramm sind vollständig. {state.body}
+          </p>
+        }
       />
     );
   } else if (tab === 'monate') {
     content = (
       <MonthsTab
         proposal={proposal}
+        noun={noun}
         source={today.data}
         year={shownYear}
         years={years}
@@ -438,7 +461,7 @@ export function ProposalView({ proposal, tab, year, hashOf, onNavigate }: Propos
   } else if (tab === 'konten') {
     content = <AccountsTab proposal={proposal} source={today.data} />;
   } else {
-    content = <OverviewTab proposal={proposal} source={today.data} />;
+    content = <OverviewTab proposal={proposal} source={today.data} noun={noun} />;
   }
 
   return (
@@ -446,10 +469,10 @@ export function ProposalView({ proposal, tab, year, hashOf, onNavigate }: Propos
       {/* V-18: the panel tells that the result of Claude is a proposal. */}
       <EuiPanel hasBorder>
         <EuiTitle size="xs">
-          <h2>Vorschlag</h2>
+          <h2>{title}</h2>
         </EuiTitle>
         <EuiSpacer size="s" />
-        <EuiDescriptionList type="column" compressed columnWidths={[1, 2]} listItems={proposalFacts(proposal)} />
+        <EuiDescriptionList type="column" compressed columnWidths={[1, 2]} listItems={facts ?? proposalFacts(proposal)} />
       </EuiPanel>
       {chart && (
         <>
@@ -458,7 +481,7 @@ export function ProposalView({ proposal, tab, year, hashOf, onNavigate }: Propos
         </>
       )}
       <EuiSpacer size="l" />
-      <EuiTabs size="m" aria-label="Zahlen des Vorschlags">
+      <EuiTabs size="m" aria-label={`Zahlen des ${noun}s`}>
         {PROPOSAL_TABS.map((item) => (
           <EuiTab
             key={item.id}

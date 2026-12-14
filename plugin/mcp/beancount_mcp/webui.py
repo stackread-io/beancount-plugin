@@ -106,6 +106,14 @@ class OpenUi(BaseModel):
                     "on this computer.")
 
 
+class Reverted(BaseModel):
+    """The result of the tool `revert`."""
+
+    reverted: str = Field(description="The commit that the revert undid.")
+    commit: str = Field(description="The new commit of the revert.")
+    message: str = Field(description="One line for the user.")
+
+
 # ------------------------------------------------------------------ page and version ---
 def page_dir() -> Path | None:
     """The directory of the built page, or None when no build exists."""

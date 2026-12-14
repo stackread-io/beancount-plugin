@@ -52,12 +52,6 @@ export const plannedPages: Readonly<Record<string, PlannedPageConfig>> = {
       ['Bis dahin fragst du im Chat nach den Ereignissen.'],
     ],
   },
-  '#plan/aktiv': {
-    sentences: [
-      ['Diese Seite zeigt den aktiven Plan.'],
-      ['Bis dahin fragst du im Chat nach dem Plan.'],
-    ],
-  },
   '#einstellungen/allgemein': {
     sentences: [
       ['Diese Seite zeigt Name und Ort des Haushaltsbuchs.'],

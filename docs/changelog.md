@@ -35,6 +35,10 @@ The changes of the plugin that you can see, for each release. The newest release
   and example goals. On a draft, answer a question of Claude with a button or in your own
   words. "Chat öffnen" opens the Claude desktop app with the message that starts Claude. See
   [Write the goal in the app](guides/create-a-plan-to-pay-off-debts.md#write-the-goal-in-the-app).
+- Approve a draft of a plan in the page "Haushaltsbuch" with **Plan freigeben**. The page
+  "Aktiver Plan" shows the approved plan with its chart and tables, and takes the approval back
+  with **Freigabe rückgängig machen**. **Entwurf löschen** deletes a draft after a question. See
+  [Approve the plan in the app](guides/create-a-plan-to-pay-off-debts.md#approve-the-plan-in-the-app).
 - The page "Haushaltsbuch" shows each draft of a plan with its chat: your messages, the
   questions and the answers of Claude, and the state of the draft. The menu has one link for
   each draft in the section "Plan". See

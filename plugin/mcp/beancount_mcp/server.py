@@ -826,7 +826,7 @@ def save_plan_proposal(proposal: dict, answer: str, draft_id: str = "", name: st
 
 
 @mcp.tool(**_tool("Delete a plan draft", 'write', destructive=True, idempotent=False))
-def delete_plan_draft(draft_id: str) -> str:
+def delete_plan_draft(draft_id: str) -> plans.DeletedDraft:
     """Delete one draft of a plan, with its chat and its proposal.
 
     draft_id: the `id` of the draft, from `list_plan_drafts`. The book and each
@@ -876,7 +876,9 @@ def active_plan() -> approval.ActivePlanResult:
 
     `plan` has the goal, the name, the date of the approval, the first month,
     the month of the goal and the budget of each account and month from the
-    first month. `plan` is null if the book has no approved plan. `message` is
+    first month. `commit` is the commit of the approval: `revert` of it is the
+    undo. A debt plan also has the payment, the interest and the debts of the
+    approved proposal. `plan` is null if the book has no approved plan. `message` is
     one German line for the user.
     """
     return approval.active_plan(_require(_book()))
@@ -1067,10 +1069,11 @@ def history(limit: int = 20) -> str:
 
 
 @mcp.tool(**_tool("Undo a change", 'write', destructive=True, idempotent=False))
-def revert(commit: str) -> str:
+def revert(commit: str) -> webui.Reverted:
     """Revert a specific commit (undo a change), creating a new commit."""
     res = _require(_book()).revert(commit)
-    return f"Reverted {commit} → {res.commit}"
+    return webui.Reverted(reverted=commit, commit=res.commit,
+                          message=f"Reverted {commit} → {res.commit}")
 
 
 # ------------------------------------------------------- tasks for Claude ----
@@ -1256,11 +1259,18 @@ HTTP_TOOLS = [
     list_claude_tasks, request_claude_task,
     # The numbers of today next to the proposal of a draft (ticket #191).
     usual_month, list_debts, account_balances,
+    # The approval of a draft, its undo and the delete of a draft (ticket #192).
+    approve_plan, revert, delete_plan_draft,
 ]
 # request_claude_task changes the working state (`.plugin/`), not the entries
 # of the book. A book without the ignore rule for `.plugin/` gets one commit
 # that adds the rule to .gitignore (tasks.request_task).
-HTTP_WRITE_TOOLS = [request_claude_task]
+# The page asks the end user before each of the other 3 (CR-11, FL-1, FL-6):
+# the page of a draft is the preview of approve_plan; delete_plan_draft follows
+# a confirmation dialog; revert is the action "Rückgängig machen" or
+# "Freigabe rückgängig machen" of an approval, and its commit comes from
+# approve_plan or active_plan.
+HTTP_WRITE_TOOLS = [request_claude_task, approve_plan, revert, delete_plan_draft]
 
 
 _OPEN_BROWSER = "import sys, webbrowser; sys.exit(0 if webbrowser.open(sys.argv[1]) else 1)"
@@ -1292,7 +1302,9 @@ async def open_ui() -> webui.OpenUi:
     """Open the page "Haushaltsbuch" in the browser of this computer.
 
     The page shows the current book: the report and the lists of transactions
-    and rules. It stays current while this server runs. It only reads the book.
+    and rules. It stays current while this server runs. It reads the book. In the
+    section "Plan", the user can also approve a draft, undo the approval and
+    delete a draft. The page asks the user before each of these changes.
 
     `opened` true: the page is open. Tell the user that. Do not give the URL.
     `opened` false: the browser did not open. Give the user `url` to open.

@@ -1531,6 +1531,20 @@ class Ledger:
 
         return self._git(walk, "log")
 
+    def commit_messages(self, n: int = 500) -> list[tuple[str, str]]:
+        """The last ``n`` commits, newest first: the full hash and the full message."""
+        def walk(repo: Repo) -> list[tuple[str, str]]:
+            head = _head(repo)
+            if head is None or n <= 0:
+                return []
+            return [
+                (entry.commit.id.decode("ascii"),
+                 entry.commit.message.decode("utf-8", "replace"))
+                for entry in repo.get_walker(include=[head], max_entries=n)
+            ]
+
+        return self._git(walk, "log")
+
     def revert(self, ref: str) -> CommitResult:
         """Revert a commit, then prove the book still validates.
 

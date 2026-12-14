@@ -6,11 +6,15 @@
 // A method that writes goes through the hook `useBookWrite` (src/data/BookData.tsx).
 import type {
   AccountBalances,
+  ActivePlanResult,
   BookVersion,
   ClaudeTask,
   ClaudeTasks,
   DebtList,
+  DeletedDraft,
+  PlanApproval,
   PlanDrafts,
+  Reverted,
   RuleList,
   TransactionList,
   UsualMonth,
@@ -21,6 +25,8 @@ import type { Book, LoadError } from '../report/types';
 export type {
   AccountBalance,
   AccountBalances,
+  ActivePlan,
+  ActivePlanResult,
   BookVersion,
   ClaudeTask,
   ClaudeTasks,
@@ -29,13 +35,16 @@ export type {
   DebtList,
   DebtPath,
   DebtRow,
+  DeletedDraft,
   // A message of the chat of a draft. The model of the tool has the name `Message`.
   Message as PlanMessage,
+  PlanApproval,
   PlanDraft,
   PlanDrafts,
   PostingEntry,
   // The proposal of a draft. The model of the tool has the name `Proposal`.
   Proposal as PlanProposal,
+  Reverted,
   RuleEntry,
   RuleList,
   SkippedRule,
@@ -79,6 +88,24 @@ export interface DataSource {
    * `.plugin/` gets one commit that adds the rule.
    */
   sendMessage(text: string, draftId?: string): Promise<ClaudeTask>;
+  /**
+   * The active plan of the book, or `plan: null`. `plan.commit` is the commit of the approval:
+   * `revert(plan.commit)` is the undo.
+   */
+  activePlan(): Promise<ActivePlanResult>;
+  /**
+   * Approve a draft with a proposal: it becomes the budget of the book, in one commit, and the
+   * draft is deleted. The page of the draft is the preview (FL-6): the method reads the preview
+   * of the tool and writes it at once. The result has the `commit` of the approval.
+   */
+  approvePlan(draftId: string): Promise<PlanApproval>;
+  /** Undo a commit of the book, for example an approval. One new commit. */
+  revert(commit: string): Promise<Reverted>;
+  /**
+   * Delete a draft with its chat. It changes the working state of the book, not its entries.
+   * The page asks the end user first (FL-1).
+   */
+  deleteDraft(draftId: string): Promise<DeletedDraft>;
   /**
    * The usual month of the book: the average of each category in the last complete months. A
    * transfer to an account of `savingAccounts` is a category of the kind "saving".
