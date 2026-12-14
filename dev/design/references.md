@@ -51,6 +51,15 @@ as `actualbudget.org/docs`. Read 2026-12-07, REF-A7 read 2026-12-09.
   2026-12-09). The roadmap for new users sends a person who wants to try Actual without work or
   installation to the demo.
 
+- **REF-A8 Budget table and range reports** (`github.com/actualbudget/actual`, folders
+  `packages/docs/docs/` and `packages/desktop-client/src/components/reports/`, read 2026-12-13).
+  The budget table has the columns "Budgeted", "Spent" and "Balance" for each month. The screen
+  width limits the number of months. An arrow at the group name collapses a group. "Add group" is
+  at the end of the table. Only one income group exists. The user edits "Budgeted" in the cell.
+  Reports select whole months by default, with presets such as "Last 6 months" and "Year to
+  date". The experimental budget analysis report compares budgeted and spent over a start month
+  and an end month. An account has no kind: only on-budget or off-budget.
+
 ## YNAB
 
 Read 2026-12-07.
@@ -87,6 +96,17 @@ Read 2026-12-07.
   Direct import of Apple Card, Apple Cash and Savings with Apple Card on iOS 17.4 and later. The
   transactions appear almost at once, ready to categorize. A release note; no rules for the UI.
 
+- **REF-Y8 Plan table, range report and account types**
+  (`support.ynab.com/en_us/ynab-glossary-a-guide-BJd80SORq`,
+  `support.ynab.com/en_us/spending-breakdown-H1H7YxmD0`,
+  `support.ynab.com/en_us/account-types-an-overview-BkmGM0qCq`, `api.ynab.com/papi/open_api_spec.yaml`,
+  read 2026-12-13). The plan table has the columns Assigned, Activity and Available for one month.
+  Category groups collapse. The report "Spending Breakdown" selects a month or a range of months,
+  with the presets last 3, 6 and 12 months, year to date and previous year. No view compares the
+  assigned amounts with the spending over many months. Each account has a type: cash (checking,
+  savings, cash), credit (credit card, line of credit), loans (mortgage, auto loan, student loan
+  and more) and tracking (asset, liability). No type for a pension account.
+
 ## Firefly III
 
 Source: `codeberg.org/firefly-iii/data-generator`, read through a mirror on 2026-12-09.
@@ -95,12 +115,31 @@ Source: `codeberg.org/firefly-iii/data-generator`, read through a mirror on 2026
   site and one for the tests. The data sets are files that a person can edit. The generator
   deletes all data of the target database.
 
+- **REF-F2 Budgets and account types** (`github.com/firefly-iii/docs`, files
+  `explanation/financial-concepts/budgets.md`, `how-to/firefly-iii/finances/budgets.md`,
+  `references/firefly-iii/account-types.md`, read 2026-12-13; the host `docs.firefly-iii.org` was
+  blocked). A budget amount belongs to one fixed period (day, week, month, quarter, half year,
+  year). The product does not prorate an amount to a different period. An account has a type
+  (asset, loan, debt, mortgage and more) and an asset account has a role (default, shared,
+  savings, credit card, cash wallet).
+
 ## GnuCash
 
 Source: `code.gnucash.org/docs/C/gnucash-guide`, read 2026-12-09.
 
 - **REF-G1 Sample business and account templates.** The tutorial of the guide builds the account
   hierarchy of a sample business. The assistant for a new book offers account templates by use.
+
+## Fava
+
+Source: `github.com/beancount/fava`, folder `src/fava/`, read 2026-12-13.
+
+- **REF-V1 Budgets for a range of days** (`help/budgets.md`, `core/budgets.py`, `help/filters.md`,
+  `help/conversion.md`). A budget is a `custom "budget"` directive with an interval (daily to
+  yearly). For a range of days, Fava adds for each day the amount divided by the real number of
+  days of its period: 300 EUR per month gives 150 EUR for 1 to 15 June. The time filter takes
+  years, quarters, months, weeks, days and ranges. "At Market Value" shows each position at the
+  last price.
 
 ## Elastic UI (EUI)
 
@@ -149,6 +188,14 @@ The run folder is not on `main`.
   `highContrastMode`. The
   "Complex side nav" of `EuiSideNav` has more than one top-level section and nested items
   (`forceOpen`, `emphasize`, `icon`).
+
+- **REF-E10 Date pickers and grouped tables** (`/docs/components/forms/date-and-time/date-picker/`,
+  `/date-picker-range/`, `/super-date-picker/`, `/docs/components/tables/basic/`, `/custom/`,
+  `/docs/components/data-grid/`, read 2026-12-13, EUI 124.0.0). `EuiDatePicker` has no calendar of
+  months: the user selects a day. 5 texts of its calendar are English and have no i18n token.
+  `EuiSuperDatePicker` selects times with the tabs "Absolute", "Relative" and "Now"; its texts
+  have about 120 tokens. No table component of EUI has row grouping. A group row that collapses
+  is a row of a custom `EuiTable` with a button that has `aria-expanded`.
 
 ## Local web servers
 
