@@ -4,12 +4,15 @@ import {
   ToolError,
   type BookVersion,
   type DataSource,
+  type PlanDraft,
+  type PlanDrafts,
   type PostingEntry,
   type ReportBookAnswer,
   type RuleList,
   type ToolErrorKind,
   type TransactionEntry,
   type TransactionList,
+  type WorkingStateVersion,
 } from '../data/DataSource';
 
 export function ruleList(patterns: string[], skipped: RuleList['skipped'] = []): RuleList {
@@ -54,6 +57,23 @@ export function transactionList(transactions: TransactionEntry[], operating_curr
   return { operating_currency, transactions };
 }
 
+let nextMessage = 0;
+
+/** One draft of a plan with one message of the end user, with the given changes. */
+export function planDraft(changes: Partial<PlanDraft> = {}): PlanDraft {
+  const text = 'Ich will in 2 Jahren schuldenfrei sein.';
+  // Each message is one minute later than the message before it, in the time zone of the test.
+  const time = new Date(2026, 11, 13, 9, nextMessage++ % 60).toISOString();
+  return {
+    id: 'e1',
+    name: 'Schuldenfrei in 2 Jahren',
+    state: 'wartet',
+    messages: [{ author: 'du', time, text, answers: null }],
+    proposal: null,
+    ...changes,
+  };
+}
+
 export class FakeSource implements DataSource {
   /** The answer of `bookVersion`, or the kind of its error. */
   version: BookVersion | ToolErrorKind = { has_book: true, version: 'v1', build: 'b1' };
@@ -63,7 +83,11 @@ export class FakeSource implements DataSource {
   transactionsAnswer: TransactionList | ToolErrorKind = transactionList([]);
   /** The answer of `reportBook`, or the kind of its error. The default is the demo household. */
   reportAnswer: ReportBookAnswer | ToolErrorKind = { book: demoHousehold(), isDemo: true };
-  calls = { bookVersion: 0, rules: 0, transactions: 0, reportBook: 0 };
+  /** The answer of `workingStateVersion`, or the kind of its error. */
+  working: WorkingStateVersion | ToolErrorKind = { has_book: true, version: 'w1' };
+  /** The answer of `planDrafts`, or the kind of its error. */
+  draftsAnswer: PlanDrafts | ToolErrorKind = { drafts: [] };
+  calls = { bookVersion: 0, workingStateVersion: 0, planDrafts: 0, rules: 0, transactions: 0, reportBook: 0 };
 
   private static answer<T extends object>(value: T | ToolErrorKind): Promise<T> {
     return typeof value === 'string'
@@ -74,6 +98,16 @@ export class FakeSource implements DataSource {
   bookVersion(): Promise<BookVersion> {
     this.calls.bookVersion++;
     return FakeSource.answer(this.version);
+  }
+
+  workingStateVersion(): Promise<WorkingStateVersion> {
+    this.calls.workingStateVersion++;
+    return FakeSource.answer(this.working);
+  }
+
+  planDrafts(): Promise<PlanDrafts> {
+    this.calls.planDrafts++;
+    return FakeSource.answer(this.draftsAnswer);
   }
 
   rules(): Promise<RuleList> {
@@ -89,6 +123,12 @@ export class FakeSource implements DataSource {
   reportBook(): Promise<ReportBookAnswer> {
     this.calls.reportBook++;
     return FakeSource.answer(this.reportAnswer);
+  }
+
+  /** Set the drafts and the version of the working state: a change of a draft. */
+  setDrafts(drafts: PlanDraft[], version: string): void {
+    this.draftsAnswer = { drafts };
+    this.working = { has_book: true, version };
   }
 
   /** Set the version of the book: a change of the book. */

@@ -7,6 +7,8 @@ import type { DataSource } from './DataSource';
 
 export const httpSource: DataSource = {
   bookVersion: () => callTool('book_version'),
+  workingStateVersion: () => callTool('working_state_version'),
+  planDrafts: () => callTool('list_plan_drafts'),
   rules: () => callTool('list_rules'),
   transactions: () => callTool('list_transactions'),
   reportBook: async () => ({ book: bookOfResult(await callTool('report_book')), isDemo: false }),

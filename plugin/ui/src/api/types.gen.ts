@@ -3,6 +3,33 @@
 // The Pydantic model of a tool is the one source of the contract (ADR 0011, layer L4).
 // After a change of a tool, run: uv run --project plugin python tools/gen_ui_types.py
 
+/** The plan that is the budget of the book. */
+export interface ActivePlan {
+  /** The name of the draft that the user approved. */
+  name: string;
+  goal_kind: string;
+  /** The goal in the words of the end user. */
+  goal_text: string;
+  /** The date of the approval. */
+  approved: string;
+  /** The first month of the plan. */
+  first_month: string;
+  /** The month in which the plan reaches the goal. */
+  goal_month: string;
+  reachable: boolean;
+  currency: string;
+  /** The budget of each account and month, from first_month. */
+  amounts: Record<string, Record<string, never>>;
+}
+
+/** The active plan of a book, or none. */
+export interface ActivePlanResult {
+  /** null: the book has no active plan. */
+  plan: ActivePlan | null;
+  /** One German line for the user. */
+  message: string;
+}
+
 /** The result of the tool `book_version`. */
 export interface BookVersion {
   /** False when the book directory has no book. */
@@ -13,6 +40,32 @@ export interface BookVersion {
   build: string;
 }
 
+/** One message of the chat of a draft. */
+export interface Message {
+  /** "du": the end user. "claude": Claude. */
+  author: "du" | "claude";
+  /** When the message was stored, with the time zone. */
+  time: string;
+  text: string;
+  /** The answers of a question of Claude, the recommended answer first. */
+  answers: Array<string> | null;
+}
+
+/** A draft of a plan: the chat and, if Claude calculated, the proposal. */
+export interface PlanDraft {
+  id: string;
+  name: string;
+  /** "wartet": a message waits for Claude. "rechnet": Claude works on it. "frage": Claude asked a question. "vorschlag": the draft has a proposal. */
+  state: "wartet" | "rechnet" | "frage" | "vorschlag";
+  messages: Array<Message>;
+  proposal: Proposal | null;
+}
+
+/** All drafts of a book. */
+export interface PlanDrafts {
+  drafts: Array<PlanDraft>;
+}
+
 /** One posting of a transaction. */
 export interface PostingEntry {
   /** The full account, for example Expenses:Food. */
@@ -21,6 +74,22 @@ export interface PostingEntry {
   amount: string;
   /** The currency of the amount. Empty when `amount` is empty. */
   currency: string;
+}
+
+/** The plan that Claude proposes for the goal of a draft. */
+export interface Proposal {
+  /** The kind of goal, for example "schulden". */
+  goal_kind: string;
+  /** The goal in the words of the end user. */
+  goal_text: string;
+  /** The first month of the plan. */
+  first_month: string;
+  /** The month in which the plan reaches the goal. */
+  goal_month: string;
+  /** False: the numbers do not reach the goal by the wanted month. */
+  reachable: boolean;
+  /** The amount of each account and month, in the currency of the book, 0 or more. */
+  amounts: Record<string, Record<string, never>>;
 }
 
 /** The result of the tool `report_book`: one year of one bank account of the book. */
@@ -172,18 +241,34 @@ export interface TransactionList {
   transactions: Array<TransactionEntry>;
 }
 
+/** The version of the working state of a book: drafts and tasks. */
+export interface WorkingStateVersion {
+  /** False: no book exists at the location. */
+  has_book: boolean;
+  /** Changes with each change of a draft or a task. Empty without a book. */
+  version: string;
+}
+
 /** The result of each tool that the browser page can call. */
 export interface ToolResults {
+  active_plan: ActivePlanResult;
   book_version: BookVersion;
+  get_plan_draft: PlanDraft;
+  list_plan_drafts: PlanDrafts;
   list_rules: RuleList;
   list_transactions: TransactionList;
   report_book: ReportBook;
+  working_state_version: WorkingStateVersion;
 }
 
 /** The arguments of each tool that the browser page can call. */
 export interface ToolArguments {
+  active_plan: Record<string, never>;
   book_version: Record<string, never>;
+  get_plan_draft: { draft_id: string };
+  list_plan_drafts: Record<string, never>;
   list_rules: Record<string, never>;
   list_transactions: { date_from?: string; date_to?: string };
   report_book: { year?: number; account?: string };
+  working_state_version: Record<string, never>;
 }

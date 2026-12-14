@@ -10,6 +10,8 @@ import {
   formatCount,
   formatCountRange,
   formatDate,
+  formatDateTime,
+  formatTime,
   formatWholeAmount,
   formatLongDate,
   dayTimestamp,
@@ -209,5 +211,20 @@ describe('formatCurrencyAmount (F-6)', () => {
     expect(formatCurrencyAmount(1234.5, 'USD')).toBe(`1.234,50${NBSP}USD`);
     expect(formatCurrencyAmount(-20, 'USD')).toBe(`${MINUS}20,00${NBSP}USD`);
     expect(formatCurrencyAmount(-0.001, 'CHF')).toBe(`0,00${NBSP}CHF`);
+  });
+});
+
+describe('formatTime and formatDateTime (F-8, F-16)', () => {
+  it('writes the time of day with a colon in the 24-hour form, without "Uhr"', () => {
+    expect(formatTime(new Date(2026, 11, 13, 14, 5))).toBe('14:05');
+    expect(formatTime(new Date(2026, 11, 13, 0, 0))).toBe('00:00');
+  });
+  it('writes the date and the time of an ISO value in the time zone of the browser', () => {
+    const value = new Date(2026, 11, 3, 9, 15);
+    expect(formatDateTime(value)).toBe('03.12.2026, 09:15');
+    expect(formatDateTime(value.toISOString())).toBe('03.12.2026, 09:15');
+  });
+  it('rejects a value that is not a date', () => {
+    expect(() => formatDateTime('gestern')).toThrow();
   });
 });

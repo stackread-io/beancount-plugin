@@ -1195,9 +1195,15 @@ def report_book(year: int = 0, account: str = "") -> reportbook.ReportBook:
     return reportbook.build(_require(_book()).main, account, year=year or None).book
 
 
-# The tools that the browser page can call. Only tools that read the book
-# (ADR 0011). Each tool here needs arguments in tests/test_webui.py.
-HTTP_TOOLS = [book_version, list_rules, list_transactions, report_book]
+# The tools that the browser page can call. Only tools that read the book or
+# its working state (ADR 0011, ADR 0013). Each tool here needs arguments in
+# tests/test_webui.py.
+HTTP_TOOLS = [
+    book_version, list_rules, list_transactions, report_book,
+    # The pages of "Plan" (spec #134): the drafts, the active plan and the
+    # version of the working state.
+    list_plan_drafts, get_plan_draft, active_plan, working_state_version,
+]
 
 
 _OPEN_BROWSER = "import sys, webbrowser; sys.exit(0 if webbrowser.open(sys.argv[1]) else 1)"
