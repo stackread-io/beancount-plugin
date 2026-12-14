@@ -4,7 +4,7 @@
 // of src/data/local.json when the file exists. tools/export_report_ui.py writes the file. Git
 // ignores it: it holds real book data.
 import { demoHousehold } from '../demo/haushalt';
-import { demoDrafts, demoDraftName, demoPrompt } from '../demo/plan';
+import { demoBalances, demoDebts, demoDraftName, demoDrafts, demoPrompt, demoUsualMonth } from '../demo/plan';
 import { parseLocalBook } from '../report/localBook';
 import type {
   ClaudeTask,
@@ -211,6 +211,9 @@ export function createDemoSource(): DataSource {
     workingStateVersion: async () => ({ has_book: true, version: `demo-${version}` }),
     // A copy: a change of the state must not change the data that a page already has.
     planDrafts: async () => ({ drafts: drafts.map((draft) => ({ ...draft, messages: [...draft.messages] })) }),
+    usualMonth: async () => demoUsualMonth(),
+    debts: async () => demoDebts(),
+    accountBalances: async () => demoBalances(),
     claudeTasks: async () => ({ tasks: tasks.filter((item) => drafts.some((draft) => draft.id === item.draft_id)) }),
     sendMessage: async (text, draftId = '') => {
       const time = new Date().toISOString();

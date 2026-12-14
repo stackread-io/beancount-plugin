@@ -15,7 +15,19 @@ export function stubTextMeasure(): void {
     const before = original;
     HTMLCanvasElement.prototype.getContext = function (this: HTMLCanvasElement, ...args: unknown[]) {
       if (this.isConnected || args[0] !== '2d') return (before as (...all: unknown[]) => unknown).apply(this, args);
-      return { font: '', measureText: (text: string) => ({ width: text.length * CHARACTER_WIDTH }) };
+      // The charts of @elastic/charts also measure text on a canvas outside the document, and call
+      // methods such as save() and restore() first: each other method does nothing.
+      const context: Record<string | symbol, unknown> = {
+        font: '',
+        measureText: (text: string) => ({ width: text.length * CHARACTER_WIDTH }),
+      };
+      return new Proxy(context, {
+        get: (target, key) => (key in target ? target[key] : () => undefined),
+        set: (target, key, value) => {
+          target[key] = value;
+          return true;
+        },
+      });
     } as typeof original;
   });
   afterAll(() => {

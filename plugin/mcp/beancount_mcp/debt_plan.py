@@ -195,6 +195,14 @@ def format_amount(number: Decimal, currency: str = "EUR") -> str:
     return f"{sign}{text}{NBSP}{'€' if currency == 'EUR' else currency}"
 
 
+def format_whole_amount(number: Decimal, currency: str = "EUR") -> str:
+    """"1.235 €": whole euros, rounded half up, for a summary (F-5); the ISO code for a different currency (F-6)."""
+    value = abs(number).quantize(Decimal(1), rounding=ROUND_HALF_UP)
+    text = f"{value:,.0f}".replace(",", ".")
+    sign = "−" if number < 0 and value else ""
+    return f"{sign}{text}{NBSP}{'€' if currency == 'EUR' else currency}"
+
+
 def format_month(month: str) -> str:
     """"2027-01" as "Jänner 2027" (F-9, F-10)."""
     year, number = month.split("-")
@@ -564,8 +572,10 @@ def plan_debt_payoff(
 
 
 def _message(plan: DebtPlan) -> str:
+    # F-5: a summary has whole euros. The page of a draft shows the same values in whole euros,
+    # so the chat and the page show one value with one precision.
     def money(number: Decimal) -> str:
-        return format_amount(number, plan.currency)
+        return format_whole_amount(number, plan.currency)
 
     goal = format_month(plan.goal_month)
     if plan.reachable:

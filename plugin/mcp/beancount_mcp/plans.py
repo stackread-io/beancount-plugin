@@ -29,7 +29,9 @@ from typing import Annotated, Literal
 from pydantic import BaseModel, ConfigDict, Field, ValidationError
 
 from .debt_plan import MONTH_NAMES as MONTHS
-from .debt_plan import Booking, complete_months, format_amount, format_month, short_name, usual_month
+from .debt_plan import (
+    Booking, DebtPath, complete_months, format_amount, format_month, short_name, usual_month,
+)
 from .ledger import WORKING_STATE_DIR, Ledger, LedgerError
 
 PLANS_DIR = "plans"
@@ -71,6 +73,24 @@ class Proposal(_Model):
     reachable: bool = Field(description="False: the numbers do not reach the goal by the wanted month.")
     amounts: dict[Account, dict[Month, Decimal]] = Field(
         description="The amount of each account and month, in the currency of the book, 0 or more."
+    )
+    # The fields below came with ticket #191 (spec #71, Q24: only new fields). A draft that an
+    # older version stored does not have them. The page of the draft shows them.
+    wanted_month: Month | None = Field(
+        default=None,
+        description="The month of the goal that the end user wanted. A proposal with "
+        "`reachable` false needs it.",
+    )
+    payment: Decimal | None = Field(
+        default=None, description="A debt plan: the sum of the debt payments of a month."
+    )
+    interest_total: Decimal | None = Field(
+        default=None, description="A debt plan: the interest of all debts until the goal."
+    )
+    debts: list[DebtPath] | None = Field(
+        default=None,
+        description="A debt plan: each debt with its interest, its payment and its balance "
+        "for each month of the plan, as `plan_debt_payoff` gives it.",
     )
 
 
@@ -280,7 +300,13 @@ def check_proposal(proposal: Proposal, book: Book) -> list[str]:
             f"Der Monat des Ziels ({format_month(proposal.goal_month)}) liegt vor dem ersten Monat "
             f"des Plans ({format_month(first)}). Ändere einen der 2 Monate."
         )
-    for account in sorted(a for a in proposal.amounts if a not in book.accounts):
+    if not proposal.reachable and proposal.wanted_month is None:
+        problems.append(
+            "Der Vorschlag erreicht das Ziel nicht, und der gewünschte Monat fehlt. "
+            "Gib den Monat, den die Person wollte, im Feld „wanted_month“ an."
+        )
+    debt_accounts = [debt.account for debt in proposal.debts or []]
+    for account in sorted(a for a in {*proposal.amounts, *debt_accounts} if a not in book.accounts):
         problems.append(
             f"Das Haushaltsbuch hat das Konto „{account}“ nicht. "
             "Verwende ein Konto aus dem Kontenplan oder leg das Konto zuerst an."

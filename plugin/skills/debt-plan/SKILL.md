@@ -220,12 +220,15 @@ Call `save_plan_proposal`:
 
 - `proposal.goal_kind`: `schulden`.
 - `proposal.goal_text`: the first message of the user, word for word.
-- `proposal.first_month`, `proposal.goal_month`, `proposal.reachable`, `proposal.amounts`: the
-  values of the result of step 8, without a change.
+- `proposal.first_month`, `proposal.goal_month`, `proposal.reachable`, `proposal.amounts`,
+  `proposal.wanted_month`, `proposal.payment`, `proposal.interest_total`, `proposal.debts`: the
+  values of the result of step 8, without a change. The page of the draft shows the chart of
+  the debts from `debts`.
 - `answer`: the answer text. See below.
 
 The answer text tells these facts, in this order. Each number is from the result of step 8. Start from the `message` of the result:
-it has the facts 1, 2, 3 and 5 in the right format. Write plain sentences without Markdown: the
+it has the facts 1, 2, 3 and 5 in the right format: whole euros, as the page of the draft shows
+them. Do not copy an amount with cents from a different field into the text. Write plain sentences without Markdown: the
 page shows the text as it is.
 
 1. The payment of a month (`payment`) and the month of the goal (`goal_month`). If `reachable`
@@ -241,13 +244,13 @@ page shows the text as it is.
 A goal that the plan reaches:
 
 ```text
-Mit 350,00 € pro Monat bist du im Dezember 2028 schuldenfrei. Der Plan gilt ab Jänner 2027. Das sind 150,00 € mehr als in einem üblichen Monat, der Betrag kommt aus dem Überschuss. Zuerst zahlt der Plan die Kreditkarte ab, weil sie mit 12,0 % den höchsten Zinssatz hat. Danach geht ihre Rate an den Kredit. Zinsen bis zum Ziel: 543,69 €. Urlaub und Bonus sind nicht im Plan, weil sie nicht jeden Monat kommen. Der Plan rechnet mit den Zahlen deines Haushaltsbuchs. Er ist keine Finanzberatung. Prüf die Beträge vor der Freigabe.
+Mit 350 € pro Monat bist du im Dezember 2028 schuldenfrei. Der Plan gilt ab Jänner 2027. Das sind 150 € mehr als in einem üblichen Monat, der Betrag kommt aus dem Überschuss. Zuerst zahlt der Plan die Kreditkarte ab, weil sie mit 12,0 % den höchsten Zinssatz hat. Danach geht ihre Rate an den Kredit. Zinsen bis zum Ziel: 544 €. Urlaub und Bonus sind nicht im Plan, weil sie nicht jeden Monat kommen. Der Plan rechnet mit den Zahlen deines Haushaltsbuchs. Er ist keine Finanzberatung. Prüf die Beträge vor der Freigabe.
 ```
 
 A goal that the plan does not reach:
 
 ```text
-Bis März 2027 ist das Ziel mit den erlaubten Beträgen nicht erreichbar. Der früheste Monat ist August 2027, mit 1.000,00 € pro Monat. Der Plan gilt ab Jänner 2027. Das sind 800,00 € mehr als in einem üblichen Monat, der Betrag kommt aus dem Überschuss. Zuerst zahlt der Plan die Kreditkarte ab, weil sie mit 12,0 % den höchsten Zinssatz hat. Danach geht ihre Rate an den Kredit. Zinsen bis zum Ziel: 191,08 €. Schneller geht es nur, wenn der Plan auch den Sparbetrag oder variable Ausgaben nehmen darf. Schreib mir, wenn du das willst. Der Plan rechnet mit den Zahlen deines Haushaltsbuchs. Er ist keine Finanzberatung. Prüf die Beträge vor der Freigabe.
+Bis März 2027 ist das Ziel mit den erlaubten Beträgen nicht erreichbar. Der früheste Monat ist August 2027, mit 1.000 € pro Monat. Der Plan gilt ab Jänner 2027. Das sind 800 € mehr als in einem üblichen Monat, der Betrag kommt aus dem Überschuss. Zuerst zahlt der Plan die Kreditkarte ab, weil sie mit 12,0 % den höchsten Zinssatz hat. Danach geht ihre Rate an den Kredit. Zinsen bis zum Ziel: 191 €. Schneller geht es nur, wenn der Plan auch den Sparbetrag oder variable Ausgaben nehmen darf. Schreib mir, wenn du das willst. Der Plan rechnet mit den Zahlen deines Haushaltsbuchs. Er ist keine Finanzberatung. Prüf die Beträge vor der Freigabe.
 ```
 
 If `save_plan_proposal` refuses the proposal, read its message, repair the cause with a new call

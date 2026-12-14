@@ -25,6 +25,9 @@ import secrets
 from datetime import date
 from decimal import Decimal, InvalidOperation
 from pathlib import Path
+from typing import Literal
+
+from pydantic import BaseModel, Field
 
 from .debt_plan import format_amount
 from .ledger import LedgerError
@@ -53,6 +56,50 @@ _LABELS = {
     "minimum_payment": "Mindestrate",
 }
 UNCHANGED = "Das Plugin hat nichts geschrieben."
+
+
+# --------------------------------------------------------------- contract ----
+# The result of the tool `list_debts`. The browser page reads it over HTTP, so
+# the model is the contract with the page (ADR 0011, spec #71, Q24).
+class DebtText(BaseModel):
+    """The values of a debt in the format for the person."""
+
+    balance: str = Field(description='The balance, for example "2.600,00 €".')
+    interest_rate: str = Field(description='The interest rate, for example "12,9 % pro Jahr", or "fehlt".')
+    minimum_payment: str = Field(description='The minimum payment, for example "80,00 € pro Monat", or "fehlt".')
+
+
+class DebtRow(BaseModel):
+    """One debt: a `Liabilities` account that owes an amount."""
+
+    account: str
+    name: str = Field(description="The short name of the account.")
+    currency: str
+    balance: str = Field(description="The amount owed today, above 0, as a decimal string.")
+    interest_rate: str | None = Field(
+        description="The interest rate of a year in percent, as a decimal string. Null: the book does not have it."
+    )
+    minimum_payment: str | None = Field(
+        description="The minimum payment of a month, as a decimal string. Null: the book does not have it."
+    )
+    missing: list[Literal["interest_rate", "minimum_payment"]] = Field(
+        description="The values that the book does not have."
+    )
+    text: DebtText
+    problems: list[str] = Field(
+        default_factory=list, description="Each value of the book that the tool cannot read, in German."
+    )
+    other_currencies: list[str] = Field(
+        default_factory=list, description="Each other currency in which the account has an amount."
+    )
+
+
+class DebtList(BaseModel):
+    """The debts of the book."""
+
+    as_of: str = Field(description="The ISO date of the balances.")
+    debts: list[DebtRow]
+    message: str = Field(description="A summary in German for the person.")
 
 
 class DebtError(LedgerError):

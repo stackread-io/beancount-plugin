@@ -43,6 +43,9 @@ HTTP_TOOL_ARGUMENTS: dict[str, dict] = {
     "working_state_version": {},
     "list_claude_tasks": {},
     "request_claude_task": {"kind": "plan", "text": "Ich will in 2 Jahren schuldenfrei sein."},
+    "usual_month": {},
+    "list_debts": {},
+    "account_balances": {},
 }
 # The tools of HTTP_TOOLS that write. Each other tool of the list reads only.
 HTTP_WRITE_TOOLS = {"request_claude_task"}
