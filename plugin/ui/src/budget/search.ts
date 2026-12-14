@@ -10,7 +10,9 @@
 // (a count is the number of rows that the toggle would show; a toggle is pressed only when the
 // clause selects its value alone), PG-3 (the search and the collapsed groups are in the hash:
 // "…&q=gruppe%3Avariabel&zu=Einnahmen,Variabel"), V-11 (the status text of the badge is the text
-// of the toggle and of the search).
+// of the toggle and of the search). Ticket #206, V5: a period without budget months has a search
+// with only the fields of the columns that show (`NO_BUDGET_SEARCH`): `kategorie`, `gruppe`,
+// `ausgegeben`, `eingenommen`.
 import { formatCount } from '../format';
 import { executeQuery, queryFields, selectedOptions, setFieldValues, type ParsedQuery, type QueryField } from '../list/querySyntax';
 import type { ListConfig } from '../list/types';
@@ -84,6 +86,28 @@ export const CATEGORY_SEARCH: ListConfig<CategoryItem> = {
 };
 
 export const CATEGORY_FIELDS: Array<QueryField<CategoryItem>> = queryFields(CATEGORY_SEARCH);
+
+/** The fields of the columns of a period without budget months (V5): no budget, no status. */
+const NO_BUDGET_COLUMNS = new Set<keyof CategoryItem>(['label', 'group', 'spent', 'received']);
+
+/** The search configuration of a period without budget months (V5): only the fields that show. */
+export const NO_BUDGET_SEARCH: ListConfig<CategoryItem> = {
+  ...CATEGORY_SEARCH,
+  columns: CATEGORY_SEARCH.columns.filter((column) => NO_BUDGET_COLUMNS.has(column.field as keyof CategoryItem)),
+  status: undefined,
+};
+
+export const NO_BUDGET_FIELDS: Array<QueryField<CategoryItem>> = queryFields(NO_BUDGET_SEARCH);
+
+/** The search configuration and its fields for a period with or without budget months. */
+export function categorySearch(withBudget: boolean): {
+  config: ListConfig<CategoryItem>;
+  fields: Array<QueryField<CategoryItem>>;
+} {
+  return withBudget
+    ? { config: CATEGORY_SEARCH, fields: CATEGORY_FIELDS }
+    : { config: NO_BUDGET_SEARCH, fields: NO_BUDGET_FIELDS };
+}
 const STATUS_FIELD = CATEGORY_FIELDS.find((field) => field.field === 'status')!;
 const GROUP_FIELD = CATEGORY_FIELDS.find((field) => field.field === 'group')!;
 /** The texts of all status values, so that a filter clause finds only its value. */
@@ -131,8 +155,12 @@ export function setGroups(text: string, selected: string[], groups: string[]): s
 }
 
 /** The accounts of the items that the query finds. Without a query: each item. */
-export function matchingAccounts(query: ParsedQuery | null, items: CategoryItem[]): Set<string> {
-  const found = query ? executeQuery(query, items, CATEGORY_FIELDS, CATEGORY_SEARCH.searchFields) : items;
+export function matchingAccounts(
+  query: ParsedQuery | null,
+  items: CategoryItem[],
+  fields: Array<QueryField<CategoryItem>> = CATEGORY_FIELDS,
+): Set<string> {
+  const found = query ? executeQuery(query, items, fields, CATEGORY_SEARCH.searchFields) : items;
   return new Set(found.map((item) => item.account));
 }
 

@@ -54,9 +54,18 @@
 // TimeChart.tsx draws it), V19 (the search controls the chart and the tables). EUI pages (read
 // December 2026, CR-15): dataviz/theming/, dataviz/accessibility-features/, and the pages that
 // TimeChart names.
+// The states (ticket #206): V5 and V20 (a period without budget months shows only the booked
+// amounts: no status, no toggles, a search with only the fields that show, and the terms that
+// show), F-11 (the text line under the tables names the budget months when only some months have
+// budget entries), Q16 and ST-2 (an information callout below the page header when today is later
+// than the last booked day; no button). EUI pages (read December 2026, CR-15):
+// components/display/callout/ (EuiCallOut with `title`, `iconType` and the default color primary
+// for information; the short text in `text`) and components/display/text/ (EuiText `size="xs"` and
+// `color="subdued"` for the text line).
 import { useMemo, useRef, useState } from 'react';
 import {
   EuiButton,
+  EuiCallOut,
   EuiContext,
   EuiEmptyPrompt,
   EuiFieldSearch,
@@ -86,15 +95,36 @@ import type { ReportData } from '../report/types';
 import { SyntaxHelp, SyntaxHelpButton, syntaxExamples } from '../list/SyntaxHelp';
 import { LAST_VALID_NOTE, useLastValidQuery, useQuerySearch } from '../list/useQuerySearch';
 import { GroupedPeriodTable } from './GroupedPeriodTable';
-import { GROUP_ORDER, lastBookedDay, periodRows, runningYearPeriod, type Period } from './model';
+import {
+  budgetMonths,
+  daysSinceLastBooking,
+  GROUP_ORDER,
+  isoDay,
+  lastBookedDay,
+  monthsOf,
+  periodRows,
+  runningYearPeriod,
+  type Period,
+} from './model';
 import { actualRanges, parsePeriod, samePeriod } from './period';
 import { PeriodControl } from './PeriodControl';
 import { overviewChartConfig } from './overviewChart';
-import { countText, OVERVIEW_HASH, OVERVIEW_TERMS, OVERVIEW_TITLE, overviewTables, periodText, TERMS_LABEL } from './overview';
+import {
+  budgetMonthsText,
+  countText,
+  OVERVIEW_HASH,
+  OVERVIEW_TITLE,
+  overviewTables,
+  overviewTerms,
+  periodText,
+  STALE_DATA_TEXT,
+  staleDataTitle,
+  TERMS_LABEL,
+} from './overview';
 import {
   CATEGORY_FIELDS,
-  CATEGORY_SEARCH,
   categoryItems,
+  categorySearch,
   matchingAccounts,
   parseViewState,
   periodViewQuery,
@@ -124,6 +154,8 @@ export interface OverviewPageProps {
    * it replaces the hash without an entry in the browser history and without a "hashchange".
    */
   onReplace?: (hash: string) => void;
+  /** The date of today as "2026-12-14" (Q16). Default: the date of the browser. */
+  today?: string;
 }
 
 function setLocationHash(hash: string): void {
@@ -134,7 +166,7 @@ function replaceLocationHash(hash: string): void {
   window.history.replaceState(window.history.state, '', `${window.location.pathname}${window.location.search}${hash}`);
 }
 
-export function OverviewPage({ subPath, onNavigate, onReplace }: OverviewPageProps) {
+export function OverviewPage({ subPath, onNavigate, onReplace, today }: OverviewPageProps) {
   const report = useBookData(REPORT_KEY, loadReportData);
 
   if (report.status === 'loading') {
@@ -158,7 +190,7 @@ export function OverviewPage({ subPath, onNavigate, onReplace }: OverviewPagePro
       </>
     );
   }
-  return <OverviewView data={report.data} subPath={subPath} onNavigate={onNavigate} onReplace={onReplace} />;
+  return <OverviewView data={report.data} subPath={subPath} onNavigate={onNavigate} onReplace={onReplace} today={today} />;
 }
 
 export interface OverviewViewProps {
@@ -173,6 +205,8 @@ export interface OverviewViewProps {
   onNavigate?: (hash: string) => void;
   /** Called with the new hash after a change of the search or of a group. Default: `history.replaceState`. */
   onReplace?: (hash: string) => void;
+  /** The date of today as "2026-12-14" (Q16). Default: the date of the browser. */
+  today?: string;
 }
 
 /** The page "Übersicht" for loaded data. `OverviewPage` shows it. */
@@ -181,6 +215,7 @@ export function OverviewView({
   subPath,
   onNavigate = setLocationHash,
   onReplace = replaceLocationHash,
+  today,
 }: OverviewViewProps) {
   const thisYear = useMemo(() => runningYearPeriod(data.books), [data]);
   const bookedUntil = useMemo(() => lastBookedDay(data.books), [data]);
@@ -219,11 +254,18 @@ export function OverviewView({
 
   const allRows = useMemo(() => (period ? periodRows(data.books, period) : []), [data, period]);
   const items = useMemo(() => categoryItems(allRows), [allRows]);
+  // V5, V20: the months with budget entries. Without one, the page shows only the booked amounts.
+  const withBudgetMonths = useMemo(() => (period ? budgetMonths(data.books, period) : []), [data, period]);
+  const withBudget = withBudgetMonths.length > 0;
+  const budgetNote = period ? budgetMonthsText(withBudgetMonths, monthsOf(period).length) : null;
+  const search = categorySearch(withBudget);
+  // Q16: the days from the last booked day to today.
+  const staleDays = daysSinceLastBooking(bookedUntil, today ?? isoDay(new Date()));
   // The tables show the result of the last search without an error (H-32, H-33).
-  const { validQuery, queryError } = useQuerySearch(query, CATEGORY_FIELDS);
-  const found = useMemo(() => matchingAccounts(validQuery, items), [validQuery, items]);
+  const { validQuery, queryError } = useQuerySearch(query, search.fields);
+  const found = useMemo(() => matchingAccounts(validQuery, items, search.fields), [validQuery, items, search.fields]);
   const rows = useMemo(() => allRows.filter((row) => found.has(row.account)), [allRows, found]);
-  const tables = useMemo(() => (period ? overviewTables(rows, period) : null), [rows, period]);
+  const tables = useMemo(() => (period ? overviewTables(rows, period, withBudget) : null), [rows, period, withBudget]);
   // V7 to V9: with a search or a filter, the chart shows categories, else groups. It follows the
   // last valid search, as the tables do (H-33).
   const chart = useMemo(
@@ -240,7 +282,7 @@ export function OverviewView({
   // The reference of the search syntax (V31). Its first example is the placeholder (H-20b).
   const [isHelpOpen, setIsHelpOpen] = useState(false);
   const helpButtonRef = useRef<HTMLButtonElement>(null);
-  const examples = useMemo(() => syntaxExamples(CATEGORY_SEARCH, CATEGORY_FIELDS, items), [items]);
+  const examples = useMemo(() => syntaxExamples(search.config, search.fields, items), [search, items]);
   const resetFilters = () => changeQuery('');
 
   const toolbar = (
@@ -251,8 +293,8 @@ export function OverviewView({
           <EuiFieldSearch
             fullWidth
             value={query}
-            placeholder={examples[0]?.query ?? CATEGORY_SEARCH.texts.searchPlaceholder}
-            aria-label={CATEGORY_SEARCH.texts.searchPlaceholder}
+            placeholder={examples[0]?.query ?? search.config.texts.searchPlaceholder}
+            aria-label={search.config.texts.searchPlaceholder}
             onChange={(event) => changeQuery(event.target.value)}
             isInvalid={queryError !== null}
             isClearable
@@ -262,7 +304,8 @@ export function OverviewView({
       </EuiFlexItem>
       <EuiFlexItem grow={false}>
         <EuiFilterGroup>
-          {STATUS_TOGGLES.map((status) => {
+          {/* V5: without budget months, no row has a status, so the toggles do not show. */}
+          {withBudget && STATUS_TOGGLES.map((status) => {
             const isPressed = pressed.includes(status);
             return (
               <EuiFilterButton
@@ -330,6 +373,17 @@ export function OverviewView({
             : undefined
         }
       />
+      {staleDays > 0 && (
+        // Q16, ST-2: an information callout below the page header. The import is in the chat: no button.
+        <EuiPageTemplate.Section paddingSize="l" style={{ paddingBlockEnd: 0 }}>
+          <EuiCallOut
+            title={staleDataTitle(staleDays)}
+            iconType="clock"
+            text={STALE_DATA_TEXT}
+            data-test-subj="overviewStaleData"
+          />
+        </EuiPageTemplate.Section>
+      )}
       {!period || !tables || allRows.length === 0 ? (
         // ST-1, ST-2: a different period can have data, so the action selects the running year.
         // In the running year, only the chat can add a booking or a budget: no button.
@@ -360,8 +414,8 @@ export function OverviewView({
           {rows.length === 0 ? (
             // ST-2: the search and the filters remove each category. The action removes them.
             <EuiEmptyPrompt
-              title={<h2>{CATEGORY_SEARCH.texts.noResults.title}</h2>}
-              body={<p>{CATEGORY_SEARCH.texts.noResults.body}</p>}
+              title={<h2>{search.config.texts.noResults.title}</h2>}
+              body={<p>{search.config.texts.noResults.body}</p>}
               actions={<EuiButton onClick={resetFilters}>Filter zurücksetzen</EuiButton>}
             />
           ) : (
@@ -383,7 +437,7 @@ export function OverviewView({
                     </EuiText>
                   </EuiFlexItem>
                   <EuiFlexItem grow={false}>
-                    <TermsPopover label={TERMS_LABEL} items={OVERVIEW_TERMS} />
+                    <TermsPopover label={TERMS_LABEL} items={overviewTerms(withBudget)} />
                   </EuiFlexItem>
                 </EuiFlexGroup>
                 <EuiSpacer size="s" />
@@ -393,6 +447,15 @@ export function OverviewView({
                 {tables.income && tables.expenses && <EuiSpacer size="l" />}
                 {tables.expenses && (
                   <GroupedPeriodTable config={tables.expenses} collapsed={collapsed} onToggleGroup={toggleGroup} />
+                )}
+                {budgetNote && (
+                  // F-11, V20: the budget and the status use fewer months than the period.
+                  <>
+                    <EuiSpacer size="s" />
+                    <EuiText size="xs" color="subdued" data-test-subj="overviewBudgetMonths">
+                      <p>{budgetNote}</p>
+                    </EuiText>
+                  </>
                 )}
               </EuiPanel>
             </>
@@ -404,8 +467,8 @@ export function OverviewView({
       <EuiScreenReaderLive>{queryError ?? ''}</EuiScreenReaderLive>
       {isHelpOpen && (
         <SyntaxHelp
-          config={CATEGORY_SEARCH}
-          fields={CATEGORY_FIELDS}
+          config={search.config}
+          fields={search.fields}
           examples={examples}
           onClose={() => setIsHelpOpen(false)}
           triggerRef={helpButtonRef}

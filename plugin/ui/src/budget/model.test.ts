@@ -1,7 +1,19 @@
 import { describe, expect, it } from 'vitest';
 import { demoHousehold } from '../demo/haushalt';
 import type { Book, Category } from '../report/types';
-import { lastBookedDay, monthsOf, periodGroups, periodRows, runningYearPeriod, sumRows } from './model';
+import {
+  budgetMonths,
+  daysSinceLastBooking,
+  hasBudgetEntries,
+  isoDay,
+  lastBookedDay,
+  monthRuns,
+  monthsOf,
+  periodGroups,
+  periodRows,
+  runningYearPeriod,
+  sumRows,
+} from './model';
 
 const flat = (value: number): number[] => Array<number>(12).fill(value);
 
@@ -148,9 +160,10 @@ describe('periodRows: a period across 2 books', () => {
 describe('periodRows: a month without a budget', () => {
   const partBudget = [0, 400, 400, 0, 0, 0, 0, 0, 0, 0, 0, 0];
 
-  it('counts 0 as the budget of that month and keeps its booked amount', () => {
+  it('counts 0 as the budget of that month, keeps its booked amount, and leaves it out of the status (V20)', () => {
+    // Jänner has no budget entry in the book, so the status compares only Februar: 320 € of 400 €.
     const rows = periodRows([book({ categories: [{ ...food, budget: partBudget }] })], { from: '2026-01', to: '2026-02' });
-    expect(rowOf(rows, food.account)).toMatchObject({ budget: 400, booked: 770, rest: -370, status: 'over' });
+    expect(rowOf(rows, food.account)).toMatchObject({ budget: 400, booked: 770, rest: -370, status: 'in' });
     expect(rowOf(rows, food.account).months[0]).toEqual({ month: '2026-01', budget: 0, booked: 450.1 });
   });
 
@@ -258,5 +271,74 @@ describe('the period of the page', () => {
   it('is null without a book', () => {
     expect(runningYearPeriod([])).toBeNull();
     expect(lastBookedDay([])).toBeNull();
+  });
+});
+
+describe('budget months (V5, V20, ticket #206)', () => {
+  const noBudget = (category: Category): Category => ({ ...category, budget: flat(0) });
+  const fromApril = (category: Category): Category => ({
+    ...category,
+    budget: category.budget.map((value, index) => (index >= 3 ? value : 0)),
+  });
+
+  it('gives each month of the period when each month has budget entries', () => {
+    expect(budgetMonths([book()], { from: '2026-01', to: '2026-03' })).toEqual(['2026-01', '2026-02', '2026-03']);
+  });
+
+  it('gives only the months with budget entries when some months have none', () => {
+    const books = [book({ categories: [fromApril(food), fromApril(rent), noBudget(salary)] })];
+    expect(budgetMonths(books, { from: '2026-02', to: '2026-05' })).toEqual(['2026-04', '2026-05']);
+    expect(hasBudgetEntries(books, '2026-03')).toBe(false);
+    expect(hasBudgetEntries(books, '2026-04')).toBe(true);
+  });
+
+  it('gives no month for a book without a budget, and for a month without a book', () => {
+    const books = [book({ categories: [noBudget(food), noBudget(rent), noBudget(salary)] })];
+    expect(budgetMonths(books, { from: '2026-01', to: '2026-12' })).toEqual([]);
+    expect(budgetMonths([book()], { from: '2025-11', to: '2025-12' })).toEqual([]);
+  });
+
+  it('counts a budget entry of one category for the month, also a budget of another category of 0', () => {
+    const books = [book({ categories: [food, noBudget(rent), noBudget(salary)] })];
+    expect(hasBudgetEntries(books, '2026-06')).toBe(true);
+  });
+
+  it('compares the status only with the budget months, and counts each month for "Ausgegeben" and "Übrig"', () => {
+    // Jänner has no budget entry: 450 € booked there do not count for the status.
+    const books = [book({ categories: [{ ...food, budget: [0, 400, 400, 0, 0, 0, 0, 0, 0, 0, 0, 0] }, noBudget(rent), noBudget(salary)] })];
+    const row = rowOf(periodRows(books, { from: '2026-01', to: '2026-03' }), food.account);
+    expect(row).toMatchObject({ budget: 800, booked: 860, rest: -60, status: 'in' });
+  });
+
+  it('gives the status "over" when the booked amount of the budget months is above their budget', () => {
+    const books = [book({ categories: [{ ...food, budget: [0, 300, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0] }] })];
+    expect(rowOf(periodRows(books, { from: '2026-01', to: '2026-02' }), food.account).status).toBe('over');
+  });
+});
+
+describe('monthRuns', () => {
+  it('joins the months that follow each other, also across a change of the year', () => {
+    expect(monthRuns(['2026-11', '2026-12', '2027-01', '2027-04'])).toEqual([
+      { from: '2026-11', to: '2027-01' },
+      { from: '2027-04', to: '2027-04' },
+    ]);
+    expect(monthRuns([])).toEqual([]);
+  });
+});
+
+describe('old data (Q16)', () => {
+  it('counts the days from the last booked day to today', () => {
+    expect(daysSinceLastBooking('2026-12-07', '2026-12-13')).toBe(6);
+    expect(daysSinceLastBooking('2026-12-31', '2027-01-01')).toBe(1);
+  });
+
+  it('gives 0 for today equal to the last booked day, for a date before it, and without a book', () => {
+    expect(daysSinceLastBooking('2026-12-07', '2026-12-07')).toBe(0);
+    expect(daysSinceLastBooking('2026-12-07', '2026-12-01')).toBe(0);
+    expect(daysSinceLastBooking(null, '2026-12-07')).toBe(0);
+  });
+
+  it('writes the date of a day of the browser as an ISO date', () => {
+    expect(isoDay(new Date(2026, 0, 5, 23, 30))).toBe('2026-01-05');
   });
 });

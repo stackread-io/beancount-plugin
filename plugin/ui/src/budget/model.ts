@@ -10,10 +10,13 @@
 //   minus budget ("Unterschied zum Budget").
 // - status: only for an expense category. `none`: no month of the period has a budget entry
 //   ("Ohne Budget"). `over`: booked is above the budget ("Über Budget"). `in`: each other case ("Im
-//   Budget").
+//   Budget"). The status compares only the budget months of the period (V20, ticket #206).
+// - budget month: a month for which the book has budget entries (V5, V20). `hasBudgetEntries` keeps
+//   the rule in one place, so that the forecast against the active plan (#207) can replace it.
 // Rounding (F-5, rule of PT-16): a row rounds its budget and its booked amount to whole euros, and
 // `rest` and the status use the rounded values. A sum adds the rounded rows. So each sum agrees
 // with the rows that the user sees. The amounts of a month keep their cents.
+import { dayTimestamp } from '../format';
 import { bookedUntil } from '../report/model';
 import type { Book, CategoryGroup, CategoryKind } from '../report/types';
 
@@ -114,6 +117,53 @@ export function runningYearPeriod(books: Book[]): Period | null {
   return day === null ? null : { from: `${day.slice(0, 4)}-01`, to: day.slice(0, 7) };
 }
 
+/**
+ * True if the books have budget entries for the month (V20). The data of the app give each
+ * category 12 budget amounts, also 0, so a month counts as a month without budget entries when each
+ * category of the book of its year has the budget 0 in it. A month without a book has no entries.
+ * The ticket of the forecast (#207) replaces this rule with the months of the active plan.
+ */
+export function hasBudgetEntries(books: Book[], month: IsoMonth): boolean {
+  const year = Number(month.slice(0, 4));
+  const index = Number(month.slice(5, 7)) - 1;
+  return books.some(
+    (book) => book.year === year && book.categories.some((category) => (category.budget[index] ?? 0) !== 0),
+  );
+}
+
+/** The months of the period with budget entries, in their order (V5, V20). */
+export function budgetMonths(books: Book[], period: Period): IsoMonth[] {
+  return monthsOf(period).filter((month) => hasBudgetEntries(books, month));
+}
+
+/**
+ * The months as runs of months that follow each other: ["2027-01", "2027-02", "2027-05"] gives
+ * [{from: "2027-01", to: "2027-02"}, {from: "2027-05", to: "2027-05"}].
+ */
+export function monthRuns(months: IsoMonth[]): Period[] {
+  const runs: Period[] = [];
+  for (const month of months) {
+    const last = runs[runs.length - 1];
+    if (last && monthsOf({ from: last.to, to: month }).length === 2) last.to = month;
+    else runs.push({ from: month, to: month });
+  }
+  return runs;
+}
+
+/** The date of a day in the time zone of the browser as "2026-12-14". */
+export function isoDay(date: Date): string {
+  return `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}-${String(date.getDate()).padStart(2, '0')}`;
+}
+
+/**
+ * The number of days from the last booked day to today (Q16). 0 when today is that day or before
+ * it, or without a last booked day.
+ */
+export function daysSinceLastBooking(lastBooked: string | null, today: string): number {
+  if (lastBooked === null) return 0;
+  return Math.max(0, Math.round((dayTimestamp(today) - dayTimestamp(lastBooked)) / 86_400_000));
+}
+
 function restOf(kind: CategoryKind, budget: number, booked: number): number {
   return (kind === 'expense' ? budget - booked : booked - budget) + 0;
 }
@@ -128,6 +178,8 @@ function statusOf(kind: CategoryKind, hasBudget: boolean, budget: number, booked
 /**
  * One row for each category that has a budget or a booked amount in the period.
  * - A month counts with the book of its year. A month without a book counts 0.
+ * - The status compares the budget with the booked amount of the budget months only
+ *   (`hasBudgetEntries`, V20). "Ausgegeben" and "Übrig" count each month of the period.
  * - A transaction counts when its date is in the period, in the year of its book and not after
  *   the last booked day of that book.
  * - A category of more than one book is one row. The newest book gives its label and its group.
@@ -169,12 +221,16 @@ export function periodRows(books: Book[], period: Period): PeriodRow[] {
     }
   }
   const result = [...rows.values()].filter((row) => row.months.some((cell) => cell.budget !== 0 || cell.booked !== 0));
+  const withBudget = new Set(months.filter((month) => hasBudgetEntries(books, month)));
   for (const row of result) {
     row.months = row.months.map((cell) => ({ month: cell.month, budget: cents(cell.budget), booked: cents(cell.booked) }));
     row.budget = euros(row.months.reduce((total, cell) => total + cell.budget, 0));
     row.booked = euros(row.months.reduce((total, cell) => total + cell.booked, 0));
     row.rest = restOf(row.kind, row.budget, row.booked);
-    row.status = statusOf(row.kind, row.months.some((cell) => cell.budget !== 0), row.budget, row.booked);
+    const bookedInBudgetMonths = euros(
+      row.months.filter((cell) => withBudget.has(cell.month)).reduce((total, cell) => total + cell.booked, 0),
+    );
+    row.status = statusOf(row.kind, row.months.some((cell) => cell.budget !== 0), row.budget, bookedInBudgetMonths);
   }
   return result.sort(
     (a, b) =>

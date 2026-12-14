@@ -313,8 +313,10 @@ expenses of each month, the budget, the list of all transactions.
 The plugin has a second entry point to the book: the page "Haushaltsbuch" in your browser. The
 chat and the page are equal. They read the same book with the same tools, and you can use them
 side by side. The page opens with "Übersicht": your categories by group, each with its budget, the
-spent amount and the remaining amount of the running year. Select the period next to the title to
-show other months, for example "Letztes Jahr". The page also has the report
+spent amount and the remaining amount of the running year. Without a budget, it shows only the
+spent amount. Select the period next to the title to show other months, for example "Letztes
+Jahr". If your last booking is older than today, a note at the top tells how many days ago it was.
+Then import a bank statement in the chat. The page also has the report
 "Jahresbericht", the list of transactions "Journal" and the list "Regeln". Each other link of its
 menu shows "… ist noch nicht verfügbar": a later version of the plugin adds that page.
 

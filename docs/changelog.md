@@ -44,6 +44,12 @@ The changes of the plugin that you can see, for each release. The newest release
   group. With a search or a filter, the chart shows the categories of the result, at most the 5
   largest. A period of 1 month has no chart. See
   [The page in the browser](learn.md#the-page-in-the-browser).
+- The page "Übersicht" without a budget: a period without months with a budget shows only the
+  booked amounts, without the columns "Budget", "Übrig" and "Status". If only some months of the
+  period have a budget, a line under the tables names these months, and the status counts only
+  them. See [The page in the browser](learn.md#the-page-in-the-browser).
+- A note on the page "Übersicht" when your last booking is older than today: it tells how many
+  days ago it was. See [The page in the browser](learn.md#the-page-in-the-browser).
 
 ### Changed
 
