@@ -143,6 +143,6 @@ These rules apply to a search field that reads conditions in the form `feld:wert
   count line: "1–3 von 3 Buchungen, Ergebnis der letzten gültigen Suche" (FL-9, TB-2).
 - **H-34** Keep the text as the user typed it. A control that changes the search, for example a
   filter button, changes only the condition of its field: `status:offen`,
-  `status:(offen ODER neu)`. A typed condition marks the control (FL-9). Give the link
+  `status:(offen ODER neu)`. A typed condition marks the control (FL-9). Give the button
   "Suchsyntax anzeigen" under the field (H-21). Its reference lists the fields of this list with
   type and format, the operators and examples from the data of the list (H-22).

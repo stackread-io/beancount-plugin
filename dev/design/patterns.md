@@ -32,8 +32,7 @@ PT-7 to PT-13 are reusable components in the package [`plugin/ui/`](../../plugin
 [ADR 0007](../adr/0007-report-in-plugin-ui.md)). PT-7 to PT-13 are built. The lists of PT-2, PT-4,
 PT-5 and PT-6 use PT-10.
 PT-16 is not built: the tickets of spec #132 build it
-([ADR 0014](../adr/0014-budget-pages-grouped-period-table-and-forecast.md)). The pattern
-numbers 14 and 15 are not in this catalog: the open spec branches of specs #133 and #134 use them.
+([ADR 0014](../adr/0014-budget-pages-grouped-period-table-and-forecast.md)).
 The reference IDs are in [`references.md`](references.md). They show where an earlier run saw the
 pattern. They are examples, not a model to copy.
 
@@ -193,7 +192,7 @@ filters, statuses and actions.
   1. Toolbar: search field, filter buttons with the count of options, "Filter zurücksetzen" when
      the search is not empty (FL-9), "Spalten auswählen". The search field reads the search syntax
      `feld:wert`, for example `empfänger:supermarkt betrag<-50` (H-28 to H-34,
-     [ADR 0009](../adr/0009-list-query-syntax.md)). Under the field, the link "Suchsyntax
+     [ADR 0009](../adr/0009-list-query-syntax.md)). Under the field, the button "Suchsyntax
      anzeigen" opens the syntax reference in a push flyout (H-21). `ListPage` keeps the search
      text in the URL hash (`#buchungen?q=…`, PG-3; see
      [`plugin/ui/README.md`](../../plugin/ui/README.md#search-text-in-the-url)).
@@ -334,28 +333,33 @@ state up to the last booked day, and a forecast that adds the amounts of the act
      on the right side (PG-1, FL-8). The period control is a button with the period as text. It
      opens a popover with ranges and the fields "Erster Monat" and "Letzter Monat". No primary
      action when the page does not write (ST-2).
-  2. Search with a filter group: the search field of PT-10 (`querySyntax.ts`, H-28 to H-34) and,
+  2. Optional blocks, directly below the page header: in the forecast mode, a block that tells
+     the plan that the forecast uses, with a link to the plan. Then the information callouts, for
+     example for data that are older than today or for a period without a plan.
+  3. Search with a filter group: the search field of PT-10 (`querySyntax.ts`, H-28 to H-34) and,
      under it, the button "Suchsyntax anzeigen" (H-21). Next to the field, one filter group:
      toggles for a status, for example "Über Budget (5)" and "Ohne Budget", and a menu for the
      groups. Each filter writes one clause into the search text and removes it again (H-34). The
      toolbar has no button "Filter zurücksetzen" (FL-9). The search is above the chart and the
      table, because it controls both.
-  3. Line chart in its own panel (PT-12): the booked amount of each month. Without a search: one
+  4. Line chart in its own panel (PT-12): the booked amount of each month. Without a search: one
      line for each group. With a search or a filter: one line for each category of the result, 5
      at maximum (BU-1). The title then tells that the chart shows the 5 largest categories (D-7).
      No budget lines. No chart for a period of 1 month. In the forecast mode, the expected part of
      a line is dashed and has its own name in the legend (D-37).
-  4. Count line and legend: "18 Kategorien in 4 Gruppen" (TB-2) and the link "Begriffe anzeigen"
+  5. Count line and legend: "18 Kategorien in 4 Gruppen" (TB-2) and the link "Begriffe anzeigen"
      (H-25 to H-27).
-  5. Two tables in one panel, with aligned columns. The first table has the income, with its own
+  6. Two tables in one panel, with aligned columns. The first table has the income, with its own
      column titles (F-3). The second table has the expense groups and the footer row "Summe
-     Ausgaben" (PG-8). All rows are on one page (PG-13).
-  6. Group row: a button that collapses the group, the group name, the count of its categories
+     Ausgaben" (PG-8). All rows are on one page (PG-13). Two tables and a footer for the expenses
+     only are an exception to PG-13, which asks for one grid with one footer row "Summe" (V3 of
+     ADR 0014): a sum of income and expenses has no meaning.
+  7. Group row: a button that collapses the group, the group name, the count of its categories
      "(5)", the sums of the group and the count of its categories over the budget, for example
      "2 über Budget". The button has `aria-expanded` and a label that names the action: "Gruppe
      Fixkosten einklappen", "Gruppe Fixkosten ausklappen" (A-11, A-12).
-  7. Text line under the tables, if a column does not count each month of the period.
-  8. Empty state in place of the tables (ST-1, ST-2): no data for the period, or no result of the
+  8. Text line under the tables, if a column does not count each month of the period.
+  9. Empty state in place of the tables (ST-1, ST-2): no data for the period, or no result of the
      search. The empty state "no result" has the action "Filter zurücksetzen" (FL-9).
 - **Marks:** a category over its budget has a warning badge with a warning icon, the text "Über
   Budget" and a tooltip that tells the next step (E-20, HS-3). A category without budget entries
