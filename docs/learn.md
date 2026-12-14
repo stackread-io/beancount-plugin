@@ -312,8 +312,8 @@ expenses of each month, the budget, the list of all transactions.
 
 The plugin has a second entry point to the book: the page "Haushaltsbuch" in your browser. The
 chat and the page are equal. They read the same book with the same tools, and you can use them
-side by side. The page has the report "Jahresbericht", the list of all entries "Journal", the
-events "Ereignisse" and the list "Regeln". Each other link of its menu shows "… ist noch nicht verfügbar": a later version of
+side by side. The page has the report "Jahresbericht", the accounts with their balances "Kontenplan", the list
+of all entries "Journal", the events "Ereignisse" and the list "Regeln". Each other link of its menu shows "… ist noch nicht verfügbar": a later version of
 the plugin adds that page.
 
 Type [`/beancount:report`](reference/commands/report.md) in the chat. The browser opens the page

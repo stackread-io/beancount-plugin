@@ -228,6 +228,24 @@ describe('App "Haushaltsbuch": pages', () => {
     expect(resolveHash('#konten/xyz')).toMatchObject({ link: undefined, hasPage: false });
   });
 
+  it('shows the chart of accounts at "#konten/kontenplan", with the link "Kontenplan" as the current page', async () => {
+    renderApp('#konten/kontenplan');
+    expect(screen.getByRole('heading', { name: 'Kontenplan', level: 1 })).toBeInTheDocument();
+    expect(currentLinks()).toEqual(['Kontenplan']);
+    expect(await screen.findByRole('treegrid', { name: 'Kontenplan' })).toBeInTheDocument();
+    expect(screen.queryByText(/^Bis dahin/)).toBeNull();
+  });
+
+  it('gives the page "Kontenplan" the selected account below it, and keeps "Kontenplan" current', async () => {
+    const kontenplan = { link: { label: 'Kontenplan' }, page: '#konten/kontenplan', hasPage: true };
+    expect(resolveHash('#konten/kontenplan')).toMatchObject({ ...kontenplan, subPath: undefined });
+    expect(resolveHash('#konten/kontenplan/Assets:Bank:Giro?q=miete')).toMatchObject({ ...kontenplan, subPath: 'Assets:Bank:Giro?q=miete' });
+    expect(resolveHash('#konten/kontenplanx')).toMatchObject({ link: undefined, hasPage: false });
+    renderApp('#konten/kontenplan/Assets:Bank:Giro');
+    expect(currentLinks()).toEqual(['Kontenplan']);
+    expect(await screen.findByRole('heading', { name: 'Giro', level: 2 })).toBeInTheDocument();
+  });
+
   it('finds the link and the page of a hash', () => {
     expect(resolveHash('#regeln')).toMatchObject({ link: { label: 'Regeln' }, hasPage: true });
     expect(resolveHash('#bericht/einnahmen?jahr=2025')).toMatchObject({
@@ -352,13 +370,6 @@ const PLANNED: Array<[label: string, hash: string, shows: string, untilThen: str
     'Bis dahin zeigt der Jahresbericht die Prognose.',
   ],
   [
-    'Kontenplan',
-    '#konten/kontenplan',
-    'Diese Seite zeigt alle Konten mit ihrem Saldo.',
-    'Bis dahin zeigst du die Konten im Chat mit /beancount:status an.',
-    '/beancount:status',
-  ],
-  [
     'Neuer Plan',
     '#plan/neu',
     'Auf dieser Seite legst du einen Plan für ein Ziel an.',
@@ -396,7 +407,7 @@ describe('App "Haushaltsbuch": pages that a later spec builds (ST-1, CR-10)', ()
 
   it('has one entry for each link of the menu without a page, and for no other hash', () => {
     const withoutPage = LINKS.map(([, hash]) => hash).filter((hash) => !resolveHash(hash).hasPage);
-    expect(withoutPage).toHaveLength(7);
+    expect(withoutPage).toHaveLength(6);
     expect(Object.keys(plannedPages).sort()).toEqual([...withoutPage].sort());
     expect(PLANNED.map(([, hash]) => hash).sort()).toEqual([...withoutPage].sort());
   });
@@ -444,9 +455,9 @@ describe('App "Haushaltsbuch": pages that a later spec builds (ST-1, CR-10)', ()
   });
 
   it('keeps the page when the hash has a query', () => {
-    renderApp('#konten/kontenplan?jahr=2026');
-    expect(screen.getByRole('heading', { name: 'Kontenplan ist noch nicht verfügbar', level: 2 })).toBeInTheDocument();
-    expect(currentLinks()).toEqual(['Kontenplan']);
+    renderApp('#plan/aktiv?jahr=2026');
+    expect(screen.getByRole('heading', { name: 'Aktiver Plan ist noch nicht verfügbar', level: 2 })).toBeInTheDocument();
+    expect(currentLinks()).toEqual(['Aktiver Plan']);
   });
 
   it('follows the rules of the language standard in each text (CR-3, L-9, L-11, L-22, V-1)', () => {
@@ -477,7 +488,7 @@ describe('App "Haushaltsbuch": pages that a later spec builds (ST-1, CR-10)', ()
     const commands = Object.values(plannedPages).flatMap((page) =>
       page.sentences.flatMap((sentence) => sentence.flatMap((part) => (typeof part === 'string' ? [] : [part.command]))),
     );
-    expect(commands.sort()).toEqual(['/beancount:location', '/beancount:status']);
+    expect(commands.sort()).toEqual(['/beancount:location']);
   });
 });
 

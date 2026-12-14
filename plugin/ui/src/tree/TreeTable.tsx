@@ -142,6 +142,12 @@ export function TreeTable({ rows, texts, selectedId, rowHref, onSelect }: TreeTa
 
   const visible = useMemo(() => visibleRows(rows, collapsed), [rows, collapsed]);
   const has = (id: string | undefined) => id !== undefined && visible.some((item) => item.row.id === id);
+  // CR-4: the line of the selection stays visible. When the user closes a row above the selected
+  // row, the closed row that hides it gets the line.
+  const lineId =
+    selectedId === undefined || has(selectedId)
+      ? selectedId
+      : [...ancestorIds(rows, selectedId)].reverse().find((id) => has(id));
   // N-5: one tab stop: the row that had the focus last, or the selected row, or the first row.
   const tabStopId = has(focusedId) ? focusedId : has(selectedId) ? selectedId : visible[0]?.row.id;
 
@@ -278,9 +284,9 @@ export function TreeTable({ rows, texts, selectedId, rowHref, onSelect }: TreeTa
                   mobileOptions={{ header: texts.nameColumn }}
                   style={{ position: 'relative' }}
                 >
-                  {/* CR-4: a line at the start of the selected row. A border also shows when the
-                      system forces its colors; a background does not. */}
-                  {selected && (
+                  {/* CR-4: a line at the start of the selected row, or of the closed row above it. A
+                      border also shows when the system forces its colors; a background does not. */}
+                  {row.id === lineId && (
                     <span
                       aria-hidden="true"
                       data-test-subj="treeTableSelectedLine"

@@ -304,6 +304,17 @@ describe('TreeTable (PT-14)', () => {
     expect(row('Girokonto')).toHaveAttribute('aria-current', 'true');
   });
 
+  it('moves the line of the selection to the closed row that hides the selected row (CR-4)', async () => {
+    const user = userEvent.setup();
+    renderTree({ selectedId: 'giro' });
+    await user.click(screen.getByRole('button', { name: 'Bank zuklappen' }));
+    expect(subject('treeTableSelectedLine', row('Bank'))).toHaveLength(1);
+    expect(row('Bank')).not.toHaveAttribute('aria-current');
+    await user.click(screen.getByRole('button', { name: 'Konten zuklappen' }));
+    expect(subject('treeTableSelectedLine', row('Konten'))).toHaveLength(1);
+    expect(subject('treeTableSelectedLine')).toHaveLength(1);
+  });
+
   it('shows the focus on the row for the keyboard (PG-12)', () => {
     renderTree();
     const first = row('Konten');
