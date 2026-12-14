@@ -1,6 +1,6 @@
 # MCP tools
 
-The MCP server of the plugin has 28 tools. Claude calls them for you. You select a command or
+The MCP server of the plugin has 30 tools. Claude calls them for you. You select a command or
 ask in your own words. You do not call a tool yourself.
 
 Each tool that changes the book first checks the result with `bean-check`. If the check fails,
@@ -30,6 +30,8 @@ the book does not change. If it passes, git records the change as a commit. Conc
 | Rules | [`list_rules`](#list_rules) | No |
 | Rules | [`add_rule`](#add_rule) | Yes |
 | Rules | [`remove_rule`](#remove_rule) | Yes |
+| Debts | [`list_debts`](#list_debts) | No |
+| Debts | [`set_debt_data`](#set_debt_data) | The first call: no. The second call: yes. |
 | Plan drafts | [`list_plan_drafts`](#list_plan_drafts) | No |
 | Plan drafts | [`get_plan_draft`](#get_plan_draft) | No |
 | Plan drafts | [`save_plan_proposal`](#save_plan_proposal) | No. It writes a draft to `<book>/.plugin/plans/`. A book without the ignore rule for `.plugin/` gets one commit that adds the rule. |
@@ -436,6 +438,70 @@ A rule in a different file of the book is named, not removed. Remove it in that 
 Error: no rule with this kind and pattern is in the book.
 
 Concept: [Categorisation rules](../learn.md#categorisation-rules)
+
+## `list_debts`
+
+Lists each debt of the book with its balance, its interest rate and its minimum payment. A debt
+is an open account below `Liabilities` that owes an amount today. An account with a balance of 0
+is not in the list.
+
+No parameters.
+
+Returns JSON. `as_of` is the date of the balances: today. `debts` has one item for each
+debt:
+
+| Field | Meaning |
+| --- | --- |
+| `account` | The account, for example `Liabilities:Bank:Kredit`. |
+| `name` | The short name of the account, for example `Kredit`. |
+| `balance`, `currency` | The amount that the account owes, as a positive number, in the currency of the account. If the account owes nothing in that currency: the first currency in which it owes an amount. |
+| `interest_rate` | The interest rate of a year in percent. `null` if the book does not have it. |
+| `minimum_payment` | The minimum payment of a month. `null` if the book does not have it. |
+| `missing` | The values that the book does not have: `interest_rate`, `minimum_payment`. |
+| `text` | The balance and the two values in the German format, for example `4,5 % pro Jahr`. |
+| `problems` | Only if a value in the book is not usable, for example text in place of a number. The tool handles such a value as missing. |
+| `other_currencies` | Only if the account also has a balance in a different currency. The tool does not add it to `balance`. |
+
+`message` is a summary in German. Claude asks you for a missing value and writes it with
+[`set_debt_data`](#set_debt_data).
+
+Concept: [Beancount does the bookkeeping, not the LLM](../learn.md#beancount-does-the-bookkeeping-not-the-llm)
+
+## `set_debt_data`
+
+Sets the interest rate and the minimum payment of one debt. The tool needs two calls. The first
+call shows the change and writes nothing. The second call writes the change as one commit.
+
+| Parameter | Meaning | Default |
+| --- | --- | --- |
+| `account` | The account of the debt, for example `Liabilities:Bank:Kredit`. It must be an open account below `Liabilities`. An account with a balance of 0 is accepted: the preview tells that it owes nothing today. | Required in the first call |
+| `interest_rate` | The interest rate of a year in percent, from 0 to 100, with 2 decimal places at maximum. For example `4,5`. | Empty: the value does not change |
+| `minimum_payment` | The minimum payment of a month in the currency of the account, 0 or more, with 2 decimal places at maximum. For example `150`. | Empty: the value does not change |
+| `proposal_id` | The id (`dbt_…`) from the first call. Give only this parameter in the second call. | None |
+
+The first call needs one value or both values. A comma or a point is the decimal sign. It returns
+JSON with a `proposal_id`, the `changes`, the `open` entry before and after the change
+(`entry_before`, `entry_after`) and a `message` in German. Claude shows you the message and waits
+for your answer.
+
+The second call writes the values as metadata of the `open` entry of the account:
+
+```beancount
+2024-01-01 open Liabilities:Bank:Kredit EUR
+  zinssatz: 4.5
+  mindestrate: 150.00
+```
+
+It returns JSON with the commit and the two values of the account. To remove the values again,
+undo the commit with [`revert`](#revert).
+
+Errors: an interest rate below 0 or above 100; a minimum payment below 0; a value that is not a
+number, has more than 2 decimal places or has a different unit; no value; an account that is not an open account below
+`Liabilities`; an `open` entry in a file outside the folder of the book; an unknown `proposal_id`
+or one that the tool already wrote; an `open` entry that changed after the first call;
+`bean-check` rejects the result. After an error, the book does not change.
+
+Concept: [Proposal and preview](../learn.md#proposal-and-preview)
 
 ## `list_plan_drafts`
 
