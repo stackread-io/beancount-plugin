@@ -195,3 +195,15 @@ def test_all_checks_the_skills_of_the_plugin():
     files = {p.relative_to(ROOT).as_posix() for p in checker._default_files()}
     assert "plugin/skills/debt-plan/SKILL.md" in files
     assert "plugin/skills/beancount-accounting/SKILL.md" in files
+
+
+def test_markdown_reads_an_indented_block_and_skips_a_block_with_a_different_language(tmp_path):
+    source = (
+        "1. A step:\n\n"
+        "    ```text title=example\n    Saldo im Januar\n    ```\n\n"
+        "```c++\nJanuar\n```\n\n"
+        "```text\nDaten erfolgreich gespeichert\n```\n"
+    )
+    path = tmp_path / "guide.md"
+    path.write_text(source, encoding="utf-8")
+    assert [(f.line, f.rule) for f in checker.check_file(path, path.name)] == [(4, "L-1"), (12, "W-33")]

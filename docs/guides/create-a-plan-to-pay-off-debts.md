@@ -24,6 +24,10 @@ advice on credit products, refinancing offers, investments or taxes.
    Ich will in 2 Jahren schuldenfrei sein.
    ```
 
+   You can also write the goal on a draft of a plan in the app. Then Claude asks its questions
+   on the draft, and you answer there. Type
+   [`/beancount:inbox`](../reference/commands/inbox.md) in the chat after each message that you
+   write on the draft.
 2. If the book does not have the interest rate or the minimum payment of a debt, Claude asks for
    them. Give the two values. Claude shows a preview. Confirm it, and Claude writes the values
    into the book.
@@ -31,10 +35,11 @@ advice on credit products, refinancing offers, investments or taxes.
    numbered answers. The answer that Claude recommends is first. Answer with the number or in
    your own words. The questions are:
     - Are the debts of the book all debts that you want to pay?
-    - By which month do you want to pay them? Claude asks this only if your goal has no date.
     - Where can extra money come from: the surplus of a month, the amount that you save, or
       expenses that you can lower?
     - Does the plan leave money for expenses that do not come each month, for example a holiday?
+    - By which month do you want to pay the debts? Claude asks this only if your goal has no
+      date.
 4. Read the proposal. It tells the payment of a month, the month of the goal, the extra amount
    and its sources, the debt that the plan pays first, and the interest until the goal. If the
    numbers do not reach your month, the proposal tells the earliest month and is the plan for
@@ -52,10 +57,6 @@ than one draft.
 After the approval, the plan is the budget of the book from the first day of the next month.
 The book has one new change for the approval.
 [Undo a change](undo-a-change.md) tells how to take it back.
-
-If you wrote the goal on a draft in the app and not in the chat, Claude asks its questions on
-the draft. Type [`/beancount:inbox`](../reference/commands/inbox.md) in the chat after each
-message that you write on the draft.
 
 Details for the curious (MCP tools): [`list_debts`](../reference/mcp-tools.md#list_debts),
 [`set_debt_data`](../reference/mcp-tools.md#set_debt_data),

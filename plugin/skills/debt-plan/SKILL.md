@@ -1,6 +1,6 @@
 ---
 name: debt-plan
-description: Steps for a plan that pays off debts by a date, with the numbers of the Beancount book - which questions to ask the user, which tools calculate and store the plan, what the answer tells. Use when the user states a goal about debts, a credit or loan ("Kredit"), a credit card ("Kreditkarte") or wants to be free of debt ("schuldenfrei"), in the chat or in a task of `/beancount:inbox`.
+description: Steps for a plan that pays off debts by a date, with the numbers of the Beancount book - which questions to ask the user, which tools calculate and store the plan, what the answer tells. Use when the user states a goal about debts, a credit or loan ("Kredit"), a credit card ("Kreditkarte") or wants to be free of debt ("schuldenfrei"), in the chat or in a task of `/beancount:inbox`. Read it also for a plan with a different goal, for example to save an amount: it tells what to answer.
 ---
 
 # Lead a plan to pay off debts
@@ -12,8 +12,10 @@ no budget. Only an approval of the user makes it the budget of the book.
 ## Rules
 
 - **The tools calculate.** Take each amount, each month and each sum from the result of a tool.
-  Do not add, multiply or estimate an amount yourself. You change only the format: `1234.50`
-  becomes "1.234,50 €", `2027-01` becomes "Jänner 2027", `6.0` becomes "6,0 %".
+  Do not add, multiply or estimate an amount yourself. Use the text that a tool gives where one
+  exists: the `text` of a debt in `list_debts`, the `message` of each result. Only a value
+  without a text gets its format from you: `1234.50` becomes "1.234,50 €", `2027-01` becomes
+  "Jänner 2027", `6.0` becomes "6,0 %".
 - **One question for each message.** Give at most 3 numbered answers. Put the answer that you
   recommend first and write "(empfohlen)" after it. The user can always answer in own words.
 - **Do not ask what you know.** Read the messages of the user first. Do not ask for a fact that
@@ -34,6 +36,7 @@ Find out first how the user works. The steps are the same. The place of a questi
 | You know it because | The command `/beancount:inbox` gave you a task with a `draft_id`. | The user wrote the goal in the chat. |
 | The facts that you have | The chat of the draft: `get_plan_draft`. It has the goal, your earlier questions and the answers of the user. | The conversation. |
 | A question | Call `ask_plan_question` with the `draft_id`, the question as `text` and the answers as `answers`. Write no number into an answer: the page numbers the answers. Then stop. Go back to the command: it calls `complete_claude_task`. The answer of the user comes as a new task. | Write the question as a chat answer, with a numbered list. Wait for the answer. |
+| A message that is not a question, for example "the book has no debt" or the answer of [Limit of the plan](#limit-of-the-plan) | Call `ask_plan_question` with the `draft_id`, the message as `text` and no `answers`. Then stop, as after a question. A task without a message of yours on the draft cannot be completed. | Write the message as a chat answer. |
 | The proposal | `save_plan_proposal` with the `draft_id` of the task. | `save_plan_proposal` with an empty `draft_id` and a `name`, for example "Schuldenfrei bis Dezember 2028". |
 
 On the page, each task continues the work at the first step that has no answer yet. Read the
@@ -67,7 +70,7 @@ Call `list_debts`. A plan needs the interest rate and the minimum payment of eac
   `message` of the preview and ask:
 
   ```text
-  Vorschau für Kreditkarte, noch nichts geschrieben: Zinssatz 12,0 % pro Jahr, Mindestrate 50,00 € pro Monat. Soll ich die Werte ins Haushaltsbuch schreiben?
+  Vorschau für Kreditkarte, noch nichts geschrieben: Zinssatz 12,0 % pro Jahr (bisher: fehlt), Mindestrate 50,00 € pro Monat (bisher: fehlt). Soll ich die Werte ins Haushaltsbuch schreiben?
 
   1. Werte speichern (empfohlen)
   2. Werte ändern
@@ -101,37 +104,26 @@ Im Haushaltsbuch stehen 2 Schulden: Kredit mit 6.000,00 € und Kreditkarte mit
 
 **Done when:** the user confirmed the list of debts.
 
-### 4. Find the accounts and the date
+### 4. Find the saving accounts and read the usual month
 
 1. Call `list_accounts`. Select the accounts below `Assets` that the user saves to, for example
    "Sparkonto" or "Bausparer". These are the saving accounts. Give them as `saving_accounts` in
    **each** call of `plan_debt_payoff`, also when the plan does not use the saving amount.
    Without them, the tool counts the money that the user saves as free money.
-2. If a message of the user gives a date, the month of the goal is that month. Count a period
-   such as "in 2 Jahren" from the current month: in December 2026, the goal is `2028-12`.
-3. If no message gives a date, let the tool find two possible months. Call `plan_debt_payoff`
-   two times with the month after the current month as `goal_month`: one time with
-   `surplus_share=50`, one time with `surplus_share=100`. Each result has `reachable: false` and
-   the earliest month in `goal_month`. Ask with these two months:
+2. Find the month of the goal in the messages of the user. Count a period such as "in 2 Jahren"
+   from the current month: in December 2026, the goal is `2028-12`. If no message gives a date,
+   use the month after the current month for the calls of steps 4 to 6. Step 7 asks for the date.
+3. Call `plan_debt_payoff` with this `goal_month`, the `saving_accounts` and `surplus_share=100`.
+   This call only reads the usual month for the questions: do not store its plan and do not
+   tell its payment. Keep `usual_month` of the result.
 
-   ```text
-   Bis wann willst du schuldenfrei sein? Die Monate unten hat das Plugin mit deinem üblichen Monat gerechnet. Du kannst auch einen späteren Monat schreiben.
-
-   1. Bis Februar 2028: mit der Hälfte vom Überschuss, der Rest bleibt als Reserve (empfohlen)
-   2. Bis August 2027: mit dem ganzen Überschuss
-   ```
-
-   If the two months are the same, give only the first answer.
-
-**Done when:** you have the saving accounts and a month of the goal in the form `YYYY-MM`.
+**Done when:** you have the saving accounts and `usual_month`.
 
 ### 5. Ask where extra money can come from
 
 The plan can take extra money from 3 sources. Each source is off until the user allows it.
-Take the amounts for the question from `usual_month` of a result of `plan_debt_payoff`
-(`income`, `expenses` and the `categories`). If you have no result yet, call `plan_debt_payoff`
-with the `goal_month`, the `saving_accounts` and `surplus_share=100`. This call only reads the
-usual month: do not store its plan.
+Take the amounts for the question from `usual_month` (`income`, `expenses` and the
+`categories`).
 
 - The surplus: the income minus the expenses of a usual month.
 - The saving amount: the deposits to the saving accounts.
@@ -140,10 +132,10 @@ usual month: do not store its plan.
   `usual_month.categories` with the kind `expense`.
 
 Name the saving accounts and the variable categories in the question, so that the user can
-correct them:
+correct them. Tell what the usual month and the surplus are:
 
 ```text
-Woher darf zusätzliches Geld für die Schulden kommen? Du sparst im üblichen Monat 200,00 € auf das Sparkonto. Variable Ausgaben sind bei dir Lebensmittel mit 440,00 € und Freizeit mit 210,00 €.
+Woher darf zusätzliches Geld für die Schulden kommen? Im Durchschnitt der letzten 3 Monate hast du 2.800,00 € eingenommen und 2.000,00 € ausgegeben. Der Rest ist dein Überschuss. Du sparst pro Monat 200,00 € auf das Sparkonto. Variable Ausgaben sind bei dir Lebensmittel mit 440,00 € und Freizeit mit 210,00 €.
 
 1. Nur aus dem Überschuss (empfohlen)
 2. Aus dem Überschuss und bis zur Hälfte vom Sparbetrag
@@ -183,9 +175,28 @@ not in the plan. The user still must pay them, and the money comes from the surp
 
 **Done when:** you have the value of `surplus_share`.
 
-### 7. Calculate the plan
+### 7. Ask for the date, if no message gives one
 
-Call `plan_debt_payoff` with the `goal_month`, the shares and the accounts of steps 4 to 6. Keep
+If a message of the user gives the date, do not ask.
+
+Otherwise let the tool find the earliest month. Call `plan_debt_payoff` with the month after the
+current month as `goal_month` and with the shares and the accounts of steps 4 to 6. The
+`goal_month` of the result is the earliest month that the allowed amounts reach. If the tool
+refuses the call, go to the refusals of step 8. Ask with this month and with the month one year
+later:
+
+```text
+Bis wann willst du schuldenfrei sein? Mit den Beträgen, die du erlaubt hast, ist Februar 2028 der früheste Monat. Du kannst auch einen anderen Monat schreiben.
+
+1. Bis Februar 2028: so früh wie möglich, das kostet am wenigsten Zinsen (empfohlen)
+2. Bis Februar 2029: ein Jahr später, mit einer kleineren Rate pro Monat
+```
+
+**Done when:** you have the month of the goal in the form `YYYY-MM`.
+
+### 8. Calculate the plan
+
+Call `plan_debt_payoff` with the `goal_month`, the shares and the accounts of steps 4 to 7. Keep
 the `order` at `highest_rate`: this order costs the least interest. Use `smallest_balance` only
 if the user asks to pay the smallest debt first.
 
@@ -203,17 +214,19 @@ if the user asks to pay the smallest debt first.
 
 **Done when:** you have a result with `amounts`.
 
-### 8. Store the proposal
+### 9. Store the proposal
 
 Call `save_plan_proposal`:
 
 - `proposal.goal_kind`: `schulden`.
 - `proposal.goal_text`: the first message of the user, word for word.
 - `proposal.first_month`, `proposal.goal_month`, `proposal.reachable`, `proposal.amounts`: the
-  values of the result of step 7, without a change.
+  values of the result of step 8, without a change.
 - `answer`: the answer text. See below.
 
-The answer text tells these facts, in this order. Each number is from the result of step 7.
+The answer text tells these facts, in this order. Each number is from the result of step 8. Start from the `message` of the result:
+it has the facts 1, 2, 3 and 5 in the right format. Write plain sentences without Markdown: the
+page shows the text as it is.
 
 1. The payment of a month (`payment`) and the month of the goal (`goal_month`). If `reachable`
    is `false`: first the month that is not reachable (`wanted_month`), then the earliest month.
@@ -228,45 +241,32 @@ The answer text tells these facts, in this order. Each number is from the result
 A goal that the plan reaches:
 
 ```text
-Mit 350,00 € pro Monat bist du im Dezember 2028 schuldenfrei. Der Plan gilt ab Jänner 2027.
-
-- Das sind 150,00 € mehr als in einem üblichen Monat. Der Betrag kommt aus dem Überschuss.
-- Zuerst zahlt der Plan die Kreditkarte ab: Sie hat mit 12,0 % den höchsten Zinssatz. Danach geht ihre Rate an den Kredit.
-- Zinsen bis zum Ziel: 543,69 €.
-- Nicht im Plan, weil sie nicht jeden Monat kommen: Urlaub und Bonus.
-
-Der Plan rechnet mit den Zahlen deines Haushaltsbuchs. Er ist keine Finanzberatung. Prüf die Beträge vor der Freigabe.
+Mit 350,00 € pro Monat bist du im Dezember 2028 schuldenfrei. Der Plan gilt ab Jänner 2027. Das sind 150,00 € mehr als in einem üblichen Monat, der Betrag kommt aus dem Überschuss. Zuerst zahlt der Plan die Kreditkarte ab, weil sie mit 12,0 % den höchsten Zinssatz hat. Danach geht ihre Rate an den Kredit. Zinsen bis zum Ziel: 543,69 €. Urlaub und Bonus sind nicht im Plan, weil sie nicht jeden Monat kommen. Der Plan rechnet mit den Zahlen deines Haushaltsbuchs. Er ist keine Finanzberatung. Prüf die Beträge vor der Freigabe.
 ```
 
 A goal that the plan does not reach:
 
 ```text
-Bis März 2027 ist das Ziel mit den erlaubten Beträgen nicht erreichbar. Der früheste Monat ist August 2027, mit 1.000,00 € pro Monat. Der Plan gilt ab Jänner 2027.
-
-- Das sind 800,00 € mehr als in einem üblichen Monat. Der Betrag kommt aus dem Überschuss.
-- Zuerst zahlt der Plan die Kreditkarte ab: Sie hat mit 12,0 % den höchsten Zinssatz. Danach geht ihre Rate an den Kredit.
-- Zinsen bis zum Ziel: 191,08 €.
-- Schneller geht es nur, wenn der Plan auch den Sparbetrag oder variable Ausgaben nehmen darf. Schreib mir, wenn du das willst.
-
-Der Plan rechnet mit den Zahlen deines Haushaltsbuchs. Er ist keine Finanzberatung. Prüf die Beträge vor der Freigabe.
+Bis März 2027 ist das Ziel mit den erlaubten Beträgen nicht erreichbar. Der früheste Monat ist August 2027, mit 1.000,00 € pro Monat. Der Plan gilt ab Jänner 2027. Das sind 800,00 € mehr als in einem üblichen Monat, der Betrag kommt aus dem Überschuss. Zuerst zahlt der Plan die Kreditkarte ab, weil sie mit 12,0 % den höchsten Zinssatz hat. Danach geht ihre Rate an den Kredit. Zinsen bis zum Ziel: 191,08 €. Schneller geht es nur, wenn der Plan auch den Sparbetrag oder variable Ausgaben nehmen darf. Schreib mir, wenn du das willst. Der Plan rechnet mit den Zahlen deines Haushaltsbuchs. Er ist keine Finanzberatung. Prüf die Beträge vor der Freigabe.
 ```
 
 If `save_plan_proposal` refuses the proposal, read its message, repair the cause with a new call
 of `plan_debt_payoff`, and store again. Do not change an amount by hand.
 
-**Done when:** `save_plan_proposal` returned the name and the `id` of the draft.
+**Done when:** `save_plan_proposal` returned its message with the name of the draft and its
+identifier ("Kennung"). The identifier is the `draft_id` of the draft.
 
-### 9. Hand the proposal to the user
+### 10. Hand the proposal to the user
 
 - On the page: go back to the command `/beancount:inbox`. The user reads the proposal on the
   page of the draft and approves it there.
 - In the chat: show the answer text. Tell the user that the proposal is a draft and changes no
-  budget. If the user wants the plan as the budget, call `approve_plan` with the `draft_id`. The
+  budget. If the user wants the plan as the budget, call `approve_plan` with the `draft_id` of step 9. The
   first call returns a preview. Show its `message`, wait for the "yes" of the user, and call
   `approve_plan` again with the `preview_id`.
 
 The user changes a proposal with a new message, for example a later date or a different source.
-Then go back to the step of that fact, calculate again and store the new proposal on the same
+Then go back to the step of that fact, calculate again with step 8 and store the new proposal on the same
 draft.
 
 **Done when:** the user has the proposal, and the book has only the changes that the user
@@ -290,7 +290,8 @@ and calculate again.
 
 ## A goal that is not about debts
 
-The plugin has a guided plan only for debts. Tell the user this first:
+The plugin has a guided plan only for debts. Tell the user this first: in the chat as a chat
+answer, on the page as the first sentences of the answer text of the proposal.
 
 ```text
 Einen geführten Plan gibt es im Plugin nur für Schulden. Für dein Ziel mache ich einen Vorschlag ohne diese Führung. Die Beträge kommen aus deinem Haushaltsbuch.
@@ -302,4 +303,4 @@ Then make a proposal without the steps above, through the same tools:
 2. Ask what you must know, with the rules for a question at the top of this file.
 3. Store the proposal with `save_plan_proposal`. Its `goal_kind` is one German word for the
    goal, for example `sparen`. The tool checks each account and the sum of each month.
-4. Tell the limit of the plan in the answer text, as in step 8.
+4. Tell the limit of the plan in the answer text, as in step 9.

@@ -123,7 +123,7 @@ def test_the_skill_names_a_command_and_a_skill_that_exist():
 
 def test_each_example_question_has_at_most_3_answers_and_the_recommended_one_first():
     questions = example_questions()
-    assert len(questions) >= 5  # the data of a debt, the debts, the date, the sources, the reserve
+    assert len(questions) >= 5  # the data of a debt, the debts, the sources, the reserve, the date
     for answers in questions:
         assert 1 <= len(answers) <= 3, answers
         assert answers[0].endswith("(empfohlen)"), answers
@@ -289,24 +289,12 @@ def test_the_steps_of_the_skill_store_a_proposal_for_a_book_with_2_debts(server,
                      "Schulden, die du abzahlen willst?",
                      ["Ja, mit diesen Schulden planen (empfohlen)", "Nein, eine Schuld fehlt"])
 
-    # Step 4: the goal has no date. The tool finds the earliest month with half of the surplus
-    # and with the whole surplus.
+    # Step 4 and 5: the saving account, the usual month and the sources. The question names
+    # the saving account and the variable categories.
     page.user_writes("Ja, mit diesen Schulden planen")
     assert "Assets:Sparkonto" in call("list_accounts")
-    half = call("plan_debt_payoff", goal_month=month(1), surplus_share=50, saving_accounts=saving)
-    whole = call("plan_debt_payoff", goal_month=month(1), surplus_share=100, saving_accounts=saving)
-    assert half["reachable"] is False and whole["reachable"] is False
-    assert month(1) < whole["goal_month"] < half["goal_month"]
-    page.claude_asks("Bis wann willst du schuldenfrei sein?", [
-        f"Bis {debt_plan.format_month(half['goal_month'])}: mit der Hälfte vom Überschuss, der Rest "
-        "bleibt als Reserve (empfohlen)",
-        f"Bis {debt_plan.format_month(whole['goal_month'])}: mit dem ganzen Überschuss",
-    ])
-    goal_month = half["goal_month"]
-
-    # Step 5: the sources. The question names the saving account and the variable categories.
-    page.user_writes("Antwort 1")
-    usual = half["usual_month"]
+    usual = call("plan_debt_payoff", goal_month=month(1), surplus_share=100,
+                 saving_accounts=saving)["usual_month"]
     kinds = {c["account"]: c["kind"] for c in usual["categories"]}
     assert kinds["Assets:Sparkonto"] == "saving"
     variable = ["Expenses:Freizeit", "Expenses:Lebensmittel"]
@@ -325,15 +313,29 @@ def test_the_steps_of_the_skill_store_a_proposal_for_a_book_with_2_debts(server,
                          "Ja, die Hälfte vom Überschuss bleibt frei (empfohlen)",
                          "Nein, der Plan nimmt den ganzen Überschuss"])
 
-    # Step 7 and 8: the tool calculates, and the proposal has the values of its result.
-    draft = page.user_writes("Ja, die Hälfte vom Überschuss bleibt frei")
+    # Step 7: the goal has no date. The tool finds the earliest month for the allowed amounts.
+    page.user_writes("Ja, die Hälfte vom Überschuss bleibt frei")
+    allowed = {"surplus_share": 50, "saving_share": 50, "saving_accounts": saving}
+    earliest = call("plan_debt_payoff", goal_month=month(1), **allowed)
+    assert earliest["reachable"] is False and earliest["goal_month"] > month(1)
+    later = debt_plan.add_months(earliest["goal_month"], 12)
+    page.claude_asks("Bis wann willst du schuldenfrei sein?", [
+        f"Bis {debt_plan.format_month(earliest['goal_month'])}: so früh wie möglich, das kostet "
+        "am wenigsten Zinsen (empfohlen)",
+        f"Bis {debt_plan.format_month(later)}: ein Jahr später, mit einer kleineren Rate pro Monat",
+    ])
+
+    # Step 8 and 9: the tool calculates, and the proposal has the values of its result. The
+    # end user selected the second answer: the later month.
+    draft = page.user_writes("Antwort 2")
     assert [m["text"] for m in draft["messages"] if m["author"] == "du"][0] == goal
-    plan = call("plan_debt_payoff", goal_month=goal_month, surplus_share=50, saving_share=50,
-                saving_accounts=saving)
-    assert plan["reachable"] is True and plan["goal_month"] == goal_month
+    plan = call("plan_debt_payoff", goal_month=later, **allowed)
+    assert plan["reachable"] is True and plan["goal_month"] == later
     assert plan["debts"][0]["name"] == "Kreditkarte"  # the highest interest rate first
     assert "Expenses:Urlaub" not in plan["amounts"]
-    answer = f"{plan['message']} Der Plan rechnet mit den Zahlen deines Haushaltsbuchs. {LIMIT}"
+    answer = (f"{plan['message']} Zuerst zahlt der Plan die Kreditkarte ab, weil sie den höchsten "
+              "Zinssatz hat. Urlaub ist nicht im Plan. Der Plan rechnet mit den Zahlen deines "
+              f"Haushaltsbuchs. {LIMIT}")
     proposal = {
         "goal_kind": "schulden", "goal_text": goal, "first_month": plan["first_month"],
         "goal_month": plan["goal_month"], "reachable": plan["reachable"],
@@ -357,3 +359,38 @@ def test_the_steps_of_the_skill_store_a_proposal_for_a_book_with_2_debts(server,
     # The book has only the change that the end user confirmed: the data of the debt.
     assert gitbook.head(root) == data_commit and gitbook.is_clean(root)
     assert call("active_plan")["plan"] is None
+
+
+def test_a_message_without_a_question_completes_a_task_of_the_page(server, book):
+    """A book without a debt: the skill tells the fact on the draft and the task is done."""
+    page = Page(server)
+    page.user_writes("Ich will schuldenfrei sein.")
+    assert page.call("list_debts")["debts"] == []
+    page.claude_asks("Im Haushaltsbuch steht kein Konto mit einer Schuld. Ein Plan braucht jede "
+                     "Schuld als Konto mit ihrem Saldo.")
+    assert page.questions == [[]]
+
+
+def test_in_the_chat_the_skill_stores_a_new_draft_and_the_approval_starts_with_a_preview(
+        server, root):
+    """The end user works in the chat: no task, a draft with a name, and `approve_plan`."""
+    call = Page(server).call
+    preview = call("set_debt_data", account="Liabilities:Kreditkarte", interest_rate="12",
+                   minimum_payment="50")
+    call("set_debt_data", proposal_id=preview["proposal_id"])
+    head = gitbook.head(root)
+    plan = call("plan_debt_payoff", goal_month=month(24), surplus_share=100,
+                saving_accounts=["Assets:Sparkonto"])
+    assert plan["reachable"] is True
+    name = f"Schuldenfrei bis {debt_plan.format_month(plan['goal_month'])}"
+    saved = call("save_plan_proposal", name=name, answer=f"{plan['message']} {LIMIT}", proposal={
+        "goal_kind": "schulden", "goal_text": "Ich will in 2 Jahren schuldenfrei sein.",
+        "first_month": plan["first_month"], "goal_month": plan["goal_month"],
+        "reachable": plan["reachable"], "amounts": plan["amounts"],
+    })
+    (draft,) = call("list_plan_drafts")["drafts"]
+    # The message has the identifier ("Kennung") that the skill uses as the draft_id.
+    assert draft["name"] == name and f"Kennung {draft['id']}" in saved
+    approval_preview = call("approve_plan", draft_id=draft["id"])
+    assert approval_preview["written"] is False and approval_preview["preview_id"]
+    assert gitbook.head(root) == head and gitbook.is_clean(root)

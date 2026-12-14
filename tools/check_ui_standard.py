@@ -246,12 +246,14 @@ def _py_code_lines(source: str) -> list[str]:
     return lines
 
 
-MD_FENCE = re.compile(r"^ {0,3}(`{3,}|~{3,})\s*([\w-]*)\s*$")
+MD_FENCE = re.compile(r"^\s*(`{3,}|~{3,})\s*([^\s`]*)[^`]*$")
 MD_LIST_MARKER = re.compile(r"^\s*(?:\d+\.|[-*])\s+")
 
 
 def _md_texts(lines: list[str]) -> dict[int, list[str]]:
     """The lines of each fenced code block with the language ``text``, by line number.
+
+    A fence can have an indent, for example in a list, and an info string after its language.
 
     A list marker ("1. ", "- ") is not part of the text: "- 80 €" in a list is not a minus sign.
     """

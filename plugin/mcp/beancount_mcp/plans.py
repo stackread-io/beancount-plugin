@@ -187,7 +187,7 @@ def save_proposal(
     answer, draft_id, name = answer.strip(), draft_id.strip(), name.strip()
     if not answer:
         raise LedgerError(
-            f"{_NOT_STORED} Der Antworttext fehlt. Schreib 1 bis 3 Sätze, die den Vorschlag erklären."
+            f"{_NOT_STORED} Der Antworttext fehlt. Schreib kurze Sätze, die den Vorschlag erklären."
         )
     if not draft_id and not name:
         raise LedgerError(
