@@ -214,7 +214,7 @@ function averagePeriod(months: string[]): string {
  * The rows of the tab "Übersicht": each category of the usual month and of the proposal, with
  * the budget of the book. The report gives the label, the group and the budget of a category.
  */
-export function overview(proposal: PlanProposal, usual: UsualMonth, book: Book): Overview {
+export function overview(proposal: PlanProposal, usual: UsualMonth, book: Book, noun: 'Vorschlag' | 'Plan' = 'Vorschlag'): Overview {
   const first = proposal.first_month;
   const categories = new Map(book.categories.map((category) => [category.account, category]));
   const usualOf = new Map(usual.categories.map((category) => [category.account, category]));
@@ -256,7 +256,7 @@ export function overview(proposal: PlanProposal, usual: UsualMonth, book: Book):
   const expenseSums = sumsOf(groups);
   const budget = categories.size > 0 ? ` Budget: ${formatMonth(`${book.year}-${pad(budgetMonth)}`)}.` : '';
   return {
-    period: `${averagePeriod(usual.months)}${budget} Vorschlag: ${formatMonth(first)}, der erste Monat des Plans.`,
+    period: `${averagePeriod(usual.months)}${budget} ${noun}: ${formatMonth(first)}, der erste Monat des Plans.`,
     income: {
       rows: incomeRows,
       sums: incomeSums,
@@ -283,7 +283,7 @@ export function overview(proposal: PlanProposal, usual: UsualMonth, book: Book):
  * proposal that is not an income account, in the groups of the report. A month outside the plan
  * has an empty cell.
  */
-export function planGrid(proposal: PlanProposal, book: Book, year: number): MonthGridConfig {
+export function planGrid(proposal: PlanProposal, book: Book, year: number, noun: 'Vorschlag' | 'Plan' = 'Vorschlag'): MonthGridConfig {
   const categories = new Map(book.categories.map((category) => [category.account, category]));
   const accounts = Object.keys(proposal.amounts).filter((account) => !account.startsWith('Income:'));
   const fallback = accountLabels(accounts);
@@ -324,7 +324,7 @@ export function planGrid(proposal: PlanProposal, book: Book, year: number): Mont
       withNote: 'Mit Notiz',
       runningMonth: 'laufender Monat',
       explanation: `Zeitraum des Plans: ${formatMonthRange(proposal.first_month, proposal.goal_month)}. Ein leeres Feld: Der Monat liegt außerhalb des Plans.`,
-      empty: { title: 'Keine Ausgaben im Plan', body: 'Der Vorschlag hat keinen Betrag für eine Ausgabe.' },
+      empty: { title: 'Keine Ausgaben im Plan', body: `Der ${noun} hat keinen Betrag für eine Ausgabe.` },
     },
   };
 }

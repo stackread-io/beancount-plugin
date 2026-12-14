@@ -45,7 +45,8 @@ advice on credit products, refinancing offers, investments or taxes.
 5. To change the proposal, tell Claude what to change, for example a later month or a different
    source of extra money. Claude calculates again.
 6. To make the plan the budget of the book, tell Claude to approve it. Claude shows a preview.
-   Confirm it.
+   Confirm it. You can also approve the draft in the app:
+   [Approve the plan in the app](#approve-the-plan-in-the-app).
 
 ## Write the goal in the app
 
@@ -74,17 +75,38 @@ until you send one prepared message in the Claude desktop app.
 The prepared message has the command [`/beancount:inbox`](../reference/commands/inbox.md). Its
 page tells what Claude does with your messages.
 
+## Approve the plan in the app
+
+The page of a draft with the state "Vorschlag liegt vor" is the preview of the plan: the chart
+and the tables show what the approval writes.
+
+1. Open the page of the draft: select its name in the menu, below **Plan**.
+2. Select **Plan freigeben**. The page "Aktiver Plan" opens and shows the message
+   "Plan freigegeben". The draft is gone from the menu.
+3. To take the approval back at once, select **Rückgängig machen** in the message.
+
+The page **Plan** > **Aktiver Plan** shows the plan: the goal, the date of the approval, the
+chart and the tables. To take the approval back later, select **Freigabe rückgängig machen**
+on this page.
+
+To delete a draft that you do not need, select **Entwurf löschen** on its page, then
+**Entwurf löschen** in the dialog. Your budget does not change. A deleted draft does not come
+back.
+
 ## Result
 
 The proposal is a draft of a plan. A draft changes no report and no budget. You can keep more
 than one draft.
 
 After the approval, the plan is the budget of the book from the first day of the next month.
-The book has one new change for the approval.
-[Undo a change](undo-a-change.md) tells how to take it back.
+The book has one new change for the approval. **Freigabe rückgängig machen** on the page
+"Aktiver Plan" takes it back. In the chat, [Undo a change](undo-a-change.md) tells how. An undo
+does not bring the draft back.
 
 Details for the curious (MCP tools): [`list_debts`](../reference/mcp-tools.md#list_debts),
 [`set_debt_data`](../reference/mcp-tools.md#set_debt_data),
 [`plan_debt_payoff`](../reference/mcp-tools.md#plan_debt_payoff) with the limits of the
 calculation, [`save_plan_proposal`](../reference/mcp-tools.md#save_plan_proposal),
-[`approve_plan`](../reference/mcp-tools.md#approve_plan).
+[`approve_plan`](../reference/mcp-tools.md#approve_plan),
+[`active_plan`](../reference/mcp-tools.md#active_plan),
+[`delete_plan_draft`](../reference/mcp-tools.md#delete_plan_draft).

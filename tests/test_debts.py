@@ -163,7 +163,7 @@ def test_the_second_call_writes_both_values_as_one_commit(book, root):
 
 def test_revert_of_the_commit_makes_both_values_missing_again(book, root):
     done = confirm(book, preview(book, LOAN, "4,5", "150"))
-    assert book.revert(done["commit"]).startswith("Reverted")
+    assert book.revert(done["commit"]).message.startswith("Reverted")
     assert listed(book)[LOAN]["missing"] == ["interest_rate", "minimum_payment"]
 
 

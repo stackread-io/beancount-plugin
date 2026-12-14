@@ -217,6 +217,62 @@ def test_a_revert_of_the_approval_brings_back_the_state_before(ledger, root):
     assert gitbook.is_clean(root)
 
 
+def test_active_plan_names_the_commit_of_the_approval_that_no_revert_undid(ledger, root):
+    first = approve(ledger, new_draft(ledger))
+    assert approval.active_plan(ledger).plan.commit == first.commit
+    later = datetime.date(2027, 1, 20)
+    second = approve(
+        ledger, new_draft(ledger, proposal(**SECOND), name="Schuldenfrei in 1 Jahr", today=later),
+        today=later,
+    )
+    assert approval.active_plan(ledger).plan.commit == second.commit
+
+    undo = ledger.revert(second.commit)
+    assert approval.active_plan(ledger).plan.commit == first.commit
+    # A revert of the revert brings the second approval back.
+    ledger.revert(undo.commit)
+    assert approval.active_plan(ledger).plan.commit == second.commit
+
+
+
+def test_a_plan_with_the_words_of_a_revert_in_its_name_is_no_revert(ledger):
+    # Only a commit with the subject 'Revert "…"' undoes a commit.
+    result = approve(ledger, new_draft(ledger, name="This reverts commit 1234567"))
+    assert approval.active_plan(ledger).plan.commit == result.commit
+
+DEBTS = [{
+    "account": "Liabilities:Kredit", "name": "Kredit", "balance": "800.00",
+    "interest_rate": "6", "minimum_payment": "100.00", "paid_off_month": "2027-02",
+    "payments_total": "804.00", "interest_total": "4.00",
+    "months": {
+        "2027-01": {"interest": "4.00", "payment": "400.00", "balance": "404.00"},
+        "2027-02": {"interest": "0.00", "payment": "404.00", "balance": "0.00"},
+    },
+}]
+
+
+def test_active_plan_has_the_debts_of_the_approved_proposal(ledger, root):
+    prop = proposal(payment="400.00", interest_total="4.00", debts=DEBTS)
+    result = approve(ledger, new_draft(ledger, prop))
+
+    plan = approval.active_plan(ledger).plan
+    assert (plan.payment, plan.interest_total) == (Decimal("400.00"), Decimal("4.00"))
+    assert [debt.account for debt in plan.debts] == ["Liabilities:Kredit"]
+    assert plan.debts[0].months["2027-01"].balance == Decimal("404.00")
+    # The copy is in the working state, outside the history of the book.
+    assert approval.approved_path(ledger, result.commit).exists()
+    assert gitbook.is_clean(root)
+
+
+def test_active_plan_without_the_copy_of_the_proposal_has_no_debts(ledger):
+    result = approve(ledger, new_draft(ledger, proposal(payment="400.00", debts=DEBTS)))
+    approval.approved_path(ledger, result.commit).write_text("kein JSON", encoding="utf-8")
+
+    plan = approval.active_plan(ledger).plan
+    assert plan.commit == result.commit
+    assert (plan.payment, plan.debts) == (None, None)
+
+
 def test_lines_of_a_person_in_the_file_stay(ledger, root):
     approve(ledger, new_draft(ledger))
     path = root / "plan.beancount"

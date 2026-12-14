@@ -1,8 +1,8 @@
-// The pages of the section "Plan" that show a draft (spec #134, ADR 0013, PT-14, variant C):
-// "Neuer Plan" (#plan/neu) and the page of each draft (#plan/entwurf/<id>).
+// The pages of the section "Plan" (spec #134, ADR 0013, PT-14, variant C): "Neuer Plan"
+// (#plan/neu), the page of each draft (#plan/entwurf/<id>) and "Aktiver Plan" (#plan/aktiv).
 // The chat with its fields and its send actions is in PlanChat.tsx. The results below the chat
-// of a draft with a proposal are in ProposalView.tsx. The approval and "Aktiver Plan" come with
-// ticket #192.
+// of a draft with a proposal, and the active plan, are in ProposalView.tsx. The writes (approve,
+// undo, delete) are in PlanActions.tsx.
 // EUI pages (read December 2026, CR-15, IM-1): components/templates/page-template/ and its
 // guidelines tab (a page header with `pageTitle` and `description`; a fully empty page uses only
 // EuiPageTemplate.EmptyPrompt; the loading state keeps the page header),
@@ -19,22 +19,43 @@
 // results in the URL hash: "#plan/entwurf/<id>?ansicht=monate&jahr=2028"), ST-1, ST-2 and CR-10
 // (the area of the results has an empty state), ST-4 (a skeleton for the first load), HS-10 (the
 // page loads the drafts again after a change of the working state, without a toast), V-1 ("du"),
-// V-11 (one word for one thing: "Entwurf", "Vorschlag", "Plan erstellen").
+// V-11 (one word for one thing: "Entwurf", "Vorschlag", "Plan erstellen", "Freigabe"),
+// BU-4, S-9 and CR-8 (one primary action in the page header: "Plan freigeben"; "Entwurf löschen"
+// as an empty button in the danger color; "Freigabe rückgängig machen" as a secondary button, no
+// primary action), ST-1 to ST-3 and PG-1 (without an active plan, "#plan/aktiv" shows only the
+// empty state, without a page header), F-8 ("Freigegeben am" as 13.12.2026), F-10 (the period of
+// the plan as a range of months).
+import { useState } from 'react';
 import { EuiButton, EuiCallOut, EuiEmptyPrompt, EuiPageTemplate, EuiSkeletonText, EuiSpacer } from '@elastic/eui';
 import { hasNoData, PageState } from '../app/PageState';
 import { ChatStateBadge, type ChatState } from '../chat/Chat';
 import { useWorkingData } from '../data/BookData';
-import type { DataSource, PlanDraft } from '../data/DataSource';
+import type { ActivePlan, DataSource, PlanDraft } from '../data/DataSource';
+import { formatDate, formatMonthRange } from '../format';
 import type { MenuConfig } from '../frame/menu';
+import {
+  ACTIVE_PLAN_HASH,
+  APPROVE_FAILED,
+  APPROVE_PLAN,
+  DELETE_FAILED,
+  DeleteDraftButton,
+  UNDO_APPROVAL,
+  UNDO_FAILED,
+  useApprove,
+  useUndoApproval,
+  WriteFailed,
+  type WriteFailure,
+} from './PlanActions';
 import { CREATE_PLAN, DraftChat, NewPlanChat } from './PlanChat';
-import { notReachable } from './proposal';
+import { notReachable, proposalFacts } from './proposal';
 import { PROPOSAL_TABS, ProposalView, type ProposalTabId } from './ProposalView';
 
 /** The first part of the hash of each page of the section "Plan". */
 export const PLAN_HASH = '#plan';
 export const NEW_PLAN_HASH = '#plan/neu';
 export const NEW_PLAN_TITLE = 'Neuer Plan';
-export { CREATE_PLAN };
+export const ACTIVE_PLAN_TITLE = 'Aktiver Plan';
+export { ACTIVE_PLAN_HASH, CREATE_PLAN };
 
 const DRAFT_PATH = 'entwurf/';
 
@@ -64,11 +85,16 @@ const YEAR_PARAM = 'jahr';
  * the first year of the plan are the defaults: they have no part in the hash.
  */
 export function draftViewHash(id: string, tab: ProposalTabId = PROPOSAL_TABS[0].id, year?: number): string {
+  return viewHash(draftHash(id), tab, year);
+}
+
+/** The hash of a page with the results of a plan, with a tab and a year (PG-3). */
+export function viewHash(base: string, tab: ProposalTabId = PROPOSAL_TABS[0].id, year?: number): string {
   const query = new URLSearchParams();
   if (tab !== PROPOSAL_TABS[0].id) query.set(TAB_PARAM, tab);
   if (year !== undefined) query.set(YEAR_PARAM, String(year));
   const text = query.toString();
-  return text === '' ? draftHash(id) : `${draftHash(id)}?${text}`;
+  return text === '' ? base : `${base}?${text}`;
 }
 
 /** "entwurf/e1?ansicht=monate&jahr=2028" → the tab "monate" and the year 2028. An unknown tab gives the first tab. */
@@ -83,10 +109,10 @@ function setLocationHash(hash: string): void {
   window.location.hash = hash;
 }
 
-/** True for the sub path of a page of this file: "neu" or "entwurf/<id>" (PG-15). */
+/** True for the sub path of a page of this file: "neu", "aktiv" or "entwurf/<id>" (PG-15). */
 export function isPlanPath(subPath: string | undefined): boolean {
   const [path] = (subPath ?? '').split('?');
-  return path === 'neu' || draftId(subPath) !== null;
+  return path === 'neu' || path === 'aktiv' || draftId(subPath) !== null;
 }
 
 /** The key of the drafts in the provider: the pages and the side menu read one load. */
@@ -159,6 +185,20 @@ function DraftPage({ draft, subPath }: { draft: PlanDraft; subPath?: string }) {
   const state = DRAFT_STATES[draft.state];
   const warning = draft.proposal && notReachable(draft.proposal);
   const view = parseDraftView(subPath);
+  const { approve, isApproving, error: approveError } = useApprove(draft.id);
+  const [deleteError, setDeleteError] = useState<WriteFailure | null>(null);
+  // EuiPageHeader shows the first item of `rightSideItems` at the right end (S-9).
+  // Only a proposal that Claude has finished is the preview of the approval (FL-6).
+  const actions = [
+    ...(draft.proposal && draft.state === 'vorschlag'
+      ? [
+          <EuiButton key="approve" fill onClick={() => void approve()} isLoading={isApproving}>
+            {APPROVE_PLAN}
+          </EuiButton>,
+        ]
+      : []),
+    <DeleteDraftButton key="delete" draft={draft} afterHash={NEW_PLAN_HASH} onError={setDeleteError} />,
+  ];
   return (
     <>
       <EuiPageTemplate.Header
@@ -168,8 +208,11 @@ function DraftPage({ draft, subPath }: { draft: PlanDraft; subPath?: string }) {
           </>
         }
         description={DRAFT_DESCRIPTION}
+        rightSideItems={actions}
       />
       <EuiPageTemplate.Section>
+        <WriteFailed text={APPROVE_FAILED} kind={approveError} />
+        <WriteFailed text={DELETE_FAILED} kind={deleteError} />
         {warning && (
           <>
             {/* E-20: the fact with both months, directly under the page header. */}
@@ -177,7 +220,7 @@ function DraftPage({ draft, subPath }: { draft: PlanDraft; subPath?: string }) {
             <EuiSpacer size="l" />
           </>
         )}
-        {/* "Plan freigeben" is the primary action of a draft with a proposal (ticket #192). */}
+        {/* "Plan freigeben" in the page header is the primary action of a draft with a proposal. */}
         <DraftChat draft={draft} state={state} hasPrimaryAction={draft.proposal !== null} />
         <EuiSpacer size="l" />
         {draft.proposal ? (
@@ -227,8 +270,119 @@ function DraftRoute({ id, subPath }: { id: string; subPath?: string }) {
   return draft ? <DraftPage key={draft.id} draft={draft} subPath={subPath} /> : <DraftNotFoundPage />;
 }
 
-/** The page for the sub path of "#plan": "neu" or "entwurf/<id>". See `isPlanPath`. */
+/** The key of the active plan in the provider. It loads again after a change of the book. */
+export const ACTIVE_PLAN_KEY = 'activePlan';
+export const loadActivePlan = (source: DataSource): Promise<ActivePlan | null> =>
+  source.activePlan().then((answer) => answer.plan);
+
+/** The facts of the panel of the active plan: the goal, the date of the approval, the proposal. */
+export function activePlanFacts(plan: ActivePlan) {
+  return [
+    { title: 'Ziel', description: plan.goal_text },
+    { title: 'Freigegeben am', description: formatDate(plan.approved) },
+    ...proposalFacts(plan),
+  ];
+}
+
+function NoActivePlanPage() {
+  return (
+    <EuiPageTemplate.EmptyPrompt
+      title={<h2>Kein Plan aktiv</h2>}
+      body={<p>Ein Plan zeigt, wie du ein Ziel erreichst. Erstell einen Plan mit Claude und gib ihn frei, dann ist er dein Budget.</p>}
+      actions={
+        <EuiButton fill href={NEW_PLAN_HASH}>
+          {CREATE_PLAN}
+        </EuiButton>
+      }
+    />
+  );
+}
+
+function ActivePlanView({ plan, subPath }: { plan: ActivePlan; subPath?: string }) {
+  const view = parseDraftView(subPath);
+  const undoApproval = useUndoApproval();
+  const [isUndoing, setUndoing] = useState(false);
+  const [error, setError] = useState<WriteFailure | null>(null);
+  const commit = plan.commit;
+  const undo = async () => {
+    if (!commit) return;
+    setUndoing(true);
+    setError(null);
+    const kind = await undoApproval(commit);
+    // After an undo the page shows the empty state, or the plan before. Until the new data comes,
+    // the button stays busy: a second click does not revert the same commit again.
+    if (kind === null) return;
+    setUndoing(false);
+    if (kind !== 'noAnswer') setError(kind);
+  };
+  const warning = notReachable(plan);
+  return (
+    <>
+      <EuiPageTemplate.Header
+        pageTitle={ACTIVE_PLAN_TITLE}
+        description={`Dieser Plan ist dein Budget von ${formatMonthRange(plan.first_month, plan.goal_month)}.`}
+        rightSideItems={
+          // The undo is not the primary action of the page: a secondary button (S-9).
+          commit
+            ? [
+                <EuiButton key="undo" onClick={() => void undo()} isLoading={isUndoing}>
+                  {UNDO_APPROVAL}
+                </EuiButton>,
+              ]
+            : undefined
+        }
+      />
+      <EuiPageTemplate.Section>
+        <WriteFailed text={UNDO_FAILED} kind={error} />
+        {warning && (
+          <>
+            <EuiCallOut color="warning" iconType="warning" title={warning.title} text={<p>{warning.text}</p>} />
+            <EuiSpacer size="l" />
+          </>
+        )}
+        <ProposalView
+          proposal={plan}
+          noun="Plan"
+          title={plan.name}
+          facts={activePlanFacts(plan)}
+          tab={view.tab}
+          year={view.year}
+          hashOf={(tab, year) => viewHash(ACTIVE_PLAN_HASH, tab, year)}
+          onNavigate={setLocationHash}
+        />
+      </EuiPageTemplate.Section>
+    </>
+  );
+}
+
+function ActivePlanPage({ subPath }: { subPath?: string }) {
+  const plan = useWorkingData(ACTIVE_PLAN_KEY, loadActivePlan);
+  if (hasNoData(plan)) {
+    return (
+      <>
+        <EuiPageTemplate.Header pageTitle={ACTIVE_PLAN_TITLE} />
+        <PageState state={plan} />
+      </>
+    );
+  }
+  if (plan.status === 'loading') {
+    return (
+      <>
+        <EuiPageTemplate.Header pageTitle={ACTIVE_PLAN_TITLE} />
+        <EuiPageTemplate.Section>
+          <EuiSkeletonText lines={6} isLoading contentAriaLabel="Aktiver Plan wird geladen" />
+        </EuiPageTemplate.Section>
+      </>
+    );
+  }
+  // ST-3 and PG-1: a fully empty page shows only the empty state.
+  return plan.data ? <ActivePlanView plan={plan.data} subPath={subPath} /> : <NoActivePlanPage />;
+}
+
+/** The page for the sub path of "#plan": "neu", "aktiv" or "entwurf/<id>". See `isPlanPath`. */
 export function PlanPages({ subPath }: { subPath?: string }) {
+  const [path] = (subPath ?? '').split('?');
+  if (path === 'aktiv') return <ActivePlanPage subPath={subPath} />;
   const id = draftId(subPath);
   return id === null ? <NeuerPlanPage /> : <DraftRoute id={id} subPath={subPath} />;
 }

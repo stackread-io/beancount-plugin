@@ -115,6 +115,14 @@ class PlanDrafts(_Model):
     drafts: list[PlanDraft]
 
 
+class DeletedDraft(_Model):
+    """The result of the tool `delete_plan_draft`."""
+
+    id: str
+    name: str
+    result: str = Field(description="One German line for the user.")
+
+
 # ------------------------------------------------------------- formatting ----
 # The format functions are in ``debt_plan``: one shared function for each type of
 # value (CR-6, F-13). This module and ``approval`` use them under these names.
@@ -182,11 +190,11 @@ def get_draft(ledger: Ledger, draft_id: str) -> PlanDraft:
     return _read(path)
 
 
-def delete_draft(ledger: Ledger, draft_id: str) -> str:
+def delete_draft(ledger: Ledger, draft_id: str) -> DeletedDraft:
     with ledger.write_lock():
         draft = get_draft(ledger, draft_id)
         _path(ledger, draft.id).unlink()
-    return f"Entwurf „{draft.name}“ gelöscht."
+    return DeletedDraft(id=draft.id, name=draft.name, result=f"Entwurf „{draft.name}“ gelöscht.")
 
 
 def save_proposal(

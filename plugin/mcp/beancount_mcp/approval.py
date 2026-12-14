@@ -31,15 +31,24 @@ import re
 from decimal import Decimal
 from pathlib import Path
 
-from pydantic import Field
+from pydantic import Field, ValidationError
 
 from . import plans
-from .ledger import PLAN_FILE, Ledger, LedgerError
+from .debt_plan import DebtPath
+from .ledger import PLAN_FILE, WORKING_STATE_DIR, Ledger, LedgerError
 from .plans import MONTHS, Account, Month, format_month
 from .rules import quote
 
 GOAL_TYPE = "plan-goal"
 PLAN_TYPE = "plan"
+# The approved proposal of each approval, by its commit, in the working state (ADR 0013). The
+# page "Aktiver Plan" reads the debts and the payment from it: the book has only the amounts.
+APPROVED_DIR = "approved"
+# The subject of the commit of an approval, and the line of git in the commit of a revert.
+_APPROVE_SUBJECT = 'Approve the plan "'
+_REVERT_SUBJECT = 'Revert "'
+_REVERTS_RE = re.compile(r"^This reverts commit ([0-9a-f]{7,40})", re.MULTILINE)
+_SHORT = 7
 PLAN_FILE_HEADER = (
     "; The approved plan of this book: the budget of each category and month.\n"
     "; The plugin writes this file when you approve a draft of a plan.\n"
@@ -64,6 +73,26 @@ class ActivePlan(plans._Model):
     currency: str
     amounts: dict[Account, dict[Month, Decimal]] = Field(
         description="The budget of each account and month, from first_month."
+    )
+    # The fields below came with ticket #192. The page "Aktiver Plan" needs them.
+    commit: str | None = Field(
+        default=None,
+        description="The commit of the approval. `revert` of it is the undo. null: the "
+        "history of the book does not have it.",
+    )
+    wanted_month: Month | None = Field(
+        default=None, description="The month of the goal that the end user wanted."
+    )
+    payment: Decimal | None = Field(
+        default=None, description="A debt plan: the sum of the debt payments of a month."
+    )
+    interest_total: Decimal | None = Field(
+        default=None, description="A debt plan: the interest of all debts until the goal."
+    )
+    debts: list[DebtPath] | None = Field(
+        default=None,
+        description="A debt plan: each debt with its balance for each month of the plan, as "
+        "the approved proposal had it. null: the working state does not have the proposal.",
     )
 
 
@@ -170,6 +199,9 @@ def active_plan(ledger: Ledger) -> ActivePlanResult:
             account, month, amount = values
             by_month = plan.amounts.setdefault(account, {})
             by_month[month] = by_month.get(month, Decimal(0)) + amount
+    plan.commit = _approval_commit(ledger)
+    if plan.commit:
+        _add_details(plan, ledger)
     return ActivePlanResult(
         plan=plan,
         message=(
@@ -178,6 +210,55 @@ def active_plan(ledger: Ledger) -> ActivePlanResult:
             f"Monat des Ziels: {format_month(plan.goal_month)}."
         ),
     )
+
+
+def _approval_commit(ledger: Ledger) -> str | None:
+    """The short hash of the newest approval that no revert undid, or None.
+
+    The history is read newest first. A revert undoes the commit that its
+    message names; a revert of a revert brings that commit back.
+    """
+    undone: set[str] = set()
+    for sha, message in ledger.commit_messages():
+        if any(sha.startswith(prefix) for prefix in undone):
+            continue
+        reverted = _REVERTS_RE.search(message) if message.startswith(_REVERT_SUBJECT) else None
+        if reverted:
+            undone.add(reverted.group(1))
+        elif message.startswith(_APPROVE_SUBJECT):
+            return sha[:_SHORT]
+    return None
+
+
+def approved_path(ledger: Ledger, commit: str) -> Path:
+    return ledger.root / WORKING_STATE_DIR / APPROVED_DIR / f"{commit}.json"
+
+
+def _keep_proposal(ledger: Ledger, commit: str, proposal: plans.Proposal) -> None:
+    """Store the approved proposal by its commit. One step: a stopped write leaves no file."""
+    path = approved_path(ledger, commit)
+    path.parent.mkdir(parents=True, exist_ok=True)
+    tmp = path.with_name(f".{path.name}.tmp")
+    try:
+        tmp.write_text(proposal.model_dump_json(indent=1) + "\n", encoding="utf-8")
+        tmp.replace(path)
+    finally:
+        tmp.unlink(missing_ok=True)
+
+
+def _add_details(plan: ActivePlan, ledger: Ledger) -> None:
+    """The debts and the payment of the approved proposal, if the working state has it."""
+    path = approved_path(ledger, plan.commit)
+    try:
+        proposal = plans.Proposal.model_validate_json(path.read_text(encoding="utf-8"))
+    except (OSError, ValidationError, ValueError):
+        return  # no copy, or a copy that a person changed: the plan shows without them
+    if (proposal.first_month, proposal.goal_month) != (plan.first_month, plan.goal_month):
+        return
+    plan.wanted_month = proposal.wanted_month
+    plan.payment = proposal.payment
+    plan.interest_total = proposal.interest_total
+    plan.debts = proposal.debts
 
 
 def format_date(date: datetime.date) -> str:
@@ -221,6 +302,10 @@ def approve(
     commit = ledger.edit_plan(compose, f'Approve the plan "{_one_line(name)}"')
     draft, result = state["draft"], state["result"]
     note = ""
+    try:
+        _keep_proposal(ledger, commit.commit, draft.proposal)
+    except OSError:
+        pass  # the plan is in the book; the page shows it without the debts
     try:
         plans.delete_draft(ledger, draft.id)
     except (LedgerError, OSError):
