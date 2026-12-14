@@ -167,14 +167,14 @@ export interface TimeChartProps {
 }
 
 // The library centers the label of a date line on the line. `markerPosition` of `LineAnnotation`
-// (Elastic Charts 74) sets only the side (top or bottom), not the alignment at the line. A shift by
-// half of the width of the label and a small gap puts the label after or before the line (IM-2,
-// kind e, D-10a).
-const LABEL_SHIFT = {
-  center: undefined,
-  start: { transform: 'translateX(calc(50% + 4px))', whiteSpace: 'nowrap' },
-  end: { transform: 'translateX(calc(-50% - 4px))', whiteSpace: 'nowrap' },
-} as const;
+// (Elastic Charts 74) sets only the side of the marker (top, bottom, left or right), not its
+// alignment at the line. A shift by half of the width of the label and a gap of the theme puts the
+// label after or before the line, so that the labels of two near lines do not overlap (D-36,
+// `labelAlign`). The label does not wrap (`eui-textNoWrap`).
+function labelShift(align: 'center' | 'start' | 'end', gap: string) {
+  if (align === 'center') return undefined;
+  return { transform: align === 'start' ? `translateX(calc(50% + ${gap}))` : `translateX(calc(-50% - ${gap}))` };
+}
 
 /** The labels of the legend entries: each series and each projected part. */
 export function legendEntries(series: TimeSeries[]): string[] {
@@ -397,9 +397,10 @@ export function TimeChart({
             // The library draws a label only with a marker, so the label is the marker.
             marker={
               <EuiText
-              size="xs"
-              style={line.axis === 'time' ? LABEL_SHIFT[line.labelAlign ?? 'center'] : undefined} // ui-standard-ignore: IM-2 e: D-10a puts the label of a date line after or before the line; LineAnnotation has no prop for it
-            >
+                size="xs"
+                className={line.axis === 'time' && (line.labelAlign ?? 'center') !== 'center' ? 'eui-textNoWrap' : undefined}
+                style={line.axis === 'time' ? labelShift(line.labelAlign ?? 'center', euiTheme.size.xs) : undefined} // ui-standard-ignore: IM-2 e: D-36 and labelAlign put the label of a date line after or before the line, so that near labels do not overlap; LineAnnotation has no prop for it
+              >
                 <span>{line.label}</span>
               </EuiText>
             }
