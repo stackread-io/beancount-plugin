@@ -27,5 +27,7 @@ Rules:
 - Do not ask the question in the chat. The user answers on the page, and the answer comes as a
   new task.
 - Do not change the book in this command. A proposal is a draft. Only an approval of the user
-  makes a plan the budget.
+  makes a plan the budget. One exception: the skill `debt-plan` writes the interest rate and the
+  minimum payment of a debt with `set_debt_data`, after the user confirmed the preview on the
+  page.
 - If more than one draft has an open task, run each task with the chat of its own draft.

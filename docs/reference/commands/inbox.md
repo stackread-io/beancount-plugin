@@ -27,7 +27,10 @@ with one of these results on the draft:
 You answer a question on the draft, not in the chat. Your answer is a new task: type the command
 again.
 
-The command does not change the book. A proposal is a draft: it changes no report and no budget.
+A proposal is a draft: it changes no report and no budget. The command changes the book in one
+case only: a debt has no interest rate or no minimum payment, you gave the values on the draft,
+and you confirmed the preview there. Then Claude writes the two values with
+[`set_debt_data`](../mcp-tools.md#set_debt_data).
 
 ## It's working if
 

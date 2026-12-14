@@ -47,6 +47,10 @@ The changes of the plugin that you can see, for each release. The newest release
   the book from the next month. You can undo the approval. See
   [`approve_plan`](reference/mcp-tools.md#approve_plan) and
   [`active_plan`](reference/mcp-tools.md#active_plan).
+- A guided plan to pay off debts: tell Claude a goal such as "Ich will in 2 Jahren schuldenfrei
+  sein". Claude asks you which debts, by which month and where extra money can come from, and
+  stores a proposal as a draft. See
+  [Create a plan to pay off debts](guides/create-a-plan-to-pay-off-debts.md).
 
 ### Changed
 
