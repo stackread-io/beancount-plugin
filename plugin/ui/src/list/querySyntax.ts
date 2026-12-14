@@ -533,9 +533,31 @@ function filterClauses<T>(tokens: Array<QueryToken<T>>, field: QueryField<T>) {
  */
 export function fieldMatches<T>(text: string, fields: Array<QueryField<T>>, field: QueryField<T>, option: string): boolean {
   const { tokens } = scanQuery(text, fields);
-  const wanted = lower(option);
-  return filterClauses(tokens, field).some((clause) =>
-    clause.values.some((value) => (clause.operator === '=' ? wanted === lower(value) : wanted.includes(lower(value)))),
+  return filterClauses(tokens, field).some((clause) => clause.values.some((value) => valueFinds(clause.operator, value, option)));
+}
+
+/** True if a value of a filter clause finds the text of the option: ":" contains, "=" is exactly. */
+function valueFinds(operator: QueryOperator, value: string, option: string): boolean {
+  return operator === '=' ? lower(option) === lower(value) : lower(option).includes(lower(value));
+}
+
+/**
+ * The options that the clauses of a filter button select alone: a value of a clause finds the
+ * option and no other option of `options`. A toggle button is pressed only for such an option, so
+ * that a pressed toggle means the filter of the toggle: `status:budget` finds "Im Budget" and
+ * "Über Budget" and presses no toggle (spec #132, review T6).
+ */
+export function selectedOptions<T>(text: string, fields: Array<QueryField<T>>, field: QueryField<T>, options: string[]): string[] {
+  const { tokens } = scanQuery(text, fields);
+  const clauses = filterClauses(tokens, field);
+  return options.filter((option) =>
+    clauses.some((clause) =>
+      clause.values.some(
+        (value) =>
+          valueFinds(clause.operator, value, option) &&
+          options.every((other) => other === option || !valueFinds(clause.operator, value, other)),
+      ),
+    ),
   );
 }
 

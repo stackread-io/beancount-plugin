@@ -46,7 +46,8 @@ Run these commands in `plugin/ui/`:
 | `src/list/types.ts` | Types of the list configuration (`ListConfig`, `ListColumn`, `ItemAction`, `BulkAction`, `HeaderActions`, `ActionResult`, `Confirmation`). |
 | `src/list/columns.tsx` | The EUI column for each column type: alignment, width in `em`, tabular numerals, format function, status (one mapping of the status colors: `SEVERITY_TOKEN` for the dot, `SEVERITY_BADGE_COLOR` for the badge; `StatusCell` shows the optional `icon` of a `StatusValue` in a badge, and a badge with a tooltip gets the keyboard focus), sparkline, change, the link of a row that opens its details. |
 | `src/list/querySyntax.ts` | The search syntax `feld:wert` of `ListTable` ([ADR 0009](../../dev/adr/0009-list-query-syntax.md)): the fields from the columns, the parse with `EuiSearchBar.Query`, the German error messages, the evaluation, and the clause of a filter button. |
-| `src/list/SyntaxHelp.tsx` | `SyntaxHelp`: the reference of the search syntax of one list in a push flyout (H-21, H-22, H-24), and `syntaxExamples()`. The link "Suchsyntax anzeigen" under the search field of `ListTable` opens it. |
+| `src/list/SyntaxHelp.tsx` | `SyntaxHelp`: the reference of the search syntax of one list in a push flyout that the user can resize (H-21, H-22, V31 of spec #132), and `syntaxExamples()`. `SyntaxHelpButton`: the button "Suchsyntax anzeigen" under a search field that opens it. |
+| `src/list/useQuerySearch.ts` | `useQuerySearch()`: the parsed search text, the query of the last text without an error, and the error after a pause of 700 ms. `ListTable` and `OverviewView` use it. |
 | `src/list/hashQuery.ts` | The search text in the URL hash: `splitHashQuery()`, `joinHashQuery()`, `readHashQuery()`, `writeHashQuery()`, `keepHashQuery()`. |
 | `src/list/pageSize.ts` | 25 rows, the options 10, 25, 50, 100 and the number of rows in `localStorage` (TB-7 to TB-10). |
 | `src/list/useResultToast.tsx` | The toast after an action, with "Rückgängig machen" (ST-6, FL-1). |
@@ -94,8 +95,9 @@ reads the same data as the page "Jahresbericht":
 | `overview.ts` | The UI texts of the page and `overviewTables()`: the two `GroupedPeriodTable` configurations. `BUDGET_STATUS` has the statuses "Im Budget", "Über Budget" and "Ohne Budget". `OVERVIEW_TERMS` has the terms of the columns. `OVERVIEW_TITLE` is the title of the page and the label of its link in the side menu. |
 | `GroupedPeriodTable.tsx` | The table component. See [Use GroupedPeriodTable](#use-groupedperiodtable). |
 | `period.ts` | The period of a page without EUI: `actualRanges()` gives the 5 ranges of FL-8 up to the running month, `parsePeriod()` reads `von` and `bis` of the hash (a wrong value gives the default period), `periodQuery()` writes them and keeps each other parameter, `withFirstMonth()` and `withLastMonth()` give the period after a change of a month field, `fieldMonths()` the months of the fields. |
+| `search.ts` | The search of the page without EUI: `CATEGORY_SEARCH` (a `ListConfig` only for the fields of the search and for `SyntaxHelp`), `categoryItems()`, the toggles (`toggleStatus()`, `pressedStatuses()`, `toggleCounts()`), the menu "Gruppe" (`selectedGroups()`, `setGroups()`) and the hash (`parseViewState()`, `viewQuery()`, `periodViewQuery()`). See [Search on a page without ListTable](#search-on-a-page-without-listtable). |
 | `PeriodControl.tsx` | `PeriodControl` (FL-8): the button with the period as text and the popover with the ranges and the fields "Erster Monat" and "Letzter Monat". See [Use PeriodControl](#use-periodcontrol). |
-| `OverviewPage.tsx` | `OverviewPage`: reads the book with `useBookData()` and shows the skeleton, `PageState` or `OverviewView`. `OverviewView`: the page header with "Gebucht bis (date)" and `PeriodControl`, then one panel with the count line, the link "Begriffe anzeigen" and the two tables. It reads the period from its `subPath` and writes a new period with `onNavigate` (default: `location.hash`). |
+| `OverviewPage.tsx` | `OverviewPage`: reads the book with `useBookData()` and shows the skeleton, `PageState` or `OverviewView`. `OverviewView`: the page header with "Gebucht bis (date)" and `PeriodControl`, then the search with its filters, then one panel with the count line, the link "Begriffe anzeigen" and the two tables. It reads the period, the search and the collapsed groups from its `subPath`. It writes a new period with `onNavigate` (default: `location.hash`), and the search and the collapsed groups with `onReplace` (default: `history.replaceState`). |
 
 The model rounds in this way (F-5): a row rounds its budget and its booked amount to whole euros.
 The remaining amount and the status use the rounded values. A group sum and the footer add the
@@ -104,7 +106,9 @@ rounded rows. So each sum agrees with the rows that the page shows.
 The period of the page is in the hash: `#budget/uebersicht?von=2026-01&bis=2026-12` (PG-3). Without
 `von` and `bis`, or with a wrong value, the period is the running year up to the month of the last
 booked day (Q11). No period ends after that month. The running month counts with its full budget.
-The page keeps the collapsed groups only in its state: a reload expands each group.
+The search and the collapsed groups are also in the hash:
+`#budget/uebersicht?von=2026-01&bis=2026-12&q=gruppe%3Avariabel&zu=Einnahmen,Variabel`. A new
+period keeps them.
 
 The page has these states:
 
@@ -116,6 +120,8 @@ The page has these states:
 | The book has no income category, or no expense category | The page shows only the other table. |
 | An expense category has a booked amount above its budget | The status badge "Über Budget" with a warning icon and a tooltip. Its group row shows the count, for example "2 über Budget" (E-20). |
 | An expense category has no budget in the period | The status badge "Ohne Budget". |
+| The search and the filters find no category | The search with its filters and the empty state "Keine Kategorie gefunden" with the action "Filter zurücksetzen" (ST-2). |
+| The search has an error | After 700 ms the error under the field. The tables keep the last valid result; the count line adds "Ergebnis der letzten gültigen Suche". |
 | `npm run dev`: `local.json` exists and cannot be read | The error banner of the page "Jahresbericht" above the panel. The page shows the demo household (E-16). |
 
 ## The report folder
@@ -488,19 +494,40 @@ component. Examples: `src/demo/buchungen.ts` and `src/demo/regeln.ts`.
 `onQueryChange` to keep its search text in a different place. Without them, `ListTable` keeps the
 search text itself.
 
+## Search on a page without ListTable
+
+A page with its own table, for example "Budget > Übersicht", uses the parts of `ListTable` one by
+one (`src/budget/search.ts` and `src/budget/OverviewPage.tsx`):
+
+- A `ListConfig` with only the columns, `searchFields`, `status` and `texts`. `queryFields()`
+  gives the fields of the search from it, and `SyntaxHelp` reads it. Give a field the name of its
+  column (H-28), also for a value that is a group row and not a column, for example `gruppe`.
+- `useQuerySearch(text, fields)` gives `validQuery` and `queryError`. Filter the rows with
+  `executeQuery(validQuery, …)`, so that the table keeps the last valid result.
+- `EuiFieldSearch` in an `EuiFormRow` with `error`, then `SyntaxHelpButton`, then `SyntaxHelp`
+  with the same `ListConfig`, and `EuiScreenReaderLive` with the error.
+- Each filter writes one clause with `setFieldValues()`. A toggle is pressed for the options of
+  `selectedOptions()`: a clause value that finds this option alone. A count of a toggle counts on
+  the search without the clause of its field. Do not give `numFilters` a count of rows.
+- No button "Filter zurücksetzen" in the toolbar: the clear button of the field removes each
+  filter (V28). The empty state of no result has the action.
+
 ## Syntax reference of a list
 
-The link "Suchsyntax anzeigen" under the search field opens `SyntaxHelp`, a push flyout with the
-title "Suchsyntax der Buchungen". A list needs no configuration for it:
+The button "Suchsyntax anzeigen" (`SyntaxHelpButton`) under the search field opens `SyntaxHelp`, a
+push flyout with the title "Suchsyntax der Buchungen". A list needs no configuration for it:
 
 - The fields come from `queryFields()`, each with its type and the formats of its values.
 - The examples come from `syntaxExamples()`: 3 at maximum, built from the fields and the first
   item of the list. The example of a text field and the example of a number find the first item.
+- A status value with a space shows as code in quotes, for example `"über budget"`.
+- The user can resize the flyout from 320 px to `SYNTAX_HELP_MAX_WIDTH` (640 px) with the mouse or
+  the arrow keys. The handle has a German name (`src/i18n.ts`).
 - The focus goes to the title when the flyout opens. Escape closes the flyout when the focus is in
-  the flyout, on the link or on no element. The close icon and "Suchsyntax schließen" in the footer
-  also close it. The focus goes back to the link.
+  the flyout, on the button or on no element. The close button "Suchsyntax schließen" at the upper
+  right also closes it. The flyout has no footer (V31). The focus goes back to the button.
 - One flyout shows next to the list. The flyout closes when the details of a row open
-  (`openItemId`). Give `onCloseItem` together with `onOpenItem`: the link closes the details
+  (`openItemId`). Give `onCloseItem` together with `onOpenItem`: the button closes the details
   before it opens the flyout.
 
 ## Use DetailFlyout

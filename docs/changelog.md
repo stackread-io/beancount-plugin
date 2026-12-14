@@ -36,9 +36,15 @@ The changes of the plugin that you can see, for each release. The newest release
   amount. Select the period next to the title, for example "Letzter Monat"; the default is the
   running year. A category over its budget has the mark "Über Budget". The page "Haushaltsbuch"
   opens with this page. See [The page in the browser](learn.md#the-page-in-the-browser).
+- A search and filters on the page "Übersicht": search the categories with the search syntax of
+  the list "Journal", for example `gruppe:variabel`. The filters "Über Budget" and "Ohne Budget"
+  and the menu "Gruppe" write their condition into the search. A reload keeps the search and the
+  collapsed groups. See [The page in the browser](learn.md#the-page-in-the-browser).
 
 ### Changed
 
+- The syntax reference of each list opens from the button "Suchsyntax anzeigen" under the search
+  field. You can change its width. Close it with the button at the upper right or with Escape.
 - [`/beancount:init`](reference/commands/init.md) recommends `/beancount:report` to see the book in
   the browser, in place of Fava. The guide
   [Examine the book in Fava](guides/examine-the-book-in-fava.md) stays.
