@@ -279,6 +279,7 @@ You want to know which files the plugin writes, and where, for example for a bac
 | The book (a folder of `.beancount` files with its history) | Default: `~/.beancount/main`. On Windows: `C:\Users\<you>\.beancount\main`. You can select a different folder: see the guide [Use a different folder for the book](guides/use-a-different-directory.md). |
 | Reports | `<book>/reports/`. The history does not save the report files (`*.html`, `*.xlsx`). |
 | Statements and import proposals before the import | `<book>/.git/beancount-imports/`. The history does not save these files. |
+| The approved plan (the budget) | `<book>/plan.beancount`. The history saves this file. See [`approve_plan`](reference/mcp-tools.md#approve_plan). |
 | Drafts of a plan | `<book>/.plugin/plans/`, one file for each draft. The history does not save these files. |
 | A Testbuch | Default: `~/.beancount/demo-<target group>`, for example `~/.beancount/demo-small-business`. See the guide [Try the plugin with a Testbuch](guides/try-the-plugin-with-a-testbuch.md). |
 | The saved folder of the book | `~/.beancount/config.json` |

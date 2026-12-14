@@ -22,7 +22,7 @@ from mcp.server.fastmcp import FastMCP
 from mcp.types import ToolAnnotations
 
 from .ledger import Ledger, LedgerError
-from . import assessment, charts, demo_books, instructions, plans, proposals, receipts, reporting, rules
+from . import approval, assessment, charts, demo_books, instructions, plans, proposals, receipts, reporting, rules
 
 BOOK_ENV = "BEANCOUNT_BOOK"
 
@@ -671,6 +671,44 @@ def delete_plan_draft(draft_id: str) -> str:
 
 
 # ---------------------------------------------------------------- reports ----
+@mcp.tool(**_tool("Approve a plan draft", 'write', destructive=False, idempotent=False))
+def approve_plan(draft_id: str, confirm: bool = False) -> approval.PlanApproval:
+    """Approve a draft of a plan (Freigabe): its proposal becomes the budget of the book.
+
+    Call the tool 2 times. The first call, without `confirm`, is the preview:
+    it changes nothing and returns the count of categories and months, the
+    first month and the plan that the approval replaces. Show the user the
+    `message` and wait for a "yes". The second call, with confirm=true, writes.
+
+    The write is one commit of the book. It writes the file `plan.beancount`:
+    one `custom "plan"` entry for each category and month, and one
+    `custom "plan-goal"` entry for the goal. It replaces the entries of the
+    active plan from the first month of the new plan. The months before keep
+    their entries. Then the tool deletes the draft.
+
+    draft_id: the `id` of the draft, from `list_plan_drafts`.
+
+    The tool refuses a draft without a proposal, a proposal whose first month
+    is not after the current month, and a proposal that the checks of
+    `save_plan_proposal` refuse today. The message names the repair: usually a
+    new proposal. The undo of an approval is `revert` with the `commit` of the
+    result. An undo does not bring the draft back.
+    """
+    return approval.approve(_require(_book()), draft_id, confirm)
+
+
+@mcp.tool(**_tool("Read the active plan", 'read', destructive=False, idempotent=True))
+def active_plan() -> approval.ActivePlanResult:
+    """Read the active plan of the book: the plan that the user approved.
+
+    `plan` has the goal, the name, the date of the approval, the first month,
+    the month of the goal and the budget of each account and month from the
+    first month. `plan` is null if the book has no approved plan. `message` is
+    one German line for the user.
+    """
+    return approval.active_plan(_require(_book()))
+
+
 @mcp.tool(**_tool("Make a report", 'read', destructive=False, idempotent=True))
 def generate_report(format: str = "html", as_of: str = "", period_start: str = "") -> str:
     """Generate a financial report from the book.

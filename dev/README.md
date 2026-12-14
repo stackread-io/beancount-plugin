@@ -250,6 +250,20 @@ To read a Testbuch in Fava, use this command:
 uvx fava plugin/mcp/beancount_mcp/demo/small-business/main.beancount
 ```
 
+## Files of a book
+
+A new book has the files `main.beancount`, `accounts.beancount`, `transactions.beancount`,
+`prices.beancount` and `rules.beancount` (`Ledger.init`). `main.beancount` includes the other
+files. The plugin adds these files later:
+
+| File | Content | Written by | Module |
+| --- | --- | --- | --- |
+| `plan.beancount` | The approved plan: one `custom "plan-goal"` entry and one `custom "plan"` entry for each account and month | The first approval of a draft (`approve_plan`), with the `include` in `main.beancount`, in one commit | `Ledger.edit_plan` in `plugin/mcp/beancount_mcp/ledger.py`, `plugin/mcp/beancount_mcp/approval.py` |
+
+`tools/export_report_ui.py` reads the budget of the report from the `custom "plan"` entries of
+all files of the book. The decision is in
+[ADR 0011](adr/0011-plan-from-a-chat-with-claude.md), section "Storage".
+
 ## Working state of a book
 
 The working state of a book is the folder `.plugin/` in the book folder. It holds files of the
