@@ -42,12 +42,16 @@ const LINKS = MENU.flatMap(([, links]) => links);
 const UNKNOWN = '#xyz';
 
 describe('App "Haushaltsbuch": frame', () => {
-  it('opens the page "Jahresbericht" in the frame with one header (PT-11)', async () => {
+  it('opens the page "Budget > Übersicht" in the frame with one header for an address without a hash (PT-11, Q19)', async () => {
     renderApp('');
-    expect(await screen.findByRole('heading', { name: 'Jahresbericht 2026', level: 1 })).toBeInTheDocument();
+    // The page header mounts again after the load: wait for the table first.
+    await screen.findByText('18 Kategorien in 4 Gruppen');
+    expect(screen.getByRole('heading', { name: 'Übersicht', level: 1 })).toBeInTheDocument();
+    expect(currentLinks()).toEqual(['Übersicht']);
     expect(document.querySelectorAll('[role="banner"]')).toHaveLength(1);
     const header = within(banner());
-    expect(header.getByRole('link', { name: 'Beancount' })).toHaveAttribute('href', '#bericht/ausgaben');
+    // The logo link opens the start page.
+    expect(header.getByRole('link', { name: 'Beancount' })).toHaveAttribute('href', '#budget/uebersicht');
     expect(header.getByRole('button', { name: `${BOOK_NAME}, Haushaltsbuch wechseln` })).toBeInTheDocument();
     expect(header.getByRole('link', { name: 'Änderungen ansehen' })).toBeInTheDocument();
     expect(header.getByRole('link', { name: 'Dokumentation öffnen' })).toBeInTheDocument();
@@ -55,7 +59,7 @@ describe('App "Haushaltsbuch": frame', () => {
 
   it('has no breadcrumbs and no search field in the header (PG-2)', async () => {
     renderApp('');
-    await screen.findByRole('heading', { name: 'Jahresbericht 2026', level: 1 });
+    await screen.findByText('18 Kategorien in 4 Gruppen');
     expect(screen.queryByRole('navigation', { name: 'Seitenpfad' })).toBeNull();
     expect(document.querySelector('.euiBreadcrumbs')).toBeNull();
     expect(within(banner()).queryByRole('searchbox')).toBeNull();
@@ -203,6 +207,31 @@ describe('App "Haushaltsbuch": pages', () => {
     expect(screen.getByText('Mehrere Kategorien')).toBeInTheDocument();
   });
 
+  it('shows the page "Übersicht" at #budget/uebersicht with the tables of the demo household (spec #132)', async () => {
+    renderApp('#budget/uebersicht');
+    // The page header mounts again after the load: wait for the table first.
+    await screen.findByText('18 Kategorien in 4 Gruppen');
+    expect(screen.getByRole('heading', { name: 'Übersicht', level: 1 })).toBeInTheDocument();
+    expect(screen.getByRole('rowheader', { name: 'Summe Ausgaben' })).toBeInTheDocument();
+    expect(currentLinks()).toEqual(['Übersicht']);
+    expect(screen.queryByText('Übersicht ist noch nicht verfügbar')).toBeNull();
+  });
+
+  it('keeps the page "Übersicht" when the hash has a query (PG-3)', async () => {
+    renderApp('#budget/uebersicht?von=2026-01');
+    // The page header mounts again after the load: wait for the table first.
+    await screen.findByText('18 Kategorien in 4 Gruppen');
+    expect(screen.getByRole('heading', { name: 'Übersicht', level: 1 })).toBeInTheDocument();
+    expect(currentLinks()).toEqual(['Übersicht']);
+  });
+
+  it('opens the page "Jahresbericht" from its link of the side menu', async () => {
+    renderApp('#budget/uebersicht');
+    goTo(within(nav()).getByRole('link', { name: 'Jahresbericht' }).getAttribute('href')!);
+    expect(await screen.findByRole('heading', { name: 'Jahresbericht 2026', level: 1 })).toBeInTheDocument();
+    expect(currentLinks()).toEqual(['Jahresbericht']);
+  });
+
   it('splits the hash into the page and the rest, also with a year and no tab', () => {
     expect(splitHash('#bericht')).toEqual({ page: '#bericht', subPath: undefined });
     expect(splitHash('#bericht/einnahmen?jahr=2025')).toEqual({ page: '#bericht', subPath: 'einnahmen?jahr=2025' });
@@ -220,6 +249,23 @@ describe('App "Haushaltsbuch": pages', () => {
       hasPage: true,
     });
     expect(resolveHash('#buchungen/b-60')).toMatchObject({ link: { label: 'Journal' }, subPath: 'b-60', hasPage: true });
+    // A page under a section: the full hash is the page, and the query is the sub path.
+    expect(resolveHash('#budget/uebersicht')).toMatchObject({
+      link: { label: 'Übersicht' },
+      page: '#budget/uebersicht',
+      subPath: undefined,
+      hasPage: true,
+    });
+    expect(resolveHash('#budget/uebersicht').planned).toBeUndefined();
+    expect(resolveHash('#budget/uebersicht?von=2026-01&bis=2026-03')).toMatchObject({
+      link: { label: 'Übersicht' },
+      page: '#budget/uebersicht',
+      subPath: '?von=2026-01&bis=2026-03',
+      hasPage: true,
+    });
+    // It has no page below it (PG-15).
+    expect(resolveHash('#budget/uebersicht/2027')).toMatchObject({ link: undefined, hasPage: false });
+    expect(resolveHash('#budget/uebersicht/')).toMatchObject({ link: undefined, hasPage: false });
     expect(resolveHash('#budget/prognose')).toMatchObject({
       link: { label: 'Prognose' },
       hasPage: false,
@@ -245,12 +291,12 @@ describe('App "Haushaltsbuch": page not found (PG-15)', () => {
     expect(screen.getByText('Das Haushaltsbuch hat keine Seite mit dieser Adresse.')).toBeInTheDocument();
     const main = within(screen.getByRole('main'));
     expect(main.getAllByRole('link')).toHaveLength(1);
-    expect(main.getByRole('link', { name: 'Jahresbericht öffnen' })).toHaveAttribute('href', '#bericht/ausgaben');
+    expect(main.getByRole('link', { name: 'Übersicht öffnen' })).toHaveAttribute('href', '#budget/uebersicht');
     // ST-3: the whole page is empty, so it has no page header.
     expect(screen.queryByRole('heading', { level: 1 })).toBeNull();
   };
 
-  it('shows "Seite nicht gefunden" with the action "Jahresbericht öffnen" for an unknown hash', () => {
+  it('shows "Seite nicht gefunden" with the action "Übersicht öffnen" for an unknown hash', () => {
     renderApp(UNKNOWN);
     expectNotFound();
     expect(currentLinks()).toEqual([]);
@@ -265,28 +311,28 @@ describe('App "Haushaltsbuch": page not found (PG-15)', () => {
     expect(currentLinks()).toEqual([]);
   });
 
-  it('shows it for an address below a page that a later spec builds', () => {
+  it('shows it for an address below the page "Übersicht" and below a page that a later spec builds', () => {
     renderApp('#budget/uebersicht/2027');
+    expectNotFound();
+    expect(currentLinks()).toEqual([]);
+    goTo('#budget/prognose/2027');
     expectNotFound();
     expect(currentLinks()).toEqual([]);
   });
 
-  it('opens the report from the action', async () => {
+  it('opens the page "Übersicht" from the action', async () => {
     renderApp(UNKNOWN);
-    goTo(screen.getByRole('link', { name: 'Jahresbericht öffnen' }).getAttribute('href')!);
-    expect(await screen.findByRole('heading', { name: 'Jahresbericht 2026', level: 1 })).toBeInTheDocument();
+    goTo(screen.getByRole('link', { name: 'Übersicht öffnen' }).getAttribute('href')!);
+    // The page header mounts again after the load: wait for the table first.
+    await screen.findByText('18 Kategorien in 4 Gruppen');
+    expect(screen.getByRole('heading', { name: 'Übersicht', level: 1 })).toBeInTheDocument();
+    expect(currentLinks()).toEqual(['Übersicht']);
   });
 });
 
-// The 8 pages that a later spec builds (spec #131, R9): the label of the menu link, the hash, the
+// The 7 pages that a later spec builds (spec #131, R9): the label of the menu link, the hash, the
 // 2 sentences and the slash command of sentence 2.
 const PLANNED: Array<[label: string, hash: string, shows: string, untilThen: string, command?: string]> = [
-  [
-    'Übersicht',
-    '#budget/uebersicht',
-    'Diese Seite zeigt Budget, Ausgegeben und Unterschied zum Budget je Kategorie.',
-    'Bis dahin zeigt der Jahresbericht diese Werte.',
-  ],
   [
     'Prognose',
     '#budget/prognose',
@@ -334,7 +380,6 @@ const PLANNED: Array<[label: string, hash: string, shows: string, untilThen: str
 ];
 // The tab of the page "Jahresbericht" that has the values of the page today.
 const REPORT_TAB: Record<string, [hash: string, tab: string]> = {
-  '#budget/uebersicht': ['#bericht/unterschiede', 'Unterschiede'],
   '#budget/prognose': ['#bericht/prognose', 'Prognose'],
 };
 const WITH_REPORT_ACTION = Object.keys(REPORT_TAB);
@@ -344,7 +389,7 @@ describe('App "Haushaltsbuch": pages that a later spec builds (ST-1, CR-10)', ()
 
   it('has one entry for each link of the menu without a page, and for no other hash', () => {
     const withoutPage = LINKS.map(([, hash]) => hash).filter((hash) => !resolveHash(hash).hasPage);
-    expect(withoutPage).toHaveLength(8);
+    expect(withoutPage).toHaveLength(7);
     expect(Object.keys(plannedPages).sort()).toEqual([...withoutPage].sort());
     expect(PLANNED.map(([, hash]) => hash).sort()).toEqual([...withoutPage].sort());
   });

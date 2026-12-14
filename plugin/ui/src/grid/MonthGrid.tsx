@@ -165,8 +165,11 @@ function formatValue(value: number | null, format: GridValueFormat): string {
   return format === 'signed' ? formatSignedAmount(value) : formatWholeAmount(value);
 }
 
-/** The link "Begriffe" with its popover: one definition list for all terms of the grid (H-27). */
-function TermsPopover({ label, items }: { label: string; items: MonthGridTerm[] }) {
+/**
+ * The link "Begriffe" with its popover: one definition list for all terms of a grid or a table
+ * (H-25 to H-27). The popover title is the text of the link (H-26).
+ */
+export function TermsPopover({ label, items }: { label: string; items: MonthGridTerm[] }) {
   const [isOpen, setIsOpen] = useState(false);
   return (
     <EuiPopover
