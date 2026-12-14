@@ -97,7 +97,8 @@ reads the same data as the page "Jahresbericht":
 | `period.ts` | The period of a page without EUI: `actualRanges()` gives the 5 ranges of FL-8 up to the running month, `parsePeriod()` reads `von` and `bis` of the hash (a wrong value gives the default period), `periodQuery()` writes them and keeps each other parameter, `withFirstMonth()` and `withLastMonth()` give the period after a change of a month field, `fieldMonths()` the months of the fields. |
 | `search.ts` | The search of the page without EUI: `CATEGORY_SEARCH` (a `ListConfig` only for the fields of the search and for `SyntaxHelp`), `categoryItems()`, the toggles (`toggleStatus()`, `pressedStatuses()`, `toggleCounts()`), the menu "Gruppe" (`selectedGroups()`, `setGroups()`) and the hash (`parseViewState()`, `viewQuery()`, `periodViewQuery()`). See [Search on a page without ListTable](#search-on-a-page-without-listtable). |
 | `PeriodControl.tsx` | `PeriodControl` (FL-8): the button with the period as text and the popover with the ranges and the fields "Erster Monat" and "Letzter Monat". See [Use PeriodControl](#use-periodcontrol). |
-| `OverviewPage.tsx` | `OverviewPage`: reads the book with `useBookData()` and shows the skeleton, `PageState` or `OverviewView`. `OverviewView`: the page header with "Gebucht bis (date)" and `PeriodControl`, then the search with its filters, then one panel with the count line, the link "Begriffe anzeigen" and the two tables. It reads the period, the search and the collapsed groups from its `subPath`. It writes a new period with `onNavigate` (default: `location.hash`), and the search and the collapsed groups with `onReplace` (default: `history.replaceState`). |
+| `overviewChart.ts` | `overviewChartConfig(rows, period, bySearch, bookedUntil)`: the `TimeChart` configuration of the line chart (V7 to V9). Without a search, one line for each group. With a search or a filter, one line for each category of the result, the 5 with the largest booked amounts (`MAX_LINES`, BU-1). It gives the title (D-7), the description with the sums (D-33) and the text line about the running month (V4). It gives `null` for a period of 1 month. |
+| `OverviewPage.tsx` | `OverviewPage`: reads the book with `useBookData()` and shows the skeleton, `PageState` or `OverviewView`. `OverviewView`: the page header with "Gebucht bis (date)" and `PeriodControl`, then the search with its filters, then the line chart in its own panel, then one panel with the count line, the link "Begriffe anzeigen" and the two tables. It reads the period, the search and the collapsed groups from its `subPath`. It writes a new period with `onNavigate` (default: `location.hash`), and the search and the collapsed groups with `onReplace` (default: `history.replaceState`). |
 
 The model rounds in this way (F-5): a row rounds its budget and its booked amount to whole euros.
 The remaining amount and the status use the rounded values. A group sum and the footer add the
@@ -635,6 +636,12 @@ error without `ariaLabel` or `ariaDescription`.
 The legend comes from `TimeChart`, not from `@elastic/charts`. It shows the line style and the
 texture of each entry, so a projected part differs from its series without color (CR-4). The
 legend of the library stays at the right side in React `StrictMode` (`npm run dev`).
+
+`TimeChart` mounts its chart again when its set of specs changes: a series, a projected part, a
+band, a reference line or a marker. Without that, a new series under React `StrictMode` leaves the
+plot empty: the second run of the effects of a new spec makes `@elastic/charts` drop the other
+specs. A change of the values only keeps the chart. So give each series an `id` that stays the
+same while the series stays.
 
 ## Use MonthGrid
 

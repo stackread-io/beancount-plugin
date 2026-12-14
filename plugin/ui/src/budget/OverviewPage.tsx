@@ -49,6 +49,11 @@
 // popover/ (EuiPopover with `button`, `isOpen`, `closePopover`), components/navigation/buttons/
 // button/ (EuiButton in the empty state), components/containers/flyout/ (SyntaxHelp),
 // utilities/accessibility/ (EuiScreenReaderLive for the error).
+// The line chart (ticket #205): V7 to V9 and PT-12 (a TimeChart in its own panel between the
+// search and the tables; src/budget/overviewChart.ts gives its configuration, src/chart/
+// TimeChart.tsx draws it), V19 (the search controls the chart and the tables). EUI pages (read
+// December 2026, CR-15): dataviz/theming/, dataviz/accessibility-features/, and the pages that
+// TimeChart names.
 import { useMemo, useRef, useState } from 'react';
 import {
   EuiButton,
@@ -70,6 +75,7 @@ import {
   EuiText,
 } from '@elastic/eui';
 import { hasNoData, PageState } from '../app/PageState';
+import { TimeChart } from '../chart/TimeChart';
 import { useBookData } from '../data/BookData';
 import { formatDate } from '../format';
 import { TermsPopover } from '../grid/MonthGrid';
@@ -83,6 +89,7 @@ import { GroupedPeriodTable } from './GroupedPeriodTable';
 import { GROUP_ORDER, lastBookedDay, periodRows, runningYearPeriod, type Period } from './model';
 import { actualRanges, parsePeriod, samePeriod } from './period';
 import { PeriodControl } from './PeriodControl';
+import { overviewChartConfig } from './overviewChart';
 import { countText, OVERVIEW_HASH, OVERVIEW_TERMS, OVERVIEW_TITLE, overviewTables, periodText, TERMS_LABEL } from './overview';
 import {
   CATEGORY_FIELDS,
@@ -217,6 +224,12 @@ export function OverviewView({
   const found = useMemo(() => matchingAccounts(validQuery, items), [validQuery, items]);
   const rows = useMemo(() => allRows.filter((row) => found.has(row.account)), [allRows, found]);
   const tables = useMemo(() => (period ? overviewTables(rows, period) : null), [rows, period]);
+  // V7 to V9: with a search or a filter, the chart shows categories, else groups. It follows the
+  // last valid search, as the tables do (H-33).
+  const chart = useMemo(
+    () => (period ? overviewChartConfig(rows, period, (validQuery?.ast.clauses.length ?? 0) > 0, bookedUntil) : null),
+    [rows, period, validQuery, bookedUntil],
+  );
   // T3: the count of a toggle is the number of rows that the toggle would show.
   const { validQuery: baseQuery } = useLastValidQuery(withoutStatus(query), CATEGORY_FIELDS);
   const counts = useMemo(() => toggleCounts(baseQuery, items), [baseQuery, items]);
@@ -341,7 +354,7 @@ export function OverviewView({
       ) : (
         <EuiPageTemplate.Section>
           {data.loadError && <LoadErrorBanner error={data.loadError} />}
-          {/* V19: the search controls the tables, so it is above them. */}
+          {/* V19: the search controls the chart and the tables, so it is above them. */}
           {toolbar}
           <EuiSpacer size="m" />
           {rows.length === 0 ? (
@@ -352,28 +365,37 @@ export function OverviewView({
               actions={<EuiButton onClick={resetFilters}>Filter zurücksetzen</EuiButton>}
             />
           ) : (
-            <EuiPanel hasBorder>
-              {/* TB-2: the count at the upper left. H-25: the link to the terms at the upper right. */}
-              <EuiFlexGroup gutterSize="m" alignItems="center" justifyContent="spaceBetween" responsive={false} wrap>
-                <EuiFlexItem grow={false}>
-                  <EuiText size="xs" data-test-subj="overviewCount">
-                    {countText(rows.length, tables.groupCount)}
-                    {queryError ? `, ${LAST_VALID_NOTE}` : ''}
-                  </EuiText>
-                </EuiFlexItem>
-                <EuiFlexItem grow={false}>
-                  <TermsPopover label={TERMS_LABEL} items={OVERVIEW_TERMS} />
-                </EuiFlexItem>
-              </EuiFlexGroup>
-              <EuiSpacer size="s" />
-              {tables.income && (
-                <GroupedPeriodTable config={tables.income} collapsed={collapsed} onToggleGroup={toggleGroup} />
+            <>
+              {/* V7 to V9: the chart in its own panel between the search and the tables. */}
+              {chart && (
+                <>
+                  <TimeChart {...chart} height={260} />
+                  <EuiSpacer size="m" />
+                </>
               )}
-              {tables.income && tables.expenses && <EuiSpacer size="l" />}
-              {tables.expenses && (
-                <GroupedPeriodTable config={tables.expenses} collapsed={collapsed} onToggleGroup={toggleGroup} />
-              )}
-            </EuiPanel>
+              <EuiPanel hasBorder>
+                {/* TB-2: the count at the upper left. H-25: the link to the terms at the upper right. */}
+                <EuiFlexGroup gutterSize="m" alignItems="center" justifyContent="spaceBetween" responsive={false} wrap>
+                  <EuiFlexItem grow={false}>
+                    <EuiText size="xs" data-test-subj="overviewCount">
+                      {countText(rows.length, tables.groupCount)}
+                      {queryError ? `, ${LAST_VALID_NOTE}` : ''}
+                    </EuiText>
+                  </EuiFlexItem>
+                  <EuiFlexItem grow={false}>
+                    <TermsPopover label={TERMS_LABEL} items={OVERVIEW_TERMS} />
+                  </EuiFlexItem>
+                </EuiFlexGroup>
+                <EuiSpacer size="s" />
+                {tables.income && (
+                  <GroupedPeriodTable config={tables.income} collapsed={collapsed} onToggleGroup={toggleGroup} />
+                )}
+                {tables.income && tables.expenses && <EuiSpacer size="l" />}
+                {tables.expenses && (
+                  <GroupedPeriodTable config={tables.expenses} collapsed={collapsed} onToggleGroup={toggleGroup} />
+                )}
+              </EuiPanel>
+            </>
           )}
         </EuiPageTemplate.Section>
       )}

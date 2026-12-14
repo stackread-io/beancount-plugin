@@ -40,6 +40,10 @@ The changes of the plugin that you can see, for each release. The newest release
   the list "Journal", for example `gruppe:variabel`. The filters "Über Budget" and "Ohne Budget"
   and the menu "Gruppe" write their condition into the search. A reload keeps the search and the
   collapsed groups. See [The page in the browser](learn.md#the-page-in-the-browser).
+- A line chart on the page "Übersicht": the booked amount of each month, with one line for each
+  group. With a search or a filter, the chart shows the categories of the result, at most the 5
+  largest. A period of 1 month has no chart. See
+  [The page in the browser](learn.md#the-page-in-the-browser).
 
 ### Changed
 
