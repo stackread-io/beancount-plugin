@@ -278,7 +278,9 @@ panel header, the axes, the legend and the accessible text are the same in each 
   the time axis, D-12) or a month ("Jän.", F-9). A month axis that covers more than one
   calendar year has the year as its second level: a darker line at the first month of each
   year, and the year under the month labels (D-12, D-12a). The first level keeps the short month
-  names of F-9. Each series has its own hue with a contrast of 3:1 on the panel in each display
+  names of F-9. A first year with fewer than 3 months on the axis gets no year label: at a small
+  width, its label touches the label of the next year (D-15). The title names the first month
+  with its year (D-7), so the axis keeps its context. Each series has its own hue with a contrast of 3:1 on the panel in each display
   mode (PG-12, D-20), 5 series at maximum (BU-1).
 - **Base:** `TimeChart` in `plugin/ui/src/chart/`. Use it as
   [`plugin/ui/README.md`](../../plugin/ui/README.md#use-timechart) tells. Model: the four chart

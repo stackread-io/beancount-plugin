@@ -136,9 +136,9 @@ export interface DebtRow {
 export interface DebtText {
   /** The balance, for example "2.600,00 €". */
   balance: string;
-  /** The interest rate, for example "12,9 %", or "fehlt". */
+  /** The interest rate, for example "12,9 % pro Jahr", or "fehlt". */
   interest_rate: string;
-  /** The minimum payment, for example "80,00 €", or "fehlt". */
+  /** The minimum payment, for example "80,00 € pro Monat", or "fehlt". */
   minimum_payment: string;
 }
 

@@ -652,7 +652,7 @@ Returns JSON:
 | `interest_total` | The interest of all debts until the goal. |
 | `usual_month` | The `months` of the average, the `categories` with their amounts, the categories that are `not_each_month`, and the sums `income` and `expenses`. |
 | `amounts` | The amount of each category for each month of the plan, in the form that [`save_plan_proposal`](#save_plan_proposal) needs. No amount is below 0. The amounts of a month outside `Income` are never more than the income of the usual month. |
-| `message` | A summary in German. |
+| `message` | A summary in German, with the amounts in whole euros. |
 
 Errors: a debt without an interest rate or a minimum payment (the message names the account;
 set the values with [`set_debt_data`](#set_debt_data)); a debt in a currency that is not the

@@ -145,8 +145,8 @@ def test_scenario_reachable_in_24_months():
     check_invariants(result)
     assert result.message == (
         "Ziel erreichbar: Die letzte Schuld ist im Dezember 2028 bezahlt. Der Plan gilt ab "
-        "Jänner 2027. Raten pro Monat: 350,00 €, das sind 150,00 € mehr als im üblichen "
-        "Monat (Überschuss 150,00 €). Zinsen bis zum Ziel: 543,69 €."
+        "Jänner 2027. Raten pro Monat: 350 €, das sind 150 € mehr als im üblichen "
+        "Monat (Überschuss 150 €). Zinsen bis zum Ziel: 544 €."
     )
 
 
@@ -523,3 +523,12 @@ def test_server_tool_usual_month_returns_the_model(book, ledger):
     result = book.usual_month([SAVING])
     assert isinstance(result, debt_plan.UsualMonth)
     assert SAVING in {category.account for category in result.categories}
+
+
+@pytest.mark.parametrize("number, currency, text", [
+    (D("543.69"), "EUR", "544 €"), (D("1234.50"), "EUR", "1.235 €"), (D("0.40"), "EUR", "0 €"),
+    (D("-12.5"), "EUR", "−13 €"), (D("-0.4"), "EUR", "0 €"), (D("20"), "USD", "20 USD"),
+])
+def test_a_summary_has_whole_euros(number, currency, text):
+    # F-5: the message of a plan is a summary. F-7: a no-break space before the unit.
+    assert debt_plan.format_whole_amount(number, currency) == text.replace(" ", "\u00a0")

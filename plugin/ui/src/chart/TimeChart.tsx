@@ -314,7 +314,8 @@ export function TimeChart({
   // D-12: a month axis that covers more than one calendar year has the year as its second level.
   const years = unit === 'month' ? yearMarks(series) : [];
   // D-36: room above the plot for the labels of the markers and the date lines. Room at the right
-  // for the labels of the value lines. No other theme value changes (D-2).
+  // for the labels of the value lines. Room below the plot for the years of a month axis
+  // (D-12a). No other theme value changes (D-2).
   const hasTopLabels = markers.length > 0 || referenceLines.some((line) => line.axis === 'time');
   const hasRightLabels = referenceLines.some((line) => line.axis === 'value');
   const theme: RecursivePartial<Theme> = {

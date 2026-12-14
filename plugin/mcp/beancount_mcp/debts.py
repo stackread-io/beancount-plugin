@@ -65,8 +65,8 @@ class DebtText(BaseModel):
     """The values of a debt in the format for the person."""
 
     balance: str = Field(description='The balance, for example "2.600,00 €".')
-    interest_rate: str = Field(description='The interest rate, for example "12,9 %", or "fehlt".')
-    minimum_payment: str = Field(description='The minimum payment, for example "80,00 €", or "fehlt".')
+    interest_rate: str = Field(description='The interest rate, for example "12,9 % pro Jahr", or "fehlt".')
+    minimum_payment: str = Field(description='The minimum payment, for example "80,00 € pro Monat", or "fehlt".')
 
 
 class DebtRow(BaseModel):
