@@ -26,6 +26,7 @@ from datetime import date
 from decimal import Decimal, InvalidOperation
 from pathlib import Path
 
+from .debt_plan import format_amount
 from .ledger import LedgerError
 from .proposals import _prune, _write_atomic, store_root
 
@@ -62,11 +63,6 @@ class DebtError(LedgerError):
 def _grouped(number: Decimal, places: int) -> str:
     text = f"{abs(number):,.{places}f}".replace(",", " ").replace(".", ",").replace(" ", ".")
     return (MINUS if number < 0 else "") + text
-
-
-def format_amount(number: Decimal, currency: str) -> str:
-    """"1.234,56 €" (F-1, F-2, F-7); the ISO code for a different currency (F-6)."""
-    return f"{_grouped(number, 2)}{NBSP}{'€' if currency == 'EUR' else currency}"
 
 
 def _rate_places(number: Decimal) -> int:
