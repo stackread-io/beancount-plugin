@@ -373,6 +373,8 @@ def test_a_write_with_a_foreign_origin_is_refused_and_stores_no_task(server, tes
 
     async def scenario(ui, client):
         headers = {**MCP_HEADERS, **await session_cookie(ui, client)}
+        # The page on a different port of 127.0.0.1 can read the XSRF cookie: browsers share the
+        # cookies of a host between ports. It sends the right value, and its Origin refuses it.
         for origin in ("http://attacker.example", f"http://127.0.0.1:{ui.port + 1}", "null"):
             answer = await client.post("/mcp", json=write, headers={**headers, "Origin": origin})
             assert answer.status_code == 403, origin

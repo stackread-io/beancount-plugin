@@ -54,7 +54,8 @@ export interface DataSource {
   /**
    * Store a message of the end user as a task for Claude. Without `draftId`: on a new draft
    * with a name from the message. The draft gets the message and the state `wartet`. This
-   * changes the working state of the book, not the book.
+   * changes the working state of the book, not its entries. A book without the ignore rule for
+   * `.plugin/` gets one commit that adds the rule.
    */
   sendMessage(text: string, draftId?: string): Promise<ClaudeTask>;
   /** The rules of the book: the rules that the book uses and the rules that it skips. */

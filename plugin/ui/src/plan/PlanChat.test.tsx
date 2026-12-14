@@ -179,6 +179,38 @@ describe('"Neuer Plan": the field for a goal (spec #134, Q30)', () => {
     expect(screen.queryByText(WRITE_ERROR_TITLE)).toBeNull();
   });
 
+  it('opens the page of the new draft with "Chat öffnen" also when the list of the open tasks does not have the task', async () => {
+    const source = new FakeSource();
+    const send = source.sendMessage.bind(source);
+    // Claude ended the task before the page loaded the list, or the list fails.
+    source.sendMessage = async (text, draftId) => {
+      const stored = await send(text, draftId);
+      source.tasksAnswer = 'tool';
+      return stored;
+    };
+    vi.spyOn(console, 'error').mockImplementation(() => undefined);
+    renderApp('#plan/neu', source);
+    await title('Neuer Plan');
+    type(field('Ziel'), 'Ich will sparen.');
+    fireEvent.click(button('Plan erstellen'));
+    await waitFor(() => expect(window.location.hash).toBe('#plan/entwurf/neu-1'));
+    const open = await screen.findByRole('link', { name: 'Chat öffnen' });
+    expect(open).toHaveAttribute('href', expect.stringContaining('claude://claude.ai/new?q='));
+    await waitFor(() => expect(open).toHaveFocus());
+  });
+
+  it('puts the focus back on the field after a write that fails', async () => {
+    vi.spyOn(console, 'error').mockImplementation(() => undefined);
+    const source = sourceWith([questionDraft()]);
+    source.sendError = 'tool';
+    renderApp('#plan/entwurf/e1', source);
+    await title(/^Schuldenfrei/);
+    type(field('Antwort'), 'Nur der Autokredit');
+    fireEvent.click(button('Antwort senden'));
+    expect(await screen.findByText(WRITE_ERROR_TITLE)).toBeInTheDocument();
+    await waitFor(() => expect(field('Antwort')).toHaveFocus());
+  });
+
   it('shows the error banner of the app when the server does not answer, and keeps the text (E-16)', async () => {
     const source = new FakeSource();
     source.sendError = 'noAnswer';

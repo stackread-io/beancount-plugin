@@ -23,7 +23,7 @@
 //   kind. The provider drops the data of the key, because the page cannot tell how old it is.
 //   The load runs again with each answer of `bookVersion`, until it gives data.
 // - `useBookWrite()` gives a page the function for a write: it calls a method of the source that
-//   writes and then asks for the versions at once, so the page shows the change without a wait
+//   writes and then starts a call of the versions at once, so the page shows the change without a wait
 //   for the next interval. A write without an answer shows the banner. Each other error goes to
 //   the page: the page shows it and keeps the input of the end user.
 import {
@@ -383,7 +383,8 @@ export function useBookWrite(): <T>(action: (source: DataSource) => Promise<T>) 
         if (kind === 'noAnswer') dispatch({ type: 'failed', kind });
         return { ok: false, kind };
       }
-      await refresh();
+      // No wait: the caller can act at once, for example open an app after a click.
+      void refresh();
       return { ok: true, value };
     },
     [source, dispatch, refresh],

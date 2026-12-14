@@ -1043,7 +1043,9 @@ def request_claude_task(kind: str, text: str, draft_id: str = "") -> tasks.Claud
 
     The draft gets the message and the state "wartet". The result is the task.
     Its `prompt` is the sentence that the user sends in the Claude desktop app.
-    The tool changes the working state (`.plugin/`), not the book.
+    The tool changes the working state (`.plugin/`), not the entries of the
+    book. A book without the ignore rule for `.plugin/` gets one commit that
+    adds the rule.
     """
     return tasks.request_task(_require(_book()), kind, text, draft_id)
 
@@ -1208,7 +1210,9 @@ HTTP_TOOLS = [
     # desktop app, and a message of the page is a new task.
     list_claude_tasks, request_claude_task,
 ]
-# request_claude_task changes the working state (`.plugin/`), not the book.
+# request_claude_task changes the working state (`.plugin/`), not the entries
+# of the book. A book without the ignore rule for `.plugin/` gets one commit
+# that adds the rule to .gitignore (tasks.request_task).
 HTTP_WRITE_TOOLS = [request_claude_task]
 
 

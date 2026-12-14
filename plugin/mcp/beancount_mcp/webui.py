@@ -14,8 +14,10 @@ Protection:
 - Each request that is not GET, HEAD or OPTIONS needs the XSRF value in the header `XSRF_HEADER`
   (ADR 0011, Q7 and Q25; ADR 0013). So each call of a tool needs it, and a tool that writes can be
   in the allowlist. The redirect of a token sets the value as a second cookie that the script of
-  the page can read. A page of a different origin cannot read the cookie and cannot set the
-  header. The endpoint compares the header with its own value, not with the cookie.
+  the page can read. The endpoint compares the header with its own value, not with the cookie.
+  A page of a different site cannot send a custom header without a CORS preflight, and this
+  endpoint allows no preflight. A page on 127.0.0.1 at a different port can read the cookie
+  (see the last item), but the check of `Origin` refuses its request.
 - The name of each cookie has the port: the browser shares the cookies of 127.0.0.1 between ports.
 
 Nothing here writes to stdout: stdout is the stdio transport. uvicorn runs without an access log

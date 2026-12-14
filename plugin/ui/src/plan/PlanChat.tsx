@@ -159,8 +159,11 @@ function SendButton({ label, fill, isDisabled, isLoading, onClick }: { label: st
   );
 }
 
-/** The draft whose page gets the focus on "Chat öffnen": the end user just created it. */
-let createdDraft: string | null = null;
+/**
+ * The task of the draft that the end user just created on "Neuer Plan". The page of the draft
+ * puts the focus on "Chat öffnen" and has the prompt also before the list of tasks has it.
+ */
+let createdTask: ClaudeTask | null = null;
 
 export interface NewPlanChatProps {
   /** The drafts of the book. The page of a new draft opens when the list has it. */
@@ -175,26 +178,29 @@ export interface NewPlanChatProps {
  * desktop app with the prompt of the task and then opens the page of the draft.
  */
 export function NewPlanChat({ drafts, onOpenDraft }: NewPlanChatProps) {
-  const tasks = useWorkingData(TASKS_KEY, loadTasks);
   const { send, isSending, error } = useSend();
+  const goalRef = useRef<HTMLTextAreaElement | null>(null);
   const [example, setExample] = useState<Array<EuiComboBoxOptionOption<string>>>([]);
   const [goal, setGoal] = useState('');
   const [created, setCreated] = useState<ClaudeTask | null>(null);
   const isBusy = isSending || created !== null;
 
-  // The page of the draft opens when the page has the draft and its task: the page then shows
-  // the message and "Chat öffnen" at once.
+  // The page of the draft opens when the page has the draft. It gets the prompt from
+  // `createdTask`: Claude can end the task before the page loads the list of the open tasks.
   const hasDraft = created !== null && drafts.some((draft) => draft.id === created.draft_id);
-  const hasTask = created !== null && tasks.status === 'ready' && tasks.data.some((task) => task.id === created.id);
   useEffect(() => {
-    if (created === null || !hasDraft || !hasTask) return;
-    createdDraft = created.draft_id;
+    if (created === null || !hasDraft) return;
+    createdTask = created;
     onOpenDraft(created.draft_id);
-  }, [created, hasDraft, hasTask, onOpenDraft]);
+  }, [created, hasDraft, onOpenDraft]);
 
   const create = async () => {
     const task = await send(goal.trim());
-    if (task === null) return;
+    if (task === null) {
+      // The button was not available during the write: the focus goes back to the field.
+      goalRef.current?.focus();
+      return;
+    }
     // At once after the answer: a browser opens an app only a short time after a click.
     openClaudeChat(task.prompt);
     setCreated(task);
@@ -223,7 +229,17 @@ export function NewPlanChat({ drafts, onOpenDraft }: NewPlanChatProps) {
             />
           </EuiFormRow>
           <EuiFormRow label="Ziel" helpText={PLAN_LIMIT} fullWidth>
-            <EuiTextArea fullWidth rows={3} resize="vertical" value={goal} readOnly={isBusy} onChange={(event) => setGoal(event.target.value)} />
+            <EuiTextArea
+              fullWidth
+              rows={3}
+              resize="vertical"
+              value={goal}
+              readOnly={isBusy}
+              inputRef={(element) => {
+                goalRef.current = element;
+              }}
+              onChange={(event) => setGoal(event.target.value)}
+            />
           </EuiFormRow>
           <EuiSpacer size="m" />
           <SendButton label={CREATE_PLAN} fill isDisabled={goal.trim() === ''} isLoading={isBusy} onClick={() => void create()} />
@@ -292,15 +308,31 @@ function MessageForm({
   text: string;
   isBusy: boolean;
   onChange: (text: string) => void;
-  onSend: () => void;
+  /** Gives true when the message is stored. */
+  onSend: () => Promise<boolean>;
 }) {
+  const fieldRef = useRef<HTMLTextAreaElement | null>(null);
+  const sendAndKeepFocus = async () => {
+    // The button was not available during the write: after an error the focus goes to the field.
+    if (!(await onSend())) fieldRef.current?.focus();
+  };
   return (
     <>
       <EuiFormRow label={label} fullWidth>
-        <EuiTextArea fullWidth rows={2} resize="vertical" value={text} readOnly={isBusy} onChange={(event) => onChange(event.target.value)} />
+        <EuiTextArea
+          fullWidth
+          rows={2}
+          resize="vertical"
+          value={text}
+          readOnly={isBusy}
+          inputRef={(element) => {
+            fieldRef.current = element;
+          }}
+          onChange={(event) => onChange(event.target.value)}
+        />
       </EuiFormRow>
       <EuiSpacer size="m" />
-      <SendButton label={action} fill={fill} isDisabled={text.trim() === ''} isLoading={isBusy} onClick={onSend} />
+      <SendButton label={action} fill={fill} isDisabled={text.trim() === ''} isLoading={isBusy} onClick={() => void sendAndKeepFocus()} />
     </>
   );
 }
@@ -337,33 +369,37 @@ export function DraftChat({ draft, state, hasPrimaryAction }: DraftChatProps) {
   const [text, setText] = useState('');
   // The task of the last message that this page sent, and the number of messages before it.
   const [sent, setSent] = useState<{ task: ClaudeTask; before: number } | null>(null);
+  // The task of the goal when the end user just created this draft on "Neuer Plan".
+  const [created] = useState(() => (createdTask?.draft_id === draft.id ? createdTask : null));
   // The end user sent a message on this page, or just created the draft.
-  const [focusOpen, setFocusOpen] = useState(() => createdDraft === draft.id);
+  const [focusOpen, setFocusOpen] = useState(created !== null);
   useEffect(() => {
-    if (createdDraft === draft.id) createdDraft = null;
+    if (createdTask?.draft_id === draft.id) createdTask = null;
   }, [draft.id]);
 
   const count = draft.messages.length;
   // Until the chat shows the stored message, a second click must not send it again.
   const isBusy = isSending || sent?.before === count;
 
-  const sendMessage = async (value: string) => {
+  const sendMessage = async (value: string): Promise<boolean> => {
     const task = await send(value);
-    if (task === null) return;
+    if (task === null) return false;
     setText('');
     setSent({ task, before: count });
     setFocusOpen(true);
+    return true;
   };
 
   // The prompt of the newest open task of the draft. The list of the tasks can be older than the
-  // draft for a moment: then the task that this page sent has the prompt.
+  // draft for a moment: then the task that this page sent, or the task of the new draft, has the
+  // prompt. The prompt names the draft, not the message: each task of a draft has the same one.
   const open = tasks.status === 'ready' ? tasks.data.filter((task) => task.draft_id === draft.id) : [];
-  const prompt = open[open.length - 1]?.prompt ?? sent?.task.prompt ?? null;
+  const prompt = open[open.length - 1]?.prompt ?? sent?.task.prompt ?? created?.prompt ?? null;
   // A stopped write can leave a message without a task: the end user sends a message again.
   const hasNoTask = state === 'waiting' && tasks.status === 'ready' && prompt === null;
 
   const form = (label: string, action: string, fill: boolean) => (
-    <MessageForm label={label} action={action} fill={fill} text={text} isBusy={isBusy} onChange={setText} onSend={() => void sendMessage(text.trim())} />
+    <MessageForm label={label} action={action} fill={fill} text={text} isBusy={isBusy} onChange={setText} onSend={() => sendMessage(text.trim())} />
   );
 
   return (
