@@ -486,3 +486,40 @@ def test_an_opening_balance_is_no_deposit_and_no_payment(book, ledger):
 def test_tool_refuses_a_book_without_debts(book, isolated_home):
     with pytest.raises(LedgerError, match="Keine Schulden gefunden"):
         debt_plan_book.plan_payoff(Ledger(isolated_home / ".beancount" / "main"), "2028-12", today=TODAY)
+
+
+# ---------------------------------------- the read tools of the page (#191) --
+def test_usual_month_of_the_book_is_the_usual_month_of_the_plan(ledger):
+    result = debt_plan_book.plan_payoff(
+        ledger, "2028-12", surplus_share=100, saving_accounts=[SAVING], today=TODAY
+    )
+    assert debt_plan_book.usual(ledger, [SAVING], today=TODAY) == result.usual_month
+
+
+def test_usual_month_counts_a_saving_account_only_when_it_is_named(ledger):
+    usual = debt_plan_book.usual(ledger, today=TODAY)
+    kinds = {category.account: category.kind for category in usual.categories}
+    assert SAVING not in kinds
+    assert kinds["Liabilities:Kredit"] == "debt" and kinds["Income:Gehalt"] == "income"
+    named = debt_plan_book.usual(ledger, [SAVING], today=TODAY)
+    assert {c.account: c.kind for c in named.categories}[SAVING] == "saving"
+
+
+def test_usual_month_needs_no_data_of_a_debt(book, isolated_home):
+    # A debt without an interest rate is a debt for the usual month: the page shows it.
+    opens = OPEN.replace("  zinssatz: 12\n", "").replace("  mindestrate: 50.00\n", "")
+    assert book.open_accounts(opens).startswith("Committed")
+    assert book.add_transactions(transactions()).startswith("Committed")
+    usual = debt_plan_book.usual(Ledger(isolated_home / ".beancount" / "main"), today=TODAY)
+    assert {c.account: c.kind for c in usual.categories}["Liabilities:Kreditkarte"] == "debt"
+
+
+def test_usual_month_refuses_a_saving_account_that_is_not_open(ledger):
+    with pytest.raises(LedgerError, match="kein offenes Konto unter Assets"):
+        debt_plan_book.usual(ledger, ["Assets:Gibt:Es:Nicht"], today=TODAY)
+
+
+def test_server_tool_usual_month_returns_the_model(book, ledger):
+    result = book.usual_month([SAVING])
+    assert isinstance(result, debt_plan.UsualMonth)
+    assert SAVING in {category.account for category in result.categories}

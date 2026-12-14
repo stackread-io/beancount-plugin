@@ -2,12 +2,12 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import { act, screen, waitFor, within } from '@testing-library/react';
 import { App } from '../app/App';
 import { POLL_MS } from '../data/BookData';
-import { demoDrafts } from '../demo/plan';
+import { DEMO_NOT_REACHABLE_ID, DEMO_PROPOSAL_ID, demoDrafts } from '../demo/plan';
 import { stubChartSize } from '../test/chartSize';
 import { FakeSource, planDraft } from '../test/fakeSource';
 import { renderWithEui } from '../test/renderWithEui';
 import type { DataSource, PlanDraft } from '../data/DataSource';
-import { draftHash, isPlanPath, menuWithDrafts } from './PlanPages';
+import { draftHash, draftViewHash, isPlanPath, menuWithDrafts, parseDraftView } from './PlanPages';
 import { appMenu } from '../app/menu';
 
 stubChartSize();
@@ -87,17 +87,18 @@ describe('page "Neuer Plan" (#plan/neu)', () => {
 });
 
 describe('side menu with drafts (spec #134, Q18)', () => {
-  it('shows the 2 drafts of the demo source between "Neuer Plan" and "Aktiver Plan", and marks the open draft', async () => {
-    const [first, second] = demoDrafts();
-    renderApp(draftHash(second.id));
-    expect(await title(new RegExp(`^${second.name}`))).toBeInTheDocument();
+  it('shows the 4 drafts of the demo source between "Neuer Plan" and "Aktiver Plan", and marks the open draft', async () => {
+    const drafts = demoDrafts();
+    const open = drafts[3];
+    renderApp(draftHash(open.id));
+    expect(await title(new RegExp(`^${open.name}`))).toBeInTheDocument();
+    expect(drafts).toHaveLength(4);
     expect(planLinks()).toEqual([
       ['Neuer Plan', '#plan/neu'],
-      [first.name, draftHash(first.id)],
-      [second.name, draftHash(second.id)],
+      ...drafts.map((draft) => [draft.name, draftHash(draft.id)]),
       ['Aktiver Plan', '#plan/aktiv'],
     ]);
-    expect(currentLinks()).toEqual([second.name]);
+    expect(currentLinks()).toEqual([open.name]);
   });
 
   it('shows the links of the drafts on each page of the app', async () => {
@@ -220,5 +221,178 @@ describe('page of a draft (#plan/entwurf/<id>)', () => {
     source.draftsAnswer = 'tool';
     renderApp('#plan/entwurf/e1', source);
     expect(await screen.findByRole('heading', { name: 'Die Seite kann das Buch nicht lesen' })).toBeInTheDocument();
+  });
+});
+
+describe('proposal of a draft below the chat (spec #134, R6, ticket #191)', () => {
+  const proposalHash = (query = '') => `${draftHash(DEMO_PROPOSAL_ID)}${query}`;
+  const tab = (name: string) => screen.getByRole('tab', { name });
+  const table = (name: RegExp) => screen.getByRole('table', { name });
+
+  it('keeps the tab and the year in the hash, and the defaults out of it (PG-3)', () => {
+    expect(draftViewHash('e1')).toBe('#plan/entwurf/e1');
+    expect(draftViewHash('e1', 'monate', 2028)).toBe('#plan/entwurf/e1?ansicht=monate&jahr=2028');
+    expect(draftViewHash('e1', 'uebersicht', 2028)).toBe('#plan/entwurf/e1?jahr=2028');
+    expect(parseDraftView('entwurf/e1?ansicht=monate&jahr=2028')).toEqual({ tab: 'monate', year: 2028 });
+    expect(parseDraftView('entwurf/e1?ansicht=xyz&jahr=abc')).toEqual({ tab: 'uebersicht', year: undefined });
+    expect(parseDraftView('entwurf/e1')).toEqual({ tab: 'uebersicht', year: undefined });
+  });
+
+  it('shows the facts, the chart and the 3 tabs below the chat, in this order (B-3, BU-5, BU-6)', async () => {
+    renderApp(proposalHash());
+    await title(/^Schuldenfrei in 24 Monaten/);
+    const facts = await screen.findByRole('heading', { name: 'Vorschlag', level: 2 });
+    const chat = screen.getByRole('heading', { name: 'Chat mit Claude', level: 2 });
+    const chart = screen.getByRole('heading', { name: 'Schulden in € am Monatsende, Dezember 2026–Dezember 2028, nach Konto', level: 2 });
+    const tabs = screen.getByRole('tablist', { name: 'Zahlen des Vorschlags' });
+    const inOrder = (a: Element, b: Element) => Boolean(a.compareDocumentPosition(b) & Node.DOCUMENT_POSITION_FOLLOWING);
+    expect([inOrder(chat, facts), inOrder(facts, chart), inOrder(chart, tabs)]).toEqual([true, true, true]);
+    const list = facts.closest('.euiPanel')!.querySelector('dl')!;
+    expect([...list.querySelectorAll('dt')].map((item) => item.textContent)).toEqual([
+      'Ziel erreicht', 'Gilt ab', 'Für Schulden pro Monat', 'Zinsen bis zum Ziel',
+    ]);
+    expect(list.querySelector('dd')!.textContent).toBe('Dezember 2028');
+    expect(within(tabs).getAllByRole('tab').map((item) => item.textContent)).toEqual([
+      'Übersicht', 'Kategorien und Monate', 'Konten und Schulden',
+    ]);
+    expect(screen.queryByText('Noch kein Vorschlag')).toBeNull();
+    // No warning for a goal that the plan reaches.
+    expect(main().queryByText(/nicht erreichbar/)).toBeNull();
+  });
+
+  it('names each debt and its plan values in the legend of the chart (D-37)', async () => {
+    renderApp(proposalHash());
+    const legend = await screen.findByRole('list', { name: 'Legende' });
+    expect(within(legend).getAllByRole('listitem').map((item) => item.textContent)).toEqual([
+      'Kreditkarte', 'Kreditkarte laut Plan', 'Kredit', 'Kredit laut Plan',
+    ]);
+  });
+
+  it('shows the warning callout as the first element under the page header, with both months (E-20)', async () => {
+    renderApp(draftHash(DEMO_NOT_REACHABLE_ID));
+    await title(/^Schuldenfrei in 3 Monaten/);
+    const callout = main().getByText('Ziel bis März 2027 nicht erreichbar').closest('.euiCallOut')!;
+    expect(callout.className).toContain('warning');
+    expect(callout.textContent).toContain('Damit bist du im September 2027 schuldenfrei.');
+    // Each other element of the content comes after the callout.
+    const chat = screen.getByRole('heading', { name: 'Chat mit Claude', level: 2 });
+    expect(callout.compareDocumentPosition(chat) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    expect(callout.parentElement!.contains(chat)).toBe(true);
+    expect(main().getAllByRole('heading', { level: 2 })[0]).toBe(chat);
+    expect(callout.previousElementSibling).toBeNull();
+    expect(await screen.findByText('Frühestes Datum')).toBeInTheDocument();
+  });
+
+  it('shows 2 tables in the tab "Übersicht", one for the income and one for the expenses (F-3)', async () => {
+    renderApp(proposalHash());
+    await screen.findByRole('heading', { name: 'Einnahmen und Ausgaben pro Monat', level: 3 });
+    expect(tab('Übersicht')).toHaveAttribute('aria-selected', 'true');
+    const income = table(/^Einnahmen pro Monat/);
+    const expenses = table(/^Ausgaben pro Monat/);
+    expect(within(income).getByRole('rowheader', { name: 'Gehalt Vollzeit' })).toBeInTheDocument();
+    expect(within(income).queryByRole('rowheader', { name: 'Miete' })).toBeNull();
+    expect(within(expenses).getByRole('rowheader', { name: 'Miete' })).toBeInTheDocument();
+    expect(within(expenses).queryByRole('rowheader', { name: 'Gehalt Vollzeit' })).toBeNull();
+    for (const item of [income, expenses]) {
+      expect(within(item).getAllByRole('columnheader').map((cell) => cell.textContent)).toEqual([
+        'Kategorie', 'Durchschnitt', 'Budget', 'Vorschlag', 'Änderung',
+      ]);
+      expect(within(item).getByText('Summe')).toBeInTheDocument();
+    }
+    expect(expenses.querySelectorAll('[data-test-subj="overviewGroupRow"]')).toHaveLength(3);
+    expect(main().getByText('3 Kategorien')).toBeInTheDocument();
+    expect(main().getByText('13 Kategorien')).toBeInTheDocument();
+    expect(main().getByText(/^Nicht jeden Monat gebucht und nicht in der Summe: Sonderzahlungen/)).toBeInTheDocument();
+    // "Einnahmen minus Ausgaben" has a sign (F-4).
+    const balance = main().getByText('Einnahmen minus Ausgaben, Vorschlag').closest('dl')!;
+    expect([...balance.querySelectorAll('dd')].map((item) => item.textContent)).toEqual(['+778\u00a0€', '+728\u00a0€']);
+  });
+
+  it('shows the tab and the year of the hash after a reload (PG-3)', async () => {
+    const first = renderApp(proposalHash('?ansicht=monate&jahr=2028'));
+    expect(await screen.findByRole('table', { name: 'Ausgaben des Plans in €, 2028, nach Kategorie und Monat' })).toBeInTheDocument();
+    expect(tab('Kategorien und Monate')).toHaveAttribute('aria-selected', 'true');
+    first.unmount();
+    // The reload: a new page with the same address.
+    renderApp(window.location.hash);
+    expect(await screen.findByRole('table', { name: 'Ausgaben des Plans in €, 2028, nach Kategorie und Monat' })).toBeInTheDocument();
+    expect(tab('Kategorien und Monate')).toHaveAttribute('aria-selected', 'true');
+    const years = within(screen.getByRole('group', { name: 'Jahr des Plans' })).getAllByRole('button');
+    expect(years.map((button) => [button.textContent, button.getAttribute('aria-pressed')])).toEqual([
+      ['2027', 'false'],
+      ['2028', 'true'],
+    ]);
+    // Each tab keeps the year in its address.
+    expect(tab('Übersicht')).toHaveAttribute('href', '#plan/entwurf/schulden-24?jahr=2028');
+    expect(tab('Konten und Schulden')).toHaveAttribute('href', '#plan/entwurf/schulden-24?ansicht=konten&jahr=2028');
+  });
+
+  it('puts the selected year into the hash, and shows the first year for an unknown year', async () => {
+    renderApp(proposalHash('?ansicht=monate&jahr=1999'));
+    expect(await screen.findByRole('table', { name: 'Ausgaben des Plans in €, 2027, nach Kategorie und Monat' })).toBeInTheDocument();
+    const group = screen.getByRole('group', { name: 'Jahr des Plans' });
+    await act(async () => within(group).getByRole('button', { name: '2028' }).click());
+    expect(window.location.hash).toBe('#plan/entwurf/schulden-24?ansicht=monate&jahr=2028');
+    expect(await screen.findByRole('table', { name: 'Ausgaben des Plans in €, 2028, nach Kategorie und Monat' })).toBeInTheDocument();
+    await act(async () => within(screen.getByRole('group', { name: 'Jahr des Plans' })).getByRole('button', { name: '2027' }).click());
+    expect(window.location.hash).toBe('#plan/entwurf/schulden-24?ansicht=monate');
+  });
+
+  it('shows no button group for a plan of one year', async () => {
+    renderApp(`${draftHash(DEMO_NOT_REACHABLE_ID)}?ansicht=monate`);
+    expect(await screen.findByRole('table', { name: 'Ausgaben des Plans in €, 2027, nach Kategorie und Monat' })).toBeInTheDocument();
+    expect(screen.queryByRole('group', { name: 'Jahr des Plans' })).toBeNull();
+  });
+
+  it('shows the accounts and the debts of the plan in the tab "Konten und Schulden", each with a count line (TB-2, PG-8)', async () => {
+    renderApp(proposalHash('?ansicht=konten'));
+    const accounts = await screen.findByRole('table', { name: /^Konten mit Saldo/ });
+    expect(main().getByText('4 Konten')).toBeInTheDocument();
+    expect(main().getByText('2 Schulden')).toBeInTheDocument();
+    expect(main().getByText('Stand 7. Dezember 2026.')).toBeInTheDocument();
+    // F-3: a debt has a minus sign next to the assets. F-5: whole euros, as in the chart.
+    // getByText compares with the normalized text: a no-break space is a space.
+    expect(within(accounts).getByText('−7.400 €')).toBeInTheDocument();
+    expect(within(accounts).getByText('12,9 %')).toBeInTheDocument();
+    expect(within(accounts).queryByText('Summe')).toBeNull();
+    const debts = table(/^Schulden im Plan/);
+    // EuiBasicTable adds a hidden mark for a copy to each cell: the title is in the cell content.
+    expect(within(debts).getAllByRole('columnheader').map((cell) => cell.querySelector('.euiTableCellContent')?.textContent)).toEqual([
+      'Konto', 'Schuld heute', 'Zinssatz', 'Zinsen im Plan', 'Letzte Zahlung',
+    ]);
+    expect(within(debts).getByText('Summe')).toBeInTheDocument();
+    expect(within(debts).getByText('10.000 €')).toBeInTheDocument();
+    expect(within(debts).getByText('Dezember 2028')).toBeInTheDocument();
+  });
+
+  it('asks the usual month with the saving accounts of the proposal', async () => {
+    const source = sourceWith(demoDrafts());
+    renderApp(proposalHash(), source);
+    await screen.findByRole('heading', { name: 'Einnahmen und Ausgaben pro Monat', level: 3 });
+    expect(source.savingAccounts).toEqual(['Assets:Sparkonto']);
+    expect(source.calls).toMatchObject({ usualMonth: 1, debts: 1, accountBalances: 1, reportBook: 1 });
+  });
+
+  it('keeps the facts and the chart and shows an error banner in the tab when the numbers of today do not load (E-16)', async () => {
+    vi.spyOn(console, 'error').mockImplementation(() => undefined);
+    const source = sourceWith(demoDrafts());
+    source.debtsAnswer = 'tool';
+    renderApp(proposalHash(), source);
+    const banner = (await screen.findByText('Die Seite kann die Zahlen des Haushaltsbuchs nicht lesen')).closest('.euiCallOut')!;
+    expect(banner.className).toContain('danger');
+    expect(banner.textContent).toContain('Prüfe das Buch im Chat mit /beancount:status.');
+    expect(screen.getByRole('heading', { name: 'Vorschlag', level: 2 })).toBeInTheDocument();
+    expect(screen.getByRole('list', { name: 'Legende' })).toBeInTheDocument();
+    expect(screen.queryByRole('table')).toBeNull();
+  });
+
+  it('shows a proposal without the data of a debt plan: no chart, and the tabs', async () => {
+    const [draft] = demoDrafts().filter((item) => item.id === DEMO_PROPOSAL_ID);
+    const proposal = { ...draft.proposal!, goal_kind: 'sparen', payment: null, interest_total: null, debts: null };
+    renderApp(proposalHash('?ansicht=konten'), sourceWith([{ ...draft, proposal }]));
+    await screen.findByRole('table', { name: /^Konten mit Saldo/ });
+    expect(screen.queryByRole('list', { name: 'Legende' })).toBeNull();
+    expect(screen.queryByRole('table', { name: /^Schulden im Plan/ })).toBeNull();
+    expect(main().queryByText('Für Schulden pro Monat')).toBeNull();
   });
 });

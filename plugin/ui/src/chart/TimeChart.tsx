@@ -180,6 +180,9 @@ const LABEL_SHIFT = {
   end: { transform: 'translateX(calc(-50% - 4px))', whiteSpace: 'nowrap' },
 } as const;
 
+// The label of a year starts at its line and is one line below the month labels (D-12a).
+const YEAR_LABEL_SHIFT = { transform: 'translate(calc(50% + 4px), 2em)', whiteSpace: 'nowrap' } as const;
+
 /** The labels of the legend entries: each series and each projected part. */
 export function legendEntries(series: TimeSeries[]): string[] {
   return series.flatMap((item) => (item.projected ? [item.label, item.projected.label] : [item.label]));
@@ -229,14 +232,29 @@ export function seriesColor(item: Pick<TimeSeries, 'hue' | 'tone'>, index: numbe
   return makeHighContrastColor(color, SERIES_CONTRAST)(theme.background);
 }
 
+/** One label of the second level of a month axis: a year and the date of its line. */
+export interface YearMark {
+  year: number;
+  /** The first month of the year on the axis: "2027-01". */
+  date: string;
+}
+
+/** The smallest number of months of the first year for its own label: the next label needs room. */
+const FIRST_YEAR_MONTHS = 3;
+
 /**
- * The years of the second level of a month axis (D-12): the calendar years of the values, when
- * they cover more than one year. One year or no value: an empty list, and the title of the chart
- * names the year (D-14).
+ * The second level of a month axis (D-12, D-12a): one mark for each calendar year of the
+ * values, at its first month, when the values cover more than one year. A first year with fewer
+ * than 3 months has no mark: the title of the chart names the first month. One year or no value:
+ * an empty list, and the title names the year (D-14).
  */
-export function axisYears(series: TimeSeries[]): number[] {
-  const years = new Set(series.flatMap((item) => item.data.map((point) => Number(point.date.slice(0, 4)))));
-  return years.size > 1 ? [...years].sort((a, b) => a - b) : [];
+export function yearMarks(series: TimeSeries[]): YearMark[] {
+  const months = [...new Set(series.flatMap((item) => item.data.map((point) => point.date.slice(0, 7))))].sort();
+  const years = [...new Set(months.map((month) => Number(month.slice(0, 4))))];
+  if (years.length < 2) return [];
+  return years
+    .map((year) => ({ year, date: months.find((month) => Number(month.slice(0, 4)) === year)! }))
+    .filter((mark, index) => index > 0 || months.filter((month) => month.startsWith(`${mark.year}-`)).length >= FIRST_YEAR_MONTHS);
 }
 
 /** The date of a timestamp of the time axis, as an ISO date "2026-11-18". */
@@ -293,12 +311,14 @@ export function TimeChart({
 
   // D-17: a legend only for 2 entries or more. It is under the chart at each width (D-29).
   const showLegend = legendEntries(series).length >= 2;
+  // D-12: a month axis that covers more than one calendar year has the year as its second level.
+  const years = unit === 'month' ? yearMarks(series) : [];
   // D-36: room above the plot for the labels of the markers and the date lines. Room at the right
   // for the labels of the value lines. No other theme value changes (D-2).
   const hasTopLabels = markers.length > 0 || referenceLines.some((line) => line.axis === 'time');
   const hasRightLabels = referenceLines.some((line) => line.axis === 'value');
   const theme: RecursivePartial<Theme> = {
-    chartMargins: { top: hasTopLabels ? 28 : 0, right: hasRightLabels ? 56 : 0 },
+    chartMargins: { top: hasTopLabels ? 28 : 0, right: hasRightLabels ? 56 : 0, bottom: years.length > 0 ? 20 : 0 },
   };
 
   const colorTheme: SeriesColorTheme = {
@@ -309,8 +329,6 @@ export function TimeChart({
     fallback: euiTheme.colors.primary,
   };
   const colorOf = (item: TimeSeries, index: number): string => seriesColor(item, index, colorTheme);
-  // D-12: a month axis that covers more than one calendar year has the year as its second level.
-  const years = unit === 'month' ? axisYears(series) : [];
 
   const tooltipHeader = ({ value }: { value: unknown }) =>
     unit === 'month' ? formatMonth(isoDate(Number(value))) : formatDate(isoDate(Number(value)));
@@ -474,13 +492,31 @@ export function TimeChart({
               markerPosition={Position.Top}
             />
           ))}
+          {years.map((mark) => (
+            // D-12, D-12a: the second level of a month axis. A darker line at the first month of
+            // each year, and the year under the month labels, at the right side of its line.
+            <LineAnnotation
+              key={`year-${mark.year}`}
+              id={`year-${mark.year}`}
+              domainType={AnnotationDomainType.XDomain}
+              dataValues={[{ dataValue: dayTimestamp(mark.date), details: String(mark.year) }]}
+              style={{ line: { stroke: euiTheme.colors.mediumShade, strokeWidth: 1, opacity: 1 } }}
+              marker={
+                <EuiText size="xs" style={{ ...YEAR_LABEL_SHIFT, color: euiTheme.colors.textParagraph }} data-test-subj="timeChartYear">
+                  <span>{mark.year}</span>
+                </EuiText>
+              }
+              markerPosition={Position.Bottom}
+            />
+          ))}
           {unit === 'day' ? (
             // D-12, D-12a: two levels on the time axis, the days and under them the month.
             <Axis id="time" position={Position.Bottom} timeAxisLayerCount={2} gridLine={{ visible: true }} />
           ) : (
             // F-9: the short month names "Jän.", "März" through format.ts. The library ignores a
-            // tick format on an axis with two levels (its default), so this axis has one level. The
-            // year is the only context: the title tells it (D-7, D-14).
+            // tick format on an axis with two levels (its default), so this axis has one level.
+            // One calendar year: the title tells the year (D-7, D-14). More than one year: the
+            // year marks below are the second level (D-12).
             <Axis
               id="time"
               position={Position.Bottom}

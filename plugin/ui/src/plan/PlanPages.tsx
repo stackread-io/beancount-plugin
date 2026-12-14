@@ -1,7 +1,8 @@
 // The pages of the section "Plan" that show a draft (spec #134, ADR 0013, PT-14, variant C):
 // "Neuer Plan" (#plan/neu) and the page of each draft (#plan/entwurf/<id>).
 // This file has the read part. The fields and the send actions come with ticket #190, the
-// results below the chat with #191, the approval and "Aktiver Plan" with #192.
+// approval and "Aktiver Plan" with #192. The results below the chat of a draft with a proposal
+// are in src/plan/ProposalView.tsx.
 // EUI pages (read December 2026, CR-15, IM-1): components/templates/page-template/ and its
 // guidelines tab (a page header with `pageTitle` and `description`; a fully empty page uses only
 // EuiPageTemplate.EmptyPrompt; the loading state keeps the page header),
@@ -13,18 +14,32 @@
 // Rules: PG-1 (page header with the title and one sentence), PG-2 (no breadcrumbs: the title and
 // the current link of the menu tell the place), PG-11 and HS-11 (the state of a draft is a badge
 // with a text in the page header), PG-15, ST-1 and CR-2 (an address without a draft shows
-// "Entwurf nicht gefunden" with one action), ST-1, ST-2 and CR-10 (the area of the results has an
+// "Entwurf nicht gefunden" with one action), E-20 (a goal that is not reachable: a warning
+// callout directly under the page header, with both months), PG-3 (the tab and the year of the
+// results in the URL hash: "#plan/entwurf/<id>?ansicht=monate&jahr=2028"), ST-1, ST-2 and CR-10 (the area of the results has an
 // empty state; until the page can send a message, the text tells what to do in the chat of the
 // Claude desktop app), ST-4 (a skeleton for the first load), HS-10 (the page loads the drafts
 // again after a change of the working state, without a toast), L-22 (a slash command in code
 // format inside the sentence), V-1 ("du"), V-11 (one word for one thing: "Entwurf", "Vorschlag",
 // "Plan erstellen").
-import { EuiButton, EuiCode, EuiEmptyPrompt, EuiPageTemplate, EuiSkeletonText, EuiSpacer, EuiText, EuiTitle } from '@elastic/eui';
+import {
+  EuiButton,
+  EuiCallOut,
+  EuiCode,
+  EuiEmptyPrompt,
+  EuiPageTemplate,
+  EuiSkeletonText,
+  EuiSpacer,
+  EuiText,
+  EuiTitle,
+} from '@elastic/eui';
 import { hasNoData, PageState } from '../app/PageState';
 import { Chat, ChatPanel, ChatStateBadge, type ChatState } from '../chat/Chat';
 import { useWorkingData } from '../data/BookData';
 import type { DataSource, PlanDraft } from '../data/DataSource';
 import type { MenuConfig } from '../frame/menu';
+import { notReachable } from './proposal';
+import { PROPOSAL_TABS, ProposalView, type ProposalTabId } from './ProposalView';
 
 /** The first part of the hash of each page of the section "Plan". */
 export const PLAN_HASH = '#plan';
@@ -53,6 +68,33 @@ function draftId(subPath: string | undefined): string | null {
   } catch {
     return null;
   }
+}
+
+const TAB_PARAM = 'ansicht';
+const YEAR_PARAM = 'jahr';
+
+/**
+ * The hash of the page of a draft with a tab and a year of its results (PG-3). The first tab and
+ * the first year of the plan are the defaults: they have no part in the hash.
+ */
+export function draftViewHash(id: string, tab: ProposalTabId = PROPOSAL_TABS[0].id, year?: number): string {
+  const query = new URLSearchParams();
+  if (tab !== PROPOSAL_TABS[0].id) query.set(TAB_PARAM, tab);
+  if (year !== undefined) query.set(YEAR_PARAM, String(year));
+  const text = query.toString();
+  return text === '' ? draftHash(id) : `${draftHash(id)}?${text}`;
+}
+
+/** "entwurf/e1?ansicht=monate&jahr=2028" → the tab "monate" and the year 2028. An unknown tab gives the first tab. */
+export function parseDraftView(subPath: string | undefined): { tab: ProposalTabId; year?: number } {
+  const query = new URLSearchParams((subPath ?? '').split('?')[1] ?? '');
+  const tab = PROPOSAL_TABS.find((item) => item.id === query.get(TAB_PARAM))?.id ?? PROPOSAL_TABS[0].id;
+  const year = Number(query.get(YEAR_PARAM));
+  return { tab, year: Number.isInteger(year) && year > 0 ? year : undefined };
+}
+
+function setLocationHash(hash: string): void {
+  window.location.hash = hash;
 }
 
 /** True for the sub path of a page of this file: "neu" or "entwurf/<id>" (PG-15). */
@@ -165,8 +207,10 @@ function DraftNotFoundPage() {
   );
 }
 
-function DraftPage({ draft }: { draft: PlanDraft }) {
+function DraftPage({ draft, subPath }: { draft: PlanDraft; subPath?: string }) {
   const state = DRAFT_STATES[draft.state];
+  const warning = draft.proposal && notReachable(draft.proposal);
+  const view = parseDraftView(subPath);
   return (
     <>
       <EuiPageTemplate.Header
@@ -178,14 +222,29 @@ function DraftPage({ draft }: { draft: PlanDraft }) {
         description={DRAFT_DESCRIPTION}
       />
       <EuiPageTemplate.Section>
+        {warning && (
+          <>
+            {/* E-20: the fact with both months, directly under the page header. */}
+            <EuiCallOut color="warning" iconType="warning" title={warning.title} text={<p>{warning.text}</p>} />
+            <EuiSpacer size="l" />
+          </>
+        )}
         <ChatPanel>
           <Chat label={`Chat zum Entwurf ${draft.name}`} inputLabel={NEXT_STEP_LABEL} messages={draft.messages} state={state}>
             <NextStep state={state} />
           </Chat>
         </ChatPanel>
-        {draft.proposal === null && (
+        <EuiSpacer size="l" />
+        {draft.proposal ? (
+          <ProposalView
+            proposal={draft.proposal}
+            tab={view.tab}
+            year={view.year}
+            hashOf={(tab, year) => draftViewHash(draft.id, tab, year)}
+            onNavigate={setLocationHash}
+          />
+        ) : (
           <>
-            <EuiSpacer size="l" />
             <EuiEmptyPrompt
               titleSize="xs"
               title={<h2>Noch kein Vorschlag</h2>}
@@ -198,7 +257,7 @@ function DraftPage({ draft }: { draft: PlanDraft }) {
   );
 }
 
-function DraftRoute({ id }: { id: string }) {
+function DraftRoute({ id, subPath }: { id: string; subPath?: string }) {
   const drafts = useWorkingData(DRAFTS_KEY, loadDrafts);
   if (hasNoData(drafts)) {
     return (
@@ -220,11 +279,11 @@ function DraftRoute({ id }: { id: string }) {
   }
   const draft = drafts.data.find((item) => item.id === id);
   // The key gives each draft its own chat: the handle and the scroll position start again.
-  return draft ? <DraftPage key={draft.id} draft={draft} /> : <DraftNotFoundPage />;
+  return draft ? <DraftPage key={draft.id} draft={draft} subPath={subPath} /> : <DraftNotFoundPage />;
 }
 
 /** The page for the sub path of "#plan": "neu" or "entwurf/<id>". See `isPlanPath`. */
 export function PlanPages({ subPath }: { subPath?: string }) {
   const id = draftId(subPath);
-  return id === null ? <NeuerPlanPage /> : <DraftRoute id={id} />;
+  return id === null ? <NeuerPlanPage /> : <DraftRoute id={id} subPath={subPath} />;
 }

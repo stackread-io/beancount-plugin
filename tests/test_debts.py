@@ -353,3 +353,12 @@ def test_the_testbuch_takes_and_returns_the_values(server, tmp_path):
     assert (rows[CARD]["interest_rate"], rows[CARD]["minimum_payment"]) == ("12.9", "50.00")
     assert rows[CARD]["missing"] == []
     Ledger(tmp_path / "demo").validate()
+
+
+def test_the_tool_returns_a_model_for_the_page(book, root):
+    # The browser page reads the debts over HTTP: the model is the contract (ticket #191).
+    result = book.list_debts()
+    assert isinstance(result, debts.DebtList)
+    assert all(row.problems == [] and row.other_currencies == [] for row in result.debts)
+    assert {"account", "name", "balance", "interest_rate", "minimum_payment", "missing", "text"} <= set(
+        result.model_dump()["debts"][0])
