@@ -23,6 +23,9 @@ report UI (`plugin/ui/src/format.ts`) and `docs/research/plan-forecast-variance.
   sign. Do not use color as the only signal of the direction (A-10).
 - **F-4** For a difference (plan against actual, change from the last period), always show the
   sign: "+120 €", "−80 €", "±0 €".
+  - Exception: a remaining amount is not a difference. "Übrig" (budget minus spent, see the
+    [glossary](glossary.md#terms-of-the-target-groups)) has no "+": "62 €", "0 €". A value below
+    zero keeps the minus sign (F-2): "−80 €".
 - **F-5** Use the minimum number of decimal places (D-16):
   - Transactions, balances and tables with exact values: 2 decimal places.
   - Charts, metrics and summaries: whole euros.

@@ -64,7 +64,8 @@ Help content is text in the product that helps the user understand a concept or 
   format keywords, code and examples. You can add images. Use sentence case and full punctuation.
   Write for all levels of users.
 - **H-15** The flyout footer has a "Close" button. If necessary, add a second button that opens
-  the full documentation.
+  the full documentation. A help flyout without other actions can have no footer: then its close
+  button is only at the upper right, and Escape closes it.
 - **H-15a** Give help in the product. Do not only send the user to external documentation. A
   flyout next to the work area keeps the help and the task on the same screen. The flyout body can
   have subheadings, short paragraphs and code examples.
@@ -102,7 +103,7 @@ All mechanisms in this section are optional.
   reference: a search field and a list of sections on the left side, the content on the right
   side. Open it from an icon button directly at the field.
 - **H-24** A popover closes when the user clicks outside it. A flyout has a "Close" button in the
-  footer.
+  footer, or only the close button at the upper right (H-15).
 
 ### Legend of definitions for a chart or a table
 
