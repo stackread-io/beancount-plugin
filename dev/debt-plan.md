@@ -27,6 +27,8 @@ So a plan of `plan_debt_payoff` passes the check of `save_plan_proposal`.
    - `debt`: each posting above 0 to the account of a debt. This is a payment.
    - `saving`: each posting to an account that the caller names in `saving_accounts`. A month
      counts with its deposits minus its withdrawals.
+   - A transaction with an `Equity` posting, for example an opening balance, is no payment
+     to a debt and no deposit to a saving account.
 3. The amount of a category is the sum of its bookings divided by the number of months,
    rounded half up to the cent. An amount below 0 becomes 0.
 4. A category with a booking in each month is in `categories` and in the sums. A category with

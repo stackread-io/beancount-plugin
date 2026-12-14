@@ -536,7 +536,9 @@ The tool reads these numbers from the book:
 - The usual month: the average of the last 3 complete months for each category of income and
   expenses. A book with fewer complete months uses the months that it has. A category with a
   booked amount in some of these months and not in each one is "not each month". It is in no sum
-  and not in the plan. A payment to a debt and a deposit to a saving account are also categories.
+  and not in the plan. A payment to a debt and a deposit to a saving account are also categories. A transaction
+  with a posting to an `Equity` account, for example an opening balance, is no payment and no
+  deposit.
 
 The tool calculates each month of the plan in this sequence:
 

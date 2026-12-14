@@ -299,8 +299,23 @@ def test_refuses_a_variable_account_that_is_not_a_category_of_the_usual_month():
 def test_refuses_payments_that_never_pay_the_debt():
     debts = [Debt(account=LOAN, name="Kredit", balance=D("100000"), interest_rate=D("12"), minimum_payment=D("200"))]
     usual = debt_plan.usual_month(bookings(), MONTHS)
-    with pytest.raises(PlanError, match="nach 50 Jahren nicht bezahlt"):
+    with pytest.raises(PlanError) as error:
         debt_plan.plan_debt_payoff("2027-01", "2028-12", usual, debts, sources=Sources(surplus_share=100))
+    assert str(error.value) == (
+        "Mit 950,00\u00a0€ pro Monat sind die Schulden nach 50 Jahren nicht bezahlt. Die Zinsen "
+        "des ersten Monats sind 1.000,00\u00a0€. Erlaub dem Plan einen größeren Anteil vom "
+        "Sparbetrag oder von den variablen Ausgaben."
+    )
+
+
+def test_the_refusal_names_only_a_source_that_can_give_more():
+    debts = [Debt(account=LOAN, name="Kredit", balance=D("100000"), interest_rate=D("1"), minimum_payment=D("5000"))]
+    usual = debt_plan.usual_month(bookings(), MONTHS)
+    with pytest.raises(PlanError, match="Erlaub dem Plan einen größeren Anteil vom Überschuss, vom Sparbetrag oder von den variablen Ausgaben\\.$"):
+        debt_plan.plan_debt_payoff("2027-01", "2028-12", usual, debts)
+    with pytest.raises(PlanError, match="verwendet schon den ganzen Überschuss"):
+        debt_plan.plan_debt_payoff("2027-01", "2028-12", usual, debts, sources=ALL.model_copy(
+            update={"saving_share": 100, "variable_share": 100}))
 
 
 # ---------------------------------------------------------------- pure module --
@@ -440,12 +455,29 @@ def test_tool_refuses_a_debt_without_a_rate_or_a_minimum_payment(book, isolated_
     ({"goal_month": "2028-12", "first_month": "2026-12"}, "hat schon begonnen"),
     ({"goal_month": "2028-12", "order": "random"}, "ist keine Reihenfolge der Schulden"),
     ({"goal_month": "2028-12", "saving_share": 101}, "ist kein Anteil für das Feld saving_share"),
-    ({"goal_month": "2028-12", "saving_accounts": ["Expenses:Urlaub"]}, "kein offenes Konto unter Assets"),
-    ({"goal_month": "2028-12", "variable_accounts": ["Expenses:Nichts"]}, "keine Ausgaben-Kategorie"),
+    ({"goal_month": "2028-12", "saving_accounts": ["Expenses:Urlaub"]}, "„Expenses:Urlaub“ ist kein offenes Konto unter Assets"),
+    ({"goal_month": "2028-12", "variable_accounts": ["Expenses:Nichts"]}, "„Expenses:Nichts“ ist keine Ausgaben-Kategorie"),
 ])
 def test_tool_refuses_a_wrong_input(ledger, arguments, text):
     with pytest.raises(LedgerError, match=text):
         debt_plan_book.plan_payoff(ledger, today=TODAY, **arguments)
+
+
+def test_an_opening_balance_is_no_deposit_and_no_payment(book, ledger):
+    assert book.add_transactions(
+        '2026-09-01 * "Anfangsbestand"\n'
+        "  Assets:Sparkonto        6000.00 EUR\n"
+        "  Liabilities:Kredit       300.00 EUR\n"
+        "  Equity:Anfang\n"
+        '2026-09-02 * "Kredit erhöht"\n'
+        "  Liabilities:Kredit      -300.00 EUR\n"
+        "  Assets:Giro\n"
+    ).startswith("Committed")
+    result = debt_plan_book.plan_payoff(
+        ledger, "2028-12", surplus_share=100, saving_accounts=[SAVING], today=TODAY
+    )
+    amounts = {c.account: c.amount for c in result.usual_month.categories}
+    assert (amounts[SAVING], amounts[LOAN]) == (D("200.00"), D("150.00"))
 
 
 def test_tool_refuses_a_book_without_debts(book, isolated_home):

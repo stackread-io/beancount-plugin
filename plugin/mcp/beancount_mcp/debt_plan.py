@@ -9,7 +9,8 @@ by the month of the goal, and the amount of each category for each month.
 
 Each amount is a ``Decimal`` in cents. A value that is not a whole cent is
 rounded half up one time, where it is calculated: the average of a category,
-the interest of a month, the largest part of a source. So each sum is exact:
+the interest of a month. The largest part of a source is rounded down to a
+cent. So each sum is exact:
 the payments of a debt are its balance plus its interest, to the cent.
 
 The messages of ``PlanError`` are UI text for the end user: German (Austria),
@@ -367,6 +368,25 @@ def _spread(total: Decimal, amounts: dict[str, Decimal]) -> dict[str, Decimal]:
     return cuts
 
 
+def _advice(sources: Sources) -> str:
+    """What the end user can do when the allowed amounts are too small (CR-5, E-14)."""
+    more = [
+        name for name, share in (
+            ("vom Überschuss", sources.surplus_share),
+            ("vom Sparbetrag", sources.saving_share),
+            ("von den variablen Ausgaben", sources.variable_share),
+        ) if share < 100
+    ]
+    if not more:
+        return (
+            "Der Plan verwendet schon den ganzen Überschuss, den ganzen Sparbetrag und alle "
+            "variablen Ausgaben. Senk andere Ausgaben oder vereinbar niedrigere Raten mit "
+            "der Bank."
+        )
+    names = more[0] if len(more) == 1 else ", ".join(more[:-1]) + " oder " + more[-1]
+    return f"Erlaub dem Plan einen größeren Anteil {names}."
+
+
 def _names(debts: list[Debt]) -> str:
     return ", ".join(f"{debt.name} ({debt.account})" for debt in debts)
 
@@ -408,7 +428,8 @@ def plan_debt_payoff(
     wrong = [d for d in debts if d.balance <= 0 or d.interest_rate < 0 or d.minimum_payment < 0]
     if wrong:
         raise PlanError(
-            f"Diese Schulden haben einen Wert unter 0 oder keinen offenen Betrag: {_names(wrong)}. "
+            ("Diese Schuld hat" if len(wrong) == 1 else "Diese Schulden haben")
+            + f" einen Wert unter 0 oder keinen offenen Betrag: {_names(wrong)}. "
             "Prüf den Saldo, den Zinssatz und die Mindestrate mit list_debts und korrigier "
             "die Werte mit set_debt_data."
         )
@@ -430,10 +451,13 @@ def plan_debt_payoff(
     )
     if unknown:
         names = ", ".join(f"„{account}“" for account in unknown)
+        one = len(unknown) == 1
         raise PlanError(
-            f"Diese Konten sind keine Ausgaben-Kategorie des üblichen Monats: {names}. "
-            "Eine variable Ausgabe braucht einen gebuchten Betrag in jedem Monat des "
-            "Durchschnitts. Entferne diese Konten aus den variablen Ausgaben."
+            (f"{names} ist keine Ausgaben-Kategorie des üblichen Monats. " if one else
+             f"Diese Konten sind keine Ausgaben-Kategorien des üblichen Monats: {names}. ")
+            + "Eine variable Ausgabe braucht einen gebuchten Betrag in jedem Monat des "
+            f"Durchschnitts. Entferne {'dieses Konto' if one else 'diese Konten'} aus den "
+            "variablen Ausgaben."
         )
 
     saving = {c.account: c.amount for c in usual.categories if c.kind == "saving"}
@@ -454,8 +478,7 @@ def plan_debt_payoff(
             f"Die Mindestraten aller Schulden sind zusammen {money(minimums)} pro Monat. "
             f"Der übliche Monat hat dafür {money(max(ZERO, capacity))}: Einnahmen "
             f"{money(usual.income)}, Ausgaben {money(usual.expenses)}, davon Raten "
-            f"{money(usual_payment)}. Frag, ob der Plan mehr vom Überschuss, vom Sparbetrag "
-            "oder von den variablen Ausgaben verwenden darf."
+            f"{money(usual_payment)}. {_advice(sources)}"
         )
 
     wanted = months_between(first_month, wanted_month) + 1
@@ -464,10 +487,11 @@ def plan_debt_payoff(
     # earliest month, with the smallest payment that reaches it.
     earliest = _length(simulate(debts, capacity))
     if earliest > MAX_MONTHS:
+        first_interest = sum((cents(d.balance * d.interest_rate / 1200) for d in debts), ZERO)
         raise PlanError(
             f"Mit {money(capacity)} pro Monat sind die Schulden nach {MAX_MONTHS // 12} Jahren "
-            "nicht bezahlt: Die Zinsen sind fast so hoch wie die Raten. Frag, ob der Plan mehr "
-            "vom Überschuss, vom Sparbetrag oder von den variablen Ausgaben verwenden darf."
+            f"nicht bezahlt. Die Zinsen des ersten Monats sind {money(first_interest)}. "
+            f"{_advice(sources)}"
         )
     payment = cents(_smallest_payment(debts, minimums, capacity, max(wanted, earliest)))
     paths = simulate(debts, payment)

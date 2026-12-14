@@ -53,14 +53,17 @@ def _debts(listed: dict, operating: str) -> list[Debt]:
             for row in missing
         ]
         raise LedgerError(
-            " ".join(parts) + " Ein Plan braucht beide Werte für jede Schuld. Frag nach den "
-            f"Werten und trag sie mit set_debt_data ein. {NO_PLAN}"
+            " ".join(parts) + " Ein Plan braucht beide Werte für jede Schuld. Nenn Claude "
+            f"die Werte. Claude trägt sie mit set_debt_data ein. {NO_PLAN}"
         )
     foreign = [row for row in rows if row["currency"] != operating or row.get("other_currencies")]
     if foreign:
         names = ", ".join(f"{row['name']} ({row['account']})" for row in foreign)
+        start = (
+            "Diese Schuld hat einen Betrag" if len(foreign) == 1 else "Diese Schulden haben Beträge"
+        )
         raise LedgerError(
-            f"Diese Schulden haben einen Betrag in einer anderen Währung als {operating}: {names}. "
+            f"{start} in einer anderen Währung als {operating}: {names}. "
             f"Ein Plan rechnet nur in der Währung des Haushaltsbuchs. {NO_PLAN}"
         )
     return [
@@ -83,9 +86,13 @@ def _saving_accounts(book, accounts: list[str]) -> set[str]:
     )
     if wrong:
         names = ", ".join(f"„{account}“" for account in wrong)
+        start = (
+            f"{names} ist kein offenes Konto unter Assets." if len(wrong) == 1
+            else f"Diese Konten sind keine offenen Konten unter Assets: {names}."
+        )
         raise LedgerError(
-            f"Diese Konten sind kein offenes Konto unter Assets: {names}. Ein Sparkonto ist ein "
-            f"offenes Konto unter Assets. Verwende ein Konto aus dem Kontenplan. {NO_PLAN}"
+            f"{start} Ein Sparkonto ist ein offenes Konto unter Assets. "
+            f"Verwende ein Konto aus dem Kontenplan. {NO_PLAN}"
         )
     return accounts
 
@@ -95,7 +102,9 @@ def _bookings(book, debt_accounts: set[str], saving: set[str]) -> tuple[list[Boo
 
     Income and expenses: each posting in the currency of the book. A debt: each
     payment to its account (a posting above 0). A saving account: each posting,
-    so a month counts with its deposits minus its withdrawals.
+    so a month counts with its deposits minus its withdrawals. A transaction
+    with an ``Equity`` posting, for example an opening balance, is no payment
+    and no deposit.
     """
     bookings: list[Booking] = []
     first = None
@@ -104,6 +113,7 @@ def _bookings(book, debt_accounts: set[str], saving: set[str]) -> tuple[list[Boo
             continue
         first = entry.date if first is None else min(first, entry.date)
         month = f"{entry.date:%Y-%m}"
+        opening = any(posting.account.startswith("Equity:") for posting in entry.postings)
         for posting in entry.postings:
             units, account = posting.units, posting.account
             if units is None or units.currency != book.operating:
@@ -112,6 +122,8 @@ def _bookings(book, debt_accounts: set[str], saving: set[str]) -> tuple[list[Boo
                 bookings.append(Booking(month, account, "income", -units.number))
             elif account.startswith("Expenses:"):
                 bookings.append(Booking(month, account, "expense", units.number))
+            elif opening:
+                continue
             elif account in debt_accounts and units.number > 0:
                 bookings.append(Booking(month, account, "debt", units.number))
             elif account in saving:
