@@ -37,6 +37,10 @@ HTTP_TOOL_ARGUMENTS: dict[str, dict] = {
     "list_rules": {},
     "list_transactions": {},
     "report_book": {},
+    "list_plan_drafts": {},
+    "get_plan_draft": {"draft_id": "<the id of the draft that the test makes>"},
+    "active_plan": {},
+    "working_state_version": {},
 }
 
 
@@ -251,10 +255,15 @@ def test_each_http_tool_has_arguments(server):
 
 @pytest.mark.parametrize("name", sorted(HTTP_TOOL_ARGUMENTS))
 def test_an_http_tool_gives_a_structured_result(server, testbuch, page, name):
+    arguments = dict(HTTP_TOOL_ARGUMENTS[name])
+    if "draft_id" in arguments:  # the id of a draft is random: the test makes a draft
+        arguments["draft_id"] = server.request_claude_task(
+            "plan", "Ich will in 2 Jahren schuldenfrei sein.").draft_id
+
     async def scenario(ui, client):
         cookie = await session_cookie(ui, client)
         response = await client.post(
-            "/mcp", json=call(name, HTTP_TOOL_ARGUMENTS[name]), headers={**MCP_HEADERS, **cookie})
+            "/mcp", json=call(name, arguments), headers={**MCP_HEADERS, **cookie})
         assert response.status_code == 200
         assert response.headers["content-type"].startswith("application/json")
         return response.json()["result"]

@@ -146,6 +146,22 @@ export function formatDate(value: string | Date): string {
   return `${pad(day)}.${pad(month)}.${year}`;
 }
 
+/** Time of day in the 24-hour form, in the time zone of the browser: "14:05" (F-16). */
+export function formatTime(value: Date): string {
+  return `${pad(value.getHours())}:${pad(value.getMinutes())}`;
+}
+
+/**
+ * Date and time of day of an event, for example in the header of a message: "13.12.2026, 09:15"
+ * (F-8, F-16). Accepts an ISO date with a time and a time zone, or a `Date`. The result is in the
+ * time zone of the browser.
+ */
+export function formatDateTime(value: string | Date): string {
+  const date = typeof value === 'string' ? new Date(value) : value;
+  if (Number.isNaN(date.getTime())) throw new Error(`Not an ISO date with a time: ${String(value)}`);
+  return `${formatDate(date)}, ${formatTime(date)}`;
+}
+
 /** Date in running text and titles: "18. November 2026" (F-8, F-9). */
 export function formatLongDate(value: string | Date): string {
   const { year, month, day } = dateParts(value);

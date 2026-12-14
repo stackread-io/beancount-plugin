@@ -31,6 +31,10 @@ The changes of the plugin that you can see, for each release. The newest release
   "Regeln". The page stays
   current while the Claude desktop app runs. See
   [The page in the browser](learn.md#the-page-in-the-browser).
+- The page "Haushaltsbuch" shows each draft of a plan with its chat: your messages, the
+  questions and the answers of Claude, and the state of the draft. The menu has one link for
+  each draft in the section "Plan". See
+  [The page in the browser](learn.md#the-page-in-the-browser).
 - The book keeps the interest rate and the minimum payment of a debt. Claude reads them with
   [`list_debts`](reference/mcp-tools.md#list_debts) and writes them, after a preview, with
   [`set_debt_data`](reference/mcp-tools.md#set_debt_data).
