@@ -146,7 +146,8 @@ describe('page of a draft (#plan/entwurf/<id>)', () => {
     if (inChat) expect(items.at(-1)?.querySelector('.euiCommentEvent__headerEvent')).toHaveTextContent(inChat);
     else expect(items).toHaveLength(1);
     expect(log.querySelectorAll('.euiLoadingSpinner')).toHaveLength(state === 'rechnet' ? 1 : 0);
-    expect(screen.getByRole('group', { name: inputLabel })).toBeInTheDocument();
+    // In the state "wartet" the input comes after the tasks for Claude load: wait for it.
+    expect(await screen.findByRole('group', { name: inputLabel }, { timeout: 10_000 })).toBeInTheDocument();
   });
 
   it('shows the 6 messages of the demo draft in a list that scrolls inside its panel and shows its end', async () => {
