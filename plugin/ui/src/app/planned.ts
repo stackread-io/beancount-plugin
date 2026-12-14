@@ -26,13 +26,6 @@ export interface PlannedPageConfig {
 
 /** The empty state of each hash of the side menu whose page a later spec builds. */
 export const plannedPages: Readonly<Record<string, PlannedPageConfig>> = {
-  '#budget/uebersicht': {
-    sentences: [
-      ['Diese Seite zeigt Budget, Ausgegeben und Unterschied zum Budget je Kategorie.'],
-      ['Bis dahin zeigt der Jahresbericht diese Werte.'],
-    ],
-    reportHash: '#bericht/unterschiede',
-  },
   '#budget/prognose': {
     sentences: [
       ['Diese Seite zeigt, wie sich die Konten entwickeln.'],

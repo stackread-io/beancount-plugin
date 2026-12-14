@@ -1,16 +1,17 @@
 # plugin/ui: the app "Haushaltsbuch" and its reusable EUI components
 
-This package holds one reusable React component for each of the patterns PT-7 to PT-13
+This package holds one reusable React component for each of the patterns PT-7 to PT-13 and PT-16
 ([`dev/design/patterns.md`](../../dev/design/patterns.md)). Each component applies the
 [design standard](../../dev/design-standard.md) and the
 [language standard](../../dev/language-standard.md) once. The decisions are in spec #41 and
-[ADR 0005](../../dev/adr/0005-eui-component-library.md). `TimeChart` (PT-12) and `MonthGrid` (PT-13) come from spec #73.
+[ADR 0005](../../dev/adr/0005-eui-component-library.md). `TimeChart` (PT-12) and `MonthGrid` (PT-13) come from spec #73. `GroupedPeriodTable` (PT-16) comes from spec #132
+([ADR 0014](../../dev/adr/0014-budget-pages-grouped-period-table-and-forecast.md)).
 
 The package has two pages:
 
 | Page | Entry | Content |
 | --- | --- | --- |
-| `index.html` | `src/main.tsx` | The app "Haushaltsbuch": the pages "Jahresbericht", "Journal" and "Regeln" inside `AppFrame`. Each other link of the side menu shows an empty state until its page exists (spec #131, [Contents](#contents), row `src/app/`). The pages "Journal" and "Regeln" show the transactions and the rules of the book ([Data of the book](#data-of-the-book), [The list "Buchungen"](#the-list-buchungen)). The page "Jahresbericht" shows the book of the MCP tool `report_book`. In `npm run dev` it shows a demo household, or a local book ([Show a local book](#show-a-local-book)). The decisions are in spec #73, [ADR 0007](../../dev/adr/0007-report-in-plugin-ui.md) and [ADR 0011](../../dev/adr/0011-browser-ui-on-the-mcp-server.md). The frame is in [ADR 0010](../../dev/adr/0010-app-frame-one-header-five-sections.md). |
+| `index.html` | `src/main.tsx` | The app "Haushaltsbuch": the pages "Übersicht", "Jahresbericht", "Journal" and "Regeln" inside `AppFrame`. The start page is "Budget > Übersicht" ([The budget folder](#the-budget-folder)). Each other link of the side menu shows an empty state until its page exists (spec #131, [Contents](#contents), row `src/app/`). The pages "Journal" and "Regeln" show the transactions and the rules of the book ([Data of the book](#data-of-the-book), [The list "Buchungen"](#the-list-buchungen)). The page "Jahresbericht" shows the book of the MCP tool `report_book`. In `npm run dev` it shows a demo household, or a local book ([Show a local book](#show-a-local-book)). The decisions are in spec #73, [ADR 0007](../../dev/adr/0007-report-in-plugin-ui.md) and [ADR 0011](../../dev/adr/0011-browser-ui-on-the-mcp-server.md). The frame is in [ADR 0010](../../dev/adr/0010-app-frame-one-header-five-sections.md). |
 | `katalog.html` | `src/katalog.tsx` | The catalog page: each component with demo data. |
 
 The tool `open_ui` of the MCP server serves the built app to the browser of the end user
@@ -24,7 +25,7 @@ Run these commands in `plugin/ui/`:
 | Command | Result |
 | --- | --- |
 | `npm ci` | Installs the dependencies from `package-lock.json`. |
-| `npm run dev` | Starts both pages. The app is on <http://localhost:5173/>: the page "Jahresbericht" on `#bericht/ausgaben`, `#bericht/einnahmen` and `#bericht/unterschiede`, a view of its year grid on `#bericht/ausgaben/unterschied`, the page "Journal" on `#buchungen`, the page "Regeln" on `#regeln`. `src/app/menu.ts` has the hash of each other link of the side menu: each one shows an empty state, for example `#budget/uebersicht`. A hash without a page shows "Seite nicht gefunden", for example `#budget/xyz`. The catalog page is on <http://localhost:5173/katalog.html#rahmen>: the lists on `#buchungen` and `#regeln`, the grouped table with trend on `#trend`, the four time charts on `#zeitverlauf`, the two year grids on `#monatsraster`. `#details` opens the details of the newest transaction. |
+| `npm run dev` | Starts both pages. The app is on <http://localhost:5173/>: the page "Übersicht" on `#budget/uebersicht` and without a hash, the page "Jahresbericht" on `#bericht/ausgaben`, `#bericht/einnahmen` and `#bericht/unterschiede`, a view of its year grid on `#bericht/ausgaben/unterschied`, the page "Journal" on `#buchungen`, the page "Regeln" on `#regeln`. `src/app/menu.ts` has the hash of each other link of the side menu: each one shows an empty state, for example `#budget/prognose`. A hash without a page shows "Seite nicht gefunden", for example `#budget/xyz`. The catalog page is on <http://localhost:5173/katalog.html#rahmen>: the lists on `#buchungen` and `#regeln`, the grouped table with trend on `#trend`, the four time charts on `#zeitverlauf`, the two year grids on `#monatsraster`, the two tables of a period on `#zeitraumtabelle`. `#details` opens the details of the newest transaction. |
 | `npm test` | Runs the unit tests (Vitest, Testing Library). |
 | `npm run build` | Runs the type check, then builds `index.html` and `katalog.html` into `dist/`. |
 | `npm run build:page` | Runs the type check, then builds the shipped page into `plugin/mcp/beancount_mcp/webui/` ([The shipped page](#the-shipped-page)). |
@@ -43,7 +44,7 @@ Run these commands in `plugin/ui/`:
 | `src/list/ListTable.tsx` | `ListTable` (PT-10): toolbar, count line, table, pagination, empty states, row and bulk actions, expandable rows. A tab uses it without a page header. |
 | `src/list/ListPage.tsx` | `ListPage` (PT-10): page header with the buttons in the order of S-9, optional metric row, `ListTable`. It keeps the search text in the URL hash ([Search text in the URL](#search-text-in-the-url)). |
 | `src/list/types.ts` | Types of the list configuration (`ListConfig`, `ListColumn`, `ItemAction`, `BulkAction`, `HeaderActions`, `ActionResult`, `Confirmation`). |
-| `src/list/columns.tsx` | The EUI column for each column type: alignment, width in `em`, tabular numerals, format function, status (one mapping of the status colors: `SEVERITY_TOKEN` for the dot, `SEVERITY_BADGE_COLOR` for the badge), sparkline, change, the link of a row that opens its details. |
+| `src/list/columns.tsx` | The EUI column for each column type: alignment, width in `em`, tabular numerals, format function, status (one mapping of the status colors: `SEVERITY_TOKEN` for the dot, `SEVERITY_BADGE_COLOR` for the badge; `StatusCell` shows the optional `icon` of a `StatusValue` in a badge, and a badge with a tooltip gets the keyboard focus), sparkline, change, the link of a row that opens its details. |
 | `src/list/querySyntax.ts` | The search syntax `feld:wert` of `ListTable` ([ADR 0009](../../dev/adr/0009-list-query-syntax.md)): the fields from the columns, the parse with `EuiSearchBar.Query`, the German error messages, the evaluation, and the clause of a filter button. |
 | `src/list/SyntaxHelp.tsx` | `SyntaxHelp`: the reference of the search syntax of one list in a push flyout (H-21, H-22, H-24), and `syntaxExamples()`. The link "Suchsyntax anzeigen" under the search field of `ListTable` opens it. |
 | `src/list/hashQuery.ts` | The search text in the URL hash: `splitHashQuery()`, `joinHashQuery()`, `readHashQuery()`, `writeHashQuery()`, `keepHashQuery()`. |
@@ -57,11 +58,13 @@ Run these commands in `plugin/ui/`:
 | `src/event/ThresholdChart.tsx` | `ThresholdChart` (PT-9): actual and plan over time, a band above the threshold and a marker. A configuration of `TimeChart`. |
 | `src/chart/TimeChart.tsx` | `TimeChart` (PT-12): a panel with a header, one chart over time, a legend from 2 entries and a text line. One configuration object sets the series, the bands, the reference lines and the markers. |
 | `src/chart/ChartStyles.tsx` | `ChartStyles`: loads the CSS file of `@elastic/charts` for the active color mode. `DisplayProvider` renders it. |
-| `src/grid/MonthGrid.tsx` | `MonthGrid` (PT-13): a grid of rows × the 12 months of one year on a custom `EuiTable`, with year columns, group rows with sums, a footer row, a count line and an optional popover with terms. `sumRows()` gives the sums of some rows. |
+| `src/grid/MonthGrid.tsx` | `MonthGrid` (PT-13): a grid of rows × the 12 months of one year on a custom `EuiTable`, with year columns, group rows with sums, a footer row, a count line and an optional popover with terms. `sumRows()` gives the sums of some rows. `TermsPopover` is the link with the popover of the terms (H-25 to H-27); the page "Übersicht" uses it too. |
+| `src/budget/GroupedPeriodTable.tsx` | `GroupedPeriodTable` (PT-16): a table of rows by group with one set of amount columns for a period, on a custom `EuiTable`. A group row collapses its rows and shows the count, the sums and an optional warning badge. A row can have a status badge. An optional footer row has the sums. See [Use GroupedPeriodTable](#use-groupedperiodtable). |
+| `src/budget/` | The page "Budget > Übersicht" and its model (PT-0). See [The budget folder](#the-budget-folder). |
 | `src/format.ts` | Shared format functions for amounts, whole amounts, signed differences (`formatSignedAmount()`), amounts in a different currency (`formatCurrencyAmount()`, F-6), amounts on an axis (`formatAxisAmount()`), counts, count ranges, changes, changes or "Neu", dates, long dates, months, month names without the year (`formatMonthName()`), short months (`formatShortMonth()`) and ranges of months (F-13), and `dayTimestamp()` for the x values of a time chart. |
 | `src/i18n.ts` | German texts for the English defaults of EUI (CR-1). |
 | `src/mount.tsx` | `mount()`: the shared start of the two pages with `DisplayProvider` and the German texts. |
-| `src/app/` | The app "Haushaltsbuch". `App.tsx` follows `location.hash`; `appPages` maps the first part of a hash to its page, and `resolveHash()` finds the link of the side menu for a hash. `menu.ts` has the side menu: 5 sections with 11 links (spec #131, Q7). `planned.ts` has one entry for each of the 8 links whose page a later spec builds (specs #132 to #136). An entry has 2 sentences. It has `reportHash` if a tab of the page "Jahresbericht" has the values today: the action "Jahresbericht öffnen" opens that tab. `PlannedPage.tsx` shows an entry as the empty state "(Seite) ist noch nicht verfügbar" without a page header (ST-1, ST-3). A spec that builds a page adds it to `appPages` and removes its entry from `planned.ts`. Each other hash shows "Seite nicht gefunden" (PG-15), also a hash below a planned page. `RegelnPage.tsx` and `regeln.ts` are the list "Regeln" with the rules of the book. `BuchungenPage.tsx`, `buchungen.ts` and `BuchungDetails.tsx` are the page "Journal" with the transactions of the book and the details of one transaction ([The list "Buchungen"](#the-list-buchungen)). `PageState.tsx` has the states of a page without data, `ConnectionBanner.tsx` the error banner of the app, `bundledIcons.ts` the icons that show without a server. |
+| `src/app/` | The app "Haushaltsbuch". `App.tsx` follows `location.hash`; `appPages` maps the first part of a hash to its page, for example `#bericht`. `sectionPages` maps the full hash of a page under a section of the menu to its page, for example `#budget/uebersicht`: such a page gets the query of the hash and has no page below it. `resolveHash()` finds the link of the side menu for a hash. `menu.ts` has the side menu: 5 sections with 11 links (spec #131, Q7), and `APP_HOME`, the start page `#budget/uebersicht` (spec #132, Q19): the logo link, an address without a hash and the action "Übersicht öffnen" of the page "Seite nicht gefunden" open it. `planned.ts` has one entry for each of the 7 links whose page a later spec builds (specs #132 to #136). An entry has 2 sentences. It has `reportHash` if a tab of the page "Jahresbericht" has the values today: the action "Jahresbericht öffnen" opens that tab. `PlannedPage.tsx` shows an entry as the empty state "(Seite) ist noch nicht verfügbar" without a page header (ST-1, ST-3). A spec that builds a page adds it to `appPages` or `sectionPages` and removes its entry from `planned.ts`. Each other hash shows "Seite nicht gefunden" (PG-15), also a hash below a planned page. `RegelnPage.tsx` and `regeln.ts` are the list "Regeln" with the rules of the book. `BuchungenPage.tsx`, `buchungen.ts` and `BuchungDetails.tsx` are the page "Journal" with the transactions of the book and the details of one transaction ([The list "Buchungen"](#the-list-buchungen)). `PageState.tsx` has the states of a page without data, `ConnectionBanner.tsx` the error banner of the app, `bundledIcons.ts` the icons that show without a server. |
 | `src/api/` | The client of the MCP tools: `callTool()` in `client.ts` and the generated types in `types.gen.ts`. See [Data of the book](#data-of-the-book). |
 | `src/data/` | The data layer: the interface `DataSource`, `httpSource`, `demoSource`, `BookDataProvider` and the hook `useBookData()`. See [Data of the book](#data-of-the-book). |
 | `src/account.ts` | `accountLabels()`: the label of each account of one list (F-12). The label is the last part of the account, or more parts when two accounts of the list have the same last part. |
@@ -76,6 +79,40 @@ Run these commands in `plugin/ui/`:
 | `src/test/chartSize.ts` | `stubChartSize()`: gives a chart a size in jsdom, so that it renders its accessible elements. |
 | `src/test/systemSettings.ts` | `stubSystem()`: sets the system settings of a test, for example a system in the dark mode. |
 | `src/test/fakeSource.ts` | `FakeSource`: a `DataSource` for the unit tests. A test sets each answer or its kind of error. `setTabVisible()` makes the tab visible or hidden. |
+
+## The budget folder
+
+`src/budget/` holds the page "Budget > Übersicht" of the app (PT-16, spec #132,
+[ADR 0014](../../dev/adr/0014-budget-pages-grouped-period-table-and-forecast.md)). The page shows
+the categories of the running year by group. It reads the same data as the page "Jahresbericht":
+`loadReportData()` with the key `REPORT_KEY` ([Data of the book](#data-of-the-book)).
+
+| Path | Content |
+| --- | --- |
+| `model.ts` | `periodRows(books, period)` gives one row for each category with a budget or a booked amount in a period of whole months: the label, the account, the group, the kind, the budget, the booked amount, the remaining amount, the status and the amounts of each month. The period can span the books of more than one year. `periodGroups()` gives the groups of one kind with their sums, `sumRows()` the sums of some rows. `runningYearPeriod()` gives the running year up to the running month, `lastBookedDay()` the last booked day. The comment at the top of the file defines each value and the rounding. |
+| `overview.ts` | The UI texts of the page and `overviewTables()`: the two `GroupedPeriodTable` configurations. `BUDGET_STATUS` has the statuses "Im Budget", "Über Budget" and "Ohne Budget". `OVERVIEW_TERMS` has the terms of the columns. `OVERVIEW_TITLE` is the title of the page and the label of its link in the side menu. |
+| `GroupedPeriodTable.tsx` | The table component. See [Use GroupedPeriodTable](#use-groupedperiodtable). |
+| `OverviewPage.tsx` | `OverviewPage`: reads the book with `useBookData()` and shows the skeleton, `PageState` or `OverviewView`. `OverviewView`: the page header with "Gebucht bis (date)", then one panel with the count line, the link "Begriffe anzeigen" and the two tables. |
+
+The model rounds in this way (F-5): a row rounds its budget and its booked amount to whole euros.
+The remaining amount and the status use the rounded values. A group sum and the footer add the
+rounded rows. So each sum agrees with the rows that the page shows.
+
+The period of the page is the running year up to the month of the last booked day. The running
+month counts with its full budget. Ticket #203 of spec #132 adds the period control and the period
+in the hash. Until then the page keeps no state in the hash, and a reload expands each group.
+
+The page has these states:
+
+| State | Result |
+| --- | --- |
+| The data loads | The page header and a skeleton with the label "Übersicht wird geladen" (ST-4). |
+| The book directory has no book, or the load fails | The page header and `PageState` (E-15). |
+| No category has a budget or a booked amount in the period | The page header and the empty state "Keine Buchungen in diesem Zeitraum". It has no button: the body tells what to do in the chat (ST-2). |
+| The book has no income category, or no expense category | The page shows only the other table. |
+| An expense category has a booked amount above its budget | The status badge "Über Budget" with a warning icon and a tooltip. Its group row shows the count, for example "2 über Budget" (E-20). |
+| An expense category has no budget in the period | The status badge "Ohne Budget". |
+| `npm run dev`: `local.json` exists and cannot be read | The error banner of the page "Jahresbericht" above the panel. The page shows the demo household (E-16). |
 
 ## The report folder
 
@@ -299,7 +336,8 @@ tool does not change the book. It calls the same function as the tool `report_bo
 2. Read the notes that the tool prints. They tell each default that the tool used, for example a
    budget from the average of the year before.
 3. Use `npm run dev` in `plugin/ui/` and open <http://localhost:5173/#bericht/ausgaben>. The page
-   header shows the year of the book and no badge "Testbuch".
+   header shows the year of the book and no badge "Testbuch". The page "Übersicht" shows the same
+   book.
 4. To show the demo household again, delete `src/data/local.json`.
 
 Rules:
@@ -594,6 +632,39 @@ writes the configuration of the page "Jahresbericht", and `src/report/YearGridTa
    selected view in the hash (PG-3).
 
 The grid shows all rows on one page and has no pagination (PG-13). It scrolls horizontally in its
+panel, and the first column stays visible.
+
+## Use GroupedPeriodTable
+
+`GroupedPeriodTable` (PT-16) shows rows by group with one set of amount columns for a period. Use
+it for the categories of a period by category group. Use `MonthGrid` for a grid with one column
+for each month. Example: `src/budget/overview.ts` writes the two configurations of the page
+"Übersicht", and `src/budget/OverviewPage.tsx` renders them.
+
+1. Write a `GroupedPeriodTableConfig` object. Give a `title` with the content and the period. It
+   is the caption of the table for a screen reader.
+2. Give the `columns`: each one has a `name` and a `format`. `amount` shows whole euros, `signed`
+   shows a difference with its sign (F-4, F-5). A remaining amount uses `amount`: it has no "+".
+3. Give the `groups` in their order. A group has its `rows` and its `sums`, one value for each
+   column. Compute the sums yourself from the rounded rows (F-5): the table does not add them.
+   Sort the rows yourself (PG-9).
+4. Give each row a `name` and its `values`. Optional: `nameTooltip` shows the account of a
+   category as a tooltip of the name (F-12).
+5. Optional: set `statusColumn` to `show` and give `status` with the column title and one
+   `StatusValue` for each value. Give each row its `status`. A warning status has an `icon` and a
+   `tooltip` that tells the next step (CR-4, HS-3).
+6. Optional: give a group a `warning` with a label and a tooltip, for example the count of its
+   rows over the budget (E-20).
+7. Optional: give a `footer` with a name and the sums of all rows (PG-8).
+8. Give `texts.collapseGroup` and `texts.expandGroup`: the labels of the button of a group row
+   (A-12).
+9. Keep the collapsed groups in the page: give `collapsed` and `onToggleGroup`.
+
+To align the columns of two tables, give both tables the same number of columns. Set
+`statusColumn` to `space` in the table that has no status: it keeps an empty column of the same
+width.
+
+The table shows all rows on one page and has no pagination (PG-13). It scrolls horizontally in its
 panel, and the first column stays visible.
 
 ## Add a component

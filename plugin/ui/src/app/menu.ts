@@ -1,11 +1,15 @@
 // Side menu of the app "Haushaltsbuch" (PT-11, spec #131, Q7). No EUI component: a typed
-// configuration for AppFrame, with the title of the page "Jahresbericht". The words are the words of the target group "Private" (glossary,
+// configuration for AppFrame, with the titles of the pages "Übersicht" and "Jahresbericht". The words are the words of the target group "Private" (glossary,
 // V-11): "Budget" is the amounts of a period, "Plan" is the way to a goal.
 import type { MenuConfig } from '../frame/menu';
-import { REPORT_TITLE } from '../report/ReportPage';
+import { OVERVIEW_HASH, OVERVIEW_TITLE } from '../budget/overview';
+import { REPORT_HOME, REPORT_TITLE } from '../report/ReportPage';
 
-/** The start page of the app: the page "Jahresbericht" with its first tab. */
-export const APP_HOME = '#bericht/ausgaben';
+/**
+ * The start page of the app: the page "Budget > Übersicht" (Q12 and Q19 of ADR 0014). The logo
+ * link and an address without a hash open it.
+ */
+export const APP_HOME = OVERVIEW_HASH;
 
 export const appMenu: MenuConfig = {
   groups: [
@@ -13,7 +17,7 @@ export const appMenu: MenuConfig = {
       title: 'Budget',
       icon: 'payment',
       links: [
-        { label: 'Übersicht', hash: '#budget/uebersicht' },
+        { label: OVERVIEW_TITLE, hash: OVERVIEW_HASH },
         { label: 'Prognose', hash: '#budget/prognose' },
       ],
     },
@@ -35,7 +39,7 @@ export const appMenu: MenuConfig = {
         { label: 'Aktiver Plan', hash: '#plan/aktiv' },
       ],
     },
-    { title: 'Berichte', icon: 'visBarVertical', links: [{ label: REPORT_TITLE, hash: APP_HOME }] },
+    { title: 'Berichte', icon: 'visBarVertical', links: [{ label: REPORT_TITLE, hash: REPORT_HOME }] },
     {
       title: 'Einstellungen',
       icon: 'gear',
