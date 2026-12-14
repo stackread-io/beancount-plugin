@@ -52,10 +52,14 @@ describe('OverviewView: page header (PG-1, Q11)', () => {
     ]);
   });
 
-  it('starts with the search and the tables, not with a row of metrics (AP-1)', () => {
+  it('starts with the search, the chart and the tables, not with a row of metrics (AP-1)', () => {
     const { container } = renderWithEui(<OverviewView data={demo()} />);
     expect(container.querySelector('.euiStat')).toBeNull();
-    expect(screen.getAllByRole('heading')).toHaveLength(1);
+    // The headings: the page title and the title of the chart (ticket #205).
+    expect(screen.getAllByRole('heading').map((heading) => heading.textContent)).toEqual([
+      'Übersicht',
+      'Gebucht in € je Monat nach Gruppe, Jänner–Dezember 2026',
+    ]);
   });
 });
 
