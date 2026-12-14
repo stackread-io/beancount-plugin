@@ -178,9 +178,9 @@ describe('page "Regeln" with the rules of the book (spec #71)', () => {
     renderApp(source);
     await screen.findByText('1–2 von 2 Regeln');
     // Sort by "Muster", Z first: the first click sorts A first, the second Z first.
-    fireEvent.click(screen.getByRole('button', { name: /Muster/ }));
+    fireEvent.click(within(screen.getByRole('main')).getByRole('button', { name: /Muster/ }));
     await waitFor(() => expect(patterns()).toEqual(['BILLA', 'HOFER']));
-    fireEvent.click(screen.getByRole('button', { name: /Muster/ }));
+    fireEvent.click(within(screen.getByRole('main')).getByRole('button', { name: /Muster/ }));
     await waitFor(() => expect(patterns()).toEqual(['HOFER', 'BILLA']));
     fireEvent.change(search(), { target: { value: 'bi' } });
     await waitFor(() => expect(patterns()).toEqual(['BILLA']));
