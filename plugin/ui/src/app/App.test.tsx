@@ -153,10 +153,19 @@ describe('App "Haushaltsbuch": pages', () => {
     );
   });
 
-  it('shows the page "Regeln" without the control of the catalog', () => {
+  it('shows the page "Regeln" without the control of the catalog', async () => {
     renderApp('#regeln');
-    expect(screen.getByRole('heading', { name: 'Regeln', level: 1 })).toBeInTheDocument();
+    expect(await screen.findByRole('heading', { name: 'Regeln', level: 1 })).toBeInTheDocument();
     expect(screen.queryByText('Zustand im Katalog')).not.toBeInTheDocument();
+  });
+
+  it('shows the rules of the demo source on the page "Regeln" without a source (spec #71)', async () => {
+    renderApp('#regeln');
+    expect(await screen.findByText('1–13 von 13 Regeln')).toBeInTheDocument();
+    expect(screen.getAllByText('Fehler')).toHaveLength(2);
+    expect(screen.getByText('Auto:Versicherung')).toBeInTheDocument();
+    expect(screen.getByText('Wohnen:Versicherung')).toBeInTheDocument();
+    expect(screen.queryByText('Die Verbindung zum Buch ist unterbrochen')).not.toBeInTheDocument();
   });
 
   it('shows the journal of the book at "#konten/journal", with the link "Journal" as the current page', async () => {

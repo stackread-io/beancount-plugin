@@ -1,4 +1,4 @@
-# ADR 0011: Accounts shows a tree of accounts next to the entries, a journal and the events
+# ADR 0013: Accounts shows a tree of accounts next to the entries, a journal and the events
 
 Status: accepted, 2026-12-13
 

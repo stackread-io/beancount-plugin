@@ -18,6 +18,7 @@ import {
   formatSignedAmount,
   formatShortMonth,
   formatAxisAmount,
+  formatCurrencyAmount,
 } from './format';
 
 describe('formatMonthName', () => {
@@ -221,5 +222,16 @@ describe('formatAxisAmount (F-5, D-15)', () => {
     expect(formatAxisAmount(3_400_000)).toBe(`3,4${NBSP}Mio.${NBSP}€`);
     expect(formatAxisAmount(3_364_726)).toBe(`3,4${NBSP}Mio.${NBSP}€`);
     expect(formatAxisAmount(999_960)).toBe(`1${NBSP}Mio.${NBSP}€`);
+  });
+});
+
+describe('formatCurrencyAmount (F-6)', () => {
+  it('writes an amount in euro as formatAmount', () => {
+    expect(formatCurrencyAmount(-1234.56, 'EUR')).toBe(formatAmount(-1234.56));
+  });
+  it('writes the ISO code after the number for a different currency', () => {
+    expect(formatCurrencyAmount(1234.5, 'USD')).toBe(`1.234,50${NBSP}USD`);
+    expect(formatCurrencyAmount(-20, 'USD')).toBe(`${MINUS}20,00${NBSP}USD`);
+    expect(formatCurrencyAmount(-0.001, 'CHF')).toBe(`0,00${NBSP}CHF`);
   });
 });

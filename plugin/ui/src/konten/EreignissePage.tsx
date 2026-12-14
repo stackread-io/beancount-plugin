@@ -18,8 +18,11 @@
 // event, so the description tells what to do in the chat, without a button; no result of the
 // filter), ST-4 (a skeleton while the data loads), CR-4, A-2 and A-10 (the icon has an
 // accessible name, and the text tells the type), CR-13 and HS-7 (the badge "Testbuch" has the
-// default color), AP-15 (no fixed value of a color or a space).
-import { useEffect, useMemo, useState } from 'react';
+// default color), AP-15 (no fixed value of a color or a space), E-15 (the state of a page without
+// data keeps the page header).
+// The page reads the book only through the data layer (ADR 0011, layer L6): `useBookData` with the
+// loader of the report.
+import { useMemo, useState } from 'react';
 import {
   EuiBadge,
   EuiButton,
@@ -40,11 +43,13 @@ import {
   type EuiSelectableOption,
   type EuiTimelineItemProps,
 } from '@elastic/eui';
+import { hasNoData, PageState } from '../app/PageState';
+import { useBookData } from '../data/BookData';
 import { formatCount, formatDate } from '../format';
 import { euiI18nMapping } from '../i18n';
 import { LoadErrorBanner } from '../report/LoadErrorBanner';
-import { loadReportData } from '../report/loadBook';
-import type { BookEvent, ReportData } from '../report/types';
+import { loadReportData, REPORT_KEY } from '../report/loadBook';
+import type { BookEvent } from '../report/types';
 
 export const EREIGNISSE_HASH = '#konten/ereignisse';
 /** The title of the page. It is also the label of its link in the side menu (V-11). */
@@ -91,30 +96,19 @@ export function ereignisseHash(types: readonly string[] = []): string {
 export interface EreignissePageProps {
   /** The part of the hash after "#konten/ereignisse": the query with the filter "Art". */
   subPath?: string;
-  /** Loads the books. Default: the data loader of the app. */
-  load?: () => Promise<ReportData>;
   /** Called with the new hash when the user changes the filter. Default: it sets `location.hash`. */
   onNavigate?: (hash: string) => void;
 }
 
 export function EreignissePage({
   subPath,
-  load = loadReportData,
   onNavigate = (hash) => {
     window.location.hash = hash;
   },
 }: EreignissePageProps) {
-  const [data, setData] = useState<ReportData | null>(null);
+  const report = useBookData(REPORT_KEY, loadReportData);
+  const data = report.status === 'ready' ? report.data : null;
   const [isFilterOpen, setIsFilterOpen] = useState(false);
-  useEffect(() => {
-    let current = true;
-    void load().then((loaded) => {
-      if (current) setData(loaded);
-    });
-    return () => {
-      current = false;
-    };
-  }, [load]);
 
   // Each book of the data has the events of all years. The newest book has the newest events.
   const events = useMemo(() => {
@@ -124,6 +118,14 @@ export function EreignissePage({
   const types = useMemo(() => eventTypes(events), [events]);
   const selected = useMemo(() => parseTypes(subPath), [subPath]);
 
+  if (hasNoData(report)) {
+    return (
+      <>
+        <EuiPageTemplate.Header pageTitle={EREIGNISSE_TITLE} description={DESCRIPTION} />
+        <PageState state={report} />
+      </>
+    );
+  }
   if (!data) {
     return (
       <>

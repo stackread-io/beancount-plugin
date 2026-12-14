@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { act, fireEvent, screen, within } from '@testing-library/react';
+import { act, cleanup, fireEvent, screen, within } from '@testing-library/react';
 import { EuiPageTemplate } from '@elastic/eui';
 import { renderWithEui } from '../test/renderWithEui';
 import { HeaderButtons, ListPage, MetricRow } from './ListPage';
@@ -40,6 +40,28 @@ function renderPage(pageConfig: ListConfig<Row>, items: Row[] = rows) {
     </EuiPageTemplate>,
   );
 }
+
+describe('ListPage empty state (ST-3)', () => {
+  const section = () => screen.getByRole('main').querySelector('section');
+
+  it('centers the empty state of a list without rows vertically and horizontally', () => {
+    renderPage(config(), []);
+    expect(screen.getByRole('heading', { name: 'Noch keine Einträge' }).closest('section')).toBe(section());
+    expect(section()?.className).toMatch(/euiPageSection-grow.*center/);
+  });
+
+  it('keeps a list with rows and a list that loads at the top', () => {
+    renderPage(config());
+    expect(section()?.className).not.toMatch(/center|grow/);
+    cleanup();
+    renderWithEui(
+      <EuiPageTemplate>
+        <ListPage config={config()} items={[]} isLoading />
+      </EuiPageTemplate>,
+    );
+    expect(section()?.className).not.toMatch(/center|grow/);
+  });
+});
 
 describe('ListPage header (PG-1, CR-8, S-9, BU-4)', () => {
   it('shows the title, the description and the list', () => {

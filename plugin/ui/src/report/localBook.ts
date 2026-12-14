@@ -1,6 +1,9 @@
 // Reads the text of a local book (src/data/local.json, PT-0). No EUI component (IM-1).
 // tools/export_report_ui.py writes the file. It has the shape of the type `Book` (types.ts).
-// The page shows the error of a file that cannot be read in its error banner (E-16).
+// The result of the tool `report_book` passes the same reader: one contract for the file and the
+// tool (ADR 0011). The page shows the error of a file that cannot be read in its error banner
+// (E-16).
+import type { ReportBook } from '../api/types.gen';
 import type { Book, BookAccountType, CategoryGroup, CategoryKind, EntryFlag, EntryType, LoadError } from './types';
 
 export type LocalBookResult = { book: Book } | { error: LoadError };
@@ -24,7 +27,8 @@ const isDate: Check = (value) =>
 const isOneOf = (values: readonly string[]): Check => (value) => values.includes(value as string);
 const isListOf = (check: Check, length?: number): Check => (value) =>
   Array.isArray(value) && (length === undefined || value.length === length) && value.every(check);
-const isOptional = (check: Check): Check => (value) => value === undefined || check(value);
+// The file has no key for an empty value. The tool gives null.
+const isOptional = (check: Check): Check => (value) => value === undefined || value === null || check(value);
 const isNullable = (check: Check): Check => (value) => value === null || check(value);
 const isObject = (value: unknown): value is Record<string, unknown> =>
   typeof value === 'object' && value !== null && !Array.isArray(value);
@@ -53,7 +57,7 @@ const NOTE: Shape = { account: isText, month: MONTH, text: isText };
 // An amount has a currency, and a currency has an amount: the check of `currency` reads both.
 const POSTING: Shape = { account: isText, amount: isOptional(isNumber), currency: isOptional(isText) };
 const hasAmountAndCurrency = (posting: Record<string, unknown>): boolean =>
-  (posting.amount === undefined) === (posting.currency === undefined);
+  (posting.amount == null) === (posting.currency == null);
 const ENTRY: Shape = {
   id: isFilledText,
   date: isDate,
@@ -108,7 +112,7 @@ function firstWrongItem(items: unknown, list: string, shape: Shape): string | nu
 function firstWrongPosting(entries: Array<Record<string, unknown>>): string | null {
   for (const [index, entry] of entries.entries()) {
     const isTransaction = entry.type === 'transaction';
-    if (isTransaction !== (entry.flag !== undefined)) return `entries[${index}].flag`;
+    if (isTransaction !== (entry.flag != null)) return `entries[${index}].flag`;
     const list = `entries[${index}].postings`;
     const wrong = firstWrongItem(entry.postings, list, POSTING);
     if (wrong) return wrong;
@@ -167,6 +171,29 @@ export function errorLine(text: string, message: string): number | null {
   return null;
 }
 
+/** Each key of the object without the keys whose value is null. */
+function withoutNull<T extends object>(value: T): T {
+  return Object.fromEntries(Object.entries(value).filter(([, item]) => item !== null)) as T;
+}
+
+/**
+ * The book of the page from the result of the tool `report_book`, or from the content of
+ * `local.json`. The tool gives null for a value that is not set; the book has no key for it: a
+ * schedule of each year has no `year`, an entry that is not a transaction has no `flag`, a
+ * posting without an amount has no `amount` and no `currency`. A file of an older export without
+ * the entries, the events or the accounts gives empty lists.
+ */
+export function bookOfResult(result: ReportBook | Book): Book {
+  const { entries = [], events = [], accounts = [] } = result as Partial<ReportBook | Book>;
+  return {
+    ...result,
+    schedules: result.schedules.map(({ year, ...schedule }) => (year == null ? schedule : { ...schedule, year })),
+    entries: entries.map((entry) => ({ ...withoutNull(entry), postings: entry.postings.map(withoutNull) }) as Book['entries'][number]),
+    events,
+    accounts,
+  };
+}
+
 /** Read the text of `local.json`: the book, or the error for the error banner. */
 export function parseLocalBook(text: string): LocalBookResult {
   let value: unknown;
@@ -178,9 +205,5 @@ export function parseLocalBook(text: string): LocalBookResult {
   // A file with a list or a single value in place of the book has no entry to name.
   if (!isObject(value)) return { error: { line: null } };
   const entry = firstWrongEntry(value);
-  if (entry) return { error: { line: null, entry } };
-  // A file without the entries, the events or the accounts still loads: the lists are empty.
-  return {
-    book: { ...value, entries: value.entries ?? [], events: value.events ?? [], accounts: value.accounts ?? [] } as unknown as Book,
-  };
+  return entry ? { error: { line: null, entry } } : { book: bookOfResult(value as unknown as Book) };
 }

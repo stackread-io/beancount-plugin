@@ -36,7 +36,7 @@ Do this in order:
 
 5. **Confirm against the book, not your own memory.** Call `book_status` and show the location,
    currency and account count it returns. Then point at what is next:
-   `/beancount:ingest <file>` to import statements, `/beancount:report` for reports, and Fava
-   (`uvx fava <book>/main.beancount`) for a browser view of the ledger.
+   `/beancount:ingest <file>` to import statements, and `/beancount:report` to open the book in
+   the browser. The page shows the report and the lists of transactions and rules.
 
 Keep it brief and friendly. Never invent balances — only record what the user tells you.

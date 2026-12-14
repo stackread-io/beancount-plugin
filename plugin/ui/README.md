@@ -5,17 +5,18 @@ This package holds one reusable React component for each of the patterns PT-7 to
 [design standard](../../dev/design-standard.md) and the
 [language standard](../../dev/language-standard.md) once. The decisions are in spec #41 and
 [ADR 0005](../../dev/adr/0005-eui-component-library.md). `TimeChart` (PT-12) and `MonthGrid` (PT-13) come from spec #73. `TreeTable` (PT-14) comes from
-spec #133 and [ADR 0011](../../dev/adr/0011-accounts-tree-journal-events.md).
+spec #133 and [ADR 0013](../../dev/adr/0013-accounts-tree-journal-events.md).
 
 The package has two pages:
 
 | Page | Entry | Content |
 | --- | --- | --- |
-| `index.html` | `src/main.tsx` | The app "Haushaltsbuch": the pages "Jahresbericht", "Journal", "Ereignisse" and "Regeln" inside `AppFrame`. Each other link of the side menu shows an empty state until its page exists (spec #131, [Contents](#contents), row `src/app/`). It shows a demo household, or a local book ([Show a local book](#show-a-local-book)). The decisions are in spec #73 and [ADR 0007](../../dev/adr/0007-report-in-plugin-ui.md). The frame is in [ADR 0009](../../dev/adr/0009-app-frame-one-header-five-sections.md). |
+| `index.html` | `src/main.tsx` | The app "Haushaltsbuch": the pages "Jahresbericht", "Journal", "Ereignisse" and "Regeln" inside `AppFrame`. Each other link of the side menu shows an empty state until its page exists (spec #131, [Contents](#contents), row `src/app/`). The pages "Journal" and "Ereignisse" show the entries and the events of the book ([The konten folder](#the-konten-folder)). The page "Regeln" shows the rules of the book ([Data of the book](#data-of-the-book)). The pages "Jahresbericht", "Journal" and "Ereignisse" show the book of the MCP tool `report_book`. In `npm run dev` they show a demo household, or a local book ([Show a local book](#show-a-local-book)). The decisions are in spec #73, [ADR 0007](../../dev/adr/0007-report-in-plugin-ui.md) and [ADR 0011](../../dev/adr/0011-browser-ui-on-the-mcp-server.md). The frame is in [ADR 0010](../../dev/adr/0010-app-frame-one-header-five-sections.md). |
 | `katalog.html` | `src/katalog.tsx` | The catalog page: each component with demo data. |
 
-The end user does not see this package yet. The repository has no real book data: git ignores the
-export of a local book.
+The tool `open_ui` of the MCP server serves the built app to the browser of the end user
+([Start the server](../../dev/README.md#start-the-server)). The repository has no real book data:
+git ignores the export of a local book.
 
 ## Commands
 
@@ -27,6 +28,7 @@ Run these commands in `plugin/ui/`:
 | `npm run dev` | Starts both pages. The app is on <http://localhost:5173/>: the page "Jahresbericht" on `#bericht/ausgaben`, `#bericht/einnahmen` and `#bericht/unterschiede`, a view of its year grid on `#bericht/ausgaben/unterschied`, the page "Journal" on `#konten/journal`, the page "Ereignisse" on `#konten/ereignisse`, the page "Regeln" on `#regeln`. `src/app/menu.ts` has the hash of each other link of the side menu: each one shows an empty state, for example `#budget/uebersicht`. A hash without a page shows "Seite nicht gefunden", for example `#budget/xyz`. The catalog page is on <http://localhost:5173/katalog.html#rahmen>: the lists on `#buchungen` and `#regeln`, the grouped table with trend on `#trend`, the four time charts on `#zeitverlauf`, the two year grids on `#monatsraster`, the tree table on `#baumtabelle`. `#details` opens the details of the newest transaction. |
 | `npm test` | Runs the unit tests (Vitest, Testing Library). |
 | `npm run build` | Runs the type check, then builds `index.html` and `katalog.html` into `dist/`. |
+| `npm run build:page` | Runs the type check, then builds the shipped page into `plugin/mcp/beancount_mcp/webui/` ([The shipped page](#the-shipped-page)). |
 
 `tools/check.sh` runs `npm run build` and `npm test` in step 3
 ([Tests](../../dev/README.md#tests)). `tools/check_ui_standard.py --all` checks the text of
@@ -59,11 +61,15 @@ Run these commands in `plugin/ui/`:
 | `src/grid/MonthGrid.tsx` | `MonthGrid` (PT-13): a grid of rows × the 12 months of one year on a custom `EuiTable`, with year columns, group rows with sums, a footer row, a count line and an optional popover with terms. `sumRows()` gives the sums of some rows. |
 | `src/tree/TreeTable.tsx` | `TreeTable` (PT-14): a tree of rows with one amount for each row on a custom `EuiTable`, with the roles and the keys of a tree grid (N-5), an arrow button on each parent, a count line and an empty state. See [Use TreeTable](#use-treetable). |
 | `src/tree/accountToken.tsx` | `AccountToken`: the `EuiToken` of an account type. `ACCOUNT_TOKEN` is the one mapping of a type to its icon, shape, color and name. `accountToken.test.tsx` computes the contrast of each token in the four display modes. |
-| `src/format.ts` | Shared format functions for amounts, units with a currency code (`formatUnits()`, F-6), whole amounts, signed differences (`formatSignedAmount()`), amounts on an axis (`formatAxisAmount()`), counts, count ranges, changes, changes or "Neu", dates, long dates, months, month names without the year (`formatMonthName()`), short months (`formatShortMonth()`) and ranges of months (F-13), and `dayTimestamp()` for the x values of a time chart. |
+| `src/format.ts` | Shared format functions for amounts, units with a currency code (`formatUnits()`, F-6), amounts in a different currency (`formatCurrencyAmount()`, F-6), whole amounts, signed differences (`formatSignedAmount()`), amounts on an axis (`formatAxisAmount()`), counts, count ranges, changes, changes or "Neu", dates, long dates, months, month names without the year (`formatMonthName()`), short months (`formatShortMonth()`) and ranges of months (F-13), and `dayTimestamp()` for the x values of a time chart. |
 | `src/i18n.ts` | German texts for the English defaults of EUI (CR-1). |
 | `src/mount.tsx` | `mount()`: the shared start of the two pages with `DisplayProvider` and the German texts. |
-| `src/app/` | The app "Haushaltsbuch". `App.tsx` follows `location.hash`; `appPages` maps the first part of a hash to its page. A page of a section has a key of 2 parts: `#konten/ereignisse`. `resolveHash()` finds the link of the side menu for a hash. `menu.ts` has the side menu: 5 sections with 11 links (spec #131, Q7). `planned.ts` has one entry for each of the 7 links whose page a later spec builds (specs #132 to #136). An entry has 2 sentences. It has `reportHash` if a tab of the page "Jahresbericht" has the values today: the action "Jahresbericht öffnen" opens that tab. `PlannedPage.tsx` shows an entry as the empty state "(Seite) ist noch nicht verfügbar" without a page header (ST-1, ST-3). A spec that builds a page adds it to `appPages` and removes its entry from `planned.ts`. Each other hash shows "Seite nicht gefunden" (PG-15), also a hash below a planned page or below a page with a key of 2 parts. The page "Journal" is the exception: it keeps the open row below its hash, `#konten/journal/<id>` (`pagesWithSubPath`). The page "Regeln" uses `RegelnPage` of `src/catalog/ListDemoPage.tsx` without the control "Zustand im Katalog". `#buchungen`, the address of the journal before spec #133, shows "Seite nicht gefunden". |
-| `src/konten/` | The pages of the section "Konten" (spec #133, [ADR 0011](../../dev/adr/0011-accounts-tree-journal-events.md)). See [The konten folder](#the-konten-folder). |
+| `src/app/` | The app "Haushaltsbuch". `App.tsx` follows `location.hash`; `appPages` maps the first part of a hash to its page. A page of a section has a key of 2 parts: `#konten/ereignisse`. `resolveHash()` finds the link of the side menu for a hash. `menu.ts` has the side menu: 5 sections with 11 links (spec #131, Q7). `planned.ts` has one entry for each of the 7 links whose page a later spec builds (specs #132 to #136). An entry has 2 sentences. It has `reportHash` if a tab of the page "Jahresbericht" has the values today: the action "Jahresbericht öffnen" opens that tab. `PlannedPage.tsx` shows an entry as the empty state "(Seite) ist noch nicht verfügbar" without a page header (ST-1, ST-3). A spec that builds a page adds it to `appPages` and removes its entry from `planned.ts`. Each other hash shows "Seite nicht gefunden" (PG-15), also a hash below a planned page or below a page with a key of 2 parts. The page "Journal" is the exception: it keeps the open row below its hash, `#konten/journal/<id>` (`pagesWithSubPath`). `#buchungen`, the address of the journal before spec #133, shows "Seite nicht gefunden". `RegelnPage.tsx` and `regeln.ts` are the list "Regeln" with the rules of the book. `PageState.tsx` has the states of a page without data, `ConnectionBanner.tsx` the error banner of the app, `bundledIcons.ts` the icons that show without a server. |
+| `src/konten/` | The pages of the section "Konten" (spec #133, [ADR 0013](../../dev/adr/0013-accounts-tree-journal-events.md)). See [The konten folder](#the-konten-folder). |
+| `src/api/` | The client of the MCP tools: `callTool()` in `client.ts` and the generated types in `types.gen.ts`. See [Data of the book](#data-of-the-book). |
+| `src/data/` | The data layer: the interface `DataSource`, `httpSource`, `demoSource`, `BookDataProvider` and the hook `useBookData()`. See [Data of the book](#data-of-the-book). |
+| `src/account.ts` | `accountLabels()`: the label of each account of one list (F-12). The label is the last part of the account, or more parts when two accounts of the list have the same last part. |
+| `src/layers.test.ts` | The check of the layers: `fetch(` only in `src/api/`, `callTool(` only in `src/api/` and `src/data/`. |
 | `src/report/` | The page "Jahresbericht" (PT-1) and its model (PT-0). See [The report folder](#the-report-folder). |
 | `src/catalog/` | The catalog page. It follows `location.hash`. `catalogPages` in `Catalog.tsx` maps each hash to its page. The part of the hash after `/` goes to the page as `subPath`, for example the tab in `#ereignis/plan`. The router ignores the part after `?`. |
 | `src/demo/` | Demo data, the demo menu, the list configurations "Buchungen" and "Regeln" and the grouped table "Ausgaben nach Empfänger" of the catalog page. `haushalt.ts` has the demo household of the page "Jahresbericht": `demoHousehold()` gives the same book on each load. `journal.ts` has the entries and the events of the demo household: `demoEntries()` makes one entry for each transaction of the report, and adds the opened accounts, the entries of the opening balances (the current account, a depot in units, a credit card, a loan), the balance checks, a closed account, a document and a note. `demoEvents()` gives 5 events of 3 types. `demoAccounts()` gives the accounts with their balances: the sum of the postings up to `today`, the units at a fixed price. `kontenbaum.tsx` has the demo accounts of the catalog page "Baumtabelle". |
@@ -73,20 +79,22 @@ Run these commands in `plugin/ui/`:
 | `src/test/iconTypes.ts` | The names of the EUI icons, for a test of a configuration that names an icon. |
 | `src/test/chartSize.ts` | `stubChartSize()`: gives a chart a size in jsdom, so that it renders its accessible elements. |
 | `src/test/systemSettings.ts` | `stubSystem()`: sets the system settings of a test, for example a system in the dark mode. |
+| `src/test/fakeSource.ts` | `FakeSource`: a `DataSource` for the unit tests. A test sets each answer or its kind of error. `setTabVisible()` makes the tab visible or hidden. |
 
 ## The report folder
 
 `src/report/` holds the page "Jahresbericht" of the app. The page shows one book of a household for one
-year.
+year. It reads the book through the data layer ([Data of the book](#data-of-the-book)): the method
+`reportBook()` of `DataSource`.
 
 | Path | Content |
 | --- | --- |
-| `types.ts` | The type `Book`: the year, `today` (the last booked day), the categories with a group and 12 budget values, the transactions, the schedules, the notes, the opening balance and the overdraft limit. `entries` (the type `Entry`) has each transaction, balance check, note, document, opened and closed account of the book, of all years, with its postings (the type `Posting`: the full account, the amount, the currency). `events` (the type `BookEvent`) has each event of the book. `accounts` (the type `BookAccount`) has each opened account of the book except Equity, with its type, the dates of `open` and `close`, the balance in euro at the end of `today` and the units in other currencies. The three lists hold data of the book, not the form of a page. The comments of the types define each value. `ReportData` holds one book for each year, `isDemo` and `loadError` (the type `LoadError`) for a `local.json` that cannot be read. |
+| `types.ts` | The type `Book`: the year, `today` (the last booked day), the categories with a group and 12 budget values, the transactions, the schedules, the notes, the opening balance and the overdraft limit. `entries` (the type `Entry`) has each transaction, balance check, note, document, opened and closed account of the book, of all years, with its postings (the type `Posting`: the full account, the amount, the currency). `events` (the type `BookEvent`) has each event of the book. `accounts` (the type `BookAccount`) has each opened account of the book except Equity, with its type, the dates of `open` and `close`, the balance in euro at the end of `today` and the units in other currencies. The three lists hold data of the book, not the form of a page. The types come from the generated type `ReportBook` of the tool `report_book` (`src/api/types.gen.ts`). The file keeps the types that the tool does not give: `ReportData` holds one book for each year, `isDemo` and `loadError` (the type `LoadError`) for a `local.json` that cannot be read. |
 | `model.ts` | `categoryRows()` gives one row for each category with 12 month cells: budget, spent, expected by the end of the month (running month only) and difference. The row has the budget, the spent amount, the amount expected by the end of the year and the difference of the year. `monthTotals()` adds the rows of each month. The comment at the top of the file defines each value. |
-| `loadBook.ts` | `loadReportData()`: the data loader. It gives the local book of `src/data/local.json` when the file exists, else the demo household. For a file that it cannot read, it gives the demo household and `loadError`. The unit tests do not read the file. |
-| `localBook.ts` | `parseLocalBook()`: reads the text of `local.json` and checks it against the type `Book`. It gives the book, or the line of a syntax error, or the first entry with a different form. A file without `entries`, `events` or `accounts` loads: the book has the list empty. |
+| `loadBook.ts` | `loadReportData(source)`: the data loader. It reads the book with `source.reportBook()` and gives `ReportData`. `ReportPage`, `JournalPage` and `EreignissePage` call it with `useBookData()`. |
+| `localBook.ts` | `parseLocalBook()`: reads the text of `local.json` and checks it against the type `Book`. It gives the book, or the line of a syntax error, or the first entry with a different form. `bookOfResult()` makes the book of the page from the result of the tool: the tool gives null for a value that is not set (the year of a schedule of each year, the flag of an entry that is not a transaction, the amount and the currency of a posting without an amount); the book has no key for it. A file without `entries`, `events` or `accounts` loads: the book has the list empty. The result of the tool passes `parseLocalBook()`: `localBook.test.ts` checks it with `src/test/report_book.json`. After a change of the models of `plugin/mcp/beancount_mcp/reportbook.py`, write this file again: `uv run --project plugin python tests/report_books.py` in the root directory of the repository. |
 | `entries.ts` | Pure functions on the entries of a book, for the pages of the section "Konten". `entriesOfAccount()` gives the entries of an account and of the accounts below it. `entriesOfPeriod()` gives the entries of a period of whole months. `shortName()` gives the short name of an account (F-12). |
-| `LoadErrorBanner.tsx` | `LoadErrorBanner`: the error banner "Das Buch kann nicht gelesen werden" (E-16). `shownBy` is the subject of the last sentence: "der Bericht" (default), "das Journal". |
+| `LoadErrorBanner.tsx` | `LoadErrorBanner`: the error banner "Das Buch kann nicht gelesen werden" (E-16). `shownBy` is the subject of the last sentence: "der Bericht" (default), "das Journal", "die Seite". Only the demo source gives this error. |
 | `monthChart.ts` | `monthChartConfig()`: the `TimeChart` configuration of the tabs "Ausgaben" and "Einnahmen", with the title (D-7) and the description (D-33). |
 | `monthGrid.ts` | `monthGridConfig()`: the `MonthGrid` configuration of the tabs "Ausgaben" and "Einnahmen" for one view. `gridViews()`, `parseGridView()` and `gridViewPath()` give the views and their part of the hash. The comment of `monthGridConfig()` tells when a month has no value, an arrow or a note. |
 | `YearGridTab.tsx` | `YearGridTab`: the button group "Werte der Tabelle" and `MonthGrid`. It is the content of the tabs "Ausgaben" and "Einnahmen". |
@@ -98,7 +106,7 @@ year.
 | `forecast.ts` | The model of the balance forecast. `upcomingPayments()` gives the payments of the schedules with a status and the balance after each payment. `variableBudget()` gives the budget of the expense categories without a schedule for each month. `dailyBalance()` gives the balance of each day: booked up to `today`, expected after it. The comment at the top of the file defines each value. |
 | `balanceChart.ts` | `balanceChartConfig()`: the `TimeChart` configuration of the tab "Prognose". `balanceWarning()`: the text of the warning callout (E-20). |
 | `ForecastTab.tsx` | `ForecastTab`: the lists "Kommende Zahlungen" and "Variable Ausgaben laut Budget" as configurations of `ListTable`. `HorizonControl`: the button group "Zeitraum der Prognose". |
-| `ReportPage.tsx` | `ReportPage`: page header, warning callout, chart panel, tab panel and the states of the page. `REPORT_TITLE` is the title of the page and the label of its link in the side menu. |
+| `ReportPage.tsx` | `ReportPage`: reads the book with `useBookData()` and shows the skeleton, `PageState` or `ReportView`. `ReportView`: page header, warning callout, chart panel, tab panel and the states of loaded data. `REPORT_TITLE` is the title of the page and the label of its link in the side menu. |
 
 The page keeps its state in the hash (PG-3): `#bericht/<tab>` with the tabs `ausgaben`,
 `einnahmen`, `unterschiede` and `prognose`. The view of the year grid follows the tab: `#bericht/ausgaben/budget` and
@@ -139,7 +147,8 @@ The page has these states:
 | The tab has no category with a budget or a booked amount | The empty state "Noch keine Kategorien" replaces the year grid. |
 | The book has no difference to the budget | The tab label is "Unterschiede (0)". The empty state "Keine Unterschiede zum Budget" replaces the list (ST-1). |
 | The data is the demo household | The badge "Testbuch" in the page header. |
-| `local.json` exists and cannot be read | The error banner "Das Buch kann nicht gelesen werden" under the page header, with the line of the error or the name of the entry. The page shows the demo household (E-2, E-16). |
+| The book changes | The page shows the new data without a skeleton and without a toast. It keeps its tab, its view and its open row (HS-10). |
+| `npm run dev`: `local.json` exists and cannot be read | The error banner "Der Bericht kann die Datei local.json nicht lesen" under the page header, with the line of the error or the name of the entry. The page shows the demo household (E-2, E-16). |
 | The expected balance goes below zero within the horizon | The warning callout "Kontostand sinkt im … auf …" under the page header, on each tab. Its link opens the list of payments. |
 | `today` is not in the year of the book | The tab "Prognose" shows only the booked balance of the year and the empty state "Keine Prognose für …". The page shows no warning callout. |
 | No schedule has a payment within the horizon | The empty state "Keine kommenden Zahlungen" replaces the list. The control of the horizon stays. |
@@ -150,7 +159,7 @@ To add a tab, add an entry to `TABS` in `ReportPage.tsx` and render its content 
 ## The konten folder
 
 `src/konten/` has the pages of the section "Konten" of the side menu. The decisions are in spec
-#133 and [ADR 0011](../../dev/adr/0011-accounts-tree-journal-events.md). The pages read the lists
+#133 and [ADR 0013](../../dev/adr/0013-accounts-tree-journal-events.md). The pages read the lists
 `entries` and `events` of the book ([The report folder](#the-report-folder), rows `types.ts` and
 `entries.ts`).
 
@@ -158,20 +167,105 @@ To add a tab, add an entry to `TABS` in `ReportPage.tsx` and render its content 
 | --- | --- |
 | `entryList.ts` | The list of entries (PT-10). `entryRows()` makes one row (`EntryRow`) for each entry of a book, the newest first. `entryListConfig()` gives the `ListConfig`: the columns "Datum", "Art", "Beschreibung", "Konto", "Status" and "Betrag", the filters "Art" and "Status". The filter "Art" hides the types "Konto eröffnet" and "Konto geschlossen" at first (`hiddenValues`). The comments of `transactionAmount()`, `rowAccount()` and `rowDescription()` tell the value of each cell. Only a transaction has a status and an amount (PG-16). |
 | `EntryDetails.tsx` | `EntryDetails`: the details of one entry in `DetailFlyout` (PT-8): the fields of the entry and, for a transaction, the table of its postings. No action: the UI only reads. |
-| `JournalPage.tsx` | The page "Journal" on `#konten/journal`: `ListPage` with each entry of the book. It loads the book with `loadReportData()`. The hash keeps the open row and the search text: `#konten/journal/<id>?q=…`. A demo household shows the badge "Testbuch"; a local book that cannot be read shows `LoadErrorBanner`. |
-| `EreignissePage.tsx` | The page "Ereignisse" ([PT-15](../../dev/design/patterns.md#pt-15-timeline-of-events), spec #133): the events of the newest book in an `EuiTimeline`, the newest first. It has a count line, the filter "Art" and two empty states. The hash keeps the filter: `#konten/ereignisse?art=Wohnort`. The data are `Book.events` (`src/report/types.ts`); the demo events are in `src/demo/journal.ts`. |
+| `JournalPage.tsx` | The page "Journal" on `#konten/journal`: `ListPage` with each entry of the book. It reads the book with `useBookData()` and `loadReportData()` ([Data of the book](#data-of-the-book)). The hash keeps the open row and the search text: `#konten/journal/<id>?q=…`. A demo household shows the badge "Testbuch"; a local book that cannot be read shows `LoadErrorBanner`. |
+| `EreignissePage.tsx` | The page "Ereignisse" ([PT-15](../../dev/design/patterns.md#pt-15-timeline-of-events), spec #133): the events of the newest book in an `EuiTimeline`, the newest first. It has a count line, the filter "Art" and two empty states. The hash keeps the filter: `#konten/ereignisse?art=Wohnort`. It reads the book with `useBookData()` and `loadReportData()`. The data are `Book.events` (`src/report/types.ts`); the demo events are in `src/demo/journal.ts`. |
 
 A page that shows the entries of one account uses `entriesOfAccount()` of `src/report/entries.ts`,
 then `entryRows()` and `entryListConfig()` with its own title.
 
+## The shipped page
+
+The end user has no Node.js. So git holds the built app "Haushaltsbuch" as package data of
+`beancount_mcp`: `plugin/mcp/beancount_mcp/webui/`. The tool `open_ui` serves this directory. The
+decisions are Q10 and Q30 of [spec #71](https://github.com/b0r1sp/beancount-plugin/issues/71).
+
+`npm run build:page` writes the directory. The mode `page` in `vite.config.ts` sets the build:
+
+| File | Content |
+| --- | --- |
+| `index.html` | The app. The build has no catalog page. |
+| `assets/index.js`, `assets/index.css` | The code and the styles of the app. |
+| `assets/icons.js` | All icons of EUI in one chunk. Without this rule, each icon is one file. |
+| `LICENSES.txt` | The licence notice of each npm package in the bundle. `scripts/pageLicenses.mjs` writes it. |
+| `sources.sha256` | The hash of the sources of the build. `scripts/page-hash.mjs` writes it. |
+
+The file names have no hash, so a new build changes the same files. The server sends
+`Cache-Control: no-cache` with each file, so the browser does not use a file of an old build.
+
+The sources of the hash are the files in `src/`, `scripts/`, `index.html`, `package.json`,
+`package-lock.json`, `tsconfig.json` and `vite.config.ts` that git does not ignore.
+
+Rules:
+
+- The coordinator builds the page one time for each spec, in step 12 of `develop`
+  ([`coordinate.md`](../../.claude/skills/develop/coordinate.md#open-the-spec-pr-step-12)).
+- A ticket session does not commit `webui/`. Each build adds some megabytes to the repository, and
+  two builds on two branches give a merge conflict.
+- `tools/check.sh --page` fails when `sources.sha256` does not match the sources. The CI runs it
+  for a pull request to `main` ([Tests](../../dev/README.md#tests)).
+- Do not change a file in `webui/` by hand. Build it again.
+
+To see a change of `src/` through `open_ui` in a clone, run `npm run build:page`. Before a commit
+in a ticket session, undo the build: `git checkout -- ../mcp/beancount_mcp/webui`.
+
+## Data of the book
+
+A page of the app reads the book through three layers
+([ADR 0011](../../dev/adr/0011-browser-ui-on-the-mcp-server.md), layers L4 to L6):
+
+| Layer | Path | Content |
+| --- | --- | --- |
+| Client | `src/api/client.ts` | `callTool(name, args)`: one `POST /mcp` for one MCP tool. It gives the typed result of the tool, or throws a `ToolError` with a kind: `noAnswer`, `refused` (403 or 421) or `tool`. A call without an answer within 20 seconds is `noAnswer`. |
+| Client | `src/api/types.gen.ts` | The result type and the argument type of each tool of `HTTP_TOOLS`. `tools/gen_ui_types.py` writes the file from the Pydantic models of the tools. Do not edit it. |
+| Data layer | `src/data/DataSource.ts` | The interface `DataSource`: one method for each kind of data (`rules()`, `transactions()`, `reportBook()`), and `bookVersion()`. |
+| Data layer | `src/data/httpSource.ts` | `httpSource`: each method calls one tool. The built page uses it (`src/main.tsx`). |
+| Data layer | `src/data/demoSource.ts` | `demoSource`: demo data without a server. `npm run dev` and the unit tests use it. `demoReportBook()` gives the report the local book of `src/data/local.json` when the file exists, else the demo household. For a file that it cannot read, it gives the demo household and `loadError`. The unit tests do not read the file. The catalog page does not read the book. |
+| Data layer | `src/data/BookData.tsx` | `BookDataProvider` and the hook `useBookData(key, load)`. The comment at the top of the file tells how they work. |
+| Page | `src/app/`, `src/report/`, `src/konten/`, `src/list/` | A page calls only `useBookData()`. It has no `fetch` and no tool name. It makes its rows from the data. |
+
+`useBookData()` gives a page one of four states:
+
+| State | The page shows |
+| --- | --- |
+| `loading` | A skeleton (ST-4). Only the first load has this state. |
+| `ready` | The data. After a change of the book, the hook gives the new data without a `loading` state (HS-10). When the server gives no answer, the hook keeps the last data, and `AppFrame` shows the error banner `ConnectionBanner` (E-16). |
+| `noBook` | The page header and `PageState`: the empty state "Noch kein Buch". |
+| `error` | The page header and `PageState`: the error state of the kind `noAnswer`, `refused` or `tool` (E-15). The banner does not show. The load runs again with each answer of `bookVersion()`. |
+
+`BookDataProvider` calls `bookVersion()` each 5 seconds while the tab is visible. A different
+`version` loads the data of the page again. A different `build` loads the page again.
+
+To give a new page the data of the book:
+
+1. Give the MCP tool a Pydantic model as its result, and add the tool to `HTTP_TOOLS` in
+   `plugin/mcp/beancount_mcp/server.py` ([Start the server](../../dev/README.md#start-the-server)).
+   The result holds data of the book, not the form of a page.
+2. Write the types again: `uv run --project plugin python tools/gen_ui_types.py` in the root
+   directory of the repository.
+3. Add a method to `DataSource`, to `httpSource` and to `demoSource`. Add it to `FakeSource` in
+   `src/test/fakeSource.ts`.
+4. In the page, call `useBookData('<key>', (source) => source.<method>())`. Give each kind of data
+   its own key.
+5. For a state without data, show the page header and `PageState`:
+   `if (hasNoData(data)) return <><EuiPageTemplate.Header … /><PageState state={data} /></>`.
+   Example: `src/app/RegelnPage.tsx`. A page that reads the book of `report_book` calls `useBookData(REPORT_KEY, loadReportData)`: `src/konten/JournalPage.tsx`.
+6. Show the short name of an account with `accountLabels()` and the full account in a tooltip:
+   `tooltip` of a `text` column (F-12).
+
 ## Show a local book
 
-The page "Jahresbericht" can show a Beancount book of your computer in place of the demo household.
-`tools/export_report_ui.py` reads the book and writes `src/data/local.json`. The tool does not
-change the book.
+The built page shows the current book of the MCP server: the tool `open_ui` serves it, and the
+page "Jahresbericht" calls the tool `report_book`
+([Open the page "Haushaltsbuch" from a clone](../../dev/README.md#open-the-page-haushaltsbuch-from-a-clone)).
+This section is for `npm run dev`, which has no MCP server.
+
+In `npm run dev`, the page "Jahresbericht" can show a Beancount book of your computer in place of the
+demo household. `tools/export_report_ui.py` reads the book and writes `src/data/local.json`. The
+tool does not change the book. It calls the same function as the tool `report_book`.
 
 1. Use this command in the root directory of the repository. Give the main file of the book and
-   its bank account:
+   its bank account. Without `--account`, the tool takes the Assets account with the most
+   transactions of the year:
 
    ```bash
    uv run --project plugin python tools/export_report_ui.py ~/path/to/main.beancount --account Assets:Bank:Giro
@@ -187,15 +281,15 @@ Rules:
 
 - Do not commit `src/data/local.json`. It holds real payees and amounts. `plugin/ui/.gitignore`
   ignores the file, and the tool refuses an output file that git does not ignore.
-- `npm run build` puts the local book into `dist/`. Do not publish a build that you made with a
-  local book.
+- `npm run build` does not put the local book into `dist/`. Only `npm run dev` reads the file.
 - Export the book again after each change of the book. The page does not read the book itself.
 
-The docstring of `tools/export_report_ui.py` is the home of the details: the options, the `custom`
+The docstring of `plugin/mcp/beancount_mcp/reportbook.py` is the home of the details: the `custom`
 entries for the budget (`plan`), the schedules (`schedule`) and the notes (`variance-note`), the
 metadata `gruppe:` and `rahmen:`, the entries, the events and the accounts of the book, and each
-default. To try the export without a book of your own, export a Testbuch
-([Testbücher](../../dev/README.md#testbücher)) with its bank account `Assets:Bank:Geschaeftskonto`.
+default. `tools/export_report_ui.py --help` lists the options. To try the export without a book
+of your own, export a Testbuch ([Testbücher](../../dev/README.md#testbücher)) with its bank account
+`Assets:Bank:Geschaeftskonto`.
 
 ## Use AppFrame
 
@@ -211,6 +305,8 @@ default. To try the export without a book of your own, export a Testbuch
 4. Put `EuiPageTemplate.Header` and `EuiPageTemplate.Section` elements into `AppFrame` as children.
 5. For a sub-page, show the link "Zurück zu (Seite)" above the title (PG-2). `EventDetailPage` has
    the prop `backLink` for it. `AppFrame` has no breadcrumbs.
+6. Optional: give `banner` one `EuiPageTemplate.Section` with the error banner of the app. It
+   shows above the page header (E-16).
 
 ## Display modes
 
@@ -260,7 +356,8 @@ component. Examples: `src/demo/buchungen.ts` and `src/demo/regeln.ts`.
       `tags` columns. Give `ariaLabel` and `ariaDescription` to a `sparkline` column (D-31, D-33). Set `visible: false` for a
       column that "Spalten auswählen" shows on request. An `amount` cell with the value `null` is
       empty. Give `help` to a column that needs an explanation: the title gets a question-mark
-      icon with a tooltip (PG-5, H-4 to H-6). The search syntax takes its field names
+      icon with a tooltip (PG-5, H-4 to H-6). Give `tooltip` to a `text` column whose cell shows a
+      short text: the tooltip of each cell shows the full text (F-12). The search syntax takes its field names
       from the columns: the title "Empfänger" gives the field `empfänger` (H-28). A `text`,
       `status`, `tags`, `number`, `amount`, `wholeAmount`, `signedAmount`, `date` or `month`
       column is a field, also when it is hidden. A
@@ -268,6 +365,7 @@ component. Examples: `src/demo/buchungen.ts` and `src/demo/regeln.ts`.
       of two columns with the same title, only the first is a field.
    4. `searchFields`, `filters` and `status` (each status value with a text and a severity, HS-0 to
       HS-5). Give a warning status a `tooltip` that tells where the user repairs the object (HS-3).
+      When the text depends on the item, give `status.tooltip`: a function of the item.
       A value of the status field without a status value shows as plain text. A word without a
       field searches the `searchFields`. A filter button writes the clause of its field into the
       search text. A filter without a column is a field with the name of its `label`. The search
@@ -291,7 +389,8 @@ component. Examples: `src/demo/buchungen.ts` and `src/demo/regeln.ts`.
    (FL-2, FL-3).
 4. Add `metrics` only if a metric answers the primary goal of the page (B-1). Give 4 metrics at
    maximum (BU-5). Write the reason in the plan.
-5. Put `ListPage` into `AppFrame`. Inside a tab, use `ListTable`.
+5. Put `ListPage` into `AppFrame`. Inside a tab, use `ListTable`. `ListPage` puts the empty
+   state of a list without items into the center of the page (ST-3).
 6. For details of a row, set `linkField` and see [Use DetailFlyout](#use-detailflyout).
 7. Do not set the number of rows. `ListTable` shows 25 rows and saves the choice of the user
    (CR-9, TB-7 to TB-10).

@@ -1,0 +1,2653 @@
+{
+ "account": "Assets:Bank:Giro",
+ "year": 2026,
+ "today": "2026-11-25",
+ "openingBalance": 10600.0,
+ "overdraftLimit": 0.0,
+ "categories": [
+  {
+   "account": "Assets:Sparkonto",
+   "label": "Sparkonto",
+   "kind": "expense",
+   "group": "Sparen und Kredit",
+   "budget": [
+    0.0,
+    0.0,
+    0.0,
+    0.0,
+    0.0,
+    0.0,
+    0.0,
+    0.0,
+    0.0,
+    0.0,
+    0.0,
+    0.0
+   ]
+  },
+  {
+   "account": "Expenses:Freizeit",
+   "label": "Freizeit",
+   "kind": "expense",
+   "group": "Variabel",
+   "budget": [
+    0.0,
+    0.0,
+    0.0,
+    0.0,
+    0.0,
+    0.0,
+    0.0,
+    0.0,
+    0.0,
+    0.0,
+    0.0,
+    0.0
+   ]
+  },
+  {
+   "account": "Expenses:Lebensmittel",
+   "label": "Lebensmittel",
+   "kind": "expense",
+   "group": "Variabel",
+   "budget": [
+    0.0,
+    0.0,
+    400.0,
+    430.5,
+    0.0,
+    0.0,
+    0.0,
+    0.0,
+    0.0,
+    0.0,
+    0.0,
+    0.0
+   ]
+  },
+  {
+   "account": "Expenses:Reisen",
+   "label": "Reisen",
+   "kind": "expense",
+   "group": "Fixkosten",
+   "budget": [
+    0.0,
+    0.0,
+    0.0,
+    0.0,
+    0.0,
+    0.0,
+    0.0,
+    0.0,
+    0.0,
+    0.0,
+    0.0,
+    0.0
+   ]
+  },
+  {
+   "account": "Expenses:Wohnen:Energie",
+   "label": "Energie",
+   "kind": "expense",
+   "group": "Fixkosten",
+   "budget": [
+    85.0,
+    0.0,
+    0.0,
+    0.0,
+    0.0,
+    0.0,
+    0.0,
+    0.0,
+    0.0,
+    0.0,
+    0.0,
+    0.0
+   ]
+  },
+  {
+   "account": "Expenses:Wohnen:Miete",
+   "label": "Miete",
+   "kind": "expense",
+   "group": "Fixkosten",
+   "budget": [
+    0.0,
+    0.0,
+    0.0,
+    0.0,
+    0.0,
+    0.0,
+    0.0,
+    0.0,
+    0.0,
+    0.0,
+    0.0,
+    0.0
+   ]
+  },
+  {
+   "account": "Income:Gehalt",
+   "label": "Gehalt",
+   "kind": "income",
+   "group": "Einnahmen",
+   "budget": [
+    2100.0,
+    0.0,
+    0.0,
+    0.0,
+    0.0,
+    0.0,
+    0.0,
+    0.0,
+    0.0,
+    0.0,
+    0.0,
+    0.0
+   ]
+  }
+ ],
+ "transactions": [
+  {
+   "date": "2026-01-02",
+   "account": "Assets:Sparkonto",
+   "payee": "Sparkonto",
+   "amount": 200.0
+  },
+  {
+   "date": "2026-01-03",
+   "account": "Expenses:Wohnen:Miete",
+   "payee": "Hausverwaltung",
+   "amount": 950.0
+  },
+  {
+   "date": "2026-01-12",
+   "account": "Expenses:Lebensmittel",
+   "payee": "Supermarkt Nord",
+   "amount": 310.0
+  },
+  {
+   "date": "2026-01-20",
+   "account": "Expenses:Wohnen:Energie",
+   "payee": "Stadtwerke",
+   "amount": 80.0
+  },
+  {
+   "date": "2026-01-28",
+   "account": "Income:Gehalt",
+   "payee": "Arbeitgeber GmbH",
+   "amount": 2100.0
+  },
+  {
+   "date": "2026-02-02",
+   "account": "Assets:Sparkonto",
+   "payee": "Sparkonto",
+   "amount": 200.0
+  },
+  {
+   "date": "2026-02-03",
+   "account": "Expenses:Wohnen:Miete",
+   "payee": "Hausverwaltung",
+   "amount": 950.0
+  },
+  {
+   "date": "2026-02-12",
+   "account": "Expenses:Lebensmittel",
+   "payee": "Supermarkt Nord",
+   "amount": 310.0
+  },
+  {
+   "date": "2026-02-20",
+   "account": "Expenses:Wohnen:Energie",
+   "payee": "Stadtwerke",
+   "amount": 80.0
+  },
+  {
+   "date": "2026-02-28",
+   "account": "Income:Gehalt",
+   "payee": "Arbeitgeber GmbH",
+   "amount": 2100.0
+  },
+  {
+   "date": "2026-03-02",
+   "account": "Assets:Sparkonto",
+   "payee": "Sparkonto",
+   "amount": 200.0
+  },
+  {
+   "date": "2026-03-03",
+   "account": "Expenses:Wohnen:Miete",
+   "payee": "Hausverwaltung",
+   "amount": 950.0
+  },
+  {
+   "date": "2026-03-12",
+   "account": "Expenses:Lebensmittel",
+   "payee": "Supermarkt Nord",
+   "amount": 310.0
+  },
+  {
+   "date": "2026-03-20",
+   "account": "Expenses:Wohnen:Energie",
+   "payee": "Stadtwerke",
+   "amount": 80.0
+  },
+  {
+   "date": "2026-03-28",
+   "account": "Income:Gehalt",
+   "payee": "Arbeitgeber GmbH",
+   "amount": 2100.0
+  },
+  {
+   "date": "2026-04-02",
+   "account": "Assets:Sparkonto",
+   "payee": "Sparkonto",
+   "amount": 200.0
+  },
+  {
+   "date": "2026-04-03",
+   "account": "Expenses:Wohnen:Miete",
+   "payee": "Hausverwaltung",
+   "amount": 950.0
+  },
+  {
+   "date": "2026-04-12",
+   "account": "Expenses:Lebensmittel",
+   "payee": "Supermarkt Nord",
+   "amount": 310.0
+  },
+  {
+   "date": "2026-04-20",
+   "account": "Expenses:Wohnen:Energie",
+   "payee": "Stadtwerke",
+   "amount": 80.0
+  },
+  {
+   "date": "2026-04-28",
+   "account": "Income:Gehalt",
+   "payee": "Arbeitgeber GmbH",
+   "amount": 2100.0
+  },
+  {
+   "date": "2026-05-02",
+   "account": "Assets:Sparkonto",
+   "payee": "Sparkonto",
+   "amount": 200.0
+  },
+  {
+   "date": "2026-05-03",
+   "account": "Expenses:Wohnen:Miete",
+   "payee": "Hausverwaltung",
+   "amount": 950.0
+  },
+  {
+   "date": "2026-05-12",
+   "account": "Expenses:Lebensmittel",
+   "payee": "Supermarkt Nord",
+   "amount": 310.0
+  },
+  {
+   "date": "2026-05-20",
+   "account": "Expenses:Wohnen:Energie",
+   "payee": "Stadtwerke",
+   "amount": 80.0
+  },
+  {
+   "date": "2026-05-28",
+   "account": "Income:Gehalt",
+   "payee": "Arbeitgeber GmbH",
+   "amount": 2100.0
+  },
+  {
+   "date": "2026-06-02",
+   "account": "Assets:Sparkonto",
+   "payee": "Sparkonto",
+   "amount": 200.0
+  },
+  {
+   "date": "2026-06-03",
+   "account": "Expenses:Wohnen:Miete",
+   "payee": "Hausverwaltung",
+   "amount": 950.0
+  },
+  {
+   "date": "2026-06-12",
+   "account": "Expenses:Lebensmittel",
+   "payee": "Supermarkt Nord",
+   "amount": 310.0
+  },
+  {
+   "date": "2026-06-20",
+   "account": "Expenses:Wohnen:Energie",
+   "payee": "Stadtwerke",
+   "amount": 80.0
+  },
+  {
+   "date": "2026-06-28",
+   "account": "Income:Gehalt",
+   "payee": "Arbeitgeber GmbH",
+   "amount": 2100.0
+  },
+  {
+   "date": "2026-07-02",
+   "account": "Assets:Sparkonto",
+   "payee": "Sparkonto",
+   "amount": 200.0
+  },
+  {
+   "date": "2026-07-03",
+   "account": "Expenses:Wohnen:Miete",
+   "payee": "Hausverwaltung",
+   "amount": 950.0
+  },
+  {
+   "date": "2026-07-12",
+   "account": "Expenses:Lebensmittel",
+   "payee": "Supermarkt Nord",
+   "amount": 310.0
+  },
+  {
+   "date": "2026-07-20",
+   "account": "Expenses:Wohnen:Energie",
+   "payee": "Stadtwerke",
+   "amount": 80.0
+  },
+  {
+   "date": "2026-07-28",
+   "account": "Income:Gehalt",
+   "payee": "Arbeitgeber GmbH",
+   "amount": 2100.0
+  },
+  {
+   "date": "2026-08-02",
+   "account": "Assets:Sparkonto",
+   "payee": "Sparkonto",
+   "amount": 200.0
+  },
+  {
+   "date": "2026-08-03",
+   "account": "Expenses:Wohnen:Miete",
+   "payee": "Hausverwaltung",
+   "amount": 950.0
+  },
+  {
+   "date": "2026-08-12",
+   "account": "Expenses:Lebensmittel",
+   "payee": "Supermarkt Nord",
+   "amount": 310.0
+  },
+  {
+   "date": "2026-08-20",
+   "account": "Expenses:Wohnen:Energie",
+   "payee": "Stadtwerke",
+   "amount": 80.0
+  },
+  {
+   "date": "2026-08-28",
+   "account": "Income:Gehalt",
+   "payee": "Arbeitgeber GmbH",
+   "amount": 2100.0
+  },
+  {
+   "date": "2026-09-02",
+   "account": "Assets:Sparkonto",
+   "payee": "Sparkonto",
+   "amount": 200.0
+  },
+  {
+   "date": "2026-09-03",
+   "account": "Expenses:Wohnen:Miete",
+   "payee": "Hausverwaltung",
+   "amount": 950.0
+  },
+  {
+   "date": "2026-09-12",
+   "account": "Expenses:Lebensmittel",
+   "payee": "Supermarkt Nord",
+   "amount": 310.0
+  },
+  {
+   "date": "2026-09-20",
+   "account": "Expenses:Wohnen:Energie",
+   "payee": "Stadtwerke",
+   "amount": 80.0
+  },
+  {
+   "date": "2026-09-28",
+   "account": "Income:Gehalt",
+   "payee": "Arbeitgeber GmbH",
+   "amount": 2100.0
+  },
+  {
+   "date": "2026-10-02",
+   "account": "Assets:Sparkonto",
+   "payee": "Sparkonto",
+   "amount": 200.0
+  },
+  {
+   "date": "2026-10-03",
+   "account": "Expenses:Wohnen:Miete",
+   "payee": "Hausverwaltung",
+   "amount": 950.0
+  },
+  {
+   "date": "2026-10-12",
+   "account": "Expenses:Lebensmittel",
+   "payee": "Supermarkt Nord",
+   "amount": 310.0
+  },
+  {
+   "date": "2026-10-17",
+   "account": "Expenses:Lebensmittel",
+   "payee": "Supermarkt Nord",
+   "amount": 45.5
+  },
+  {
+   "date": "2026-10-20",
+   "account": "Expenses:Wohnen:Energie",
+   "payee": "Stadtwerke",
+   "amount": 80.0
+  },
+  {
+   "date": "2026-10-28",
+   "account": "Income:Gehalt",
+   "payee": "Arbeitgeber GmbH",
+   "amount": 2100.0
+  },
+  {
+   "date": "2026-11-02",
+   "account": "Assets:Sparkonto",
+   "payee": "Sparkonto",
+   "amount": 200.0
+  },
+  {
+   "date": "2026-11-03",
+   "account": "Expenses:Wohnen:Miete",
+   "payee": "Hausverwaltung",
+   "amount": 950.0
+  },
+  {
+   "date": "2026-11-12",
+   "account": "Expenses:Lebensmittel",
+   "payee": "Supermarkt Nord",
+   "amount": 310.0
+  },
+  {
+   "date": "2026-11-18",
+   "account": "Expenses:Freizeit",
+   "payee": "Kino",
+   "amount": 24.0
+  },
+  {
+   "date": "2026-11-20",
+   "account": "Expenses:Wohnen:Energie",
+   "payee": "Stadtwerke",
+   "amount": 80.0
+  },
+  {
+   "date": "2026-11-25",
+   "account": "Expenses:Freizeit",
+   "payee": "Gasthaus",
+   "amount": 60.0
+  }
+ ],
+ "schedules": [
+  {
+   "account": "Expenses:Reisen",
+   "payee": "Reisebüro",
+   "amount": 600.0,
+   "day": 15,
+   "months": [
+    7
+   ],
+   "year": 2026
+  },
+  {
+   "account": "Expenses:Wohnen:Energie",
+   "payee": "Energie",
+   "amount": 240.0,
+   "day": 20,
+   "months": [
+    1,
+    4,
+    7,
+    10
+   ],
+   "year": null
+  },
+  {
+   "account": "Expenses:Wohnen:Miete",
+   "payee": "Hausverwaltung",
+   "amount": 950.0,
+   "day": 3,
+   "months": [
+    1,
+    2,
+    3,
+    4,
+    5,
+    6,
+    7,
+    8,
+    9,
+    10,
+    11,
+    12
+   ],
+   "year": null
+  }
+ ],
+ "notes": [
+  {
+   "account": "Expenses:Lebensmittel",
+   "month": 10,
+   "text": "Familienfeier mit 20 Gästen"
+  }
+ ],
+ "entries": [
+  {
+   "id": "95dd31339d56",
+   "date": "2024-01-01",
+   "type": "open",
+   "flag": null,
+   "payee": "",
+   "text": "",
+   "postings": [
+    {
+     "account": "Assets:Bank:Giro",
+     "amount": null,
+     "currency": null
+    }
+   ]
+  },
+  {
+   "id": "591bcebd9975",
+   "date": "2024-01-01",
+   "type": "open",
+   "flag": null,
+   "payee": "",
+   "text": "",
+   "postings": [
+    {
+     "account": "Assets:Sparkonto",
+     "amount": null,
+     "currency": null
+    }
+   ]
+  },
+  {
+   "id": "78f105065db0",
+   "date": "2024-01-01",
+   "type": "open",
+   "flag": null,
+   "payee": "",
+   "text": "",
+   "postings": [
+    {
+     "account": "Equity:Opening-Balances",
+     "amount": null,
+     "currency": null
+    }
+   ]
+  },
+  {
+   "id": "8077e1f28f99",
+   "date": "2024-01-01",
+   "type": "open",
+   "flag": null,
+   "payee": "",
+   "text": "",
+   "postings": [
+    {
+     "account": "Income:Gehalt",
+     "amount": null,
+     "currency": null
+    }
+   ]
+  },
+  {
+   "id": "af4f15f69ce5",
+   "date": "2024-01-01",
+   "type": "open",
+   "flag": null,
+   "payee": "",
+   "text": "",
+   "postings": [
+    {
+     "account": "Expenses:Wohnen:Miete",
+     "amount": null,
+     "currency": null
+    }
+   ]
+  },
+  {
+   "id": "176e5aad4a03",
+   "date": "2024-01-01",
+   "type": "open",
+   "flag": null,
+   "payee": "",
+   "text": "",
+   "postings": [
+    {
+     "account": "Expenses:Wohnen:Energie:Strom",
+     "amount": null,
+     "currency": null
+    }
+   ]
+  },
+  {
+   "id": "428d8c1d1237",
+   "date": "2024-01-01",
+   "type": "open",
+   "flag": null,
+   "payee": "",
+   "text": "",
+   "postings": [
+    {
+     "account": "Expenses:Lebensmittel",
+     "amount": null,
+     "currency": null
+    }
+   ]
+  },
+  {
+   "id": "fb393770278c",
+   "date": "2024-01-01",
+   "type": "open",
+   "flag": null,
+   "payee": "",
+   "text": "",
+   "postings": [
+    {
+     "account": "Expenses:Freizeit",
+     "amount": null,
+     "currency": null
+    }
+   ]
+  },
+  {
+   "id": "7e5ec05d4afd",
+   "date": "2024-01-01",
+   "type": "open",
+   "flag": null,
+   "payee": "",
+   "text": "",
+   "postings": [
+    {
+     "account": "Expenses:Reisen",
+     "amount": null,
+     "currency": null
+    }
+   ]
+  },
+  {
+   "id": "eb541b82ec67",
+   "date": "2024-01-01",
+   "type": "open",
+   "flag": null,
+   "payee": "",
+   "text": "",
+   "postings": [
+    {
+     "account": "Expenses:Rounding",
+     "amount": null,
+     "currency": null
+    }
+   ]
+  },
+  {
+   "id": "f2289dfaf75e",
+   "date": "2025-01-01",
+   "type": "transaction",
+   "flag": "*",
+   "payee": "Eröffnung",
+   "text": "",
+   "postings": [
+    {
+     "account": "Equity:Opening-Balances",
+     "amount": -1000.0,
+     "currency": "EUR"
+    },
+    {
+     "account": "Assets:Bank:Giro",
+     "amount": 1000.0,
+     "currency": "EUR"
+    }
+   ]
+  },
+  {
+   "id": "6f0754c5d94c",
+   "date": "2025-01-03",
+   "type": "transaction",
+   "flag": "*",
+   "payee": "Hausverwaltung",
+   "text": "",
+   "postings": [
+    {
+     "account": "Expenses:Wohnen:Miete",
+     "amount": 900.0,
+     "currency": "EUR"
+    },
+    {
+     "account": "Assets:Bank:Giro",
+     "amount": -900.0,
+     "currency": "EUR"
+    }
+   ]
+  },
+  {
+   "id": "52bcb05e1a32",
+   "date": "2025-01-12",
+   "type": "transaction",
+   "flag": "*",
+   "payee": "Supermarkt Nord",
+   "text": "",
+   "postings": [
+    {
+     "account": "Expenses:Lebensmittel",
+     "amount": 300.0,
+     "currency": "EUR"
+    },
+    {
+     "account": "Assets:Bank:Giro",
+     "amount": -300.0,
+     "currency": "EUR"
+    }
+   ]
+  },
+  {
+   "id": "b85162628b1b",
+   "date": "2025-01-28",
+   "type": "transaction",
+   "flag": "*",
+   "payee": "Arbeitgeber GmbH",
+   "text": "",
+   "postings": [
+    {
+     "account": "Income:Gehalt",
+     "amount": -2000.0,
+     "currency": "EUR"
+    },
+    {
+     "account": "Assets:Bank:Giro",
+     "amount": 2000.0,
+     "currency": "EUR"
+    }
+   ]
+  },
+  {
+   "id": "fa41d01d8515",
+   "date": "2025-02-03",
+   "type": "transaction",
+   "flag": "*",
+   "payee": "Hausverwaltung",
+   "text": "",
+   "postings": [
+    {
+     "account": "Expenses:Wohnen:Miete",
+     "amount": 900.0,
+     "currency": "EUR"
+    },
+    {
+     "account": "Assets:Bank:Giro",
+     "amount": -900.0,
+     "currency": "EUR"
+    }
+   ]
+  },
+  {
+   "id": "821b5fbd1318",
+   "date": "2025-02-12",
+   "type": "transaction",
+   "flag": "*",
+   "payee": "Supermarkt Nord",
+   "text": "",
+   "postings": [
+    {
+     "account": "Expenses:Lebensmittel",
+     "amount": 300.0,
+     "currency": "EUR"
+    },
+    {
+     "account": "Assets:Bank:Giro",
+     "amount": -300.0,
+     "currency": "EUR"
+    }
+   ]
+  },
+  {
+   "id": "0499a6d1e703",
+   "date": "2025-02-28",
+   "type": "transaction",
+   "flag": "*",
+   "payee": "Arbeitgeber GmbH",
+   "text": "",
+   "postings": [
+    {
+     "account": "Income:Gehalt",
+     "amount": -2000.0,
+     "currency": "EUR"
+    },
+    {
+     "account": "Assets:Bank:Giro",
+     "amount": 2000.0,
+     "currency": "EUR"
+    }
+   ]
+  },
+  {
+   "id": "965f7d21fd3f",
+   "date": "2025-03-03",
+   "type": "transaction",
+   "flag": "*",
+   "payee": "Hausverwaltung",
+   "text": "",
+   "postings": [
+    {
+     "account": "Expenses:Wohnen:Miete",
+     "amount": 900.0,
+     "currency": "EUR"
+    },
+    {
+     "account": "Assets:Bank:Giro",
+     "amount": -900.0,
+     "currency": "EUR"
+    }
+   ]
+  },
+  {
+   "id": "a6f66bd9ce49",
+   "date": "2025-03-12",
+   "type": "transaction",
+   "flag": "*",
+   "payee": "Supermarkt Nord",
+   "text": "",
+   "postings": [
+    {
+     "account": "Expenses:Lebensmittel",
+     "amount": 300.0,
+     "currency": "EUR"
+    },
+    {
+     "account": "Assets:Bank:Giro",
+     "amount": -300.0,
+     "currency": "EUR"
+    }
+   ]
+  },
+  {
+   "id": "6d69bd9c0917",
+   "date": "2025-03-28",
+   "type": "transaction",
+   "flag": "*",
+   "payee": "Arbeitgeber GmbH",
+   "text": "",
+   "postings": [
+    {
+     "account": "Income:Gehalt",
+     "amount": -2000.0,
+     "currency": "EUR"
+    },
+    {
+     "account": "Assets:Bank:Giro",
+     "amount": 2000.0,
+     "currency": "EUR"
+    }
+   ]
+  },
+  {
+   "id": "4129bc7b5f9a",
+   "date": "2025-04-03",
+   "type": "transaction",
+   "flag": "*",
+   "payee": "Hausverwaltung",
+   "text": "",
+   "postings": [
+    {
+     "account": "Expenses:Wohnen:Miete",
+     "amount": 900.0,
+     "currency": "EUR"
+    },
+    {
+     "account": "Assets:Bank:Giro",
+     "amount": -900.0,
+     "currency": "EUR"
+    }
+   ]
+  },
+  {
+   "id": "1a22883040f3",
+   "date": "2025-04-12",
+   "type": "transaction",
+   "flag": "*",
+   "payee": "Supermarkt Nord",
+   "text": "",
+   "postings": [
+    {
+     "account": "Expenses:Lebensmittel",
+     "amount": 300.0,
+     "currency": "EUR"
+    },
+    {
+     "account": "Assets:Bank:Giro",
+     "amount": -300.0,
+     "currency": "EUR"
+    }
+   ]
+  },
+  {
+   "id": "2f0b78a8922e",
+   "date": "2025-04-28",
+   "type": "transaction",
+   "flag": "*",
+   "payee": "Arbeitgeber GmbH",
+   "text": "",
+   "postings": [
+    {
+     "account": "Income:Gehalt",
+     "amount": -2000.0,
+     "currency": "EUR"
+    },
+    {
+     "account": "Assets:Bank:Giro",
+     "amount": 2000.0,
+     "currency": "EUR"
+    }
+   ]
+  },
+  {
+   "id": "56a3bb8f561e",
+   "date": "2025-05-03",
+   "type": "transaction",
+   "flag": "*",
+   "payee": "Hausverwaltung",
+   "text": "",
+   "postings": [
+    {
+     "account": "Expenses:Wohnen:Miete",
+     "amount": 900.0,
+     "currency": "EUR"
+    },
+    {
+     "account": "Assets:Bank:Giro",
+     "amount": -900.0,
+     "currency": "EUR"
+    }
+   ]
+  },
+  {
+   "id": "799f6401a184",
+   "date": "2025-05-12",
+   "type": "transaction",
+   "flag": "*",
+   "payee": "Supermarkt Nord",
+   "text": "",
+   "postings": [
+    {
+     "account": "Expenses:Lebensmittel",
+     "amount": 300.0,
+     "currency": "EUR"
+    },
+    {
+     "account": "Assets:Bank:Giro",
+     "amount": -300.0,
+     "currency": "EUR"
+    }
+   ]
+  },
+  {
+   "id": "6bf1ff0eca82",
+   "date": "2025-05-28",
+   "type": "transaction",
+   "flag": "*",
+   "payee": "Arbeitgeber GmbH",
+   "text": "",
+   "postings": [
+    {
+     "account": "Income:Gehalt",
+     "amount": -2000.0,
+     "currency": "EUR"
+    },
+    {
+     "account": "Assets:Bank:Giro",
+     "amount": 2000.0,
+     "currency": "EUR"
+    }
+   ]
+  },
+  {
+   "id": "492154191f79",
+   "date": "2025-06-03",
+   "type": "transaction",
+   "flag": "*",
+   "payee": "Hausverwaltung",
+   "text": "",
+   "postings": [
+    {
+     "account": "Expenses:Wohnen:Miete",
+     "amount": 900.0,
+     "currency": "EUR"
+    },
+    {
+     "account": "Assets:Bank:Giro",
+     "amount": -900.0,
+     "currency": "EUR"
+    }
+   ]
+  },
+  {
+   "id": "9441868b0689",
+   "date": "2025-06-12",
+   "type": "transaction",
+   "flag": "*",
+   "payee": "Supermarkt Nord",
+   "text": "",
+   "postings": [
+    {
+     "account": "Expenses:Lebensmittel",
+     "amount": 300.0,
+     "currency": "EUR"
+    },
+    {
+     "account": "Assets:Bank:Giro",
+     "amount": -300.0,
+     "currency": "EUR"
+    }
+   ]
+  },
+  {
+   "id": "ff1ccef2c0cb",
+   "date": "2025-06-28",
+   "type": "transaction",
+   "flag": "*",
+   "payee": "Arbeitgeber GmbH",
+   "text": "",
+   "postings": [
+    {
+     "account": "Income:Gehalt",
+     "amount": -2000.0,
+     "currency": "EUR"
+    },
+    {
+     "account": "Assets:Bank:Giro",
+     "amount": 2000.0,
+     "currency": "EUR"
+    }
+   ]
+  },
+  {
+   "id": "d5f7fbee2681",
+   "date": "2025-07-03",
+   "type": "transaction",
+   "flag": "*",
+   "payee": "Hausverwaltung",
+   "text": "",
+   "postings": [
+    {
+     "account": "Expenses:Wohnen:Miete",
+     "amount": 900.0,
+     "currency": "EUR"
+    },
+    {
+     "account": "Assets:Bank:Giro",
+     "amount": -900.0,
+     "currency": "EUR"
+    }
+   ]
+  },
+  {
+   "id": "35246a3e24e0",
+   "date": "2025-07-12",
+   "type": "transaction",
+   "flag": "*",
+   "payee": "Supermarkt Nord",
+   "text": "",
+   "postings": [
+    {
+     "account": "Expenses:Lebensmittel",
+     "amount": 300.0,
+     "currency": "EUR"
+    },
+    {
+     "account": "Assets:Bank:Giro",
+     "amount": -300.0,
+     "currency": "EUR"
+    }
+   ]
+  },
+  {
+   "id": "d3457bf52f47",
+   "date": "2025-07-28",
+   "type": "transaction",
+   "flag": "*",
+   "payee": "Arbeitgeber GmbH",
+   "text": "",
+   "postings": [
+    {
+     "account": "Income:Gehalt",
+     "amount": -2000.0,
+     "currency": "EUR"
+    },
+    {
+     "account": "Assets:Bank:Giro",
+     "amount": 2000.0,
+     "currency": "EUR"
+    }
+   ]
+  },
+  {
+   "id": "38969b5abf32",
+   "date": "2025-08-03",
+   "type": "transaction",
+   "flag": "*",
+   "payee": "Hausverwaltung",
+   "text": "",
+   "postings": [
+    {
+     "account": "Expenses:Wohnen:Miete",
+     "amount": 900.0,
+     "currency": "EUR"
+    },
+    {
+     "account": "Assets:Bank:Giro",
+     "amount": -900.0,
+     "currency": "EUR"
+    }
+   ]
+  },
+  {
+   "id": "13671b5f3e6c",
+   "date": "2025-08-12",
+   "type": "transaction",
+   "flag": "*",
+   "payee": "Supermarkt Nord",
+   "text": "",
+   "postings": [
+    {
+     "account": "Expenses:Lebensmittel",
+     "amount": 300.0,
+     "currency": "EUR"
+    },
+    {
+     "account": "Assets:Bank:Giro",
+     "amount": -300.0,
+     "currency": "EUR"
+    }
+   ]
+  },
+  {
+   "id": "aa7a2b7598c3",
+   "date": "2025-08-28",
+   "type": "transaction",
+   "flag": "*",
+   "payee": "Arbeitgeber GmbH",
+   "text": "",
+   "postings": [
+    {
+     "account": "Income:Gehalt",
+     "amount": -2000.0,
+     "currency": "EUR"
+    },
+    {
+     "account": "Assets:Bank:Giro",
+     "amount": 2000.0,
+     "currency": "EUR"
+    }
+   ]
+  },
+  {
+   "id": "db5501d6ff2a",
+   "date": "2025-09-03",
+   "type": "transaction",
+   "flag": "*",
+   "payee": "Hausverwaltung",
+   "text": "",
+   "postings": [
+    {
+     "account": "Expenses:Wohnen:Miete",
+     "amount": 900.0,
+     "currency": "EUR"
+    },
+    {
+     "account": "Assets:Bank:Giro",
+     "amount": -900.0,
+     "currency": "EUR"
+    }
+   ]
+  },
+  {
+   "id": "7d24a82296c0",
+   "date": "2025-09-12",
+   "type": "transaction",
+   "flag": "*",
+   "payee": "Supermarkt Nord",
+   "text": "",
+   "postings": [
+    {
+     "account": "Expenses:Lebensmittel",
+     "amount": 300.0,
+     "currency": "EUR"
+    },
+    {
+     "account": "Assets:Bank:Giro",
+     "amount": -300.0,
+     "currency": "EUR"
+    }
+   ]
+  },
+  {
+   "id": "7c037133e92a",
+   "date": "2025-09-28",
+   "type": "transaction",
+   "flag": "*",
+   "payee": "Arbeitgeber GmbH",
+   "text": "",
+   "postings": [
+    {
+     "account": "Income:Gehalt",
+     "amount": -2000.0,
+     "currency": "EUR"
+    },
+    {
+     "account": "Assets:Bank:Giro",
+     "amount": 2000.0,
+     "currency": "EUR"
+    }
+   ]
+  },
+  {
+   "id": "daae2df7b70a",
+   "date": "2025-10-03",
+   "type": "transaction",
+   "flag": "*",
+   "payee": "Hausverwaltung",
+   "text": "",
+   "postings": [
+    {
+     "account": "Expenses:Wohnen:Miete",
+     "amount": 900.0,
+     "currency": "EUR"
+    },
+    {
+     "account": "Assets:Bank:Giro",
+     "amount": -900.0,
+     "currency": "EUR"
+    }
+   ]
+  },
+  {
+   "id": "bb9c8a58c5f4",
+   "date": "2025-10-12",
+   "type": "transaction",
+   "flag": "*",
+   "payee": "Supermarkt Nord",
+   "text": "",
+   "postings": [
+    {
+     "account": "Expenses:Lebensmittel",
+     "amount": 300.0,
+     "currency": "EUR"
+    },
+    {
+     "account": "Assets:Bank:Giro",
+     "amount": -300.0,
+     "currency": "EUR"
+    }
+   ]
+  },
+  {
+   "id": "44b4f5e74473",
+   "date": "2025-10-28",
+   "type": "transaction",
+   "flag": "*",
+   "payee": "Arbeitgeber GmbH",
+   "text": "",
+   "postings": [
+    {
+     "account": "Income:Gehalt",
+     "amount": -2000.0,
+     "currency": "EUR"
+    },
+    {
+     "account": "Assets:Bank:Giro",
+     "amount": 2000.0,
+     "currency": "EUR"
+    }
+   ]
+  },
+  {
+   "id": "4382a332fbae",
+   "date": "2025-11-03",
+   "type": "transaction",
+   "flag": "*",
+   "payee": "Hausverwaltung",
+   "text": "",
+   "postings": [
+    {
+     "account": "Expenses:Wohnen:Miete",
+     "amount": 900.0,
+     "currency": "EUR"
+    },
+    {
+     "account": "Assets:Bank:Giro",
+     "amount": -900.0,
+     "currency": "EUR"
+    }
+   ]
+  },
+  {
+   "id": "35f003522dd9",
+   "date": "2025-11-12",
+   "type": "transaction",
+   "flag": "*",
+   "payee": "Supermarkt Nord",
+   "text": "",
+   "postings": [
+    {
+     "account": "Expenses:Lebensmittel",
+     "amount": 300.0,
+     "currency": "EUR"
+    },
+    {
+     "account": "Assets:Bank:Giro",
+     "amount": -300.0,
+     "currency": "EUR"
+    }
+   ]
+  },
+  {
+   "id": "f306a78fad7f",
+   "date": "2025-11-28",
+   "type": "transaction",
+   "flag": "*",
+   "payee": "Arbeitgeber GmbH",
+   "text": "",
+   "postings": [
+    {
+     "account": "Income:Gehalt",
+     "amount": -2000.0,
+     "currency": "EUR"
+    },
+    {
+     "account": "Assets:Bank:Giro",
+     "amount": 2000.0,
+     "currency": "EUR"
+    }
+   ]
+  },
+  {
+   "id": "91c4519f1fd6",
+   "date": "2025-12-03",
+   "type": "transaction",
+   "flag": "*",
+   "payee": "Hausverwaltung",
+   "text": "",
+   "postings": [
+    {
+     "account": "Expenses:Wohnen:Miete",
+     "amount": 900.0,
+     "currency": "EUR"
+    },
+    {
+     "account": "Assets:Bank:Giro",
+     "amount": -900.0,
+     "currency": "EUR"
+    }
+   ]
+  },
+  {
+   "id": "ab4842bf73f2",
+   "date": "2025-12-12",
+   "type": "transaction",
+   "flag": "*",
+   "payee": "Supermarkt Nord",
+   "text": "",
+   "postings": [
+    {
+     "account": "Expenses:Lebensmittel",
+     "amount": 300.0,
+     "currency": "EUR"
+    },
+    {
+     "account": "Assets:Bank:Giro",
+     "amount": -300.0,
+     "currency": "EUR"
+    }
+   ]
+  },
+  {
+   "id": "59f2f78b2d5f",
+   "date": "2025-12-28",
+   "type": "transaction",
+   "flag": "*",
+   "payee": "Arbeitgeber GmbH",
+   "text": "",
+   "postings": [
+    {
+     "account": "Income:Gehalt",
+     "amount": -2000.0,
+     "currency": "EUR"
+    },
+    {
+     "account": "Assets:Bank:Giro",
+     "amount": 2000.0,
+     "currency": "EUR"
+    }
+   ]
+  },
+  {
+   "id": "151edbeb2f7e",
+   "date": "2026-01-02",
+   "type": "transaction",
+   "flag": "*",
+   "payee": "Sparkonto",
+   "text": "",
+   "postings": [
+    {
+     "account": "Assets:Sparkonto",
+     "amount": 200.0,
+     "currency": "EUR"
+    },
+    {
+     "account": "Assets:Bank:Giro",
+     "amount": -200.0,
+     "currency": "EUR"
+    }
+   ]
+  },
+  {
+   "id": "9ef15dbb125f",
+   "date": "2026-01-03",
+   "type": "transaction",
+   "flag": "*",
+   "payee": "Hausverwaltung",
+   "text": "",
+   "postings": [
+    {
+     "account": "Expenses:Wohnen:Miete",
+     "amount": 950.0,
+     "currency": "EUR"
+    },
+    {
+     "account": "Assets:Bank:Giro",
+     "amount": -950.0,
+     "currency": "EUR"
+    }
+   ]
+  },
+  {
+   "id": "f465b50e6c47",
+   "date": "2026-01-12",
+   "type": "transaction",
+   "flag": "*",
+   "payee": "Supermarkt Nord",
+   "text": "",
+   "postings": [
+    {
+     "account": "Expenses:Lebensmittel",
+     "amount": 310.0,
+     "currency": "EUR"
+    },
+    {
+     "account": "Assets:Bank:Giro",
+     "amount": -310.0,
+     "currency": "EUR"
+    }
+   ]
+  },
+  {
+   "id": "8f305bc5e6a2",
+   "date": "2026-01-20",
+   "type": "transaction",
+   "flag": "*",
+   "payee": "Stadtwerke",
+   "text": "",
+   "postings": [
+    {
+     "account": "Expenses:Wohnen:Energie:Strom",
+     "amount": 80.0,
+     "currency": "EUR"
+    },
+    {
+     "account": "Assets:Bank:Giro",
+     "amount": -80.0,
+     "currency": "EUR"
+    }
+   ]
+  },
+  {
+   "id": "edbc4022bfc7",
+   "date": "2026-01-28",
+   "type": "transaction",
+   "flag": "*",
+   "payee": "Arbeitgeber GmbH",
+   "text": "",
+   "postings": [
+    {
+     "account": "Income:Gehalt",
+     "amount": -2100.0,
+     "currency": "EUR"
+    },
+    {
+     "account": "Assets:Bank:Giro",
+     "amount": 2100.0,
+     "currency": "EUR"
+    }
+   ]
+  },
+  {
+   "id": "528adf63a646",
+   "date": "2026-02-02",
+   "type": "transaction",
+   "flag": "*",
+   "payee": "Sparkonto",
+   "text": "",
+   "postings": [
+    {
+     "account": "Assets:Sparkonto",
+     "amount": 200.0,
+     "currency": "EUR"
+    },
+    {
+     "account": "Assets:Bank:Giro",
+     "amount": -200.0,
+     "currency": "EUR"
+    }
+   ]
+  },
+  {
+   "id": "b1fc3199c09a",
+   "date": "2026-02-03",
+   "type": "transaction",
+   "flag": "*",
+   "payee": "Hausverwaltung",
+   "text": "",
+   "postings": [
+    {
+     "account": "Expenses:Wohnen:Miete",
+     "amount": 950.0,
+     "currency": "EUR"
+    },
+    {
+     "account": "Assets:Bank:Giro",
+     "amount": -950.0,
+     "currency": "EUR"
+    }
+   ]
+  },
+  {
+   "id": "3b83fcfeb689",
+   "date": "2026-02-12",
+   "type": "transaction",
+   "flag": "*",
+   "payee": "Supermarkt Nord",
+   "text": "",
+   "postings": [
+    {
+     "account": "Expenses:Lebensmittel",
+     "amount": 310.0,
+     "currency": "EUR"
+    },
+    {
+     "account": "Assets:Bank:Giro",
+     "amount": -310.0,
+     "currency": "EUR"
+    }
+   ]
+  },
+  {
+   "id": "cdb8c15b8b6e",
+   "date": "2026-02-20",
+   "type": "transaction",
+   "flag": "*",
+   "payee": "Stadtwerke",
+   "text": "",
+   "postings": [
+    {
+     "account": "Expenses:Wohnen:Energie:Strom",
+     "amount": 80.0,
+     "currency": "EUR"
+    },
+    {
+     "account": "Assets:Bank:Giro",
+     "amount": -80.0,
+     "currency": "EUR"
+    }
+   ]
+  },
+  {
+   "id": "27a24b9a1b22",
+   "date": "2026-02-28",
+   "type": "transaction",
+   "flag": "*",
+   "payee": "Arbeitgeber GmbH",
+   "text": "",
+   "postings": [
+    {
+     "account": "Income:Gehalt",
+     "amount": -2100.0,
+     "currency": "EUR"
+    },
+    {
+     "account": "Assets:Bank:Giro",
+     "amount": 2100.0,
+     "currency": "EUR"
+    }
+   ]
+  },
+  {
+   "id": "5b1bcf6cd34d",
+   "date": "2026-03-02",
+   "type": "transaction",
+   "flag": "*",
+   "payee": "Sparkonto",
+   "text": "",
+   "postings": [
+    {
+     "account": "Assets:Sparkonto",
+     "amount": 200.0,
+     "currency": "EUR"
+    },
+    {
+     "account": "Assets:Bank:Giro",
+     "amount": -200.0,
+     "currency": "EUR"
+    }
+   ]
+  },
+  {
+   "id": "c9b5ec334bd5",
+   "date": "2026-03-03",
+   "type": "transaction",
+   "flag": "*",
+   "payee": "Hausverwaltung",
+   "text": "",
+   "postings": [
+    {
+     "account": "Expenses:Wohnen:Miete",
+     "amount": 950.0,
+     "currency": "EUR"
+    },
+    {
+     "account": "Assets:Bank:Giro",
+     "amount": -950.0,
+     "currency": "EUR"
+    }
+   ]
+  },
+  {
+   "id": "1de53bdbe49c",
+   "date": "2026-03-12",
+   "type": "transaction",
+   "flag": "*",
+   "payee": "Supermarkt Nord",
+   "text": "",
+   "postings": [
+    {
+     "account": "Expenses:Lebensmittel",
+     "amount": 310.0,
+     "currency": "EUR"
+    },
+    {
+     "account": "Assets:Bank:Giro",
+     "amount": -310.0,
+     "currency": "EUR"
+    }
+   ]
+  },
+  {
+   "id": "3b694e10e9b7",
+   "date": "2026-03-20",
+   "type": "transaction",
+   "flag": "*",
+   "payee": "Stadtwerke",
+   "text": "",
+   "postings": [
+    {
+     "account": "Expenses:Wohnen:Energie:Strom",
+     "amount": 80.0,
+     "currency": "EUR"
+    },
+    {
+     "account": "Assets:Bank:Giro",
+     "amount": -80.0,
+     "currency": "EUR"
+    }
+   ]
+  },
+  {
+   "id": "111cf6e60168",
+   "date": "2026-03-28",
+   "type": "transaction",
+   "flag": "*",
+   "payee": "Arbeitgeber GmbH",
+   "text": "",
+   "postings": [
+    {
+     "account": "Income:Gehalt",
+     "amount": -2100.0,
+     "currency": "EUR"
+    },
+    {
+     "account": "Assets:Bank:Giro",
+     "amount": 2100.0,
+     "currency": "EUR"
+    }
+   ]
+  },
+  {
+   "id": "2410c333dc2a",
+   "date": "2026-04-02",
+   "type": "transaction",
+   "flag": "*",
+   "payee": "Sparkonto",
+   "text": "",
+   "postings": [
+    {
+     "account": "Assets:Sparkonto",
+     "amount": 200.0,
+     "currency": "EUR"
+    },
+    {
+     "account": "Assets:Bank:Giro",
+     "amount": -200.0,
+     "currency": "EUR"
+    }
+   ]
+  },
+  {
+   "id": "406973eecd25",
+   "date": "2026-04-03",
+   "type": "transaction",
+   "flag": "*",
+   "payee": "Hausverwaltung",
+   "text": "",
+   "postings": [
+    {
+     "account": "Expenses:Wohnen:Miete",
+     "amount": 950.0,
+     "currency": "EUR"
+    },
+    {
+     "account": "Assets:Bank:Giro",
+     "amount": -950.0,
+     "currency": "EUR"
+    }
+   ]
+  },
+  {
+   "id": "aa7860d44631",
+   "date": "2026-04-12",
+   "type": "transaction",
+   "flag": "*",
+   "payee": "Supermarkt Nord",
+   "text": "",
+   "postings": [
+    {
+     "account": "Expenses:Lebensmittel",
+     "amount": 310.0,
+     "currency": "EUR"
+    },
+    {
+     "account": "Assets:Bank:Giro",
+     "amount": -310.0,
+     "currency": "EUR"
+    }
+   ]
+  },
+  {
+   "id": "61dc6dd54725",
+   "date": "2026-04-20",
+   "type": "transaction",
+   "flag": "*",
+   "payee": "Stadtwerke",
+   "text": "",
+   "postings": [
+    {
+     "account": "Expenses:Wohnen:Energie:Strom",
+     "amount": 80.0,
+     "currency": "EUR"
+    },
+    {
+     "account": "Assets:Bank:Giro",
+     "amount": -80.0,
+     "currency": "EUR"
+    }
+   ]
+  },
+  {
+   "id": "3d719a64cae0",
+   "date": "2026-04-28",
+   "type": "transaction",
+   "flag": "*",
+   "payee": "Arbeitgeber GmbH",
+   "text": "",
+   "postings": [
+    {
+     "account": "Income:Gehalt",
+     "amount": -2100.0,
+     "currency": "EUR"
+    },
+    {
+     "account": "Assets:Bank:Giro",
+     "amount": 2100.0,
+     "currency": "EUR"
+    }
+   ]
+  },
+  {
+   "id": "0365277ff524",
+   "date": "2026-05-02",
+   "type": "transaction",
+   "flag": "*",
+   "payee": "Sparkonto",
+   "text": "",
+   "postings": [
+    {
+     "account": "Assets:Sparkonto",
+     "amount": 200.0,
+     "currency": "EUR"
+    },
+    {
+     "account": "Assets:Bank:Giro",
+     "amount": -200.0,
+     "currency": "EUR"
+    }
+   ]
+  },
+  {
+   "id": "14baa4682946",
+   "date": "2026-05-03",
+   "type": "transaction",
+   "flag": "*",
+   "payee": "Hausverwaltung",
+   "text": "",
+   "postings": [
+    {
+     "account": "Expenses:Wohnen:Miete",
+     "amount": 950.0,
+     "currency": "EUR"
+    },
+    {
+     "account": "Assets:Bank:Giro",
+     "amount": -950.0,
+     "currency": "EUR"
+    }
+   ]
+  },
+  {
+   "id": "b6993102c5cd",
+   "date": "2026-05-12",
+   "type": "transaction",
+   "flag": "*",
+   "payee": "Supermarkt Nord",
+   "text": "",
+   "postings": [
+    {
+     "account": "Expenses:Lebensmittel",
+     "amount": 310.0,
+     "currency": "EUR"
+    },
+    {
+     "account": "Assets:Bank:Giro",
+     "amount": -310.0,
+     "currency": "EUR"
+    }
+   ]
+  },
+  {
+   "id": "1b2822f76dc0",
+   "date": "2026-05-20",
+   "type": "transaction",
+   "flag": "*",
+   "payee": "Stadtwerke",
+   "text": "",
+   "postings": [
+    {
+     "account": "Expenses:Wohnen:Energie:Strom",
+     "amount": 80.0,
+     "currency": "EUR"
+    },
+    {
+     "account": "Assets:Bank:Giro",
+     "amount": -80.0,
+     "currency": "EUR"
+    }
+   ]
+  },
+  {
+   "id": "78ab86c41c66",
+   "date": "2026-05-28",
+   "type": "transaction",
+   "flag": "*",
+   "payee": "Arbeitgeber GmbH",
+   "text": "",
+   "postings": [
+    {
+     "account": "Income:Gehalt",
+     "amount": -2100.0,
+     "currency": "EUR"
+    },
+    {
+     "account": "Assets:Bank:Giro",
+     "amount": 2100.0,
+     "currency": "EUR"
+    }
+   ]
+  },
+  {
+   "id": "5fa8d7f347d8",
+   "date": "2026-06-02",
+   "type": "transaction",
+   "flag": "*",
+   "payee": "Sparkonto",
+   "text": "",
+   "postings": [
+    {
+     "account": "Assets:Sparkonto",
+     "amount": 200.0,
+     "currency": "EUR"
+    },
+    {
+     "account": "Assets:Bank:Giro",
+     "amount": -200.0,
+     "currency": "EUR"
+    }
+   ]
+  },
+  {
+   "id": "9702d151b460",
+   "date": "2026-06-03",
+   "type": "transaction",
+   "flag": "*",
+   "payee": "Hausverwaltung",
+   "text": "",
+   "postings": [
+    {
+     "account": "Expenses:Wohnen:Miete",
+     "amount": 950.0,
+     "currency": "EUR"
+    },
+    {
+     "account": "Assets:Bank:Giro",
+     "amount": -950.0,
+     "currency": "EUR"
+    }
+   ]
+  },
+  {
+   "id": "d0ffe4913f3a",
+   "date": "2026-06-12",
+   "type": "transaction",
+   "flag": "*",
+   "payee": "Supermarkt Nord",
+   "text": "",
+   "postings": [
+    {
+     "account": "Expenses:Lebensmittel",
+     "amount": 310.0,
+     "currency": "EUR"
+    },
+    {
+     "account": "Assets:Bank:Giro",
+     "amount": -310.0,
+     "currency": "EUR"
+    }
+   ]
+  },
+  {
+   "id": "fecf8e24ac43",
+   "date": "2026-06-20",
+   "type": "transaction",
+   "flag": "*",
+   "payee": "Stadtwerke",
+   "text": "",
+   "postings": [
+    {
+     "account": "Expenses:Wohnen:Energie:Strom",
+     "amount": 80.0,
+     "currency": "EUR"
+    },
+    {
+     "account": "Assets:Bank:Giro",
+     "amount": -80.0,
+     "currency": "EUR"
+    }
+   ]
+  },
+  {
+   "id": "3748af9139dd",
+   "date": "2026-06-28",
+   "type": "transaction",
+   "flag": "*",
+   "payee": "Arbeitgeber GmbH",
+   "text": "",
+   "postings": [
+    {
+     "account": "Income:Gehalt",
+     "amount": -2100.0,
+     "currency": "EUR"
+    },
+    {
+     "account": "Assets:Bank:Giro",
+     "amount": 2100.0,
+     "currency": "EUR"
+    }
+   ]
+  },
+  {
+   "id": "4d22328b1013",
+   "date": "2026-07-02",
+   "type": "transaction",
+   "flag": "*",
+   "payee": "Sparkonto",
+   "text": "",
+   "postings": [
+    {
+     "account": "Assets:Sparkonto",
+     "amount": 200.0,
+     "currency": "EUR"
+    },
+    {
+     "account": "Assets:Bank:Giro",
+     "amount": -200.0,
+     "currency": "EUR"
+    }
+   ]
+  },
+  {
+   "id": "d69b96408dd7",
+   "date": "2026-07-03",
+   "type": "transaction",
+   "flag": "*",
+   "payee": "Hausverwaltung",
+   "text": "",
+   "postings": [
+    {
+     "account": "Expenses:Wohnen:Miete",
+     "amount": 950.0,
+     "currency": "EUR"
+    },
+    {
+     "account": "Assets:Bank:Giro",
+     "amount": -950.0,
+     "currency": "EUR"
+    }
+   ]
+  },
+  {
+   "id": "ffdbb6fb4bcd",
+   "date": "2026-07-12",
+   "type": "transaction",
+   "flag": "*",
+   "payee": "Supermarkt Nord",
+   "text": "",
+   "postings": [
+    {
+     "account": "Expenses:Lebensmittel",
+     "amount": 310.0,
+     "currency": "EUR"
+    },
+    {
+     "account": "Assets:Bank:Giro",
+     "amount": -310.0,
+     "currency": "EUR"
+    }
+   ]
+  },
+  {
+   "id": "5493a4c0189c",
+   "date": "2026-07-20",
+   "type": "transaction",
+   "flag": "*",
+   "payee": "Stadtwerke",
+   "text": "",
+   "postings": [
+    {
+     "account": "Expenses:Wohnen:Energie:Strom",
+     "amount": 80.0,
+     "currency": "EUR"
+    },
+    {
+     "account": "Assets:Bank:Giro",
+     "amount": -80.0,
+     "currency": "EUR"
+    }
+   ]
+  },
+  {
+   "id": "9721da2e7694",
+   "date": "2026-07-28",
+   "type": "transaction",
+   "flag": "*",
+   "payee": "Arbeitgeber GmbH",
+   "text": "",
+   "postings": [
+    {
+     "account": "Income:Gehalt",
+     "amount": -2100.0,
+     "currency": "EUR"
+    },
+    {
+     "account": "Assets:Bank:Giro",
+     "amount": 2100.0,
+     "currency": "EUR"
+    }
+   ]
+  },
+  {
+   "id": "bb098820c829",
+   "date": "2026-08-02",
+   "type": "transaction",
+   "flag": "*",
+   "payee": "Sparkonto",
+   "text": "",
+   "postings": [
+    {
+     "account": "Assets:Sparkonto",
+     "amount": 200.0,
+     "currency": "EUR"
+    },
+    {
+     "account": "Assets:Bank:Giro",
+     "amount": -200.0,
+     "currency": "EUR"
+    }
+   ]
+  },
+  {
+   "id": "6bc0218278e7",
+   "date": "2026-08-03",
+   "type": "transaction",
+   "flag": "*",
+   "payee": "Hausverwaltung",
+   "text": "",
+   "postings": [
+    {
+     "account": "Expenses:Wohnen:Miete",
+     "amount": 950.0,
+     "currency": "EUR"
+    },
+    {
+     "account": "Assets:Bank:Giro",
+     "amount": -950.0,
+     "currency": "EUR"
+    }
+   ]
+  },
+  {
+   "id": "1148f82809ae",
+   "date": "2026-08-12",
+   "type": "transaction",
+   "flag": "*",
+   "payee": "Supermarkt Nord",
+   "text": "",
+   "postings": [
+    {
+     "account": "Expenses:Lebensmittel",
+     "amount": 310.0,
+     "currency": "EUR"
+    },
+    {
+     "account": "Assets:Bank:Giro",
+     "amount": -310.0,
+     "currency": "EUR"
+    }
+   ]
+  },
+  {
+   "id": "15665d4363f3",
+   "date": "2026-08-20",
+   "type": "transaction",
+   "flag": "*",
+   "payee": "Stadtwerke",
+   "text": "",
+   "postings": [
+    {
+     "account": "Expenses:Wohnen:Energie:Strom",
+     "amount": 80.0,
+     "currency": "EUR"
+    },
+    {
+     "account": "Assets:Bank:Giro",
+     "amount": -80.0,
+     "currency": "EUR"
+    }
+   ]
+  },
+  {
+   "id": "79811c01ea47",
+   "date": "2026-08-28",
+   "type": "transaction",
+   "flag": "*",
+   "payee": "Arbeitgeber GmbH",
+   "text": "",
+   "postings": [
+    {
+     "account": "Income:Gehalt",
+     "amount": -2100.0,
+     "currency": "EUR"
+    },
+    {
+     "account": "Assets:Bank:Giro",
+     "amount": 2100.0,
+     "currency": "EUR"
+    }
+   ]
+  },
+  {
+   "id": "71601b9b1862",
+   "date": "2026-09-02",
+   "type": "transaction",
+   "flag": "*",
+   "payee": "Sparkonto",
+   "text": "",
+   "postings": [
+    {
+     "account": "Assets:Sparkonto",
+     "amount": 200.0,
+     "currency": "EUR"
+    },
+    {
+     "account": "Assets:Bank:Giro",
+     "amount": -200.0,
+     "currency": "EUR"
+    }
+   ]
+  },
+  {
+   "id": "dfc5491d65a1",
+   "date": "2026-09-03",
+   "type": "transaction",
+   "flag": "*",
+   "payee": "Hausverwaltung",
+   "text": "",
+   "postings": [
+    {
+     "account": "Expenses:Wohnen:Miete",
+     "amount": 950.0,
+     "currency": "EUR"
+    },
+    {
+     "account": "Assets:Bank:Giro",
+     "amount": -950.0,
+     "currency": "EUR"
+    }
+   ]
+  },
+  {
+   "id": "6b19e7ec090b",
+   "date": "2026-09-12",
+   "type": "transaction",
+   "flag": "*",
+   "payee": "Supermarkt Nord",
+   "text": "",
+   "postings": [
+    {
+     "account": "Expenses:Lebensmittel",
+     "amount": 310.0,
+     "currency": "EUR"
+    },
+    {
+     "account": "Assets:Bank:Giro",
+     "amount": -310.0,
+     "currency": "EUR"
+    }
+   ]
+  },
+  {
+   "id": "6438a36ee2f1",
+   "date": "2026-09-20",
+   "type": "transaction",
+   "flag": "*",
+   "payee": "Stadtwerke",
+   "text": "",
+   "postings": [
+    {
+     "account": "Expenses:Wohnen:Energie:Strom",
+     "amount": 80.0,
+     "currency": "EUR"
+    },
+    {
+     "account": "Assets:Bank:Giro",
+     "amount": -80.0,
+     "currency": "EUR"
+    }
+   ]
+  },
+  {
+   "id": "c2c7bfba59c7",
+   "date": "2026-09-28",
+   "type": "transaction",
+   "flag": "*",
+   "payee": "Arbeitgeber GmbH",
+   "text": "",
+   "postings": [
+    {
+     "account": "Income:Gehalt",
+     "amount": -2100.0,
+     "currency": "EUR"
+    },
+    {
+     "account": "Assets:Bank:Giro",
+     "amount": 2100.0,
+     "currency": "EUR"
+    }
+   ]
+  },
+  {
+   "id": "0ece94dd446f",
+   "date": "2026-10-02",
+   "type": "transaction",
+   "flag": "*",
+   "payee": "Sparkonto",
+   "text": "",
+   "postings": [
+    {
+     "account": "Assets:Sparkonto",
+     "amount": 200.0,
+     "currency": "EUR"
+    },
+    {
+     "account": "Assets:Bank:Giro",
+     "amount": -200.0,
+     "currency": "EUR"
+    }
+   ]
+  },
+  {
+   "id": "2a171275344b",
+   "date": "2026-10-03",
+   "type": "transaction",
+   "flag": "*",
+   "payee": "Hausverwaltung",
+   "text": "",
+   "postings": [
+    {
+     "account": "Expenses:Wohnen:Miete",
+     "amount": 950.0,
+     "currency": "EUR"
+    },
+    {
+     "account": "Assets:Bank:Giro",
+     "amount": -950.0,
+     "currency": "EUR"
+    }
+   ]
+  },
+  {
+   "id": "0d11c9277c27",
+   "date": "2026-10-12",
+   "type": "transaction",
+   "flag": "*",
+   "payee": "Supermarkt Nord",
+   "text": "",
+   "postings": [
+    {
+     "account": "Expenses:Lebensmittel",
+     "amount": 310.0,
+     "currency": "EUR"
+    },
+    {
+     "account": "Assets:Bank:Giro",
+     "amount": -310.0,
+     "currency": "EUR"
+    }
+   ]
+  },
+  {
+   "id": "672bb526cf2a",
+   "date": "2026-10-17",
+   "type": "transaction",
+   "flag": "*",
+   "payee": "Supermarkt Nord",
+   "text": "",
+   "postings": [
+    {
+     "account": "Expenses:Lebensmittel",
+     "amount": 45.5,
+     "currency": "EUR"
+    },
+    {
+     "account": "Assets:Bank:Giro",
+     "amount": -45.5,
+     "currency": "EUR"
+    }
+   ]
+  },
+  {
+   "id": "933a36082043",
+   "date": "2026-10-20",
+   "type": "transaction",
+   "flag": "*",
+   "payee": "Stadtwerke",
+   "text": "",
+   "postings": [
+    {
+     "account": "Expenses:Wohnen:Energie:Strom",
+     "amount": 80.0,
+     "currency": "EUR"
+    },
+    {
+     "account": "Assets:Bank:Giro",
+     "amount": -80.0,
+     "currency": "EUR"
+    }
+   ]
+  },
+  {
+   "id": "94fca15f0daa",
+   "date": "2026-10-28",
+   "type": "transaction",
+   "flag": "*",
+   "payee": "Arbeitgeber GmbH",
+   "text": "",
+   "postings": [
+    {
+     "account": "Income:Gehalt",
+     "amount": -2100.0,
+     "currency": "EUR"
+    },
+    {
+     "account": "Assets:Bank:Giro",
+     "amount": 2100.0,
+     "currency": "EUR"
+    }
+   ]
+  },
+  {
+   "id": "a79e4bf9d8f4",
+   "date": "2026-11-02",
+   "type": "transaction",
+   "flag": "*",
+   "payee": "Sparkonto",
+   "text": "",
+   "postings": [
+    {
+     "account": "Assets:Sparkonto",
+     "amount": 200.0,
+     "currency": "EUR"
+    },
+    {
+     "account": "Assets:Bank:Giro",
+     "amount": -200.0,
+     "currency": "EUR"
+    }
+   ]
+  },
+  {
+   "id": "516273cb7d8d",
+   "date": "2026-11-03",
+   "type": "transaction",
+   "flag": "*",
+   "payee": "Hausverwaltung",
+   "text": "",
+   "postings": [
+    {
+     "account": "Expenses:Wohnen:Miete",
+     "amount": 950.0,
+     "currency": "EUR"
+    },
+    {
+     "account": "Assets:Bank:Giro",
+     "amount": -950.0,
+     "currency": "EUR"
+    }
+   ]
+  },
+  {
+   "id": "fad2a34790e9",
+   "date": "2026-11-12",
+   "type": "transaction",
+   "flag": "*",
+   "payee": "Supermarkt Nord",
+   "text": "",
+   "postings": [
+    {
+     "account": "Expenses:Lebensmittel",
+     "amount": 310.0,
+     "currency": "EUR"
+    },
+    {
+     "account": "Assets:Bank:Giro",
+     "amount": -310.0,
+     "currency": "EUR"
+    }
+   ]
+  },
+  {
+   "id": "9c67bd49039c",
+   "date": "2026-11-18",
+   "type": "transaction",
+   "flag": "*",
+   "payee": "Kino",
+   "text": "",
+   "postings": [
+    {
+     "account": "Expenses:Freizeit",
+     "amount": 24.0,
+     "currency": "EUR"
+    },
+    {
+     "account": "Assets:Bank:Giro",
+     "amount": -24.0,
+     "currency": "EUR"
+    }
+   ]
+  },
+  {
+   "id": "bfe508313e79",
+   "date": "2026-11-20",
+   "type": "transaction",
+   "flag": "*",
+   "payee": "Stadtwerke",
+   "text": "",
+   "postings": [
+    {
+     "account": "Expenses:Wohnen:Energie:Strom",
+     "amount": 80.0,
+     "currency": "EUR"
+    },
+    {
+     "account": "Assets:Bank:Giro",
+     "amount": -80.0,
+     "currency": "EUR"
+    }
+   ]
+  },
+  {
+   "id": "a06f6efe0bce",
+   "date": "2026-11-25",
+   "type": "transaction",
+   "flag": "*",
+   "payee": "Gasthaus",
+   "text": "",
+   "postings": [
+    {
+     "account": "Expenses:Freizeit",
+     "amount": 60.0,
+     "currency": "EUR"
+    },
+    {
+     "account": "Assets:Bank:Giro",
+     "amount": -60.0,
+     "currency": "EUR"
+    }
+   ]
+  }
+ ],
+ "events": [],
+ "accounts": [
+  {
+   "account": "Assets:Bank:Giro",
+   "type": "assets",
+   "open": "2024-01-01",
+   "close": null,
+   "balance": 14530.5,
+   "units": []
+  },
+  {
+   "account": "Assets:Sparkonto",
+   "type": "assets",
+   "open": "2024-01-01",
+   "close": null,
+   "balance": 2200.0,
+   "units": []
+  },
+  {
+   "account": "Expenses:Freizeit",
+   "type": "expenses",
+   "open": "2024-01-01",
+   "close": null,
+   "balance": 84.0,
+   "units": []
+  },
+  {
+   "account": "Expenses:Lebensmittel",
+   "type": "expenses",
+   "open": "2024-01-01",
+   "close": null,
+   "balance": 7055.5,
+   "units": []
+  },
+  {
+   "account": "Expenses:Reisen",
+   "type": "expenses",
+   "open": "2024-01-01",
+   "close": null,
+   "balance": 0.0,
+   "units": []
+  },
+  {
+   "account": "Expenses:Rounding",
+   "type": "expenses",
+   "open": "2024-01-01",
+   "close": null,
+   "balance": 0.0,
+   "units": []
+  },
+  {
+   "account": "Expenses:Wohnen:Energie:Strom",
+   "type": "expenses",
+   "open": "2024-01-01",
+   "close": null,
+   "balance": 880.0,
+   "units": []
+  },
+  {
+   "account": "Expenses:Wohnen:Miete",
+   "type": "expenses",
+   "open": "2024-01-01",
+   "close": null,
+   "balance": 21250.0,
+   "units": []
+  },
+  {
+   "account": "Income:Gehalt",
+   "type": "income",
+   "open": "2024-01-01",
+   "close": null,
+   "balance": -45000.0,
+   "units": []
+  }
+ ]
+}

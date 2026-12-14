@@ -3,6 +3,8 @@ import { screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { demoHousehold } from '../demo/haushalt';
 import type { BookEvent, ReportData } from '../report/types';
+import { BookDataProvider } from '../data/BookData';
+import { reportSource } from '../test/fakeSource';
 import { renderWithEui } from '../test/renderWithEui';
 import {
   countLine,
@@ -23,7 +25,11 @@ const demoData = (): ReportData => ({ books: [demoHousehold()], isDemo: true });
 
 async function renderPage(data: ReportData = demoData(), subPath?: string) {
   const onNavigate = vi.fn();
-  const view = renderWithEui(<EreignissePage subPath={subPath} load={() => Promise.resolve(data)} onNavigate={onNavigate} />);
+  const view = renderWithEui(
+    <BookDataProvider source={reportSource(data)}>
+      <EreignissePage subPath={subPath} onNavigate={onNavigate} />
+    </BookDataProvider>,
+  );
   await waitFor(() => expect(document.querySelector('.euiSkeletonRectangle')).toBeNull());
   return { ...view, onNavigate };
 }
@@ -119,7 +125,11 @@ describe('EreignissePage: timeline (PT-15)', () => {
   });
 
   it('shows a skeleton with a label while the data loads (ST-4)', () => {
-    renderWithEui(<EreignissePage load={() => new Promise(() => {})} />);
+    renderWithEui(
+      <BookDataProvider source={reportSource('pending')}>
+        <EreignissePage />
+      </BookDataProvider>,
+    );
     expect(screen.getByRole('heading', { name: 'Ereignisse', level: 1 })).toBeInTheDocument();
     expect(screen.getByLabelText('Ereignisse werden geladen')).toBeInTheDocument();
   });

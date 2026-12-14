@@ -90,15 +90,21 @@ Continue such a spec with these steps:
 1. Bring the spec branch up to date:
    `git fetch origin main <spec branch> && git checkout <spec branch> && git merge --no-edit origin/main`.
    If git reports a conflict, repair it, run step 7 to 9 of `develop` for the repair, and commit.
-   Push: `git push origin <spec branch>`.
-2. Run `tools/check.sh` until it passes (loop of the checks in [`afk.md`](afk.md)). Run the path
-   of the end user of each ticket once.
-3. Write the body with [`templates/spec-pr.md`](templates/spec-pr.md). Collect the assumptions,
+   A conflict in `plugin/mcp/beancount_mcp/webui/` needs no repair by hand: take one side, for
+   example `git checkout --theirs -- plugin/mcp/beancount_mcp/webui && git add plugin/mcp/beancount_mcp/webui`.
+   Item 2 builds the page again.
+2. Build the shipped page: `(cd plugin/ui && npm ci && npm run build:page)`. If
+   `git status --short plugin/mcp/beancount_mcp/webui` shows a change, commit the directory:
+   "Build the shipped page". The facts are in
+   [`plugin/ui/README.md`](../../../plugin/ui/README.md#the-shipped-page).
+3. Run `tools/check.sh --page` until it passes (loop of the checks in [`afk.md`](afk.md)). Run the
+   path of the end user of each ticket once. Push: `git push origin <spec branch>`.
+4. Write the body with [`templates/spec-pr.md`](templates/spec-pr.md). Collect the assumptions,
    the review findings and the open problems of each ticket PR.
-4. Open the PR, not as a draft:
+5. Open the PR, not as a draft:
    `gh api repos/OWNER/REPO/pulls -f title='<title of the spec>' -f head=<spec branch> -f base=main -F body=@<file>`.
-5. Comment the URL of the PR on the spec.
-6. Tell the developer, in the language of the developer: the URL, the list of tickets, the open
+6. Comment the URL of the PR on the spec.
+7. Tell the developer, in the language of the developer: the URL, the list of tickets, the open
    problems, and that the approval is a message in this session, for example "approved".
 
 ## Review (step 13)
@@ -106,6 +112,7 @@ Continue such a spec with these steps:
 1. Read the review comments of the developer: `gh api repos/OWNER/REPO/pulls/<n>/comments` and
    `gh api repos/OWNER/REPO/pulls/<n>/reviews`.
 2. Repair each comment on the spec branch. Run steps 7 to 9 of `develop` for each repair.
+   After a repair in `plugin/ui/`, build the shipped page again (step 12, item 2).
 3. Push. Answer each comment with what you changed.
 4. Tell the developer in this session that the repairs are on the spec PR.
 

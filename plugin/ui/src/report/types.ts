@@ -1,160 +1,103 @@
 // Types of the report data (PT-0): one book of a household for one year.
-// No EUI component (IM-1). The export of a local book writes the same shape (spec #73, Q6).
+// No EUI component (IM-1). The tool `report_book` gives the book: its Pydantic model is the one
+// source of the contract (ADR 0011, layer L2), and src/api/types.gen.ts has the generated types.
+// This file gives them the names of the report and keeps the types that the tool does not give.
 // The amounts are in euro. Only a posting of an entry has its own currency (F-6).
 // The texts of a book are data, not UI text of this package.
+import type {
+  ReportAccount,
+  ReportBook,
+  ReportCategory,
+  ReportEntry,
+  ReportEvent,
+  ReportNote,
+  ReportPosting,
+  ReportSchedule,
+  ReportTransaction,
+  ReportUnits,
+} from '../api/types.gen';
 
 /** `expense`: money that leaves the household. `income`: money that comes in. */
-export type CategoryKind = 'expense' | 'income';
+export type CategoryKind = ReportCategory['kind'];
 
 /** The group of a category in the year grid (plan of spec #73, section 3). */
-export type CategoryGroup = 'Einnahmen' | 'Fixkosten' | 'Variabel' | 'Sparen und Kredit';
+export type CategoryGroup = ReportCategory['group'];
 
-export interface Category {
-  /** The Beancount account, for example "Expenses:Wohnen:Miete". It is the key of the category. */
-  account: string;
-  /** The short name that the report shows (F-12), for example "Miete". */
-  label: string;
-  kind: CategoryKind;
-  group: CategoryGroup;
-  /** The budget of each month, Jänner to Dezember: 12 positive amounts. 0 means no budget. */
-  budget: number[];
-}
+/** One category: the account is its key, `label` is the short name that the report shows (F-12). */
+export type Category = ReportCategory;
 
-export interface Transaction {
-  /** ISO date "2026-11-18". */
-  date: string;
-  /** The account of the category. */
-  account: string;
-  payee: string;
-  /** A positive amount. The kind of the category gives the direction. A refund is negative. */
-  amount: number;
-}
+/** One posting on a category. The amount is positive; a refund is negative. */
+export type Transaction = ReportTransaction;
 
-/** A payment that comes back on a day of some months. */
-export interface Schedule {
-  account: string;
-  payee: string;
-  /** A positive amount. */
-  amount: number;
-  /** The day of the month, 1 to 31. */
-  day: number;
-  /** The months of the payment, 1 to 12. */
-  months: number[];
-  /** Only in this year: a single payment. */
-  year?: number;
-}
+/**
+ * A payment that comes back on a day of some months. `year` is set only for a single payment.
+ * The tool gives `year: null` for a payment of each year. In the page such a payment has no
+ * `year`: `bookOfResult()` (localBook.ts) removes the null.
+ */
+export type Schedule = Omit<ReportSchedule, 'year'> & { year?: number };
 
 /** The note of the user on the difference of one category in one month. */
-export interface Note {
-  account: string;
-  /** 1 to 12. */
-  month: number;
-  text: string;
-}
+export type Note = ReportNote;
 
 /** The type of an entry of the book. The data have no entry for `pad`, `custom`, `query`, `price` and `commodity`. */
-export type EntryType = 'transaction' | 'balance' | 'note' | 'document' | 'open' | 'close';
+export type EntryType = ReportEntry['type'];
 
 /** The flag of a transaction: `*` is complete, `!` is open. */
-export type EntryFlag = '*' | '!';
+export type EntryFlag = NonNullable<ReportEntry['flag']>;
 
-/** One account of an entry, and for a transaction or a balance check its amount. */
-export interface Posting {
-  /** The full Beancount account, for example "Expenses:Wohnen:Miete". Show its short name (F-12). */
-  account: string;
-  /**
-   * A transaction: the units of the posting, with the sign of the book. An asset or an expense
-   * that grows is positive. An income is negative. A balance check: the balance that the book
-   * must have. Not set for a note, a document, an opened and a closed account.
-   */
-  amount?: number;
-  /** The currency of the amount, for example "EUR", "USD" or "FONDS" (F-6). Set with `amount`. */
-  currency?: string;
-}
+/**
+ * One account of an entry, and for a transaction or a balance check its amount. The full account
+ * is for example "Expenses:Wohnen:Miete": show its short name (F-12).
+ * A transaction: `amount` is the units of the posting, with the sign of the book. An asset or an
+ * expense that grows is positive. An income is negative. A balance check: the balance that the
+ * book must have. Not set for a note, a document, an opened and a closed account. `currency` is
+ * set with `amount`, for example "EUR", "USD" or "FONDS" (F-6). The tool gives null for a value
+ * that is not set: `bookOfResult()` (localBook.ts) removes the null.
+ */
+export type Posting = Omit<ReportPosting, 'amount' | 'currency'> & { amount?: number; currency?: string };
 
-/** One entry of the book: a transaction, a balance check, a note, a document, an opened or a closed account. */
-export interface Entry {
-  /** The key of the entry in the book. Not empty. */
-  id: string;
-  /** ISO date "2026-11-18". */
-  date: string;
-  type: EntryType;
-  /** Only for a transaction. */
-  flag?: EntryFlag;
-  /** The payee of a transaction, else "". */
-  payee: string;
-  /** The narration of a transaction, the comment of a note, the file name of a document, else "". */
-  text: string;
-  /** A transaction: each posting. Each other type: exactly one posting with the account of the entry. */
-  postings: Posting[];
-}
+/**
+ * One entry of the book: a transaction, a balance check, a note, a document, an opened or a
+ * closed account. `flag` is set only for a transaction. `text` is the narration of a
+ * transaction, the comment of a note, the file name of a document, else "". A transaction has
+ * each posting. Each other type has exactly one posting with the account of the entry.
+ */
+export type Entry = Omit<ReportEntry, 'flag' | 'postings'> & { flag?: EntryFlag; postings: Posting[] };
 
 /** An `event` of the book, for example the type "Wohnort" with the description "Graz". */
-export interface BookEvent {
-  /** ISO date "2026-03-01". */
-  date: string;
-  type: string;
-  description: string;
-}
+export type BookEvent = ReportEvent;
 
 /**
  * The type of an account, from the first part of its name. The data have no Equity account.
  * The account token of the tree has its own names (`AccountType` in tree/accountToken.tsx).
  */
-export type BookAccountType = 'assets' | 'liabilities' | 'income' | 'expenses';
+export type BookAccountType = ReportAccount['type'];
 
 /** A number of units in a currency that is not the euro, for example 12 "FONDS" (F-6). */
-export interface Units {
-  amount: number;
-  currency: string;
-}
+export type Units = ReportUnits;
 
-/** One account of the book with its balance at the end of `today`. */
-export interface BookAccount {
-  /** The full Beancount account, for example "Assets:Bank:Girokonto". Show its short name (F-12). */
-  account: string;
-  type: BookAccountType;
-  /** ISO date of the `open` directive. */
-  open: string;
-  /** ISO date of the `close` directive, or `null` for an account that is open. */
-  close: string | null;
-  /**
-   * The balance at the end of `today` in euro, with the sign of the book (as a posting). A
-   * position in another currency counts at the last price of the book. `null` when a position
-   * has no price.
-   */
-  balance: number | null;
-  /** Each position that is not in euro. Empty for an account in euro only. */
-  units: Units[];
-}
+/**
+ * One account of the book with its balance at the end of `today`. Show the short name of the
+ * full account (F-12). `close` is `null` for an account that is open. `balance` is in euro, with
+ * the sign of the book (as a posting); it is `null` when a position has no price. `units` has
+ * each position that is not in euro.
+ */
+export type BookAccount = ReportAccount;
 
-export interface Book {
-  year: number;
-  /** ISO date of the last booked day. The transactions are complete up to this day. */
-  today: string;
-  /** The balance of the current account on 1 Jänner of `year`. */
-  openingBalance: number;
-  /** The overdraft limit of the current account: 0 or a negative amount. */
-  overdraftLimit: number;
-  categories: Category[];
-  transactions: Transaction[];
+/**
+ * The book of the page: the result of the tool `report_book` after `bookOfResult()`.
+ * `account` is the bank account. The file `local.json` and the demo household do not have it.
+ * `transactions` has the form of the report. `entries` has the data of the book: each entry of
+ * all years and all accounts, in the order of the dates. On one day, an opened account and a
+ * balance check are before the transactions: a balance check tells the balance at the start of
+ * its day. `accounts` has each account with an `open` directive, except Equity; the pages build
+ * the parents from the parts of the names.
+ */
+export type Book = Omit<ReportBook, 'account' | 'schedules' | 'entries'> & {
+  account?: string;
   schedules: Schedule[];
-  notes: Note[];
-  /**
-   * Each entry of the book, of all years and all accounts, in the order of the dates. On one
-   * day, an opened account and a balance check are before the transactions: a balance check
-   * tells the balance at the start of its day.
-   * `transactions` has the form of the report. `entries` has the data of the book.
-   */
   entries: Entry[];
-  /** Each event of the book, in the order of the dates. */
-  events: BookEvent[];
-  /**
-   * Each account of the book with an `open` directive, of all years, except Equity, in the order
-   * of the account names. The pages build the parents from the parts of the names.
-   */
-  accounts: BookAccount[];
-}
+};
 
 /** Why the page cannot read `local.json`, the export of a local book. */
 export interface LoadError {

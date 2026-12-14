@@ -3,8 +3,10 @@ import { act, fireEvent, screen, waitFor, within } from '@testing-library/react'
 import { EuiPageTemplate } from '@elastic/eui';
 import { demoHousehold } from '../demo/haushalt';
 import { MINUS, NBSP } from '../format';
-import { loadReportData } from '../report/loadBook';
+import { BookDataProvider } from '../data/BookData';
+import { demoReportBook } from '../data/demoSource';
 import type { Book, ReportData } from '../report/types';
+import { reportSource } from '../test/fakeSource';
 import { renderWithEui } from '../test/renderWithEui';
 import { JOURNAL_HASH, JournalPage } from './JournalPage';
 
@@ -21,26 +23,31 @@ const flyout = () => document.querySelector<HTMLElement>('.euiFlyout');
 const search = () => screen.getByRole('searchbox', { name: 'Einträge durchsuchen' });
 
 /** The page follows the hash, as inside the app. */
-function Routed({ load }: { load: () => Promise<ReportData> }) {
+function Routed() {
   const subPath = window.location.hash.startsWith(`${JOURNAL_HASH}/`)
     ? window.location.hash.slice(JOURNAL_HASH.length + 1)
     : window.location.hash.slice(JOURNAL_HASH.length) || undefined;
-  return <JournalPage subPath={subPath} load={load} />;
+  return <JournalPage subPath={subPath} />;
 }
 
 async function renderJournal(hash = JOURNAL_HASH, load: () => Promise<ReportData> = demoData) {
   window.location.hash = hash;
+  const source = reportSource(await load());
   const view = renderWithEui(
-    <EuiPageTemplate>
-      <Routed load={load} />
-    </EuiPageTemplate>,
+    <BookDataProvider source={source}>
+      <EuiPageTemplate>
+        <Routed />
+      </EuiPageTemplate>
+    </BookDataProvider>,
   );
   await waitFor(() => expect(screen.queryByRole('progressbar')).not.toBeInTheDocument());
   const rerender = () =>
     view.rerender(
-      <EuiPageTemplate>
-        <Routed load={load} />
-      </EuiPageTemplate>,
+      <BookDataProvider source={source}>
+        <EuiPageTemplate>
+          <Routed />
+        </EuiPageTemplate>
+      </BookDataProvider>,
     );
   return { ...view, rerender };
 }
@@ -86,9 +93,11 @@ describe('Page "Journal" (#konten/journal)', { timeout: 30000 }, () => {
   it('shows the skeleton "Einträge werden geladen" until the book is there (ST-4)', async () => {
     window.location.hash = JOURNAL_HASH;
     renderWithEui(
-      <EuiPageTemplate>
-        <JournalPage load={() => new Promise(() => undefined)} />
-      </EuiPageTemplate>,
+      <BookDataProvider source={reportSource('pending')}>
+        <EuiPageTemplate>
+          <JournalPage />
+        </EuiPageTemplate>
+      </BookDataProvider>,
     );
     expect(screen.getByRole('progressbar', { name: 'Einträge werden geladen' })).toBeInTheDocument();
   });
@@ -237,7 +246,8 @@ describe('Page "Journal" (#konten/journal)', { timeout: 30000 }, () => {
   });
 
   it('shows the error banner and the demo household for a local book that cannot be read (E-16)', async () => {
-    await renderJournal(JOURNAL_HASH, () => loadReportData(async () => '{'));
+    const answer = await demoReportBook(async () => '{');
+    await renderJournal(JOURNAL_HASH, async () => ({ books: [answer.book], isDemo: answer.isDemo, loadError: answer.loadError }));
     expect(screen.getByText('Das Buch kann nicht gelesen werden')).toBeInTheDocument();
     expect(screen.getByText(/Bis dahin zeigt das Journal das Testbuch\.$/)).toBeInTheDocument();
     expect(bodyRows()).toHaveLength(25);
