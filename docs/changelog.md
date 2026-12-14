@@ -55,6 +55,10 @@ The changes of the plugin that you can see, for each release. The newest release
   sein". Claude asks you which debts, by which month and where extra money can come from, and
   stores a proposal as a draft. See
   [Create a plan to pay off debts](guides/create-a-plan-to-pay-off-debts.md).
+- The page "Haushaltsbuch" shows the proposal of a draft below its chat: the month of the goal,
+  a chart of each debt for each month of the plan, and 3 tabs with your numbers of today next to
+  the proposal. If the goal is not reachable, a message names the month that you wanted and the
+  earliest month. See [The page in the browser](learn.md#the-page-in-the-browser).
 
 ### Changed
 

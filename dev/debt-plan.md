@@ -11,8 +11,8 @@ Q19). The inputs and the fields of the result are in the entry
 | Module | Content | Access to the book |
 | --- | --- | --- |
 | `plugin/mcp/beancount_mcp/debt_plan.py` | The pure functions `complete_months`, `usual_month`, `simulate` and `plan_debt_payoff`, and the Pydantic models of the result (`DebtPlan`). | None. It imports no module of the package and reads no file. A test checks its imports. |
-| `plugin/mcp/beancount_mcp/debt_plan_book.py` | `plan_payoff`: it reads the debts (`debts.list_debts`) and the booked amounts, checks the input of the tool and calls the pure functions. | Reads. It writes nothing. |
-| `plugin/mcp/beancount_mcp/server.py` | The MCP tool `plan_debt_payoff`. | Through `debt_plan_book`. |
+| `plugin/mcp/beancount_mcp/debt_plan_book.py` | `plan_payoff`: it reads the debts (`debts.list_debts`) and the booked amounts, checks the input of the tool and calls the pure functions. `usual`: the usual month alone, for the tool `usual_month` and the page of a draft. | Reads. It writes nothing. |
+| `plugin/mcp/beancount_mcp/server.py` | The MCP tools `plan_debt_payoff` and `usual_month`. | Through `debt_plan_book`. |
 
 `plans.read_book` uses `usual_month` and `complete_months` for the income of a usual month.
 So a plan of `plan_debt_payoff` passes the check of `save_plan_proposal`.
