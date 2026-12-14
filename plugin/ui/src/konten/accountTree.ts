@@ -1,0 +1,274 @@
+// The chart of accounts of the page "Kontenplan" (PT-14): pure functions from the list `accounts`
+// and the entries of the book to a tree of 2 groups, with the amount of each row and the amounts
+// of the entries of a selected row. No EUI component (IM-1).
+// Rules: spec #133 Q2 and Q19 (the group "Konten" with a sum, the group "Kategorien" without a
+// sum, "Einnahmen" and "Ausgaben" with sums, Equity hidden), Q10 (closed accounts hidden at first,
+// an account with a balance always shows; "Saldo" is the value in euro of the data, the units in a
+// second line), F-3 (the amounts of a category are positive; the amounts of an account have the
+// sign of the money that moves), F-6 (no conversion: only an amount in euro counts), F-12 (short
+// name), PG-8 (a sum only where it has a meaning), PG-16 (`null`: an empty amount cell).
+import { BOOK_CURRENCY } from '../format';
+import { isAccountOrBelow, shortName } from '../report/entries';
+import type { BookAccount, BookAccountType, Category, Entry, Units } from '../report/types';
+import type { AccountType } from '../tree/accountToken';
+
+/** The id of the group of the accounts of assets and liabilities. It is also its name. */
+export const ACCOUNTS_GROUP = 'Konten';
+/** The id of the group of the categories of income and expenses. It is also its name. */
+export const CATEGORIES_GROUP = 'Kategorien';
+
+/** The name of the first level of a category type (Q19): "Income" is "Einnahmen". */
+const CATEGORY_ROOT_NAME: Partial<Record<BookAccountType, string>> = { income: 'Einnahmen', expenses: 'Ausgaben' };
+
+/** The type of the token of each account type. */
+const TOKEN_TYPE: Record<BookAccountType, AccountType> = {
+  assets: 'asset',
+  liabilities: 'liability',
+  income: 'income',
+  expenses: 'expense',
+};
+
+/** One row of the chart of accounts. */
+export interface AccountNode {
+  /** The full account ("Assets:Bank:Giro"), or the id of a group ("Konten"). */
+  id: string;
+  /** The short name (F-12). */
+  name: string;
+  /** `true` for the 2 groups "Konten" and "Kategorien". */
+  isGroup: boolean;
+  /** `true` for a category (income, expenses) and for the group "Kategorien". */
+  isCategory: boolean;
+  /** The type of the token. Not set for a group. */
+  tokenType?: AccountType;
+  /**
+   * An account: its balance in euro and the balances of the accounts below it, with the sign of
+   * the book. A category: the sum of the running year, positive for the usual direction (F-3).
+   * `null`: no amount (the group "Kategorien", or a position without a price).
+   */
+  amount: number | null;
+  /** The positions that are not in euro, of the row and of the rows below it. */
+  units: Units[];
+  /** `true`: the book has a `close` directive for this account. */
+  closed: boolean;
+  /** `true`: the book has an `open` directive for this account. `false` for a part of a name and for a group. */
+  hasAccount: boolean;
+  /** The accounts whose entries belong to the row: the row itself, or the first levels of a group. */
+  scope: string[];
+  children: AccountNode[];
+}
+
+const toCents = (value: number): number => Math.round(value * 100) / 100 + 0;
+
+/** The sum of the amounts in euro of the transactions of a year up to `today`, below `account`. */
+function yearSum(entries: readonly Entry[], account: string, year: string, today: string): number {
+  let total = 0;
+  for (const entry of entries) {
+    if (entry.type !== 'transaction' || !entry.date.startsWith(year) || entry.date > today) continue;
+    for (const posting of entry.postings) {
+      if ((posting.currency ?? BOOK_CURRENCY) !== BOOK_CURRENCY || posting.amount === undefined) continue;
+      if (isAccountOrBelow(posting.account, account)) total += posting.amount;
+    }
+  }
+  return total;
+}
+
+/** The positions of several rows, one for each currency, without a position of 0. */
+function addUnits(lists: Units[][]): Units[] {
+  const sums = new Map<string, number>();
+  for (const units of lists) for (const unit of units) sums.set(unit.currency, (sums.get(unit.currency) ?? 0) + unit.amount);
+  return [...sums]
+    .filter(([, amount]) => Math.round(amount * 1e6) !== 0)
+    .sort(([a], [b]) => a.localeCompare(b))
+    .map(([currency, amount]) => ({ amount: Math.round(amount * 1e6) / 1e6, currency }));
+}
+
+interface PathNode {
+  path: string;
+  type: BookAccountType;
+  account?: BookAccount;
+  children: Map<string, PathNode>;
+}
+
+/** The accounts as a tree of their names. A part of a name without an account is a parent row. */
+function pathTree(accounts: readonly BookAccount[]): Map<string, PathNode> {
+  const roots = new Map<string, PathNode>();
+  // The order of the account names, also when the data have another order.
+  for (const account of [...accounts].sort((a, b) => (a.account < b.account ? -1 : a.account > b.account ? 1 : 0))) {
+    const parts = account.account.split(':');
+    let level = roots;
+    let node: PathNode | undefined;
+    parts.forEach((_part, index) => {
+      const path = parts.slice(0, index + 1).join(':');
+      node = level.get(path);
+      if (!node) {
+        node = { path, type: account.type, children: new Map() };
+        level.set(path, node);
+      }
+      level = node.children;
+    });
+    node!.account = account;
+  }
+  return roots;
+}
+
+export interface AccountTreeInput {
+  accounts: readonly BookAccount[];
+  entries: readonly Entry[];
+  categories?: readonly Category[];
+  /** The ISO date of the last booked day: the date of the balances. */
+  today: string;
+}
+
+/**
+ * The 2 groups of the chart of accounts (Q2, Q19). "Konten": the accounts of assets, then of
+ * liabilities, below their first level, with the sum of the balances. "Kategorien": "Einnahmen"
+ * and "Ausgaben", each with the sum of the running year; the group has no sum. A group without a
+ * row is not in the result. The rows of one level are in the order of the account names.
+ */
+export function accountTree({ accounts, entries, categories = [], today }: AccountTreeInput): AccountNode[] {
+  const year = today.slice(0, 4);
+  const toNode = (path: PathNode): AccountNode => {
+    const children = [...path.children.values()].map(toNode);
+    const isCategory = path.type === 'income' || path.type === 'expenses';
+    const ownUnits = path.account?.units ?? [];
+    let amount: number | null;
+    if (isCategory) {
+      const sum = yearSum(entries, path.path, year, today);
+      amount = toCents(path.type === 'income' ? -sum : sum);
+    } else {
+      // An unknown balance makes the sum unknown: a sum without it would be wrong.
+      const own = path.account ? path.account.balance : 0;
+      const parts = [own, ...children.map((child) => child.amount)];
+      amount = parts.some((part) => part === null) ? null : toCents(parts.reduce<number>((total, part) => total + (part ?? 0), 0));
+    }
+    const isRoot = !path.path.includes(':');
+    const name = isRoot && CATEGORY_ROOT_NAME[path.type]
+      ? CATEGORY_ROOT_NAME[path.type]!
+      : isCategory
+        ? shortName(path.path, categories)
+        : shortName(path.path);
+    return {
+      id: path.path,
+      name,
+      isGroup: false,
+      isCategory,
+      tokenType: TOKEN_TYPE[path.type],
+      amount,
+      units: addUnits([ownUnits, ...children.map((child) => child.units)]),
+      closed: path.account?.close != null,
+      hasAccount: path.account !== undefined,
+      scope: [path.path],
+      children,
+    };
+  };
+
+  const roots = [...pathTree(accounts).values()];
+  const ofType = (...types: BookAccountType[]) =>
+    types.flatMap((type) => roots.filter((root) => root.type === type)).map(toNode);
+  // The first level of assets and liabilities has no row: its children are the rows of "Konten".
+  const accountRoots = ofType('assets', 'liabilities');
+  const accountRows = accountRoots.flatMap((root) => root.children);
+  const categoryRows = ofType('income', 'expenses');
+
+  const groups: AccountNode[] = [];
+  if (accountRows.length > 0) {
+    const amounts = accountRoots.map((root) => root.amount);
+    groups.push({
+      id: ACCOUNTS_GROUP,
+      name: ACCOUNTS_GROUP,
+      isGroup: true,
+      isCategory: false,
+      amount: amounts.some((amount) => amount === null) ? null : toCents(amounts.reduce<number>((total, amount) => total + (amount ?? 0), 0)),
+      units: addUnits(accountRoots.map((root) => root.units)),
+      closed: false,
+      hasAccount: false,
+      scope: accountRoots.map((root) => root.id),
+      children: accountRows,
+    });
+  }
+  if (categoryRows.length > 0) {
+    groups.push({
+      id: CATEGORIES_GROUP,
+      name: CATEGORIES_GROUP,
+      isGroup: true,
+      isCategory: true,
+      // Q19: a sum of income and expenses has no meaning (PG-8).
+      amount: null,
+      units: [],
+      closed: false,
+      hasAccount: false,
+      scope: categoryRows.map((row) => row.id),
+      children: categoryRows,
+    });
+  }
+  return groups;
+}
+
+/** The row with the id `id`, or `undefined`. */
+export function findNode(nodes: readonly AccountNode[], id: string): AccountNode | undefined {
+  for (const node of nodes) {
+    if (node.id === id) return node;
+    const found = findNode(node.children, id);
+    if (found) return found;
+  }
+  return undefined;
+}
+
+/** `true`: a closed account shows also without the filter (Q10). */
+function hasBalance(node: AccountNode): boolean {
+  return (node.amount !== null && node.amount !== 0) || node.units.length > 0;
+}
+
+/**
+ * The rows that show. A closed account without a balance shows only with `showClosed`, or when it
+ * is the row `keepId` or above it (Q10). A row without an account of its own (a group, or a part
+ * of the names) shows only while a row below it shows.
+ */
+export function shownTree(nodes: readonly AccountNode[], showClosed: boolean, keepId?: string): AccountNode[] {
+  return nodes.flatMap((node) => {
+    const children = shownTree(node.children, showClosed, keepId);
+    const kept = keepId !== undefined && isAccountOrBelow(keepId, node.id);
+    if (node.closed && !showClosed && !hasBalance(node) && !kept && children.length === 0) return [];
+    if (!node.hasAccount && node.children.length > 0 && children.length === 0) return [];
+    return [{ ...node, children }];
+  });
+}
+
+/** The number of rows below the groups: the count line (TB-2). */
+export function countRows(nodes: readonly AccountNode[], isGroupLevel = true): number {
+  return nodes.reduce((count, node) => count + (isGroupLevel ? 0 : 1) + countRows(node.children, false), 0);
+}
+
+/** `true` when the tree has a closed account. */
+export function hasClosed(nodes: readonly AccountNode[]): boolean {
+  return nodes.some((node) => node.closed || hasClosed(node.children));
+}
+
+/** The entries of a row: each entry with a posting of an account of its scope, or below it. */
+export function entriesOfNode(entries: readonly Entry[], node: AccountNode): Entry[] {
+  return entries.filter((entry) =>
+    entry.postings.some((posting) => node.scope.some((account) => isAccountOrBelow(posting.account, account))),
+  );
+}
+
+/**
+ * The amount of a transaction in the entries of a row, or `undefined` for the amount of the
+ * journal (`transactionAmount`).
+ * - A row of an account: the change of the row in euro. Money that leaves is negative (F-3).
+ * - A row of a category: the amount of the row in euro, positive for the usual direction (F-3).
+ * - A group: `undefined`. The group mixes the accounts, so the amount of the journal fits.
+ * `null`: the transaction has no posting in euro in the row (F-6, PG-16).
+ */
+export function amountInNode(entry: Entry, node: AccountNode): number | null | undefined {
+  if (node.isGroup) return undefined;
+  if (entry.type !== 'transaction') return null;
+  const postings = entry.postings.filter(
+    (posting) =>
+      (posting.currency ?? BOOK_CURRENCY) === BOOK_CURRENCY &&
+      posting.amount !== undefined &&
+      node.scope.some((account) => isAccountOrBelow(posting.account, account)),
+  );
+  if (postings.length === 0) return null;
+  const sum = postings.reduce((total, posting) => total + (posting.amount ?? 0), 0);
+  return toCents(node.tokenType === 'income' ? -sum : sum);
+}

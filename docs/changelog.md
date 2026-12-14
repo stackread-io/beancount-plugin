@@ -27,8 +27,8 @@ The changes of the plugin that you can see, for each release. The newest release
 - The guide [Try the plugin with a Testbuch](guides/try-the-plugin-with-a-testbuch.md): try
   the commands on example data, then go back to your own book.
 - The page "Haushaltsbuch": [`/beancount:report`](reference/commands/report.md) opens your book
-  in the browser, with the report "Jahresbericht", the list of all entries "Journal", the events
-  "Ereignisse" and the list "Regeln". The page stays
+  in the browser, with the report "Jahresbericht", the accounts with their balances "Kontenplan",
+  the list of all entries "Journal", the events "Ereignisse" and the list "Regeln". The page stays
   current while the Claude desktop app runs. See
   [The page in the browser](learn.md#the-page-in-the-browser).
 

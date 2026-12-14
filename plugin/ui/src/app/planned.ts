@@ -40,12 +40,6 @@ export const plannedPages: Readonly<Record<string, PlannedPageConfig>> = {
     ],
     reportHash: '#bericht/prognose',
   },
-  '#konten/kontenplan': {
-    sentences: [
-      ['Diese Seite zeigt alle Konten mit ihrem Saldo.'],
-      ['Bis dahin zeigst du die Konten im Chat mit ', { command: '/beancount:status' }, ' an.'],
-    ],
-  },
   '#plan/neu': {
     sentences: [
       ['Auf dieser Seite legst du einen Plan für ein Ziel an.'],
