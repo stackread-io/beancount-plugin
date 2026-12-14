@@ -771,7 +771,9 @@ Deletes one draft of a plan, with its chat and its proposal. Claude asks you fir
 
 The tool also deletes each task for Claude of the draft. The book and each other draft do not
 change. [`revert`](#revert) does not bring a deleted draft
-back, because the history does not save a draft. Error: the book has no draft with this `id`.
+back, because the history does not save a draft. Returns JSON with the fields `id` and `name` of
+the deleted draft and `result`, one line of text for you. Error: the book has no draft with this
+`id`.
 
 Concept: [Location of your data](../learn.md#location-of-your-data)
 
@@ -969,6 +971,8 @@ plan. `message` is one line of text for you. `plan` has these fields:
 | `reachable` | `false`: the numbers do not reach the goal by the month that you wanted. |
 | `currency` | The currency of the amounts. |
 | `amounts` | For each account, the budget of each month from `first_month`. |
+| `commit` | The id of the commit of the approval. Give it to [`revert`](#revert) to undo the approval. `null` if the history does not show it. |
+| `wanted_month`, `payment`, `interest_total`, `debts` | For a plan to pay off debts: the month that you wanted, the monthly payment, the sum of the interest and the path of each debt. `null` if the plugin did not keep a copy of the proposal. |
 
 Concept: [The book](../learn.md#the-book)
 
@@ -1058,7 +1062,8 @@ Reverts a commit with a new commit. The old commit stays in the history.
 | `commit` | The id of the commit. | Required |
 
 After the revert, the plugin checks the book with `bean-check`. If the book is not valid, the
-plugin cancels the revert. Returns the id of the new commit. Errors: an unknown commit; a revert
+plugin cancels the revert. Returns JSON with the fields `reverted` (the commit that you gave),
+`commit` (the id of the new commit) and `message` (one line of text for you). Errors: an unknown commit; a revert
 with a conflict (the plugin cancels it); the book is not valid after the revert. After an error,
 the book does not change.
 
@@ -1066,9 +1071,12 @@ Concept: [Git history and undo](../learn.md#git-history-and-undo)
 
 ## `open_ui`
 
-Opens the page "Haushaltsbuch" in the browser of your computer. The page only reads the book.
-In the section "Plan", it stores your messages for Claude with
-[`request_claude_task`](#request_claude_task).
+Opens the page "Haushaltsbuch" in the browser of your computer. The page reads the book. In the
+section "Plan", it stores your messages for Claude with
+[`request_claude_task`](#request_claude_task). It also approves a draft with
+[`approve_plan`](#approve_plan), undoes an approval with [`revert`](#revert) and deletes a draft
+with [`delete_plan_draft`](#delete_plan_draft). The page asks you before each of these changes,
+or shows the undo after it.
 
 No parameters.
 

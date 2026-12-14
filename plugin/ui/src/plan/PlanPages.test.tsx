@@ -41,9 +41,11 @@ afterEach(() => {
 });
 
 describe('addresses of the section "Plan"', () => {
-  it('knows "neu" and "entwurf/<id>", also with a query (PG-15)', () => {
-    expect(['neu', 'neu?x=1', 'entwurf/e1', 'entwurf/e1?x=1'].map(isPlanPath)).toEqual([true, true, true, true]);
-    expect([undefined, '', 'xyz', 'aktiv', 'entwurf', 'entwurf/', 'entwurf/e1/x', 'neu/x'].map(isPlanPath)).toEqual(
+  it('knows "neu", "aktiv" and "entwurf/<id>", also with a query (PG-15)', () => {
+    expect(['neu', 'neu?x=1', 'aktiv', 'aktiv?ansicht=monate', 'entwurf/e1', 'entwurf/e1?x=1'].map(isPlanPath)).toEqual(
+      Array(6).fill(true),
+    );
+    expect([undefined, '', 'xyz', 'aktiv/x', 'entwurf', 'entwurf/', 'entwurf/e1/x', 'neu/x'].map(isPlanPath)).toEqual(
       Array(8).fill(false),
     );
     expect(draftHash('e 1')).toBe('#plan/entwurf/e%201');

@@ -16,6 +16,7 @@ import json
 import os
 import subprocess
 import sys
+from datetime import date
 from pathlib import Path
 from urllib.parse import urlsplit
 
@@ -46,9 +47,17 @@ HTTP_TOOL_ARGUMENTS: dict[str, dict] = {
     "usual_month": {},
     "list_debts": {},
     "account_balances": {},
+    # Only the preview: the call without a preview_id writes nothing.
+    "approve_plan": {"draft_id": "<the id of a draft with a proposal>"},
+    "revert": {"commit": "<the commit of an approval that the test makes>"},
+    "delete_plan_draft": {"draft_id": "<the id of the draft that the test makes>"},
 }
 # The tools of HTTP_TOOLS that write. Each other tool of the list reads only.
-HTTP_WRITE_TOOLS = {"request_claude_task"}
+HTTP_WRITE_TOOLS = {"request_claude_task", "approve_plan", "revert", "delete_plan_draft"}
+# The write tools that change or delete data. The page asks the end user before each one: the
+# page of a draft is the preview of the approval, a dialog confirms the delete of a draft, and the
+# undo of an approval is the action of the end user (CR-11, FL-1, FL-6; ticket #192).
+HTTP_DESTRUCTIVE_TOOLS = {"approve_plan", "revert", "delete_plan_draft"}
 
 
 @pytest.fixture
@@ -269,12 +278,41 @@ def test_each_http_tool_has_arguments(server):
         "Add the arguments of each tool of HTTP_TOOLS to HTTP_TOOL_ARGUMENTS.")
 
 
+def next_month(today: date) -> str:
+    return f"{today.year + 1}-01" if today.month == 12 else f"{today.year}-{today.month + 1:02d}"
+
+
+def proposal_draft(server) -> str:
+    """A draft with a proposal on the Testbuch: the smallest expense of a usual month, next month."""
+    usual = server.usual_month()
+    category = min((c for c in usual.categories if c.kind == "expense"), key=lambda c: c.amount)
+    month = next_month(date.today())
+    server.save_plan_proposal({
+        "goal_kind": "sparen", "goal_text": "Ich will weniger ausgeben.",
+        "first_month": month, "goal_month": month, "reachable": True,
+        "amounts": {category.account: {month: str(category.amount)}},
+    }, "Der Vorschlag.", name="Weniger ausgeben")
+    (draft,) = server.list_plan_drafts().drafts
+    return draft.id
+
+
+def approved_plan(server) -> str:
+    """Approve a draft with the tools of the chat. Gives the commit of the approval."""
+    draft_id = proposal_draft(server)
+    preview = server.approve_plan(draft_id)
+    return server.approve_plan(draft_id, preview.preview_id).commit
+
+
 @pytest.mark.parametrize("name", sorted(HTTP_TOOL_ARGUMENTS))
 def test_an_http_tool_gives_a_structured_result(server, testbuch, page, name):
     arguments = dict(HTTP_TOOL_ARGUMENTS[name])
-    if "draft_id" in arguments:  # the id of a draft is random: the test makes a draft
+    if name == "approve_plan":
+        arguments["draft_id"] = proposal_draft(server)
+    elif "draft_id" in arguments:  # the id of a draft is random: the test makes a draft
         arguments["draft_id"] = server.request_claude_task(
             "plan", "Ich will in 2 Jahren schuldenfrei sein.").draft_id
+    if "commit" in arguments:
+        arguments["commit"] = approved_plan(server)
 
     async def scenario(ui, client):
         cookie = await session_cookie(ui, client)
@@ -312,8 +350,9 @@ def test_each_http_tool_reads_only_or_is_a_known_write_tool(server):
     writes = {tool.__name__ for tool in server.HTTP_TOOLS
               if not registered[tool.__name__].annotations.readOnlyHint}
     assert writes == HTTP_WRITE_TOOLS == {tool.__name__ for tool in server.HTTP_WRITE_TOOLS}
-    for name in writes:  # no tool of the page deletes or overwrites data
-        assert registered[name].annotations.destructiveHint is False, name
+    destructive = {name for name in writes if registered[name].annotations.destructiveHint}
+    # A new tool of the page that deletes or overwrites data needs a confirmation in the page.
+    assert destructive == HTTP_DESTRUCTIVE_TOOLS
 
 
 # ------------------------------------------------------------- XSRF and write tools ---
@@ -410,6 +449,46 @@ def test_a_write_of_the_page_stores_a_draft_that_waits_and_its_task(server, test
     # The page reads the prompt of the open task of a draft for "Chat öffnen".
     assert [t["draft_id"] for t in tasks] == [draft.id, draft.id]
     assert tasks[0]["prompt"] == task["prompt"] and "/beancount:inbox" in task["prompt"]
+
+
+def test_the_page_approves_a_draft_undoes_the_approval_and_deletes_a_draft(server, testbuch, page):
+    """The end of the flow of spec #134 over HTTP (ticket #192)."""
+    draft_id = proposal_draft(server)
+    head = gitbook.head(testbuch)
+
+    async def scenario(ui, client):
+        headers = {**MCP_HEADERS, **await session_cookie(ui, client), "Origin": ui.origin}
+
+        async def tool(name, arguments):
+            answer = await client.post("/mcp", json=call(name, arguments), headers=headers)
+            assert answer.status_code == 200
+            result = answer.json()["result"]
+            assert not result.get("isError"), result
+            return result["structuredContent"]
+
+        preview = await tool("approve_plan", {"draft_id": draft_id})
+        written = await tool("approve_plan", {"draft_id": draft_id, "preview_id": preview["preview_id"]})
+        active = await tool("active_plan", {})
+        drafts = await tool("list_plan_drafts", {})
+        await tool("revert", {"commit": active["plan"]["commit"]})
+        after_undo = await tool("active_plan", {})
+        other = server.request_claude_task("plan", GOAL).draft_id
+        before_delete = gitbook.head(testbuch)
+        await tool("delete_plan_draft", {"draft_id": other})
+        return preview, written, active, drafts, after_undo, before_delete
+
+    preview, written, active, drafts, after_undo, before_delete = serve(
+        server.HTTP_TOOLS, page, scenario)
+    assert preview["written"] is False and written["written"] is True
+    assert active["plan"]["name"] == "Weniger ausgeben"
+    assert active["plan"]["commit"] == written["commit"]
+    assert drafts == {"drafts": []}
+    assert after_undo["plan"] is None
+    # The revert gives back the files of the book before the approval.
+    assert gitbook.is_clean(testbuch) and gitbook.head(testbuch) != head
+    # The delete of a draft changes only the working state: no new commit.
+    assert gitbook.head(testbuch) == before_delete
+    assert server.list_plan_drafts().drafts == []
 
 
 # --------------------------------------------------------------------- book_version ---

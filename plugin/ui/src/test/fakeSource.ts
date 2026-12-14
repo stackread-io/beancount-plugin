@@ -4,15 +4,20 @@ import { demoBalances, demoDebts, demoUsualMonth } from '../demo/plan';
 import {
   ToolError,
   type AccountBalances,
+  type ActivePlan,
+  type ActivePlanResult,
   type BookVersion,
   type ClaudeTask,
   type ClaudeTasks,
   type DebtList,
   type DataSource,
+  type DeletedDraft,
+  type PlanApproval,
   type PlanDraft,
   type PlanDrafts,
   type PostingEntry,
   type ReportBookAnswer,
+  type Reverted,
   type RuleList,
   type ToolErrorKind,
   type TransactionEntry,
@@ -103,6 +108,12 @@ export class FakeSource implements DataSource {
   usualAnswer: UsualMonth | ToolErrorKind = demoUsualMonth();
   debtsAnswer: DebtList | ToolErrorKind = demoDebts();
   balancesAnswer: AccountBalances | ToolErrorKind = demoBalances();
+  /** The answer of `activePlan`, or the kind of its error. `approvePlan` and `revert` change it. */
+  activeAnswer: ActivePlanResult | ToolErrorKind = { plan: null, message: 'Kein Plan aktiv.' };
+  /** Set: `approvePlan`, `revert` and `deleteDraft` fail with this kind of error and change nothing. */
+  writeError: ToolErrorKind | null = null;
+  /** Each call of a write of a plan in its order, also a call that failed: "approve e1", "revert c1", "delete e1". */
+  writes: string[] = [];
   /** The saving accounts of the last call of `usualMonth`. */
   savingAccounts: string[] = [];
   calls = {
@@ -189,6 +200,63 @@ export class FakeSource implements DataSource {
     this.tasksAnswer = { tasks: [...tasks, task] };
     this.setDrafts([...drafts.filter((item) => item !== old), draft], `after-${task.id}`);
     return Promise.resolve(task);
+  }
+
+  activePlan(): Promise<ActivePlanResult> {
+    return FakeSource.answer(this.activeAnswer);
+  }
+
+  private drafts(): PlanDraft[] {
+    return typeof this.draftsAnswer === 'string' ? [] : this.draftsAnswer.drafts;
+  }
+
+  /** As the tool: the proposal of the draft becomes the active plan, and the draft is gone. */
+  approvePlan(draftId: string): Promise<PlanApproval> {
+    this.writes.push(`approve ${draftId}`);
+    if (this.writeError) return FakeSource.answer<PlanApproval>(this.writeError);
+    const draft = this.drafts().find((item) => item.id === draftId);
+    if (!draft?.proposal) return FakeSource.answer<PlanApproval>('tool');
+    const commit = `c${this.writes.length}`;
+    const plan: ActivePlan = { ...draft.proposal, name: draft.name, approved: '2026-12-13', currency: 'EUR', commit };
+    this.activeAnswer = { plan, message: `Aktiver Plan: „${draft.name}“.` };
+    this.setDrafts(this.drafts().filter((item) => item !== draft), `after-${commit}`);
+    this.setVersion(`book-${commit}`);
+    return Promise.resolve({
+      written: true,
+      message: 'Plan freigegeben.',
+      preview_id: null,
+      draft_id: draft.id,
+      name: draft.name,
+      first_month: plan.first_month,
+      last_month: plan.goal_month,
+      goal_month: plan.goal_month,
+      categories: 1,
+      accounts: 0,
+      months: 1,
+      replaces: null,
+      commit,
+    });
+  }
+
+  /** As the tool: a revert of the commit of the active plan leaves the book without a plan. */
+  revert(commit: string): Promise<Reverted> {
+    this.writes.push(`revert ${commit}`);
+    if (this.writeError) return FakeSource.answer<Reverted>(this.writeError);
+    if (typeof this.activeAnswer !== 'string' && this.activeAnswer.plan?.commit === commit) {
+      this.activeAnswer = { plan: null, message: 'Kein Plan aktiv.' };
+    }
+    this.setVersion(`book-undo-${commit}`);
+    return Promise.resolve({ reverted: commit, commit: `undo-${commit}`, message: `Reverted ${commit}` });
+  }
+
+  /** As the tool: the draft is gone, and the book does not change. */
+  deleteDraft(draftId: string): Promise<DeletedDraft> {
+    this.writes.push(`delete ${draftId}`);
+    if (this.writeError) return FakeSource.answer<DeletedDraft>(this.writeError);
+    const draft = this.drafts().find((item) => item.id === draftId);
+    if (!draft) return FakeSource.answer<DeletedDraft>('tool');
+    this.setDrafts(this.drafts().filter((item) => item !== draft), `after-delete-${draftId}`);
+    return Promise.resolve({ id: draft.id, name: draft.name, result: `Entwurf „${draft.name}“ gelöscht.` });
   }
 
   rules(): Promise<RuleList> {

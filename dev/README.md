@@ -185,9 +185,12 @@ Most tools of the list read only. To add a tool that writes:
 1. Add the tool to `HTTP_TOOLS` and to `HTTP_WRITE_TOOLS` of `server.py`, and its name to
    `HTTP_WRITE_TOOLS` of `tests/test_webui.py`. The test
    `test_each_http_tool_reads_only_or_is_a_known_write_tool` fails without the two entries.
-2. Do not give the tool the annotation `destructive`. A tool that changes the book follows I4 of
+2. A tool that changes the book follows I4 of
    [ADR 0011](adr/0011-browser-ui-on-the-mcp-server.md): the page shows a preview or asks for a
-   confirmation before the call (CR-11), and the result has the commit for the undo (FL-1).
+   confirmation before the call (CR-11), and the result has the commit for the undo (FL-1). A tool
+   with the annotation `destructive` (`approve_plan`, `revert`, `delete_plan_draft`) also goes into
+   `HTTP_DESTRUCTIVE_TOOLS` of `tests/test_webui.py`. Give it to the page only with a confirmation
+   or an undo in the page.
 3. Add a test that proves: without the XSRF value, the server refuses the call and nothing
    changes. The model is `test_a_write_without_the_xsrf_value_is_refused_and_stores_no_task`.
 4. In the page, add a method to `DataSource` and call it with `useBookWrite()`

@@ -41,6 +41,16 @@ export interface ActivePlan {
   currency: string;
   /** The budget of each account and month, from first_month. */
   amounts: Record<string, Record<string, (number | string)>>;
+  /** The commit of the approval. `revert` of it is the undo. null: the history of the book does not have it. */
+  commit: string | null;
+  /** The month of the goal that the end user wanted. */
+  wanted_month: string | null;
+  /** A debt plan: the sum of the debt payments of a month. */
+  payment: number | string | null;
+  /** A debt plan: the interest of all debts until the goal. */
+  interest_total: number | string | null;
+  /** A debt plan: each debt with its balance for each month of the plan, as the approved proposal had it. null: the working state does not have the proposal. */
+  debts: Array<DebtPath> | null;
 }
 
 /** The active plan of a book, or none. */
@@ -166,6 +176,14 @@ export interface DebtText {
   minimum_payment: string;
 }
 
+/** The result of the tool `delete_plan_draft`. */
+export interface DeletedDraft {
+  id: string;
+  name: string;
+  /** One German line for the user. */
+  result: string;
+}
+
 /** One message of the chat of a draft. */
 export interface Message {
   /** "du": the end user. "claude": Claude. */
@@ -175,6 +193,34 @@ export interface Message {
   text: string;
   /** The answers of a question of Claude, the recommended answer first. */
   answers: Array<string> | null;
+}
+
+/** The preview of an approval (written: false) or its result (written: true). */
+export interface PlanApproval {
+  /** false: a preview, the book did not change. */
+  written: boolean;
+  /** German text for the user. */
+  message: string;
+  /** The id of the preview. The second call needs it. */
+  preview_id: string | null;
+  draft_id: string;
+  name: string;
+  /** A month: YYYY-MM. */
+  first_month: string;
+  /** The last month that has an amount. */
+  last_month: string;
+  /** A month: YYYY-MM. */
+  goal_month: string;
+  /** The count of accounts under Expenses or Income with an amount. */
+  categories: number;
+  /** The count of the other accounts with an amount, for example a debt. */
+  accounts: number;
+  /** The count of months with an amount. */
+  months: number;
+  /** The active plan that this approval replaces, or null. */
+  replaces: ReplacedPlan | null;
+  /** The commit of the approval. `revert` of it is the undo. */
+  commit: string | null;
 }
 
 /** A draft of a plan: the chat and, if Claude calculated, the proposal. */
@@ -224,6 +270,11 @@ export interface Proposal {
   interest_total: number | string | null;
   /** A debt plan: each debt with its interest, its payment and its balance for each month of the plan, as `plan_debt_payoff` gives it. */
   debts: Array<DebtPath> | null;
+}
+
+export interface ReplacedPlan {
+  name: string;
+  approved: string;
 }
 
 /** The result of the tool `report_book`: one year of one bank account of the book. */
@@ -298,6 +349,16 @@ export interface ReportTransaction {
   payee: string;
   /** A positive amount. The kind of the category gives the direction. A refund is negative. */
   amount: number;
+}
+
+/** The result of the tool `revert`. */
+export interface Reverted {
+  /** The commit that the revert undid. */
+  reverted: string;
+  /** The new commit of the revert. */
+  commit: string;
+  /** One line for the user. */
+  message: string;
 }
 
 /** One rule that the book uses. */
@@ -401,7 +462,9 @@ export interface WorkingStateVersion {
 export interface ToolResults {
   account_balances: AccountBalances;
   active_plan: ActivePlanResult;
+  approve_plan: PlanApproval;
   book_version: BookVersion;
+  delete_plan_draft: DeletedDraft;
   get_plan_draft: PlanDraft;
   list_claude_tasks: ClaudeTasks;
   list_debts: DebtList;
@@ -410,6 +473,7 @@ export interface ToolResults {
   list_transactions: TransactionList;
   report_book: ReportBook;
   request_claude_task: ClaudeTask;
+  revert: Reverted;
   usual_month: UsualMonth;
   working_state_version: WorkingStateVersion;
 }
@@ -418,7 +482,9 @@ export interface ToolResults {
 export interface ToolArguments {
   account_balances: Record<string, never>;
   active_plan: Record<string, never>;
+  approve_plan: { draft_id: string; preview_id?: string };
   book_version: Record<string, never>;
+  delete_plan_draft: { draft_id: string };
   get_plan_draft: { draft_id: string };
   list_claude_tasks: Record<string, never>;
   list_debts: Record<string, never>;
@@ -427,6 +493,7 @@ export interface ToolArguments {
   list_transactions: { date_from?: string; date_to?: string };
   report_book: { year?: number; account?: string };
   request_claude_task: { kind: string; text: string; draft_id?: string };
+  revert: { commit: string };
   usual_month: { saving_accounts?: Array<string> | null };
   working_state_version: Record<string, never>;
 }

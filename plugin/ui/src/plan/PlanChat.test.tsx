@@ -143,7 +143,7 @@ describe('"Neuer Plan": the field for a goal (spec #134, Q30)', () => {
     // The page of the draft shows the message, the state and the way to Claude.
     const heading = await title(/^Ich will bis Juli 2027/);
     expect(within(heading).getByText('Wartet auf Claude')).toBeInTheDocument();
-    expect(within(screen.getByRole('log')).getByText(goal)).toBeInTheDocument();
+    expect(within(screen.getByRole('log', { name: /^Chat zum Entwurf/ })).getByText(goal)).toBeInTheDocument();
     const open = screen.getByRole('link', { name: 'Chat öffnen' });
     expect(open).toHaveAttribute('href', claudeChatLink(prompt));
     await waitFor(() => expect(open).toHaveFocus());
@@ -275,7 +275,7 @@ describe('a draft with a question of Claude (V-16, V-17)', () => {
   it('shows one button for each answer, the field "Antwort" and "Antwort senden"', async () => {
     renderApp('#plan/entwurf/e1', sourceWith([questionDraft()]));
     await title(/^Schuldenfrei/);
-    const question = [...screen.getByRole('log').querySelectorAll('.euiComment')].at(-1) as HTMLElement;
+    const question = [...screen.getByRole('log', { name: /^Chat zum Entwurf/ }).querySelectorAll('.euiComment')].at(-1) as HTMLElement;
     const answers = within(question).getAllByRole('button');
     expect(answers.map((item) => item.textContent)).toEqual(['Antwort 1 senden', 'Antwort 2 senden', 'Antwort 3 senden']);
     // No button of an answer is a primary button: the end user decides (V-17).
@@ -300,7 +300,7 @@ describe('a draft with a question of Claude (V-16, V-17)', () => {
     expect(draft.messages.at(-1)).toMatchObject({ author: 'du', text });
     expect(draft.state).toBe('wartet');
     // The chat shows the answer, and the way to Claude has the focus.
-    const comments = [...screen.getByRole('log').querySelectorAll('.euiComment')];
+    const comments = [...screen.getByRole('log', { name: /^Chat zum Entwurf/ }).querySelectorAll('.euiComment')];
     expect(comments.at(-2)).toHaveTextContent(text);
     expect(screen.queryByRole('button', { name: /^Antwort \d senden$/ })).toBeNull();
     await waitFor(() => expect(screen.getByRole('link', { name: 'Chat öffnen' })).toHaveFocus());

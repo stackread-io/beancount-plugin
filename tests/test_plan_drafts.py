@@ -163,7 +163,7 @@ def test_delete_removes_one_draft_and_keeps_the_other(ledger, root):
     first, second = plans.list_drafts(ledger).drafts
     kept = (root / ".plugin" / "plans" / f"{second.id}.json").read_bytes()
 
-    assert plans.delete_draft(ledger, first.id) == "Entwurf „Schuldenfrei in 2 Jahren“ gelöscht."
+    assert plans.delete_draft(ledger, first.id).result == "Entwurf „Schuldenfrei in 2 Jahren“ gelöscht."
 
     assert plans.list_drafts(ledger).drafts == [second]
     assert (root / ".plugin" / "plans" / f"{second.id}.json").read_bytes() == kept
