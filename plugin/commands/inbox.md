@@ -10,8 +10,9 @@ a draft of a plan. The page has no model: you answer here, and your answer shows
    1. Call `start_claude_task(task_id)`. The page then shows "Claude antwortet…".
    2. Call `get_plan_draft(draft_id)` and read the chat of the draft. The last message of the
       user is the task. The earlier messages are your questions and the answers of the user.
-   3. Decide: do you have each fact that the plan needs? If a skill of the plugin fits the goal,
-      follow it.
+   3. Decide: do you have each fact that the plan needs? For a goal about debts, follow the
+      skill `debt-plan`. For each other goal, read its section "A goal that is not about debts":
+      the plugin has a guided plan only for debts, and your answer tells this.
       - A fact is missing: call `ask_plan_question` with one question and at most 3 answers, the
         answer that you recommend first. Ask only one question for each task.
       - Each fact is there: calculate the plan with a tool, not in your head, and call
@@ -27,5 +28,7 @@ Rules:
 - Do not ask the question in the chat. The user answers on the page, and the answer comes as a
   new task.
 - Do not change the book in this command. A proposal is a draft. Only an approval of the user
-  makes a plan the budget.
+  makes a plan the budget. One exception: the skill `debt-plan` writes the interest rate and the
+  minimum payment of a debt with `set_debt_data`, after the user confirmed the preview on the
+  page.
 - If more than one draft has an open task, run each task with the chat of its own draft.

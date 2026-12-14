@@ -24,6 +24,7 @@ One task in each guide:
 - [Import a Bank Austria export](guides/import-a-bank-austria-export.md)
 - [Import a receipt](guides/import-a-receipt.md)
 - [Record a payment in your own words](guides/record-a-payment-in-your-own-words.md)
+- [Create a plan to pay off debts](guides/create-a-plan-to-pay-off-debts.md)
 - [Undo a change](guides/undo-a-change.md)
 - [Use a different folder for the book](guides/use-a-different-directory.md)
 - [Use the plugin from your phone](guides/use-the-plugin-from-your-phone.md) (not tested)

@@ -761,8 +761,9 @@ def save_plan_proposal(proposal: dict, answer: str, draft_id: str = "", name: st
         {"Expenses:Wohnen:Miete": {"2027-01": "950.00", "2027-02": "950.00"}}.
         Use the full account name. Write each amount as a string with a
         decimal point, in the currency of the book, 0 or more.
-    answer: 1 to 3 German sentences for the user that explain the proposal. The
-      tool stores them as your message in the chat of the draft.
+    answer: a short German text for the user that explains the proposal, in
+      plain sentences without Markdown. The tool stores it as your message in
+      the chat of the draft.
     draft_id: the `id` of an existing draft. Empty: the tool creates a draft.
     name: the name of a new draft, German, for example "Schuldenfrei in
       2 Jahren". With draft_id: the new name of the draft, or empty.
