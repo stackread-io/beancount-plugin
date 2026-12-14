@@ -44,6 +44,12 @@ const localBook = (): Book => ({
     { id: 'a7', date: '2025-04-04', type: 'close', payee: '', text: '', postings: [{ account: 'Assets:Depot' }] },
   ],
   events: [{ date: '2025-02-01', type: 'Wohnort', description: 'Graz' }],
+  accounts: [
+    { account: 'Assets:Bank:Giro', type: 'assets', open: '2024-01-01', close: null, balance: 300.5, units: [] },
+    { account: 'Assets:Depot', type: 'assets', open: '2024-01-01', close: '2025-04-04', balance: null, units: [{ amount: 1.5, currency: 'FONDS' }] },
+    { account: 'Expenses:Wohnen:Miete', type: 'expenses', open: '2024-01-01', close: null, balance: 900, units: [] },
+    { account: 'Income:Gehalt', type: 'income', open: '2024-01-01', close: null, balance: -2000, units: [] },
+  ],
 });
 
 /** The JSON text as the export writes it: one entry in each line. */
@@ -63,17 +69,20 @@ describe('parseLocalBook', () => {
 
   it('reads the demo household and a book with empty lists', () => {
     expect(parseLocalBook(fileText(demoHousehold()))).toEqual({ book: demoHousehold() });
-    const empty = { ...localBook(), categories: [], transactions: [], schedules: [], notes: [], entries: [], events: [] };
+    const empty = { ...localBook(), categories: [], transactions: [], schedules: [], notes: [], entries: [], events: [], accounts: [] };
     expect(parseLocalBook(fileText(empty))).toEqual({ book: empty });
   });
 
-  it('reads a file of the old shape: the lists of entries and events are empty', () => {
-    const { entries: _entries, events: _events, ...old } = localBook();
-    expect(parseLocalBook(fileText(old))).toEqual({ book: { ...old, entries: [], events: [] } });
-    // A file can have one of the two lists.
+  it('reads a file of the old shape: the lists of entries, events and accounts are empty', () => {
+    const { entries: _entries, events: _events, accounts: _accounts, ...old } = localBook();
+    expect(parseLocalBook(fileText(old))).toEqual({ book: { ...old, entries: [], events: [], accounts: [] } });
+    // A file can have some of the three lists.
     const { events, ...withEntries } = localBook();
     expect(parseLocalBook(fileText(withEntries))).toEqual({ book: { ...withEntries, events: [] } });
     expect(events).toHaveLength(1);
+    const { accounts, ...withoutAccounts } = localBook();
+    expect(parseLocalBook(fileText(withoutAccounts))).toEqual({ book: { ...withoutAccounts, accounts: [] } });
+    expect(accounts).toHaveLength(4);
   });
 
   it('gives the line of a syntax error', () => {
@@ -133,6 +142,19 @@ describe('parseLocalBook', () => {
     ['entries[6].postings[0]', (book: Record<string, any>) => (book.entries[6].postings[0] = 'Assets:Depot')],
     ['events', (book: Record<string, any>) => (book.events = {})],
     ['events[0].description', (book: Record<string, any>) => delete book.events[0].description],
+    ['accounts', (book: Record<string, any>) => (book.accounts = {})],
+    ['accounts[0].account', (book: Record<string, any>) => (book.accounts[0].account = '')],
+    ['accounts[2].type', (book: Record<string, any>) => (book.accounts[2].type = 'equity')],
+    ['accounts[3].type', (book: Record<string, any>) => (book.accounts[3].type = 'expense')],
+    ['accounts[0].open', (book: Record<string, any>) => delete book.accounts[0].open],
+    ['accounts[0].close', (book: Record<string, any>) => delete book.accounts[0].close],
+    ['accounts[1].close', (book: Record<string, any>) => (book.accounts[1].close = '4.4.2025')],
+    ['accounts[0].balance', (book: Record<string, any>) => (book.accounts[0].balance = '300,50')],
+    ['accounts[2].balance', (book: Record<string, any>) => delete book.accounts[2].balance],
+    ['accounts[0].units', (book: Record<string, any>) => (book.accounts[0].units = null)],
+    ['accounts[1].units[0].amount', (book: Record<string, any>) => (book.accounts[1].units[0].amount = '1,5')],
+    ['accounts[1].units[0].currency', (book: Record<string, any>) => delete book.accounts[1].units[0].currency],
+    ['accounts[1].units[0]', (book: Record<string, any>) => (book.accounts[1].units[0] = '1.5 FONDS')],
   ])('names the entry "%s" that does not match the type', (entry, change) => {
     expect(parseLocalBook(changed(change))).toEqual({ error: { line: null, entry } });
   });

@@ -3,7 +3,7 @@ import { categoryRows, hasBudget, hasTransactions } from '../report/model';
 import { entriesOfAccount, entriesOfPeriod } from '../report/entries';
 import { parseLocalBook } from '../report/localBook';
 import { DEMO_HOUSEHOLD_TODAY, demoHousehold } from './haushalt';
-import { DEMO_CLOSED_ACCOUNT, DEMO_GIRO, DEMO_OPENING_ACCOUNT } from './journal';
+import { DEMO_CLOSED_ACCOUNT, DEMO_DEPOT, DEMO_GIRO, DEMO_OPENING_ACCOUNT, DEMO_PRICES } from './journal';
 
 describe('demoHousehold', () => {
   it('gives the same book on each load', () => {
@@ -65,7 +65,11 @@ describe('demoHousehold', () => {
     const book = demoHousehold();
     const kinds = new Map(book.categories.map((category) => [category.account, category.kind]));
     const labels = new Map(book.categories.map((category) => [category.account, category.label]));
-    const [opening, ...transactions] = book.entries.filter((entry) => entry.type === 'transaction');
+    const all = book.entries.filter((entry) => entry.type === 'transaction');
+    const [opening] = all;
+    const transactions = all.filter((entry) => entry.date >= '2026-01-01');
+    // The other transactions before the year give the other accounts their opening balances.
+    expect(all.filter((entry) => entry.date < '2026-01-01')).toHaveLength(4);
     // The first transaction gives the current account the opening balance of the report.
     expect([opening.date < '2026-01-01', opening.postings]).toEqual([
       true,
@@ -117,5 +121,33 @@ describe('demoHousehold', () => {
     expect(closed.map((entry) => entry.postings[0].account)).toEqual([DEMO_CLOSED_ACCOUNT]);
     // No entry after the close is on the closed account.
     expect(entriesOfAccount(entries, DEMO_CLOSED_ACCOUNT).at(-1)).toBe(closed[0]);
+  });
+
+  it('has accounts of each of the 4 types, a closed account, an account in units, and no Equity account', () => {
+    const { accounts, entries } = demoHousehold();
+    expect(parseLocalBook(JSON.stringify(demoHousehold()))).toEqual({ book: demoHousehold() });
+    expect(new Set(accounts.map((account) => account.type))).toEqual(new Set(['assets', 'liabilities', 'income', 'expenses']));
+    expect(accounts.some((account) => account.account.startsWith('Equity'))).toBe(false);
+    const opened = entries.filter((entry) => entry.type === 'open' && !entry.postings[0].account.startsWith('Equity'));
+    expect(accounts).toHaveLength(opened.length);
+    expect(accounts.map((account) => account.account)).toEqual(accounts.map((account) => account.account).sort());
+    const closed = accounts.filter((account) => account.close !== null);
+    expect(closed.map((account) => [account.account, account.balance])).toEqual([[DEMO_CLOSED_ACCOUNT, 0]]);
+    const depot = accounts.find((account) => account.account === DEMO_DEPOT)!;
+    expect(depot.units).toEqual([{ amount: 12, currency: 'FONDS' }]);
+    expect(depot.balance).toBe(12 * DEMO_PRICES.FONDS);
+    expect(accounts.filter((account) => account.units.length > 0)).toEqual([depot]);
+  });
+
+  it('gives the current account the sum of its postings up to today', () => {
+    const { accounts, entries, today } = demoHousehold();
+    const sum = entries
+      .filter((entry) => entry.type === 'transaction' && entry.date <= today)
+      .flatMap((entry) => entry.postings)
+      .filter((posting) => posting.account === DEMO_GIRO)
+      .reduce((total, posting) => total + posting.amount!, 0);
+    expect(accounts.find((account) => account.account === DEMO_GIRO)!.balance).toBe(Math.round(sum * 100) / 100);
+    // An income has the sign of the book: it is negative.
+    expect(accounts.find((account) => account.account === 'Income:Gehalt:Vollzeit')!.balance).toBeLessThan(0);
   });
 });

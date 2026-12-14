@@ -54,6 +54,7 @@ function book(change: Partial<Book> = {}): Book {
     notes: [],
     entries: [],
     events: [],
+    accounts: [],
     ...change,
   };
 }

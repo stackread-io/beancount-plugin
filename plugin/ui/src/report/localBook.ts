@@ -1,7 +1,7 @@
 // Reads the text of a local book (src/data/local.json, PT-0). No EUI component (IM-1).
 // tools/export_report_ui.py writes the file. It has the shape of the type `Book` (types.ts).
 // The page shows the error of a file that cannot be read in its error banner (E-16).
-import type { Book, CategoryGroup, CategoryKind, EntryFlag, EntryType, LoadError } from './types';
+import type { Book, BookAccountType, CategoryGroup, CategoryKind, EntryFlag, EntryType, LoadError } from './types';
 
 export type LocalBookResult = { book: Book } | { error: LoadError };
 
@@ -9,6 +9,7 @@ const KINDS: readonly CategoryKind[] = ['expense', 'income'];
 const GROUPS: readonly CategoryGroup[] = ['Einnahmen', 'Fixkosten', 'Variabel', 'Sparen und Kredit'];
 const ENTRY_TYPES: readonly EntryType[] = ['transaction', 'balance', 'note', 'document', 'open', 'close'];
 const ENTRY_FLAGS: readonly EntryFlag[] = ['*', '!'];
+const ACCOUNT_TYPES: readonly BookAccountType[] = ['assets', 'liabilities', 'income', 'expenses'];
 
 type Check = (value: unknown) => boolean;
 type Shape = Record<string, Check>;
@@ -24,6 +25,7 @@ const isOneOf = (values: readonly string[]): Check => (value) => values.includes
 const isListOf = (check: Check, length?: number): Check => (value) =>
   Array.isArray(value) && (length === undefined || value.length === length) && value.every(check);
 const isOptional = (check: Check): Check => (value) => value === undefined || check(value);
+const isNullable = (check: Check): Check => (value) => value === null || check(value);
 const isObject = (value: unknown): value is Record<string, unknown> =>
   typeof value === 'object' && value !== null && !Array.isArray(value);
 
@@ -61,6 +63,16 @@ const ENTRY: Shape = {
   text: isText,
 };
 const EVENT: Shape = { date: isDate, type: isText, description: isText };
+const UNITS: Shape = { amount: isNumber, currency: isFilledText };
+const ACCOUNT: Shape = {
+  account: isFilledText,
+  type: isOneOf(ACCOUNT_TYPES),
+  open: isDate,
+  close: isNullable(isDate),
+  balance: isNullable(isNumber),
+  // The check of each item of `units` follows in `firstWrongUnits`.
+  units: Array.isArray,
+};
 
 const BOOK: Shape = { year: YEAR, today: isDate, openingBalance: isNumber, overdraftLimit: isNumber };
 const LISTS: Record<string, Shape> = {
@@ -70,7 +82,7 @@ const LISTS: Record<string, Shape> = {
   notes: NOTE,
 };
 // A file of an older export does not have these lists. The book then has them empty.
-const NEW_LISTS: Record<string, Shape> = { entries: ENTRY, events: EVENT };
+const NEW_LISTS: Record<string, Shape> = { entries: ENTRY, events: EVENT, accounts: ACCOUNT };
 
 /** The first key of the object that does not pass its check, or `null`. */
 function firstWrongKey(value: Record<string, unknown>, shape: Shape): string | null {
@@ -108,6 +120,15 @@ function firstWrongPosting(entries: Array<Record<string, unknown>>): string | nu
   return null;
 }
 
+/** The first units of the accounts that do not match the type `Units`, as "accounts[2].units[0].amount", or `null`. */
+function firstWrongUnits(accounts: Array<Record<string, unknown>>): string | null {
+  for (const [index, account] of accounts.entries()) {
+    const wrong = firstWrongItem(account.units, `accounts[${index}].units`, UNITS);
+    if (wrong) return wrong;
+  }
+  return null;
+}
+
 /** The first entry that does not match the type `Book`, or `null`. */
 function firstWrongEntry(value: Record<string, unknown>): string | null {
   const key = firstWrongKey(value, BOOK);
@@ -121,7 +142,9 @@ function firstWrongEntry(value: Record<string, unknown>): string | null {
     const wrong = firstWrongItem(value[list], list, shape);
     if (wrong) return wrong;
   }
-  return value.entries === undefined ? null : firstWrongPosting(value.entries as Array<Record<string, unknown>>);
+  const posting = value.entries === undefined ? null : firstWrongPosting(value.entries as Array<Record<string, unknown>>);
+  if (posting) return posting;
+  return value.accounts === undefined ? null : firstWrongUnits(value.accounts as Array<Record<string, unknown>>);
 }
 
 /**
@@ -156,6 +179,8 @@ export function parseLocalBook(text: string): LocalBookResult {
   if (!isObject(value)) return { error: { line: null } };
   const entry = firstWrongEntry(value);
   if (entry) return { error: { line: null, entry } };
-  // A file without the entries and the events still loads: the lists are empty.
-  return { book: { ...value, entries: value.entries ?? [], events: value.events ?? [] } as unknown as Book };
+  // A file without the entries, the events or the accounts still loads: the lists are empty.
+  return {
+    book: { ...value, entries: value.entries ?? [], events: value.events ?? [], accounts: value.accounts ?? [] } as unknown as Book,
+  };
 }
