@@ -49,6 +49,11 @@
 // popover/ (EuiPopover with `button`, `isOpen`, `closePopover`), components/navigation/buttons/
 // button/ (EuiButton in the empty state), components/containers/flyout/ (SyntaxHelp),
 // utilities/accessibility/ (EuiScreenReaderLive for the error).
+// The line chart (ticket #205): V7 to V9 and PT-12 (a TimeChart in its own panel between the
+// search and the tables; src/budget/overviewChart.ts gives its configuration, src/chart/
+// TimeChart.tsx draws it), V19 (the search controls the chart and the tables). EUI pages (read
+// December 2026, CR-15): dataviz/theming/, dataviz/accessibility-features/, and the pages that
+// TimeChart names.
 import { useMemo, useRef, useState } from 'react';
 import {
   EuiButton,

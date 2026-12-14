@@ -57,6 +57,8 @@ describe('OverviewView: the line chart (V7 to V9)', () => {
     expect(screen.getByRole('heading', { name: /^Ausgegeben in € je Monat nach Kategorie/ })).toBeInTheDocument();
     expect(legendLabels()).not.toContain('Einnahmen');
     expect(container.querySelector('.echChart canvas')).not.toBeNull();
+    // The chart has parsed its new specs: it tells its chart type again.
+    expect(container.querySelector('.echChart')).toHaveTextContent(/line chart/i);
   });
 
   it('tells under the chart that the running month is booked only up to the last booked day (V4)', () => {
