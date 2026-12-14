@@ -16,9 +16,11 @@ import { EuiButton, EuiPageTemplate } from '@elastic/eui';
 import { BookDataProvider } from '../data/BookData';
 import type { DataSource } from '../data/DataSource';
 import { demoSource } from '../data/demoSource';
+import { OverviewPage } from '../budget/OverviewPage';
+import { OVERVIEW_HASH, OVERVIEW_TITLE } from '../budget/overview';
 import { AppFrame } from '../frame/AppFrame';
 import { menuLinks, type MenuLink } from '../frame/menu';
-import { REPORT_HASH, REPORT_TITLE, ReportPage } from '../report/ReportPage';
+import { REPORT_HASH, ReportPage } from '../report/ReportPage';
 import { BUCHUNGEN_HASH, BuchungenPage } from './BuchungenPage';
 import { ConnectionBanner } from './ConnectionBanner';
 import { APP_HOME, appMenu } from './menu';
@@ -34,12 +36,19 @@ export const BOOK_NAME = 'Haushaltsbuch';
 
 // The page of each first part of the hash. A page gets the rest of the hash as subPath (PG-3).
 // The pages "Journal" and "Regeln" show the transactions and the rules of the book (spec #71).
-// A link of the menu without a page here has an entry in plannedPages (planned.ts) until its
-// page exists.
+// A link of the menu without a page here or in sectionPages has an entry in plannedPages
+// (planned.ts) until its page exists.
 const appPages: Record<string, ComponentType<{ subPath?: string }>> = {
   [REPORT_HASH]: ReportPage,
   [BUCHUNGEN_HASH]: BuchungenPage,
   '#regeln': RegelnPage,
+};
+
+// The page of a full address under a section of the menu, for example "#budget/uebersicht". Such
+// a page has no page below it: "#budget/uebersicht/2027" shows "Seite nicht gefunden" (PG-15). It
+// gets the query of the hash as subPath, for example "?von=2026-01" (PG-3).
+const sectionPages: Record<string, ComponentType<{ subPath?: string }>> = {
+  [OVERVIEW_HASH]: OverviewPage,
 };
 
 /**
@@ -60,14 +69,17 @@ export interface ResolvedHash {
   link?: MenuLink;
   page: string;
   subPath?: string;
-  /** True: `appPages` has the page of the hash. */
+  /** True: `appPages` or `sectionPages` has the page of the hash. */
   hasPage: boolean;
   /** The empty state of the hash, if a later spec builds its page. */
   planned?: PlannedPageConfig;
 }
 
 /**
- * The link of the menu for a hash, and its page: a page of `appPages` or a planned page.
+ * The link of the menu for a hash, and its page: a page of `appPages` or `sectionPages`, or a
+ * planned page.
+ * - A page under a section has only its own hash: "#budget/uebersicht" → "Übersicht", also with a
+ *   query. `page` is the full hash, and `subPath` is the query.
  * - A hash that is a link, or that is below a link, has that link: "#buchungen/b-60" → "Journal".
  * - A page with tabs has one link for all its tabs: "#bericht/einnahmen" → "Jahresbericht".
  * - A planned page has only its own hash: "#budget/prognose" → "Prognose", also with a query.
@@ -78,6 +90,11 @@ export function resolveHash(hash: string): ResolvedHash {
   const { page, subPath } = splitHash(hash);
   const [path] = hash.split('?');
   const links = menuLinks(appMenu);
+  const sectionLink = Object.hasOwn(sectionPages, path) ? links.find((item) => item.hash === path) : undefined;
+  if (sectionLink) {
+    const query = hash.slice(path.length);
+    return { link: sectionLink, page: path, subPath: query === '' ? undefined : query, hasPage: true };
+  }
   const planned = Object.hasOwn(plannedPages, path) ? plannedPages[path] : undefined;
   const plannedLink = planned ? links.find((item) => item.hash === path) : undefined;
   if (planned && plannedLink) return { link: plannedLink, page, subPath, hasPage: false, planned };
@@ -100,7 +117,7 @@ function NotFoundPage() {
       body={<p>Das Haushaltsbuch hat keine Seite mit dieser Adresse.</p>}
       actions={
         <EuiButton fill href={APP_HOME}>
-          {REPORT_TITLE} öffnen
+          {OVERVIEW_TITLE} öffnen
         </EuiButton>
       }
     />
@@ -124,7 +141,7 @@ export function App({ source = demoSource, onNewBuild }: AppProps) {
   }, []);
 
   const { link, page, subPath, hasPage, planned } = resolveHash(hash);
-  const Page = hasPage ? appPages[page] : undefined;
+  const Page = hasPage ? (sectionPages[page] ?? appPages[page]) : undefined;
 
   return (
     <BookDataProvider source={source} onNewBuild={onNewBuild}>

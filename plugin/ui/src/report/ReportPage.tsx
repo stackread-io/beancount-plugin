@@ -72,6 +72,8 @@ import type { Book, CategoryKind, ReportData } from './types';
 import { YearGridTab } from './YearGridTab';
 
 export const REPORT_HASH = '#bericht';
+/** The address of the first tab of the page: the link of the side menu opens it. */
+export const REPORT_HOME = `${REPORT_HASH}/ausgaben`;
 /** The title of the page. It is also the label of its link in the side menu (V-11). */
 export const REPORT_TITLE = 'Jahresbericht';
 
@@ -114,7 +116,7 @@ const NO_BOOKED = {
 
 // "Jahresbericht wird geladen": the skeleton label of src/i18n.ts is for a plural ("Buchungen werden
 // geladen"), so the page sets the singular form for its skeleton.
-const SKELETON_MAPPING = {
+export const SKELETON_MAPPING = {
   ...euiI18nMapping,
   'euiSkeletonLoading.loadingAriaText': '{contentAriaLabel} wird geladen',
   'euiSkeletonLoading.loadedAriaText': '{contentAriaLabel} geladen',

@@ -31,6 +31,10 @@ The changes of the plugin that you can see, for each release. The newest release
   "Regeln". The page stays
   current while the Claude desktop app runs. See
   [The page in the browser](learn.md#the-page-in-the-browser).
+- The page "Übersicht" in the section "Budget" of the page "Haushaltsbuch": the categories of the
+  running year by group, each with its budget, the spent amount and the remaining amount. A
+  category over its budget has the mark "Über Budget". The page "Haushaltsbuch" opens with this
+  page. See [The page in the browser](learn.md#the-page-in-the-browser).
 
 ### Changed
 

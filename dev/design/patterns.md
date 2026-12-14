@@ -25,13 +25,14 @@ The workflow that uses this catalog: `.claude/skills/feature-design/SKILL.md`.
 | PT-11 | App frame | The frame of each page: one header, side menu with sections | `plugin/ui/src/frame/AppFrame.tsx` | REF-E8, REF-E9 |
 | PT-12 | Time chart | Each chart over time: amounts per month against a budget, a balance with a forecast, a value and its average | `plugin/ui/src/chart/TimeChart.tsx` | REF-E5 |
 | PT-13 | Year grid | A grid of categories × the months of one year: booked amounts, budget and differences, with sums | `plugin/ui/src/grid/MonthGrid.tsx` | — |
-| PT-16 | Grouped table for a period | An overview page of a period of whole months: the categories by group with the budget, the booked amount and the remaining amount, with a chart and a search | Planned: `plugin/ui/src/budget/` (ticket #202 of spec #132) | REF-A8, REF-Y8, REF-E10 |
+| PT-16 | Grouped table for a period | An overview page of a period of whole months: the categories by group with the budget, the booked amount and the remaining amount, with a chart and a search | `plugin/ui/src/budget/GroupedPeriodTable.tsx` | REF-A8, REF-Y8, REF-E10 |
 
 PT-7 to PT-13 are reusable components in the package [`plugin/ui/`](../../plugin/ui/README.md)
 (spec #41, [ADR 0005](../adr/0005-eui-component-library.md); PT-12 and PT-13: spec #73,
 [ADR 0007](../adr/0007-report-in-plugin-ui.md)). PT-7 to PT-13 are built. The lists of PT-2, PT-4,
 PT-5 and PT-6 use PT-10.
-PT-16 is not built: the tickets of spec #132 build it
+The table and the page of PT-16 are built. The tickets #203 to #207 of spec #132 build its
+period control, its search, its chart and its forecast mode
 ([ADR 0014](../adr/0014-budget-pages-grouped-period-table-and-forecast.md)).
 The reference IDs are in [`references.md`](references.md). They show where an earlier run saw the
 pattern. They are examples, not a model to copy.
@@ -364,10 +365,19 @@ state up to the last booked day, and a forecast that adds the amounts of the act
 - **Marks:** a category over its budget has a warning badge with a warning icon, the text "Über
   Budget" and a tooltip that tells the next step (E-20, HS-3). A category without budget entries
   has the status "Ohne Budget". Income rows have no status. No mark uses color alone (CR-4, A-10).
-- **Base:** planned in `plugin/ui/src/budget/`. Ticket #202 of spec #132 builds the table
-  component on a custom `EuiTable`, on the model of `MonthGrid` (PT-13). EUI has no table with
-  row grouping (REF-E10). The tickets #203 to #207 add the period control, the search, the chart
-  and the forecast mode. Ticket #202 replaces this item with the paths of the components.
+- **Base:** `plugin/ui/src/budget/`:
+  - `GroupedPeriodTable.tsx`: the table with group rows that collapse, on a custom `EuiTable`, on
+    the model of `MonthGrid` (PT-13). EUI has no table with row grouping (REF-E10). Use it as
+    [`plugin/ui/README.md`](../../plugin/ui/README.md#use-groupedperiodtable) tells.
+  - `model.ts`: the rows and the sums of a period of whole months across the books (PT-0).
+  - `overview.ts`: the UI texts and the two table configurations of the page.
+  - `OverviewPage.tsx`: the page "Budget > Übersicht" with the page header, the count line, the
+    link "Begriffe anzeigen", the two tables and the empty state. Its period is the running year
+    up to the running month.
+  - Demo: `#zeitraumtabelle` on the catalog page.
+  - Not built: the period control (ticket #203 of spec #132), the search with the filter group
+    (#204), the chart (#205), the callouts and the state without a budget (#206), the forecast
+    mode (#207).
 - **Rules:** `pages` (PG-1, PG-3 to PG-9, PG-11 to PG-14, TB-2), `flows` (FL-8, FL-9, ST-1, ST-2,
   ST-4), `charts` (D-7, D-37), the budget BU-1, `numbers` (F-1 to F-5, F-9 to F-11, F-13),
   `messages` (E-17, E-20), `help` (H-4, H-21, H-25 to H-34), `text` (A-10 to A-12), `status`
