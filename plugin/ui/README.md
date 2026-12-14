@@ -379,8 +379,8 @@ component. Examples: `src/demo/buchungen.ts` and `src/demo/regeln.ts`.
    3. `columns`: one entry for each field with a column type. The comment of `ColumnType` in
       `src/list/types.ts` lists the types and their formats. Give `widthEm` to `text` and
       `tags` columns. Give `ariaLabel` and `ariaDescription` to a `sparkline` column (D-31, D-33). Set `visible: false` for a
-      column that "Spalten auswählen" shows on request. An `amount` cell with the value `null` is
-      empty. Give `help` to a column that needs an explanation: the title gets a question-mark
+      column that "Spalten auswählen" shows on request. An `amount` or `number` cell with the value
+      `null` is empty. Give `help` to a column that needs an explanation: the title gets a question-mark
       icon with a tooltip (PG-5, H-4 to H-6). Give `tooltip` to a `text` column whose cell shows a
       short text: the tooltip of each cell shows the full text (F-12). The search syntax takes its field names
       from the columns: the title "Empfänger" gives the field `empfänger` (H-28). A `text`,
@@ -395,7 +395,9 @@ component. Examples: `src/demo/buchungen.ts` and `src/demo/regeln.ts`.
       field searches the `searchFields`. A filter button writes the clause of its field into the
       search text. A filter without a column is a field with the name of its `label`. The search
       reads the text of a status, not its value.
-   5. `defaultSort`: transactions by date, the newest first (PG-9).
+   5. `defaultSort`: transactions by date, the newest first (PG-9). An item with the value `null`
+      in the sort field stands at the end in each direction, for example a rule that the book skips
+      in the column "Reihenfolge" of the list "Regeln".
    6. `rowActions`: verb and noun for each label (CR-2). The first 2 actions show in the row; more
       go into "…" (PG-10).
    7. `bulkActions` for the selected rows (TB-4). Without bulk actions, the table has no check
