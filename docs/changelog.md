@@ -34,6 +34,10 @@ The changes of the plugin that you can see, for each release. The newest release
   [`save_plan_proposal`](reference/mcp-tools.md#save_plan_proposal).
 - The command [`/beancount:inbox`](reference/commands/inbox.md): Claude runs the messages that
   you wrote for it on a draft of a plan, and stores a question or a proposal on the draft.
+- Approval of a plan: Claude can approve a draft after a preview. The plan is then the budget of
+  the book from the next month. You can undo the approval. See
+  [`approve_plan`](reference/mcp-tools.md#approve_plan) and
+  [`active_plan`](reference/mcp-tools.md#active_plan).
 
 ### Changed
 
