@@ -44,7 +44,8 @@ export const OVERVIEW_TERMS: MonthGridTerm[] = [
   { term: 'Ausgegeben', definition: 'Die Summe der gebuchten Ausgaben der Kategorie im Zeitraum.' },
   {
     term: 'Übrig',
-    definition: 'Budget minus Ausgegeben. Ein Wert mit „−“ heißt: Die Kategorie ist über dem Budget.',
+    definition:
+      'Budget minus Ausgegeben. Ein Wert mit „−“ heißt: Die Kategorie ist über dem Budget oder hat kein Budget.',
   },
   { term: 'Eingenommen', definition: 'Die Summe der gebuchten Einnahmen der Kategorie im Zeitraum.' },
   {

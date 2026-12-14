@@ -199,6 +199,18 @@ describe('rounding of sums (F-5)', () => {
     expect(rowOf(periodRows([thirds], { from: '2026-01', to: '2026-02' }), a.account)).toMatchObject({ budget: 1, booked: 1, rest: 0 });
   });
 
+  it('decides "Ohne Budget" from the budget entries, not from the rounded budget', () => {
+    const small = book({
+      categories: [{ ...a, budget: flat(0.2) }],
+      transactions: [{ date: '2026-01-05', account: a.account, payee: 'X', amount: 5 }],
+    });
+    expect(rowOf(periodRows([small], { from: '2026-01', to: '2026-01' }), a.account)).toMatchObject({
+      budget: 0,
+      booked: 5,
+      status: 'over',
+    });
+  });
+
   it('gives 0 and not −0 for a remaining amount of zero', () => {
     const row = rowOf(periodRows([book()], { from: '2026-01', to: '2026-02' }), rent.account);
     expect(Object.is(row.rest, 0)).toBe(true);

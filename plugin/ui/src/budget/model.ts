@@ -8,8 +8,8 @@
 //   ("Ausgegeben", for income "Eingenommen").
 // - rest: for an expense category, budget minus booked ("Übrig"). For an income category, booked
 //   minus budget ("Unterschied zum Budget").
-// - status: only for an expense category. `none`: the category has no budget in the period ("Ohne
-//   Budget"). `over`: booked is above the budget ("Über Budget"). `in`: each other case ("Im
+// - status: only for an expense category. `none`: no month of the period has a budget entry
+//   ("Ohne Budget"). `over`: booked is above the budget ("Über Budget"). `in`: each other case ("Im
 //   Budget").
 // Rounding (F-5, rule of PT-16): a row rounds its budget and its booked amount to whole euros, and
 // `rest` and the status use the rounded values. A sum adds the rounded rows. So each sum agrees
@@ -118,9 +118,10 @@ function restOf(kind: CategoryKind, budget: number, booked: number): number {
   return (kind === 'expense' ? budget - booked : booked - budget) + 0;
 }
 
-function statusOf(kind: CategoryKind, budget: number, booked: number): BudgetStatus | null {
+/** `hasBudget`: one month or more of the period has a budget entry, also one below 0,50 €. */
+function statusOf(kind: CategoryKind, hasBudget: boolean, budget: number, booked: number): BudgetStatus | null {
   if (kind !== 'expense') return null;
-  if (budget === 0) return 'none';
+  if (!hasBudget) return 'none';
   return booked > budget ? 'over' : 'in';
 }
 
@@ -173,7 +174,7 @@ export function periodRows(books: Book[], period: Period): PeriodRow[] {
     row.budget = euros(row.months.reduce((total, cell) => total + cell.budget, 0));
     row.booked = euros(row.months.reduce((total, cell) => total + cell.booked, 0));
     row.rest = restOf(row.kind, row.budget, row.booked);
-    row.status = statusOf(row.kind, row.budget, row.booked);
+    row.status = statusOf(row.kind, row.months.some((cell) => cell.budget !== 0), row.budget, row.booked);
   }
   return result.sort(
     (a, b) =>

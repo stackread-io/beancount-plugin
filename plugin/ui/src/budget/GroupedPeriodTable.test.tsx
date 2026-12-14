@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { describe, expect, it } from 'vitest';
-import { fireEvent, screen, within } from '@testing-library/react';
+import { act, fireEvent, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { NBSP } from '../format';
 import { iconTypes } from '../test/iconTypes';
@@ -152,8 +152,10 @@ describe('GroupedPeriodTable: status (PG-11, CR-4, E-20, HS-3)', () => {
     const badge = within(rowOf('Energie')).getByText('Über Budget').closest('.euiBadge') as HTMLElement;
     // EUI loads the path of an icon after the first render: the test checks the icon element.
     expect(badge.querySelector('svg.euiBadge__icon')).not.toBeNull();
+    // The badge gets the keyboard focus, and the focus opens the tooltip (PG-12).
     expect(badge).toHaveAttribute('tabindex', '0');
-    fireEvent.mouseOver(badge);
+    act(() => badge.focus());
+    expect(badge).toHaveFocus();
     expect(await screen.findByRole('tooltip')).toHaveTextContent(BUDGET_STATUS.over.tooltip!);
   });
 
@@ -234,9 +236,15 @@ describe('GroupedPeriodTable: group rows that collapse (A-11, A-12, PG-12)', () 
 
   it('reaches each group button with the Tab key', async () => {
     const user = userEvent.setup();
-    renderWithEui(<Harness start={['Fixkosten']} />);
+    // Both groups are collapsed: the 2 group buttons are the first 2 stops of the table.
+    renderWithEui(<Harness start={['Fixkosten', 'Variabel']} />);
     await user.tab();
     expect(button('Gruppe Fixkosten ausklappen')).toHaveFocus();
+    await user.tab();
+    // The warning badge of the group row is the next stop, then the button of the next group.
+    expect(screen.getByText('1 über Budget').closest('.euiBadge')).toHaveFocus();
+    await user.tab();
+    expect(button('Gruppe Variabel ausklappen')).toHaveFocus();
   });
 
   it('shows the label of the button as its tooltip', async () => {
