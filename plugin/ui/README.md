@@ -25,7 +25,7 @@ Run these commands in `plugin/ui/`:
 | Command | Result |
 | --- | --- |
 | `npm ci` | Installs the dependencies from `package-lock.json`. |
-| `npm run dev` | Starts both pages. The app is on <http://localhost:5173/>: the page "Übersicht" on `#budget/uebersicht` and without a hash, the page "Jahresbericht" on `#bericht/ausgaben`, `#bericht/einnahmen` and `#bericht/unterschiede`, a view of its year grid on `#bericht/ausgaben/unterschied`, the page "Journal" on `#buchungen`, the page "Regeln" on `#regeln`. `src/app/menu.ts` has the hash of each other link of the side menu: each one shows an empty state, for example `#budget/prognose`. A hash without a page shows "Seite nicht gefunden", for example `#budget/xyz`. The catalog page is on <http://localhost:5173/katalog.html#rahmen>: the lists on `#buchungen` and `#regeln`, the grouped table with trend on `#trend`, the four time charts on `#zeitverlauf`, the two year grids on `#monatsraster`, the two tables of a period on `#zeitraumtabelle`. `#details` opens the details of the newest transaction. |
+| `npm run dev` | Starts both pages. The app is on <http://localhost:5173/>: the page "Übersicht" on `#budget/uebersicht` and without a hash, a period of it on `#budget/uebersicht?von=2026-11&bis=2026-11`, the page "Jahresbericht" on `#bericht/ausgaben`, `#bericht/einnahmen` and `#bericht/unterschiede`, a view of its year grid on `#bericht/ausgaben/unterschied`, the page "Journal" on `#buchungen`, the page "Regeln" on `#regeln`. `src/app/menu.ts` has the hash of each other link of the side menu: each one shows an empty state, for example `#budget/prognose`. A hash without a page shows "Seite nicht gefunden", for example `#budget/xyz`. The catalog page is on <http://localhost:5173/katalog.html#rahmen>: the lists on `#buchungen` and `#regeln`, the grouped table with trend on `#trend`, the four time charts on `#zeitverlauf`, the two year grids on `#monatsraster`, the two tables of a period on `#zeitraumtabelle`. `#details` opens the details of the newest transaction. |
 | `npm test` | Runs the unit tests (Vitest, Testing Library). |
 | `npm run build` | Runs the type check, then builds `index.html` and `katalog.html` into `dist/`. |
 | `npm run build:page` | Runs the type check, then builds the shipped page into `plugin/mcp/beancount_mcp/webui/` ([The shipped page](#the-shipped-page)). |
@@ -60,6 +60,7 @@ Run these commands in `plugin/ui/`:
 | `src/chart/ChartStyles.tsx` | `ChartStyles`: loads the CSS file of `@elastic/charts` for the active color mode. `DisplayProvider` renders it. |
 | `src/grid/MonthGrid.tsx` | `MonthGrid` (PT-13): a grid of rows × the 12 months of one year on a custom `EuiTable`, with year columns, group rows with sums, a footer row, a count line and an optional popover with terms. `sumRows()` gives the sums of some rows. `TermsPopover` is the link with the popover of the terms (H-25 to H-27); the page "Übersicht" uses it too. |
 | `src/budget/GroupedPeriodTable.tsx` | `GroupedPeriodTable` (PT-16): a table of rows by group with one set of amount columns for a period, on a custom `EuiTable`. A group row collapses its rows and shows the count, the sums and an optional warning badge. A row can have a status badge. An optional footer row has the sums. See [Use GroupedPeriodTable](#use-groupedperiodtable). |
+| `src/budget/PeriodControl.tsx` | `PeriodControl` (FL-8): a button with a period of whole months as text that opens a popover with ranges and two month fields. See [Use PeriodControl](#use-periodcontrol). |
 | `src/budget/` | The page "Budget > Übersicht" and its model (PT-0). See [The budget folder](#the-budget-folder). |
 | `src/format.ts` | Shared format functions for amounts, whole amounts, signed differences (`formatSignedAmount()`), amounts in a different currency (`formatCurrencyAmount()`, F-6), amounts on an axis (`formatAxisAmount()`), counts, count ranges, changes, changes or "Neu", dates, long dates, months, month names without the year (`formatMonthName()`), short months (`formatShortMonth()`) and ranges of months (F-13), and `dayTimestamp()` for the x values of a time chart. |
 | `src/i18n.ts` | German texts for the English defaults of EUI (CR-1). |
@@ -84,7 +85,8 @@ Run these commands in `plugin/ui/`:
 
 `src/budget/` holds the page "Budget > Übersicht" of the app (PT-16, spec #132,
 [ADR 0014](../../dev/adr/0014-budget-pages-grouped-period-table-and-forecast.md)). The page shows
-the categories of the running year by group. It reads the same data as the page "Jahresbericht":
+the categories of a period of whole months by group. The default period is the running year. It
+reads the same data as the page "Jahresbericht":
 `loadReportData()` with the key `REPORT_KEY` ([Data of the book](#data-of-the-book)).
 
 | Path | Content |
@@ -92,15 +94,18 @@ the categories of the running year by group. It reads the same data as the page 
 | `model.ts` | `periodRows(books, period)` gives one row for each category with a budget or a booked amount in a period of whole months: the label, the account, the group, the kind, the budget, the booked amount, the remaining amount, the status and the amounts of each month. The period can span the books of more than one year. `periodGroups()` gives the groups of one kind with their sums, `sumRows()` the sums of some rows. `runningYearPeriod()` gives the running year up to the running month, `lastBookedDay()` the last booked day. The comment at the top of the file defines each value and the rounding. |
 | `overview.ts` | The UI texts of the page and `overviewTables()`: the two `GroupedPeriodTable` configurations. `BUDGET_STATUS` has the statuses "Im Budget", "Über Budget" and "Ohne Budget". `OVERVIEW_TERMS` has the terms of the columns. `OVERVIEW_TITLE` is the title of the page and the label of its link in the side menu. |
 | `GroupedPeriodTable.tsx` | The table component. See [Use GroupedPeriodTable](#use-groupedperiodtable). |
-| `OverviewPage.tsx` | `OverviewPage`: reads the book with `useBookData()` and shows the skeleton, `PageState` or `OverviewView`. `OverviewView`: the page header with "Gebucht bis (date)", then one panel with the count line, the link "Begriffe anzeigen" and the two tables. |
+| `period.ts` | The period of a page without EUI: `actualRanges()` gives the 5 ranges of FL-8 up to the running month, `parsePeriod()` reads `von` and `bis` of the hash (a wrong value gives the default period), `periodQuery()` writes them and keeps each other parameter, `withFirstMonth()` and `withLastMonth()` give the period after a change of a month field, `fieldMonths()` the months of the fields. |
+| `PeriodControl.tsx` | `PeriodControl` (FL-8): the button with the period as text and the popover with the ranges and the fields "Erster Monat" and "Letzter Monat". See [Use PeriodControl](#use-periodcontrol). |
+| `OverviewPage.tsx` | `OverviewPage`: reads the book with `useBookData()` and shows the skeleton, `PageState` or `OverviewView`. `OverviewView`: the page header with "Gebucht bis (date)" and `PeriodControl`, then one panel with the count line, the link "Begriffe anzeigen" and the two tables. It reads the period from its `subPath` and writes a new period with `onNavigate` (default: `location.hash`). |
 
 The model rounds in this way (F-5): a row rounds its budget and its booked amount to whole euros.
 The remaining amount and the status use the rounded values. A group sum and the footer add the
 rounded rows. So each sum agrees with the rows that the page shows.
 
-The period of the page is the running year up to the month of the last booked day. The running
-month counts with its full budget. Ticket #203 of spec #132 adds the period control and the period
-in the hash. Until then the page keeps no state in the hash, and a reload expands each group.
+The period of the page is in the hash: `#budget/uebersicht?von=2026-01&bis=2026-12` (PG-3). Without
+`von` and `bis`, or with a wrong value, the period is the running year up to the month of the last
+booked day (Q11). No period ends after that month. The running month counts with its full budget.
+The page keeps the collapsed groups only in its state: a reload expands each group.
 
 The page has these states:
 
@@ -108,7 +113,7 @@ The page has these states:
 | --- | --- |
 | The data loads | The page header and a skeleton with the label "Übersicht wird geladen" (ST-4). |
 | The book directory has no book, or the load fails | The page header and `PageState` (E-15). |
-| No category has a budget or a booked amount in the period | The page header and the empty state "Keine Buchungen in diesem Zeitraum". It has no button: the body tells what to do in the chat (ST-2). |
+| No category has a budget or a booked amount in the period | The page header and the empty state "Keine Buchungen in diesem Zeitraum". For a period other than the running year, it has the action "Dieses Jahr anzeigen". For the running year, it has no button: the body tells what to do in the chat (ST-2). |
 | The book has no income category, or no expense category | The page shows only the other table. |
 | An expense category has a booked amount above its budget | The status badge "Über Budget" with a warning icon and a tooltip. Its group row shows the count, for example "2 über Budget" (E-20). |
 | An expense category has no budget in the period | The status badge "Ohne Budget". |
@@ -666,6 +671,25 @@ width.
 
 The table shows all rows on one page and has no pagination (PG-13). It scrolls horizontally in its
 panel, and the first column stays visible.
+
+## Use PeriodControl
+
+`PeriodControl` (FL-8, PT-16) selects a period of whole months. Use it in the page header of a page
+whose amounts are amounts of a month. Example: `src/budget/OverviewPage.tsx`.
+
+1. Keep the period in the hash of the page (PG-3). Read it with `parsePeriod(subPath, fallback,
+   last)` and write it with `periodQuery(period, subPath)` from `src/budget/period.ts`.
+2. Give `ranges`: an array of `PeriodRange` with an `id`, a German `label` and a `period`. A page of
+   the actual state uses `actualRanges(running)`. A forecast gives its own ranges, for example
+   "Bis Planende (Juni 2028)".
+3. Give `first` and `last`: the first and the last month that the month fields offer. A period
+   before `first` stays in the fields.
+4. Give `period` and `onChange`. `onChange` gets the new period after a range or a month field.
+5. Put the control into `rightSideItems` of `EuiPageTemplate.Header`.
+
+The control does the rest. The selected range has a check icon (CR-4). With more than 12 months,
+each month field has two selects: the month and the year. After a range, the focus goes back to
+the button. After a change of a field, the focus stays in that field (PG-12).
 
 ## Add a component
 

@@ -225,6 +225,17 @@ describe('App "Haushaltsbuch": pages', () => {
     expect(currentLinks()).toEqual(['Übersicht']);
   });
 
+  it('shows the period of the hash after a reload, and a new period after a selection (spec #132, ticket #203)', async () => {
+    renderApp('#budget/uebersicht?von=2026-11&bis=2026-11');
+    expect(await screen.findByRole('table', { name: 'Ausgaben nach Gruppe und Kategorie, November 2026' })).toBeInTheDocument();
+    const periodButton = () => screen.getByRole('button', { name: /^Zeitraum auswählen, / });
+    expect(periodButton()).toHaveTextContent(/^November 2026$/);
+    goTo('#budget/uebersicht?von=2026-01&bis=2026-03');
+    expect(await screen.findByRole('table', { name: 'Ausgaben nach Gruppe und Kategorie, Jänner–März 2026' })).toBeInTheDocument();
+    expect(periodButton()).toHaveTextContent('Jänner–März 2026');
+    expect(currentLinks()).toEqual(['Übersicht']);
+  });
+
   it('opens the page "Jahresbericht" from its link of the side menu', async () => {
     renderApp('#budget/uebersicht');
     goTo(within(nav()).getByRole('link', { name: 'Jahresbericht' }).getAttribute('href')!);

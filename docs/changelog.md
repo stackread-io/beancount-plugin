@@ -35,6 +35,10 @@ The changes of the plugin that you can see, for each release. The newest release
   running year by group, each with its budget, the spent amount and the remaining amount. A
   category over its budget has the mark "Über Budget". The page "Haushaltsbuch" opens with this
   page. See [The page in the browser](learn.md#the-page-in-the-browser).
+- "Übersicht" shows a period of whole months that you select: click the period at the upper
+  right, then select a range, for example "Letzter Monat", or the first and the last month. The
+  address of the page keeps the period, so a reload or a bookmark shows the same months. See
+  [The page in the browser](learn.md#the-page-in-the-browser).
 
 ### Changed
 
