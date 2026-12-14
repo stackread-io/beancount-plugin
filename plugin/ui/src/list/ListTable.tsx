@@ -138,6 +138,22 @@ function compareValues(a: unknown, b: unknown): number {
   return String(a ?? '').localeCompare(String(b ?? ''), 'de');
 }
 
+const isMissing = (value: unknown) => value === null || value === undefined;
+
+/**
+ * Sort the items by one field. An item without a value (`null`) stands at the end in each
+ * direction, for example a rule that the book skips has no place in the order (spec #136, F1).
+ */
+export function sortItems<T>(items: T[], field: keyof T, direction: 'asc' | 'desc'): T[] {
+  const sign = direction === 'asc' ? 1 : -1;
+  return items.sort((x, y) => {
+    const a = x[field];
+    const b = y[field];
+    if (isMissing(a) || isMissing(b)) return Number(isMissing(a)) - Number(isMissing(b));
+    return sign * compareValues(a, b);
+  });
+}
+
 /**
  * The options of a filter: the status values in their order, or the distinct values of the field.
  * The label is also the value of the option in the search text, in lowercase.
@@ -239,11 +255,7 @@ export function ListTable<T extends object>({
   // Search and sort in memory.
   const visibleItems = useMemo(() => {
     const result = validQuery ? executeQuery(validQuery, items, fields, config.searchFields) : [...items];
-    if (sort) {
-      const sign = sort.direction === 'asc' ? 1 : -1;
-      result.sort((a, b) => sign * compareValues(a[sort.field], b[sort.field]));
-    }
-    return result;
+    return sort ? sortItems(result, sort.field, sort.direction) : result;
   }, [items, validQuery, fields, sort, config.searchFields]);
 
   const total = visibleItems.length;

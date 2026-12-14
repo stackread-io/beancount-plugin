@@ -17,19 +17,22 @@ import type {
 
 const RULES_FILE = 'rules.beancount';
 
-// [kind, pattern, account]. Two accounts have the same last part: "Versicherung".
+// [kind, pattern, account], in the order that `list_rules` gives (spec #136, F2): the most
+// specific kind first (`text` before `iban` before `payee`), in one kind the newer rule first.
+// `demoRules` gives each rule an older date than the rule before it. Two accounts have the same
+// last part: "Versicherung".
 const DEMO_RULES: Array<[RuleEntry['kind'], string, string]> = [
+  ['text', 'ONLINEKAUF.*BUCHHANDLUNG', 'Expenses:Freizeit:Bücher'],
+  ['text', 'ONLINEKAUF.*KINO', 'Expenses:Freizeit:Kino'],
+  ['iban', 'AT611904300234573201', 'Expenses:Telefon'],
+  ['iban', 'AT483200000012345864', 'Expenses:Auto:Versicherung'],
+  ['iban', 'AT021100000123456789', 'Expenses:Wohnen:Versicherung'],
   ['payee', 'SUPERMARKT|BÄCKEREI', 'Expenses:Lebensmittel'],
   ['payee', 'STADTWERKE', 'Expenses:Wohnen:Energie'],
   ['payee', 'HAUSVERWALTUNG', 'Expenses:Wohnen:Miete'],
   ['payee', 'TANKSTELLE', 'Expenses:Auto:Treibstoff'],
   ['payee', 'APOTHEKE', 'Expenses:Gesundheit'],
   ['payee', 'ARBEITGEBER', 'Income:Gehalt'],
-  ['iban', 'AT611904300234573201', 'Expenses:Telefon'],
-  ['iban', 'AT483200000012345864', 'Expenses:Auto:Versicherung'],
-  ['iban', 'AT021100000123456789', 'Expenses:Wohnen:Versicherung'],
-  ['text', 'ONLINEKAUF.*BUCHHANDLUNG', 'Expenses:Freizeit:Bücher'],
-  ['text', 'ONLINEKAUF.*KINO', 'Expenses:Freizeit:Kino'],
 ];
 
 // Rules that the book skips: the account is not open, and the pattern has an error.
@@ -38,13 +41,14 @@ const DEMO_SKIPPED: Array<Omit<SkippedRule, 'where'>> = [
   { kind: 'payee', pattern: 'FITNESS(', account: 'Expenses:Freizeit:Sport', reason: 'bad_pattern' },
 ];
 
-/** The rules of the demo book. */
+/** The rules of the demo book, in the order of `list_rules`. */
 export function demoRules(): RuleList {
   const rules = DEMO_RULES.map(([kind, pattern, account], index) => ({
     kind,
     pattern,
     account,
-    date: '2026-01-01',
+    // The newer rule wins in one kind: each rule is one day older than the rule before it.
+    date: `2026-11-${String(30 - index).padStart(2, '0')}`,
     where: `${RULES_FILE}:${index + 1}`,
   }));
   const skipped = DEMO_SKIPPED.map((rule, index) => ({ ...rule, where: `${RULES_FILE}:${rules.length + index + 1}` }));
