@@ -20,6 +20,7 @@ import { AppFrame } from '../frame/AppFrame';
 import { menuLinks, type MenuLink } from '../frame/menu';
 import { EREIGNISSE_HASH, EreignissePage } from '../konten/EreignissePage';
 import { JOURNAL_HASH, JournalPage } from '../konten/JournalPage';
+import { KONTENPLAN_HASH, KontenplanPage } from '../konten/KontenplanPage';
 import { REPORT_HASH, REPORT_TITLE, ReportPage } from '../report/ReportPage';
 import { ConnectionBanner } from './ConnectionBanner';
 import { APP_HOME, appMenu } from './menu';
@@ -37,21 +38,24 @@ export const BOOK_NAME = 'Haushaltsbuch';
 // A page of a section has a key of 2 parts, for example "#konten/ereignisse": the section itself
 // has no page. A key of 2 parts wins against a key of 1 part.
 // The page "Regeln" shows the rules of the book (spec #71). The page "Journal" shows the entries
-// of the book (spec #133); it replaces the list of transactions at "#buchungen".
+// of the book (spec #133); it replaces the list of transactions at "#buchungen". The page
+// "Kontenplan" shows the tree of the accounts with the entries of the selected account.
 // A link of the menu without a page here has an entry in plannedPages (planned.ts) until its
 // page exists.
 const appPages: Record<string, ComponentType<{ subPath?: string }>> = {
   [REPORT_HASH]: ReportPage,
   '#regeln': RegelnPage,
   [JOURNAL_HASH]: JournalPage,
+  [KONTENPLAN_HASH]: KontenplanPage,
   [EREIGNISSE_HASH]: EreignissePage,
 };
 
 /**
  * The pages of 2 parts that have a path below them: the page "Journal" keeps the open row there,
- * "#konten/journal/t-014" (PG-3). The page gets the rest of the hash as subPath.
+ * "#konten/journal/t-014", and the page "Kontenplan" the selected account,
+ * "#konten/kontenplan/Assets:Bank:Giro" (PG-3). The page gets the rest of the hash as subPath.
  */
-const pagesWithSubPath: ReadonlySet<string> = new Set([JOURNAL_HASH]);
+const pagesWithSubPath: ReadonlySet<string> = new Set([JOURNAL_HASH, KONTENPLAN_HASH]);
 
 /**
  * The key of `appPages` for a hash, and the rest of the hash for the page.
