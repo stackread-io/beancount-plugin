@@ -228,6 +228,62 @@ Read 2026-12-13 for spec #134 (run `dev/design/runs/2026-12-13-plan-with-claude/
   answer is information and not advice on law, tax or investment; it can be incorrect or old;
   the user must check the numbers.
 
+## Local web servers
+
+Source: the source code on GitHub, read 2026-12-11 (run `dev/design/runs/2026-12-11-ui-in-browser/`).
+
+- **REF-L1 Fava, start and protection** (`github.com/beancount/fava`, `src/fava/cli.py`,
+  `application.py`). `fava ledger.beancount` listens on `localhost:5000`; the CLI maps `localhost`
+  to `127.0.0.1`. `_trusted_hosts` allows only requests for localhost, against DNS rebinding.
+  `--read-only` refuses each request that is not GET (401). No CSRF token and no login found.
+- **REF-L2 Fava, change of the ledger** (`src/fava/json_api.py`, `pyproject.toml`). The endpoint
+  `get_changed` (`/<bfile>/api/changed`) returns `ledger.changed()`; each response has `mtime`.
+  Fava depends on `watchfiles`. The frontend build is not in git: a build hook runs `npm` when
+  the wheel is built (`hatch_build.py`).
+- **REF-L3 Jupyter Server, local protection** (`github.com/jupyter-server/jupyter_server`,
+  `serverapp.py`, `base/handlers.py`, `auth/login.py`). Default `ip` is `localhost`. A token in the
+  URL (`?token=`) or in the header `Authorization: token` gives an `httponly` cookie. `check_host`
+  answers 403 for a Host header that is not local. `xsrf_cookies: True` checks each request that
+  is not GET, HEAD or OPTIONS.
+
+## MCP sampling
+
+Source: the MCP specification, the docs of Anthropic and GitHub, read 2026-12-13 (ticket #150,
+[ADR 0012](../adr/0012-mcp-sampling-in-the-claude-desktop-app.md)).
+
+- **REF-S1 MCP specification, sampling** (`modelcontextprotocol.io/specification/<revision>/client/sampling`,
+  revisions 2025-06-18, 2025-11-25 and 2026-07-28). A client that supports sampling must declare
+  the capability `sampling`. A human in the loop is a "SHOULD". The client selects the model;
+  the hints of the server are advisory. A message can hold an image (base64 `data`, `mimeType`).
+  A rejection by the user is the error code `-1`.
+- **REF-S2 MCP specification, deprecation of sampling** (`specification/2026-07-28/client/sampling`,
+  `/deprecated`, `/changelog`). Revision 2026-07-28 deprecates sampling (SEP-2577). The earliest
+  removal is the first revision on or after 2027-07-28. The migration path is a direct call of
+  the API of the model provider. A server no longer sends a request of its own: it returns an
+  `InputRequiredResult` as the result of a request of the client.
+- **REF-S3 MCP client matrix** (`modelcontextprotocol.io/extensions/client-matrix`, no date). It
+  has rows for "Claude (web)", "Claude Desktop" and "Claude Code" and no column for sampling.
+  The old feature matrix (`/clients`) redirects to the introduction.
+- **REF-S4 Docs of Anthropic** (`code.claude.com/docs/en/mcp`, `code.claude.com/docs/en/desktop`,
+  `claude.com/docs/third-party/claude-desktop/configuration`). No page has the word "sampling".
+  The MCP page of Claude Code names `elicitation/create` and `roots/list` as the requests of a
+  server that it serves.
+- **REF-S5 Issues of `anthropics/claude-code`.** #1785 "Support for MCP Sampling": open since
+  2025-06-08, one answer of a collaborator on 2025-06-09 ("We're looking into this!"). #31893, a
+  list of gaps to the specification with sampling: closed as "not planned" on 2026-04-04.
+- **REF-S6 Local servers in the Claude desktop app**
+  (`modelcontextprotocol.io/docs/develop/connect-local-servers`, docs version 2026-07-28;
+  `support.claude.com/en/articles/11175166`). The file `claude_desktop_config.json`, its paths on
+  macOS and Windows, the menu **Settings**, **Developer**, **Edit Config**, the logs `mcp.log` and
+  `mcp-server-<name>.log`. A Cowork session on the computer of the user can use these servers.
+  A second article (`support.claude.com/en/articles/15811196`) lists local MCP servers as
+  available to a Cowork session in the cloud while the desktop app is open and connected.
+- **REF-S7 MCP Python SDK** (`github.com/modelcontextprotocol/python-sdk`, tag `v1.30.0`,
+  `docs/server.md`, `src/mcp/server/session.py`, `src/mcp/shared/exceptions.py`). A tool sends the
+  request with `ctx.session.create_message(...)`. `ctx.session.client_params.capabilities.sampling`
+  is `None` without the capability. An error answer raises `McpError`. The client of the SDK
+  without a sampling callback answers "Sampling not supported".
+
 ## Enforcement of design rules: diagram-design
 
 Source: `github.com/cathrynlavery/diagram-design`, version 2.6 (installed plugin and `AGENTS.md`),

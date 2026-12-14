@@ -1,7 +1,7 @@
 """The approval of a plan draft: the draft becomes the budget of the book.
 
 An approval writes the proposal of a draft into ``plan.beancount`` of the book
-(spec #134, Q7; ADR 0011), in one commit::
+(spec #134, Q7; ADR 0013), in one commit::
 
     2026-12-13 custom "plan-goal" "Ich will in 2 Jahren schuldenfrei sein."
       name: "Schuldenfrei in 2 Jahren"

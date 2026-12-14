@@ -31,7 +31,7 @@ PT-7 to PT-13 are reusable components in the package [`plugin/ui/`](../../plugin
 (spec #41, [ADR 0005](../adr/0005-eui-component-library.md); PT-12 and PT-13: spec #73,
 [ADR 0007](../adr/0007-report-in-plugin-ui.md)). PT-7 to PT-13 are built. The lists of PT-2, PT-4,
 PT-5 and PT-6 use PT-10. PT-14 is not built yet: spec #134 builds it
-([ADR 0011](../adr/0011-plan-from-a-chat-with-claude.md)).
+([ADR 0013](../adr/0013-plan-from-a-chat-with-claude.md)).
 The reference IDs are in [`references.md`](references.md). They show where an earlier run saw the
 pattern. They are examples, not a model to copy.
 
@@ -324,7 +324,7 @@ shows all rows on one page: pagination cuts the groups apart (PG-13, an exceptio
 
 A page where the end user gives Claude a task in own words and gets a result that the page shows.
 The page has no model. Each message is a task that Claude runs in the Claude desktop app
-([ADR 0011](../adr/0011-plan-from-a-chat-with-claude.md)).
+([ADR 0013](../adr/0013-plan-from-a-chat-with-claude.md)).
 
 - **Structure:** from top to bottom:
   1. Page header: the title, a status badge with the state of the draft, the actions (PG-1). The
@@ -348,7 +348,7 @@ The page has no model. Each message is a task that Claude runs in the Claude des
   sentence, a combo box with examples, the text area and the first button. A selected example
   goes into the text area, and the end user can change it. No chart and no table: these come
   from a calculation of Claude (P-2).
-- **States of a draft:** each state is a badge with a text (PG-11) at the level of HS-10.
+- **States of a draft:** each state is a badge with a text (PG-11) at the level of HS-11.
 
   | State | Meaning | Shows in the chat |
   | --- | --- | --- |
@@ -367,7 +367,7 @@ The page has no model. Each message is a task that Claude runs in the Claude des
   (`plugin/ui/src/plan/` on the branch `proto/2026-12-13-plan-with-claude`). EUI has no chat
   component (REF-E10).
 - **Rules:** `pages` (B-3, PG-1, PG-3, PG-11, PG-12, S-9), `charts` (D-3, and the rules of PT-12), `flows` (ST-1, ST-4 to ST-6, FL-1,
-  FL-6), `status` (HS-9, HS-10), `prevention` (P-2, P-3), `implementation` (CR-15, IM-1:
+  FL-6), `status` (HS-9, HS-11), `prevention` (P-2, P-3), `implementation` (CR-15, IM-1:
   `EuiCommentList`, `EuiResizableContainer`, `EuiComboBox`, `EuiTextArea`, `EuiLoadingSpinner`,
   `EuiDescriptionList`), `text` (CR-2, V-1, V-16 to V-18, L-8), `help` (H-16 to H-18, H-20b),
   `messages` (E-12 to E-14, E-20), `numbers`, `glossary`.

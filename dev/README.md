@@ -42,6 +42,29 @@ To call a skill, type its slash command in the chat: `/develop`, `/feature-desig
 An agent with skill support also starts each skill without the slash command when the request
 matches the `description` of the skill. Usually, `feature-design` starts from step 2 of `develop`.
 
+## Architecture
+
+The end user has two equal entry points: Claude in the chat and the browser page of
+[`plugin/ui`](../plugin/ui/README.md). Both call the same MCP tools of one `beancount-mcp` process
+on the computer of the end user. Beancount checks each write. The decisions are in
+[spec #71](https://github.com/b0r1sp/beancount-plugin/issues/71).
+[ADR 0011](adr/0011-browser-ui-on-the-mcp-server.md) records the decisions, the interfaces I1 to
+I4 and the layers of the code.
+
+![Architecture: Claude in the chat and the browser page call the same MCP tools; Beancount checks and calculates on the computer of the end user](architecture-v4.png)
+
+Each diagram has an HTML source and a PNG. The column "State" tells which spec
+builds the part.
+
+| Diagram | Shows | State |
+| --- | --- | --- |
+| [Architecture](architecture-v4.png) ([source](architecture.html)) | The parts of the plugin and the flow of a request. | Spec #71 |
+| [Components and interfaces](architecture-interfaces.png) ([source](architecture-interfaces.html)) | The two entry points, the one process and the interfaces I1 to I4. A table gives the contract, the callers and the credentials of each interface. | Spec #71. I3 (tasks for Claude): planned |
+| [Sequence: open the page and read the book](sequence-open-and-read.png) ([source](sequence-open-and-read.html)) | `/beancount:report` calls `open_ui`, the browser gets a session cookie, the page reads with the MCP tools over HTTP. | Spec #71 |
+| [Sequence: a change in the chat](sequence-change-in-chat.png) ([source](sequence-change-in-chat.html)) | Claude writes after a yes, the page polls `book_version` and loads its data again. | Spec #71 |
+| [Sequence: write from the browser](sequence-write-from-browser.png) ([source](sequence-write-from-browser.html)) | A click writes one commit, and the toast offers the undo. | Planned: a later spec (spec #71, Q7) |
+| [Sequence: an action that needs Claude](sequence-claude-task.png) ([source](sequence-claude-task.html)) | The page stores a task, and Claude runs it in the chat with the login of the end user. | Planned: a later spec (spec #71, Q15) |
+
 ## Install for development
 
 You want to run the plugin from your clone in Claude Code, to test a change before a release. The
@@ -118,6 +141,32 @@ To start the server with a test book:
 BEANCOUNT_BOOK=/tmp/testbook uv run beancount-mcp
 ```
 
+### Open the page "Haushaltsbuch" from a clone
+
+The tool `open_ui` serves the built page of `plugin/ui` to the browser, from the same process
+([ADR 0011](adr/0011-browser-ui-on-the-mcp-server.md)). The code is in
+`plugin/mcp/beancount_mcp/webui.py`.
+
+1. To see the page of `main`, build nothing: git holds the built page in
+   `plugin/mcp/beancount_mcp/webui/`. To see a change of `plugin/ui/src/`, run `npm ci` and
+   `npm run build:page` in `plugin/ui`. Do not commit the result in a ticket session
+   ([The shipped page](../plugin/ui/README.md#the-shipped-page)).
+2. Start an MCP client on the clone, for example Claude Code with `--plugin-dir`
+   ([Install for development](#install-for-development)).
+3. Ask the client to call `open_ui`. The browser opens the page.
+
+`open_ui` uses the first directory that has an `index.html`: `plugin/mcp/beancount_mcp/webui/`
+(the package data), then `plugin/ui/dist/` (the result of `npm run build`). After a new build,
+load the page again. The process does not need a restart.
+
+To get the address without a browser, set
+[`BEANCOUNT_UI_NO_BROWSER`](../docs/reference/environment.md#beancount_ui_no_browser). The tests in
+`tests/test_webui.py` do this.
+
+A tool that the page calls must be in the list `HTTP_TOOLS` of `server.py`. The list holds only
+tools that read. Each tool in the list returns a Pydantic model and needs an entry in
+`HTTP_TOOL_ARGUMENTS` of `tests/test_webui.py`.
+
 ## Tests
 
 Use this command in the root directory of the repository:
@@ -135,6 +184,25 @@ tools/check.sh
 
 GitHub Actions runs `tools/check.sh` on Linux and macOS for each push.
 
+`tools/check.sh --page` also checks that the shipped page in `plugin/mcp/beancount_mcp/webui/` is
+not older than its sources in `plugin/ui/`. GitHub Actions uses `--page` for a pull request to
+`main`. A ticket session does not use it: the coordinator builds the page. The rules and the
+repair are in [`plugin/ui/README.md`](../plugin/ui/README.md#the-shipped-page).
+`tests/test_shipped_page.py` checks the directory that git holds: its files are package data, and
+`open_ui` serves them.
+
+Two checks keep the layers of the browser page apart
+([ADR 0011](adr/0011-browser-ui-on-the-mcp-server.md)):
+
+- `tools/gen_ui_types.py --check` fails when `plugin/ui/src/api/types.gen.ts` is older than the
+  schemas of the tools of `HTTP_TOOLS`. `tools/check.sh` runs it in step 1. After a change of
+  such a tool, write the file again:
+  `uv run --project plugin python tools/gen_ui_types.py`.
+- `plugin/ui/src/layers.test.ts` fails when a file of `plugin/ui/src/` outside `src/api/` calls
+  `fetch(`, or a file outside `src/api/` and `src/data/` calls `callTool(`. `npm test` in
+  `plugin/ui` runs it. The layers are in
+  [`plugin/ui/README.md`](../plugin/ui/README.md#data-of-the-book).
+
 `tests/test_docs.py` checks the documentation:
 
 Coverage, both ways:
@@ -147,8 +215,7 @@ Coverage, both ways:
   `docs/reference/environment.md`. Write each name as one string literal in the code.
 - Each page names a command that exists. Each entry names a tool or a variable of the code.
 - Each dependency of `plugin/pyproject.toml` has a row in `THIRD_PARTY_LICENSES.md`, and each row
-  names a dependency. The licence of each row agrees with the installed metadata. Each `OFL-*.txt`
-  in `plugin/mcp/beancount_mcp/fonts/` has a row.
+  names a dependency. The licence of each row agrees with the installed metadata.
 
 Links:
 
@@ -262,14 +329,14 @@ files. The plugin adds these files later:
 
 `tools/export_report_ui.py` reads the budget of the report from the `custom "plan"` entries of
 all files of the book. The decision is in
-[ADR 0011](adr/0011-plan-from-a-chat-with-claude.md), paragraph "Storage".
+[ADR 0013](adr/0013-plan-from-a-chat-with-claude.md), paragraph "Storage".
 
 ## Working state of a book
 
 The working state of a book is the folder `.plugin/` in the book folder. It holds files of the
 plugin that are not data of the book. The `.gitignore` of the book names `.plugin/`, so the
 history of the book does not save it. The decision is in
-[ADR 0011](adr/0011-plan-from-a-chat-with-claude.md), section "Storage".
+[ADR 0013](adr/0013-plan-from-a-chat-with-claude.md), section "Storage".
 
 | Path in the book folder | Content | Module | Contract |
 | --- | --- | --- | --- |
@@ -351,7 +418,7 @@ contains a copy of each export.
 .claude-plugin/marketplace.json   marketplace entry
 AGENTS.md                         working rules for each agent (Claude, Codex, Cursor)
 CLAUDE.md                         imports AGENTS.md for Claude
-THIRD_PARTY_LICENSES.md           licences of the runtime packages, fonts and adapted texts
+THIRD_PARTY_LICENSES.md           licences of the runtime packages and adapted texts
 CONTRIBUTING.md                   how an outside developer proposes a change
 SECURITY.md                       how to report a security weakness privately
 CODE_OF_CONDUCT.md                code of conduct (Contributor Covenant 2.1)
@@ -359,6 +426,9 @@ plugin/.claude-plugin/plugin.json plugin manifest
 plugin/.mcp.json                  starts the server with `uv run`
 plugin/pyproject.toml             Python package (beancount-mcp)
 plugin/mcp/beancount_mcp/         the MCP server
+plugin/mcp/beancount_mcp/webui.py the HTTP entry point of the server for the page in the browser
+plugin/mcp/beancount_mcp/webui/   the shipped page: the build of plugin/ui in git (plugin/ui/README.md, "The shipped page")
+plugin/mcp/beancount_mcp/reportbook.py the book of the report: the tool report_book and tools/export_report_ui.py
 plugin/mcp/beancount_mcp/demo/    Testbücher, one directory for each target group
 plugin/mcp/beancount_importers/   bank importers (Bank Austria), also as beangulp importers
 plugin/commands/                  slash commands
@@ -366,11 +436,16 @@ plugin/skills/                    the beancount-accounting skill
 plugin/ui/                        the app "Haushaltsbuch", reusable EUI components and their catalog page (plugin/ui/README.md)
 tests/                            tests and anonymized test data (tests/fixtures/)
 tools/                            anonymizers, Testbuch generator, acceptance test for real exports,
-                                  export_report_ui.py (a local book for the report of plugin/ui, see
-                                  plugin/ui/README.md, "Show a local book"),
-                                  UI standard checks, check.sh (all checks of the CI), mkdocs_hooks.py (docs site)
+                                  gen_ui_types.py (the TypeScript types of plugin/ui from the MCP tools),
+                                  export_report_ui.py (a command that writes the result of reportbook.py as a
+                                  local book for `npm run dev` of plugin/ui, see plugin/ui/README.md,
+                                  "Show a local book"),
+                                  UI standard checks, check.sh (all checks of the CI; --page checks the shipped
+                                  page), mkdocs_hooks.py (docs site),
+                                  proto_sampling_server.py (the test server of the spike for MCP sampling,
+                                  dev/adr/0012-mcp-sampling-in-the-claude-desktop-app.md)
 mkdocs.yml                        configuration of the docs site (docs/ on GitHub Pages)
-.github/workflows/                CI: tests.yml (tools/check.sh), pages.yml (docs site)
+.github/workflows/                CI: tests.yml (tools/check.sh, with --page for a pull request to main), pages.yml (docs site)
 .github/ISSUE_TEMPLATE/           issue forms: bug.yml, feature.yml, config.yml
 dev/                              documentation for developers
 dev/README.md                     entry for developers (this file)
@@ -380,6 +455,8 @@ dev/design/                       pattern catalog and research references of the
 dev/adr/                          architecture decision records
 dev/debt-plan.md                  arithmetic of a debt plan and its limits
 dev/architecture.html             source of the architecture diagram (dev/architecture-v4.png)
+dev/architecture-interfaces.html  source of the diagram of the components and interfaces (dev/architecture-interfaces.png)
+dev/sequence-*.html               sources of the sequence diagrams, one for each use case (dev/sequence-*.png)
 dev/workflow.html                 source of the workflow diagram (dev/workflow.png)
 .claude/skills/develop/           development workflow for each change (AFK pattern)
 .claude/skills/feature-design/    design phase of develop for visible changes

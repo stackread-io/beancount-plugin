@@ -12,8 +12,11 @@ The book is a directory on this machine, chosen in this order:
 """
 from __future__ import annotations
 
+import asyncio
 import json
 import os
+import subprocess
+import sys
 import sysconfig
 from datetime import date
 from pathlib import Path
@@ -22,10 +25,13 @@ from mcp.server.fastmcp import FastMCP
 from mcp.types import ToolAnnotations
 
 from .ledger import Ledger, LedgerError
-from . import approval, assessment, charts, demo_books, instructions, plans, proposals, receipts, reporting, rules
+from . import approval, assessment, charts, demo_books, instructions, plans, proposals, receipts, reportbook, reporting, rules
 from . import debt_plan, debt_plan_book, debts, tasks
+from . import transactions
+from . import webui
 
 BOOK_ENV = "BEANCOUNT_BOOK"
+NO_BROWSER_ENV = "BEANCOUNT_UI_NO_BROWSER"
 
 mcp = FastMCP("beancount", instructions=instructions.SERVER_INSTRUCTIONS)
 
@@ -568,13 +574,14 @@ def commit_proposal(
 
 # ------------------------------------------------------------------ rules ----
 @mcp.tool(**_tool("List categorisation rules", 'read', destructive=False, idempotent=True))
-def list_rules() -> str:
+def list_rules() -> rules.RuleList:
     """List the book's categorisation rules (`custom "rule"` entries), the one in
     force first, with where each is written; rules that are broken (an unopened
-    account, a bad pattern) under `problems`. `rules_file` says whether
+    account, a bad pattern) under `problems`, and again under `skipped` with their
+    values and a reason code. `rules_file` says whether
     rules.beancount exists and is included — if not, the first add_rule creates
     it and adds `include "rules.beancount"` to main.beancount; tell the user."""
-    return json.dumps(rules.status(_require(_book())), indent=1)
+    return rules.status(_require(_book()))
 
 
 @mcp.tool(**_tool("Add a categorisation rule", 'write', destructive=False, idempotent=True))
@@ -830,31 +837,36 @@ def active_plan() -> approval.ActivePlanResult:
 
 
 # ---------------------------------------------------------------- reports ----
-@mcp.tool(**_tool("Make a report", 'read', destructive=False, idempotent=True))
-def generate_report(format: str = "html", as_of: str = "", period_start: str = "") -> str:
-    """Generate a financial report from the book.
+@mcp.tool(**_tool("Make the Excel workbook", 'read', destructive=False, idempotent=True))
+def generate_report(format: str = "xlsx", as_of: str = "", period_start: str = "") -> str:
+    """Make the Excel workbook of the book: the balance sheet and the income statement.
 
-    format: 'html' (the paper report page, self-contained) or 'xlsx' (Excel
-    workbook with Balance sheet, Income statement, Transactions and To check
-    sheets).
+    The workbook has the sheets Balance sheet, Income statement, Transactions
+    and To check. For the report in the browser, call `open_ui`, not this tool.
+
+    format: 'xlsx' (or 'excel'). This is the only format.
     as_of: balance-sheet date, YYYY-MM-DD (default today).
     period_start: first day of the income statement, YYYY-MM-DD (default
     1 January of the as_of year — the income statement is year to date).
     Returns the path to the written file (under the book's `reports/` folder).
     """
     ledger = _require(_book())
+    fmt = format.strip().lower()
+    if fmt in ("html", "htm"):
+        raise LedgerError(
+            "The format 'html' does not exist any more. For the report in the browser, call "
+            "the tool open_ui. For the Excel workbook, use format='xlsx'."
+        )
+    if fmt not in ("xlsx", "excel"):
+        raise LedgerError(
+            f"The format '{format}' does not exist. For the Excel workbook, use format='xlsx'. "
+            "For the report in the browser, call the tool open_ui."
+        )
     out_dir = ledger.root / "reports"
     out_dir.mkdir(exist_ok=True)
     stamp = (as_of or "latest").replace(":", "-")
-    fmt = format.lower()
-    if fmt in ("html", "htm"):
-        path = reporting.generate_html(ledger, str(out_dir / f"report-{stamp}.html"),
-                                       as_of or None, period_start or None)
-    elif fmt in ("xlsx", "excel"):
-        path = reporting.generate_xlsx(ledger, str(out_dir / f"report-{stamp}.xlsx"),
-                                       as_of or None, period_start or None)
-    else:
-        return f"Unknown format '{format}'. Use 'html' or 'xlsx'."
+    path = reporting.generate_xlsx(ledger, str(out_dir / f"report-{stamp}.xlsx"),
+                                   as_of or None, period_start or None)
     return f"Report written to {path}"
 
 
@@ -1017,7 +1029,7 @@ def revert(commit: str) -> str:
 
 # ------------------------------------------------------- tasks for Claude ----
 # The page in the browser has no model. A message of the user on a draft is a
-# task that Claude runs in the chat (tasks.py, ADR 0011).
+# task that Claude runs in the chat (tasks.py, ADR 0013).
 @mcp.tool(**_tool("Store a task for Claude", 'write', destructive=False, idempotent=False))
 def request_claude_task(kind: str, text: str, draft_id: str = "") -> tasks.ClaudeTask:
     """Store a message of the user as a task for Claude. The browser page calls
@@ -1111,6 +1123,137 @@ def working_state_version() -> tasks.WorkingStateVersion:
     )
 
 
+# ---------------------------------------------- the page in the browser -----
+#
+# The page "Haushaltsbuch" (plugin/ui) runs in the browser of this computer. It
+# calls the tools of HTTP_TOOLS over the HTTP entry point of this process
+# (webui.py, ADR 0011). A tool for the page returns a Pydantic model: the model
+# is the contract with the page.
+@mcp.tool(**_tool("Version of the book", 'read', destructive=False, idempotent=True))
+def book_version() -> webui.BookVersion:
+    """Give the version of the book's files and of the browser page.
+
+    The browser page calls this tool to see a change of the book. `version`
+    changes with each change of a file of the book. `build` changes with the
+    files of the page. `has_book` is false when no book exists: this is data,
+    not an error. You do not need this tool to answer the user.
+    """
+    ledger = _book()
+    has_book = ledger.exists()
+    return webui.BookVersion(
+        has_book=has_book,
+        version=webui.book_version(ledger.root) if has_book else "",
+        build=webui.build_id(),
+    )
+
+
+@mcp.tool(**_tool("List transactions", 'read', destructive=False, idempotent=True))
+def list_transactions(date_from: str = "", date_to: str = "") -> transactions.TransactionList:
+    """List the transactions of the book as data: for each one an id, the date,
+    the flag, the payee, the narration, the tags, where it is written, and each
+    posting with its account, amount and currency.
+
+    `date_from` and `date_to` are ISO dates like 2026-12-01; both days are
+    included. Without them the tool gives all transactions, which is long for a
+    large book: give a period when you can.
+
+    Use this tool to read or show single transactions of a period. Use
+    `run_query` for a sum, a count, a balance, a group or a filter on an
+    account: BQL computes these, and the answer is short. The browser page
+    "Journal" calls this tool.
+    """
+    return transactions.listing(_require(_book()), date_from, date_to)
+
+
+@mcp.tool(**_tool("Data of the report", 'read', destructive=False, idempotent=True))
+def report_book(year: int = 0, account: str = "") -> reportbook.ReportBook:
+    """Give the data of the report "Jahresbericht" for one bank account and one year:
+    the opening balance and the overdraft limit of the bank account, each
+    transaction of the bank account with its category, the categories with
+    their group and their budget of each month, the payments that come back,
+    and the notes on a difference.
+
+    `account` is the bank account, for example Assets:Bank:Giro. Without it
+    the tool takes the Assets account with the most transactions of the year;
+    without a year, of the 12 months up to the last transaction.
+    `account` in the result names the account that the tool used. `year` is
+    the year of the report; 0 gives the year of the last transaction of the
+    bank account. `today` in the result is the last booked day.
+
+    A book without `custom "plan"` entries gets the monthly average of the
+    year before as its budget. A book without `custom "schedule"` entries gets
+    the monthly payments that the tool finds in the last 4 complete months.
+    The tool does not convert currencies: it leaves out a posting that is not
+    in the currency of the bank account.
+
+    The browser page "Jahresbericht" calls this tool. To answer a question of the
+    user about a sum or a balance, `run_query` and `balances` are shorter.
+    """
+    if year and not 1900 <= year <= 9999:
+        raise LedgerError(f"year={year} is not a year like 2026. Give a year, or 0 for the default.")
+    return reportbook.build(_require(_book()).main, account, year=year or None).book
+
+
+# The tools that the browser page can call. Only tools that read the book
+# (ADR 0011). Each tool here needs arguments in tests/test_webui.py.
+HTTP_TOOLS = [book_version, list_rules, list_transactions, report_book]
+
+
+_OPEN_BROWSER = "import sys, webbrowser; sys.exit(0 if webbrowser.open(sys.argv[1]) else 1)"
+BROWSER_SECONDS = 10
+
+
+def _open_in_browser(url: str) -> bool:
+    """Open `url` in the browser. True when the browser started.
+
+    A helper process calls the module webbrowser, with no stream of this
+    process: a browser command inherits stdout, and stdout is the stdio
+    transport. A browser command that does not return (a browser in the
+    terminal, or BROWSER without "&") keeps the helper alive: it counts as started.
+    """
+    try:
+        helper = subprocess.Popen(
+            [sys.executable, "-c", _OPEN_BROWSER, url], stdin=subprocess.DEVNULL,
+            stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+    except OSError:
+        return False
+    try:
+        return helper.wait(BROWSER_SECONDS) == 0
+    except subprocess.TimeoutExpired:
+        return True
+
+
+@mcp.tool(**_tool("Open the book in the browser", 'read', destructive=False, idempotent=False))
+async def open_ui() -> webui.OpenUi:
+    """Open the page "Haushaltsbuch" in the browser of this computer.
+
+    The page shows the current book: the report and the lists of transactions
+    and rules. It stays current while this server runs. It only reads the book.
+
+    `opened` true: the page is open. Tell the user that. Do not give the URL.
+    `opened` false: the browser did not open. Give the user `url` to open.
+    `url` works one time, for 10 minutes, on this computer only. For a new URL,
+    call this tool again.
+    """
+    _require(_book())
+    directory = webui.page_dir()
+    if directory is None:
+        raise LedgerError(
+            f"The page is not built: no index.html in {webui.PACKAGE_PAGE} or in "
+            f"{webui.CLONE_PAGE}. In a clone, run `npm ci` and `npm run build` in "
+            f"plugin/ui. In an installed plugin, update the plugin."
+        )
+    ui = await webui.start(HTTP_TOOLS, directory)
+    opened = False
+    if not os.environ.get(NO_BROWSER_ENV, "").strip():
+        # The browser gets its own URL: a token works one time.
+        browser_url = ui.new_url()
+        opened = await asyncio.to_thread(_open_in_browser, browser_url)
+        if not opened:
+            ui.discard_url(browser_url)
+    return webui.OpenUi(opened=opened, url=ui.new_url())
+
+
 # ------------------------------------------------- how to keep the books ----
 #
 # The portable instruction pack (instructions.py). Offered as a PROMPT, which
@@ -1148,9 +1291,17 @@ def _put_scripts_on_path() -> None:
         os.environ["PATH"] = scripts + os.pathsep + os.environ.get("PATH", "")
 
 
+async def _serve() -> None:
+    """Serve stdio. When stdio ends, stop the HTTP entry point before the process ends."""
+    try:
+        await mcp.run_stdio_async()
+    finally:
+        await webui.stop()
+
+
 def main() -> None:
     _put_scripts_on_path()
-    mcp.run()
+    asyncio.run(_serve())
 
 
 if __name__ == "__main__":

@@ -2,7 +2,7 @@
 
 A draft is a way to a goal that the end user did not approve yet: the chat
 with Claude and, after Claude calculated, a proposal with an amount for each
-category and month (spec #134, ADR 0011). Each draft is one JSON file::
+category and month (spec #134, ADR 0013). Each draft is one JSON file::
 
     <book>/.plugin/plans/<id>.json
 

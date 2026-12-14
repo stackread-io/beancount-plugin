@@ -2,7 +2,7 @@
 
 The page in the browser has no model. A message of the end user on a draft
 of a plan is a task that Claude runs in the chat of the Claude desktop app
-(spec #134, Q2 and Q12; ADR 0011; contract I3 of spec #71). Each task is one
+(spec #134, Q2 and Q12; ADR 0013; contract I3 of spec #71). Each task is one
 JSON file::
 
     <book>/.plugin/tasks/<id>.json

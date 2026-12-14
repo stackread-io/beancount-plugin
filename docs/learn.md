@@ -164,8 +164,9 @@ proposal: this is the **preview**. Only after you agree does the plugin write th
 - For the interest rate and the minimum payment of a debt, the plugin shows the account entry
   before and after the change. See [`set_debt_data`](reference/mcp-tools.md#set_debt_data).
 
-A transaction that you must still check has the flag `!` in place of `*`. The report and
-[Fava](#fava) show it as pending.
+A transaction that you must still check has the flag `!` in place of `*`.
+[The page in the browser](#the-page-in-the-browser) shows it as "Offen" in its list "Journal".
+[Fava](#fava) shows it as pending.
 
 For example, you type [`/beancount:ingest`](reference/commands/ingest.md) with a statement of 42
 rows. Claude shows: 42 rows, 1 to 30 November, 2 flagged rows, 11 payees with their proposed
@@ -242,6 +243,9 @@ it. Thus, the plugin works in these places:
 - The Claude app on your phone, through Dispatch (not tested). The desktop app on your computer does the
   work. See [Use the plugin from your phone](guides/use-the-plugin-from-your-phone.md).
 
+The plugin also shows the book in the browser of the same computer. See
+[The page in the browser](#the-page-in-the-browser).
+
 The plugin is tested only in the Claude desktop app. The steps to install it are in the
 [quick start](quick-start/claude-desktop.md).
 
@@ -260,7 +264,8 @@ book.
 <summary>Details for the curious</summary>
 
 - On the first start, uv installs Beancount (`beancount`, with `bean-check`), `beanquery`
-  (`bean-query`), `openpyxl`, `mcp` and `dulwich`. The versions are in `plugin/pyproject.toml`.
+  (`bean-query`), `openpyxl`, `mcp`, `uvicorn`, `starlette` and `dulwich`. The versions are in
+  `plugin/pyproject.toml`.
 - `dulwich` keeps the history of the book in the hidden `.git` folder. A git program on your
   computer can read the same history.
 - uv puts these packages in a private virtual environment in the plugin folder
@@ -279,7 +284,7 @@ You want to know which files the plugin writes, and where, for example for a bac
 | Data | Location |
 |---|---|
 | The book (a folder of `.beancount` files with its history) | Default: `~/.beancount/main`. On Windows: `C:\Users\<you>\.beancount\main`. You can select a different folder: see the guide [Use a different folder for the book](guides/use-a-different-directory.md). |
-| Reports | `<book>/reports/`. The history does not save the report files (`*.html`, `*.xlsx`). |
+| Excel workbooks of [`/beancount:report excel`](reference/commands/report.md) | `<book>/reports/`. The history does not save these files (`*.xlsx`). |
 | Statements and import proposals before the import | `<book>/.git/beancount-imports/`. The history does not save these files. |
 | The approved plan (the budget) | `<book>/plan.beancount`. The history saves this file. See [`approve_plan`](reference/mcp-tools.md#approve_plan). |
 | Drafts of a plan | `<book>/.plugin/plans/`, one file for each draft. The history does not save these files. |
@@ -303,12 +308,33 @@ easily, and a backup of your documents includes it.
 The command [`/beancount:location`](reference/commands/location.md) shows the folder of the
 book.
 
-Next: [Fava](#fava) shows the book in a browser.
+Next: [the page in the browser](#the-page-in-the-browser) shows the book.
+
+## The page in the browser
+
+A chat answer shows one number at a time. Sometimes you want to see the year at a glance: the
+expenses of each month, the budget, the list of all transactions.
+
+The plugin has a second entry point to the book: the page "Haushaltsbuch" in your browser. The
+chat and the page are equal. They read the same book with the same tools, and you can use them
+side by side. The page has the report "Jahresbericht", the list of transactions "Journal" and the
+list "Regeln". Each other link of its menu shows "… ist noch nicht verfügbar": a later version of
+the plugin adds that page.
+
+Type [`/beancount:report`](reference/commands/report.md) in the chat. The browser opens the page
+with your book. When you change the book in the chat, the page shows the change after some
+seconds.
+
+The page only reads the book. Each change of the book goes through the chat. The page comes from
+the plugin on your computer. Only your computer can open it, and it works while the Claude
+desktop app runs.
+
+Next: [Fava](#fava) is a different program that shows the book in a browser.
 
 ## Fava
 
-A chat answer shows one number at a time. Sometimes you want to browse all accounts and
-transactions, and click from a total to its entries.
+The page in the browser shows the report and two lists. Sometimes you want to browse all accounts,
+and click from a total to its entries.
 
 [Fava](https://beancount.github.io/fava/) is a web interface for Beancount. It reads the book and
 shows it in your browser. Fava is not part of the plugin, but it reads the same files.

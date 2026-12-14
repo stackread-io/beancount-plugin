@@ -16,12 +16,8 @@ from beancount_mcp.ledger import Ledger, LedgerError
 import gitbook
 from test_plan_drafts import OPEN, TODAY, TRANSACTIONS, proposal, save
 
-_TOOL = Path(__file__).resolve().parents[1] / "tools" / "export_report_ui.py"
-_spec = importlib.util.spec_from_file_location("export_report_ui", _TOOL)
-report = sys.modules.get(_spec.name) or importlib.util.module_from_spec(_spec)
-if _spec.name not in sys.modules:
-    sys.modules[_spec.name] = report
-    _spec.loader.exec_module(report)
+# The report of the book: the logic of tools/export_report_ui.py is in reportbook since spec #71.
+from beancount_mcp import reportbook as report
 
 SECOND = {
     "goal_text": "Ich will in 1 Jahr schuldenfrei sein.",
@@ -59,9 +55,9 @@ def approve(ledger, draft_id, today=TODAY) -> approval.PlanApproval:
 
 
 def budget(root, account: str, year: int = 2027) -> list[float]:
-    book = report.export(root / "main.beancount", "Assets:Giro", year=year, today=TODAY).book
-    (category,) = [c for c in book["categories"] if c["account"] == account]
-    return category["budget"]
+    book = report.build(root / "main.beancount", "Assets:Giro", year=year, today=TODAY).book
+    (category,) = [c for c in book.categories if c.account == account]
+    return category.budget
 
 
 def refused(ledger, draft_id, **kwargs) -> str:
