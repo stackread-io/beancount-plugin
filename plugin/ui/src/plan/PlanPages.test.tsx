@@ -214,6 +214,10 @@ describe('page of a draft (#plan/entwurf/<id>)', () => {
   });
 });
 
+// The tabs load 4 kinds of data: under the load of the full suite this takes more than the
+// default wait of 1 second.
+const LOAD = { timeout: 10_000 };
+
 describe('proposal of a draft below the chat (spec #134, R6, ticket #191)', () => {
   const proposalHash = (query = '') => `${draftHash(DEMO_PROPOSAL_ID)}${query}`;
   const tab = (name: string) => screen.getByRole('tab', { name });
@@ -231,7 +235,7 @@ describe('proposal of a draft below the chat (spec #134, R6, ticket #191)', () =
   it('shows the facts, the chart and the 3 tabs below the chat, in this order (B-3, BU-5, BU-6)', async () => {
     renderApp(proposalHash());
     await title(/^Schuldenfrei in 24 Monaten/);
-    const facts = await screen.findByRole('heading', { name: 'Vorschlag', level: 2 });
+    const facts = await screen.findByRole('heading', { name: 'Vorschlag', level: 2 }, LOAD);
     const chat = screen.getByRole('heading', { name: 'Chat mit Claude', level: 2 });
     const chart = screen.getByRole('heading', { name: 'Schulden in € am Monatsende, Dezember 2026–Dezember 2028, nach Konto', level: 2 });
     const tabs = screen.getByRole('tablist', { name: 'Zahlen des Vorschlags' });
@@ -252,7 +256,7 @@ describe('proposal of a draft below the chat (spec #134, R6, ticket #191)', () =
 
   it('names each debt and its plan values in the legend of the chart (D-37)', async () => {
     renderApp(proposalHash());
-    const legend = await screen.findByRole('list', { name: 'Legende' });
+    const legend = await screen.findByRole('list', { name: 'Legende' }, LOAD);
     expect(within(legend).getAllByRole('listitem').map((item) => item.textContent)).toEqual([
       'Kreditkarte', 'Kreditkarte laut Plan', 'Kredit', 'Kredit laut Plan',
     ]);
@@ -270,12 +274,12 @@ describe('proposal of a draft below the chat (spec #134, R6, ticket #191)', () =
     expect(callout.parentElement!.contains(chat)).toBe(true);
     expect(main().getAllByRole('heading', { level: 2 })[0]).toBe(chat);
     expect(callout.previousElementSibling).toBeNull();
-    expect(await screen.findByText('Frühestes Datum')).toBeInTheDocument();
+    expect(await screen.findByText('Frühestes Datum', undefined, LOAD)).toBeInTheDocument();
   });
 
   it('shows 2 tables in the tab "Übersicht", one for the income and one for the expenses (F-3)', async () => {
     renderApp(proposalHash());
-    await screen.findByRole('heading', { name: 'Einnahmen und Ausgaben pro Monat', level: 3 });
+    await screen.findByRole('heading', { name: 'Einnahmen und Ausgaben pro Monat', level: 3 }, LOAD);
     expect(tab('Übersicht')).toHaveAttribute('aria-selected', 'true');
     const income = table(/^Einnahmen pro Monat/);
     const expenses = table(/^Ausgaben pro Monat/);
@@ -300,12 +304,12 @@ describe('proposal of a draft below the chat (spec #134, R6, ticket #191)', () =
 
   it('shows the tab and the year of the hash after a reload (PG-3)', async () => {
     const first = renderApp(proposalHash('?ansicht=monate&jahr=2028'));
-    expect(await screen.findByRole('table', { name: 'Ausgaben des Plans in €, 2028, nach Kategorie und Monat' })).toBeInTheDocument();
+    expect(await screen.findByRole('table', { name: 'Ausgaben des Plans in €, 2028, nach Kategorie und Monat' }, LOAD)).toBeInTheDocument();
     expect(tab('Kategorien und Monate')).toHaveAttribute('aria-selected', 'true');
     first.unmount();
     // The reload: a new page with the same address.
     renderApp(window.location.hash);
-    expect(await screen.findByRole('table', { name: 'Ausgaben des Plans in €, 2028, nach Kategorie und Monat' })).toBeInTheDocument();
+    expect(await screen.findByRole('table', { name: 'Ausgaben des Plans in €, 2028, nach Kategorie und Monat' }, LOAD)).toBeInTheDocument();
     expect(tab('Kategorien und Monate')).toHaveAttribute('aria-selected', 'true');
     const years = within(screen.getByRole('group', { name: 'Jahr des Plans' })).getAllByRole('button');
     expect(years.map((button) => [button.textContent, button.getAttribute('aria-pressed')])).toEqual([
@@ -319,24 +323,24 @@ describe('proposal of a draft below the chat (spec #134, R6, ticket #191)', () =
 
   it('puts the selected year into the hash, and shows the first year for an unknown year', async () => {
     renderApp(proposalHash('?ansicht=monate&jahr=1999'));
-    expect(await screen.findByRole('table', { name: 'Ausgaben des Plans in €, 2027, nach Kategorie und Monat' })).toBeInTheDocument();
+    expect(await screen.findByRole('table', { name: 'Ausgaben des Plans in €, 2027, nach Kategorie und Monat' }, LOAD)).toBeInTheDocument();
     const group = screen.getByRole('group', { name: 'Jahr des Plans' });
     await act(async () => within(group).getByRole('button', { name: '2028' }).click());
     expect(window.location.hash).toBe('#plan/entwurf/schulden-24?ansicht=monate&jahr=2028');
-    expect(await screen.findByRole('table', { name: 'Ausgaben des Plans in €, 2028, nach Kategorie und Monat' })).toBeInTheDocument();
+    expect(await screen.findByRole('table', { name: 'Ausgaben des Plans in €, 2028, nach Kategorie und Monat' }, LOAD)).toBeInTheDocument();
     await act(async () => within(screen.getByRole('group', { name: 'Jahr des Plans' })).getByRole('button', { name: '2027' }).click());
     expect(window.location.hash).toBe('#plan/entwurf/schulden-24?ansicht=monate');
   });
 
   it('shows no button group for a plan of one year', async () => {
     renderApp(`${draftHash(DEMO_NOT_REACHABLE_ID)}?ansicht=monate`);
-    expect(await screen.findByRole('table', { name: 'Ausgaben des Plans in €, 2027, nach Kategorie und Monat' })).toBeInTheDocument();
+    expect(await screen.findByRole('table', { name: 'Ausgaben des Plans in €, 2027, nach Kategorie und Monat' }, LOAD)).toBeInTheDocument();
     expect(screen.queryByRole('group', { name: 'Jahr des Plans' })).toBeNull();
   });
 
   it('shows the accounts and the debts of the plan in the tab "Konten und Schulden", each with a count line (TB-2, PG-8)', async () => {
     renderApp(proposalHash('?ansicht=konten'));
-    const accounts = await screen.findByRole('table', { name: /^Konten mit Saldo/ });
+    const accounts = await screen.findByRole('table', { name: /^Konten mit Saldo/ }, LOAD);
     expect(main().getByText('4 Konten')).toBeInTheDocument();
     expect(main().getByText('2 Schulden')).toBeInTheDocument();
     expect(main().getByText('Stand 7. Dezember 2026.')).toBeInTheDocument();
@@ -358,7 +362,7 @@ describe('proposal of a draft below the chat (spec #134, R6, ticket #191)', () =
   it('asks the usual month with the saving accounts of the proposal', async () => {
     const source = sourceWith(demoDrafts());
     renderApp(proposalHash(), source);
-    await screen.findByRole('heading', { name: 'Einnahmen und Ausgaben pro Monat', level: 3 });
+    await screen.findByRole('heading', { name: 'Einnahmen und Ausgaben pro Monat', level: 3 }, LOAD);
     expect(source.savingAccounts).toEqual(['Assets:Sparkonto']);
     expect(source.calls).toMatchObject({ usualMonth: 1, debts: 1, accountBalances: 1, reportBook: 1 });
   });
@@ -368,7 +372,7 @@ describe('proposal of a draft below the chat (spec #134, R6, ticket #191)', () =
     const source = sourceWith(demoDrafts());
     source.debtsAnswer = 'tool';
     renderApp(proposalHash(), source);
-    const banner = (await screen.findByText('Die Seite kann die Zahlen des Haushaltsbuchs nicht lesen')).closest('.euiCallOut')!;
+    const banner = (await screen.findByText('Die Seite kann die Zahlen des Haushaltsbuchs nicht lesen', undefined, LOAD)).closest('.euiCallOut')!;
     expect(banner.className).toContain('danger');
     expect(banner.textContent).toContain('Prüfe das Buch im Chat mit /beancount:status.');
     expect(screen.getByRole('heading', { name: 'Vorschlag', level: 2 })).toBeInTheDocument();
@@ -380,7 +384,7 @@ describe('proposal of a draft below the chat (spec #134, R6, ticket #191)', () =
     const [draft] = demoDrafts().filter((item) => item.id === DEMO_PROPOSAL_ID);
     const proposal = { ...draft.proposal!, goal_kind: 'sparen', payment: null, interest_total: null, debts: null };
     renderApp(proposalHash('?ansicht=konten'), sourceWith([{ ...draft, proposal }]));
-    await screen.findByRole('table', { name: /^Konten mit Saldo/ });
+    await screen.findByRole('table', { name: /^Konten mit Saldo/ }, LOAD);
     expect(screen.queryByRole('list', { name: 'Legende' })).toBeNull();
     expect(screen.queryByRole('table', { name: /^Schulden im Plan/ })).toBeNull();
     expect(main().queryByText('Für Schulden pro Monat')).toBeNull();
