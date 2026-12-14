@@ -32,7 +32,7 @@ PT-7 to PT-14 are reusable components in the package [`plugin/ui/`](../../plugin
 (spec #41, [ADR 0005](../adr/0005-eui-component-library.md); PT-12 and PT-13: spec #73,
 [ADR 0007](../adr/0007-report-in-plugin-ui.md)). PT-7 to PT-14 are built. The lists of PT-2, PT-4,
 PT-5 and PT-6 use PT-10. PT-14 and PT-15 come from spec #133
-([ADR 0011](../adr/0011-accounts-tree-journal-events.md)). PT-15 is built.
+([ADR 0013](../adr/0013-accounts-tree-journal-events.md)). PT-15 is built.
 The reference IDs are in [`references.md`](references.md). They show where an earlier run saw the
 pattern. They are examples, not a model to copy.
 
@@ -349,7 +349,7 @@ one page: pagination cuts the groups apart (PG-13).
   mapping of the account types to their tokens. The steps are in
   [Use TreeTable](../../plugin/ui/README.md#use-treetable). The catalog page "Baumtabelle" shows
   it. The first use in the app is the chart of accounts in `plugin/ui/src/konten/` (spec #133,
-  [ADR 0011](../adr/0011-accounts-tree-journal-events.md)). Not `EuiTreeView`: a node has one
+  [ADR 0013](../adr/0013-accounts-tree-journal-events.md)). Not `EuiTreeView`: a node has one
   label, so the amounts do not align, and a click always toggles the node (REF-E10). Model:
   REF-B4.
 - **Rules:** `status` (N-5, HS-7), `pages` (PG-3 to PG-8, PG-12 to PG-14, TB-2), `numbers` (F-1 to
@@ -380,7 +380,7 @@ or that needs a search or more filters, uses PT-10 (TB-7 to TB-9).
   An icon that carries a meaning has an accessible name, and the text of the item tells the same
   meaning (CR-4, A-10).
 - **Base:** `EreignissePage` in `plugin/ui/src/konten/EreignissePage.tsx` (spec #133,
-  [ADR 0011](../adr/0011-accounts-tree-journal-events.md)). Model: REF-B2. The EUI page of the
+  [ADR 0013](../adr/0013-accounts-tree-journal-events.md)). Model: REF-B2. The EUI page of the
   timeline points to `EuiCommentList` for logged actions (REF-E10): an event of the book is not
   a logged action.
 - **Rules:** `pages` (PG-1, PG-3, PG-9, TB-2, TB-7 to TB-9), `numbers` (F-8), `text` (A-10), `flows`

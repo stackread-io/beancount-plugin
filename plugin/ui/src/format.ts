@@ -5,7 +5,8 @@
 // F-5 (whole euros, "Tsd." and "Mio." on axes), F-6 (the code of a different currency after the
 // number), F-7 (no-break space before the unit),
 // F-8 (date "07.12.2026"), F-9 ("Jänner", "Jän."),
-// F-13 (one function for each type of value), F-14 (no de-AT number format).
+// F-13 (one function for each type of value), F-14 (no de-AT number format),
+// F-6 (the ISO code after the number for a currency that is not the euro).
 
 /** Minus sign U+2212 (F-2). */
 export const MINUS = '−';
@@ -26,6 +27,8 @@ const wholeAmountFormat = new Intl.NumberFormat('de-DE', {
   minimumFractionDigits: 0,
   maximumFractionDigits: 0,
 });
+// F-6: the number of an amount in a different currency, with 2 decimal places.
+const plainAmountFormat = new Intl.NumberFormat('de-DE', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
 const countFormat = new Intl.NumberFormat('de-DE', { maximumFractionDigits: 0 });
 
 // F-9: the Austrian month names. A fixed list gives the same text in each browser.
@@ -79,6 +82,15 @@ export function formatUnits(value: number, currency: string): string {
   const format = Number.isInteger(units) ? unitsFormat : unitsWithCentsFormat;
   // The minus sign only for the number: a code can have a hyphen ("BRK-B").
   return `${withMinusSign(format.format(units))}${NBSP}${currency}`;
+}
+
+/**
+ * Amount in the currency `currency`: "1.234,56 €" for "EUR", else the ISO code after the number:
+ * "1.234,56 USD", "−20,00 USD" (F-6, F-2, F-7). The function does not convert the amount.
+ */
+export function formatCurrencyAmount(value: number, currency: string): string {
+  if (currency === 'EUR') return formatAmount(value);
+  return `${withMinusSign(plainAmountFormat.format(noNegativeZero(value, 2)))}${NBSP}${currency}`;
 }
 
 /** Amount in whole euros for charts, metrics and summaries: "1.012 €", "−412 €" (F-1, F-5). */

@@ -6,7 +6,7 @@ import { demoHousehold } from '../demo/haushalt';
 import { NBSP } from '../format';
 import { stubChartSize } from '../test/chartSize';
 import { renderWithEui } from '../test/renderWithEui';
-import { ReportPage } from './ReportPage';
+import { ReportView } from './ReportPage';
 import type { Book, ReportData } from './types';
 
 stubChartSize();
@@ -22,7 +22,7 @@ function calmBook(): Book {
 
 async function renderReport(subPath: string, book: Book = demoHousehold(), onNavigate?: (hash: string) => void) {
   const data: ReportData = { books: [book], isDemo: true };
-  const view = renderWithEui(<ReportPage subPath={subPath} load={() => Promise.resolve(data)} onNavigate={onNavigate} />);
+  const view = renderWithEui(<ReportView subPath={subPath} data={data} onNavigate={onNavigate} />);
   await waitFor(() => expect(screen.queryByRole('progressbar')).not.toBeInTheDocument());
   return view;
 }
@@ -251,10 +251,9 @@ describe('warning callout for a low balance (E-20, B-3)', () => {
 
   it('keeps the last horizon of the tab "Prognose" on the other tabs', async () => {
     const data: ReportData = { books: [demoHousehold()], isDemo: true };
-    const load = () => Promise.resolve(data);
     const page = (subPath: string) => (
       <EuiProvider colorMode="light">
-        <ReportPage subPath={subPath} load={load} />
+        <ReportView subPath={subPath} data={data} />
       </EuiProvider>
     );
     const { rerender } = render(page('prognose/variabel/3'));

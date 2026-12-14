@@ -1,38 +1,15 @@
 // Data loader of the page "Bericht" (PT-0). No EUI component (IM-1).
-// It gives the local book of src/data/local.json when the file exists, else the demo household.
-// tools/export_report_ui.py writes the file. Git ignores it: it holds real book data (AGENTS.md).
-import { demoHousehold } from '../demo/haushalt';
-import { parseLocalBook } from './localBook';
+// It reads the book of the report through the data layer (ADR 0011, layer L5): the HTTP source
+// gives the book of the MCP server, the demo source gives the local book of src/data/local.json
+// or the demo household. The page calls it with the hook `useBookData`.
+import type { DataSource } from '../data/DataSource';
 import type { ReportData } from './types';
 
-/** Gives the text of `local.json`, or `null` when the file does not exist. */
-export type LocalBookSource = () => Promise<string | null>;
+/** The key of the data of the report in the provider of `useBookData`. */
+export const REPORT_KEY = 'report';
 
-// Vite finds the file at build time. The glob is empty without the file, so the build does not
-// need it. The unit tests do not read the file: a local book must not change their result.
-const localFiles: Record<string, () => Promise<string>> =
-  import.meta.env.MODE === 'test'
-    ? {}
-    : import.meta.glob<string>('../data/local.json', { query: '?raw', import: 'default' });
-
-const readLocalFile: LocalBookSource = async () => {
-  const read = Object.values(localFiles)[0];
-  return read ? read() : null;
-};
-
-/**
- * Load the books of the report. The page shows a skeleton until the promise settles (ST-4).
- * A file that cannot be read gives the demo household and `loadError` (E-2: the page can show).
- */
-export async function loadReportData(source: LocalBookSource = readLocalFile): Promise<ReportData> {
-  const demo: ReportData = { books: [demoHousehold()], isDemo: true };
-  let text: string | null;
-  try {
-    text = await source();
-  } catch {
-    return { ...demo, loadError: { line: null } };
-  }
-  if (text === null) return demo;
-  const result = parseLocalBook(text);
-  return 'book' in result ? { books: [result.book], isDemo: false } : { ...demo, loadError: result.error };
+/** Load the books of the report: one book, the newest year of the bank account. */
+export async function loadReportData(source: DataSource): Promise<ReportData> {
+  const { book, isDemo, loadError } = await source.reportBook();
+  return loadError ? { books: [book], isDemo, loadError } : { books: [book], isDemo };
 }

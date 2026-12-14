@@ -230,6 +230,49 @@ describe('ListTable columns (PG-4 to PG-7, PG-11, CR-6)', () => {
     expect(await screen.findByText('Buch die Zahlung im Chat.')).toBeInTheDocument();
   });
 
+  it('shows the status tooltip of one item in place of the tooltip of its value (HS-3)', async () => {
+    const config = makeConfig({
+      status: {
+        field: 'status',
+        display: 'badge',
+        values: {
+          ok: { label: 'Gebucht', severity: 'good' },
+          check: { label: 'Offen', severity: 'warning', tooltip: 'Buch die Zahlung im Chat.' },
+        },
+        tooltip: (item) => (item.id === 'i-1' ? `Der Betrag von ${item.name} fehlt. Schreib ihn im Chat.` : undefined),
+      },
+    });
+    renderWithEui(<ListTable config={config} items={items.slice(0, 4)} />);
+    const [first, second] = screen.getAllByText('Offen').map((mark) => mark.closest('[tabindex="0"]') as HTMLElement);
+    fireEvent.mouseOver(first);
+    expect(await screen.findByText('Der Betrag von Eintrag 01 fehlt. Schreib ihn im Chat.')).toBeInTheDocument();
+    fireEvent.mouseOut(first);
+    // An item without its own tooltip keeps the tooltip of the value.
+    fireEvent.mouseOver(second);
+    expect(await screen.findByText('Buch die Zahlung im Chat.')).toBeInTheDocument();
+    expect(screen.getAllByText('Gebucht')[0].closest('[tabindex="0"]')).toBeNull();
+  });
+
+  it('shows the tooltip of a text cell on an element that the keyboard reaches (F-12, PG-12)', async () => {
+    const config = makeConfig({
+      columns: [
+        {
+          field: 'name',
+          name: 'Name',
+          type: 'text',
+          tooltip: (item) => (item.id === 'i-2' ? undefined : `Voller Name: ${item.name}`),
+        },
+      ],
+    });
+    renderWithEui(<ListTable config={config} items={items.slice(0, 2)} />);
+    const anchor = screen.getByText('Eintrag 01').closest('[tabindex="0"]') as HTMLElement;
+    expect(anchor).toBeInTheDocument();
+    // A cell without a text for the tooltip is plain text.
+    expect(screen.getByText('Eintrag 02').closest('[tabindex="0"]')).toBeNull();
+    fireEvent.mouseOver(anchor);
+    expect(await screen.findByText('Voller Name: Eintrag 01')).toBeInTheDocument();
+  });
+
   it('shows a value without a status entry as plain text, in the width of the column', () => {
     const config = makeConfig({
       columns: [

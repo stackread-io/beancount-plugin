@@ -1,5 +1,5 @@
 // The token of an account type in a tree of accounts (PT-14): one mapping for the icon, the shape
-// and the color of each type (spec #133, Q11 and Q18; ADR 0011).
+// and the color of each type (spec #133, Q11 and Q18; ADR 0013).
 // EUI page (read December 2026, CR-15, IM-1): components/display/icons/, sections "Tokens" and
 //   "Custom tokens" (EuiToken takes each icon as `iconType`; `shape`, `size`, `color` and `fill`
 //   can be set; an icon without a title is decoration).

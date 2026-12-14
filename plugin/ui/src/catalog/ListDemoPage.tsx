@@ -6,8 +6,8 @@
 // EUI pages (read December 2026, CR-15, IM-1): components/templates/page-template/,
 // components/forms/selection/button-group/ (EuiButtonGroup with legend and idSelected).
 // Under the list, the catalog has a control for the state of the demo data: with data, without
-// data (empty state ST-1) and loading (skeleton ST-4). The app "Haushaltsbuch" shows the page
-// "Regeln" without this control (`stateControl={false}`).
+// data (empty state ST-1) and loading (skeleton ST-4). `stateControl={false}` hides
+// the control. The app "Haushaltsbuch" has its own pages in src/app/ and does not use these pages.
 import { useCallback, useMemo, useState } from 'react';
 import { EuiButtonGroup, EuiPageTemplate, EuiTitle, EuiSpacer } from '@elastic/eui';
 import { formatCount } from '../format';
@@ -100,6 +100,8 @@ export function BuchungenPage({
 }: {
   subPath?: string;
   pageHash?: string;
+  /** The page title, if it differs from the title of the list: the menu label of the page (V-11). */
+  title?: string;
   /** `false`: no control "Zustand im Katalog". */
   stateControl?: boolean;
 }) {
