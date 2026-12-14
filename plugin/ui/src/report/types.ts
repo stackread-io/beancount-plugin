@@ -97,6 +97,37 @@ export interface BookEvent {
   description: string;
 }
 
+/**
+ * The type of an account, from the first part of its name. The data have no Equity account.
+ * The account token of the tree has its own names (`AccountType` in tree/accountToken.tsx).
+ */
+export type BookAccountType = 'assets' | 'liabilities' | 'income' | 'expenses';
+
+/** A number of units in a currency that is not the euro, for example 12 "FONDS" (F-6). */
+export interface Units {
+  amount: number;
+  currency: string;
+}
+
+/** One account of the book with its balance at the end of `today`. */
+export interface BookAccount {
+  /** The full Beancount account, for example "Assets:Bank:Girokonto". Show its short name (F-12). */
+  account: string;
+  type: BookAccountType;
+  /** ISO date of the `open` directive. */
+  open: string;
+  /** ISO date of the `close` directive, or `null` for an account that is open. */
+  close: string | null;
+  /**
+   * The balance at the end of `today` in euro, with the sign of the book (as a posting). A
+   * position in another currency counts at the last price of the book. `null` when a position
+   * has no price.
+   */
+  balance: number | null;
+  /** Each position that is not in euro. Empty for an account in euro only. */
+  units: Units[];
+}
+
 export interface Book {
   year: number;
   /** ISO date of the last booked day. The transactions are complete up to this day. */
@@ -118,6 +149,11 @@ export interface Book {
   entries: Entry[];
   /** Each event of the book, in the order of the dates. */
   events: BookEvent[];
+  /**
+   * Each account of the book with an `open` directive, of all years, except Equity, in the order
+   * of the account names. The pages build the parents from the parts of the names.
+   */
+  accounts: BookAccount[];
 }
 
 /** Why the page cannot read `local.json`, the export of a local book. */

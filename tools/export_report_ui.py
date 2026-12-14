@@ -52,10 +52,21 @@ The file has the shape of the type `Book` in plugin/ui/src/report/types.ts:
   `balance` has one posting with the amount of the check. Each other type has one posting with
   only the account.
 - events: one item for each `event` of the book with the date, the type and the description.
+- accounts: one item for each account with an `open` directive, except Equity, in the order of
+  the account names. The list has all years, as `entries`. Each item has the full account, the
+  type (`assets`, `liabilities`, `income` or `expenses`, from the first part of the name; the
+  options `name_assets` and so on of the book give the names), the date of `open` and of `close`
+  (else null), the balance and the units. The balance is the sum of each posting up to the end of
+  today, also the postings that Beancount makes for a `pad`, with the sign of the book. It is in
+  the operating currency of the book (default EUR). A position in another currency counts at the
+  last `price` of the book on or before today. The balance is null when a position has no price.
+  `units` has each position that is not in the operating currency, with its amount and currency,
+  else an empty list.
 
-The tool does not convert currencies. For the report data (transactions, categories, budget), it
-leaves out each posting that is not in the currency of the bank account and prints a note. A
-posting of `entries` keeps its currency. The tool prints a note for each default that it used.
+The tool converts a currency only for the balance of `accounts`. For the report data
+(transactions, categories, budget), it leaves out each posting that is not in the currency of the
+bank account and prints a note. A posting of `entries` keeps its currency. The tool prints a note
+for each default that it used.
 """
 from __future__ import annotations
 
@@ -71,7 +82,7 @@ from decimal import Decimal
 from pathlib import Path
 
 from beancount import loader
-from beancount.core import compare, convert, data, flags
+from beancount.core import compare, convert, data, flags, prices
 
 _ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(_ROOT / "plugin" / "mcp"))
@@ -403,6 +414,58 @@ def book_events(entries) -> list[dict]:
     ]
 
 
+# The first part of an account name, as the option of the book that names it, and its type in the
+# data. Equity is not in the list: the app does not show it (spec #133, Q2).
+ACCOUNT_TYPES = {
+    "name_assets": "assets",
+    "name_liabilities": "liabilities",
+    "name_income": "income",
+    "name_expenses": "expenses",
+}
+
+
+def book_accounts(entries, options: dict, today: dt.date, currency: str) -> list[dict]:
+    """One item for each opened account that is not Equity, with its balance at the end of today."""
+    types = {options.get(option, option[5:].capitalize()): kind for option, kind in ACCOUNT_TYPES.items()}
+    closed = {entry.account: entry.date for entry in entries if isinstance(entry, data.Close)}
+    price_map = prices.build_price_map(entries)
+    # The units of each account and currency. The transactions that Beancount makes for a `pad`
+    # count too: the balance of a padded account is right.
+    held: dict[str, dict[str, Decimal]] = defaultdict(lambda: defaultdict(Decimal))
+    for entry in entries:
+        if isinstance(entry, data.Transaction) and entry.date <= today:
+            for posting in entry.postings:
+                held[posting.account][posting.units.currency] += posting.units.number
+
+    items: list[dict] = []
+    opened = sorted((entry for entry in entries if isinstance(entry, data.Open)), key=lambda entry: entry.account)
+    for entry in opened:
+        kind = types.get(entry.account.split(":")[0])
+        if kind is None:
+            continue
+        balance: Decimal | None = Decimal(0)
+        units: list[dict] = []
+        for unit, amount in sorted(held[entry.account].items()):
+            if amount == 0:
+                continue
+            if unit == currency:
+                balance = None if balance is None else balance + amount
+                continue
+            units.append({"amount": number(amount), "currency": unit})
+            _date, rate = prices.get_price(price_map, (unit, currency), today)
+            balance = None if balance is None or rate is None else balance + amount * rate
+        items.append({
+            "account": entry.account,
+            "type": kind,
+            "open": entry.date.isoformat(),
+            "close": closed[entry.account].isoformat() if entry.account in closed else None,
+            # `+ 0.0` turns -0.0 into 0.0.
+            "balance": None if balance is None else euro(balance) + 0.0,
+            "units": units,
+        })
+    return items
+
+
 def export(path: str | Path, bank: str, *, year: int | None = None, today: dt.date | None = None,
            depth: int = 3, overdraft: Decimal | None = None) -> Export:
     """Read the book and give the data of the report as a dict in the shape of the type `Book`."""
@@ -502,6 +565,7 @@ def export(path: str | Path, bank: str, *, year: int | None = None, today: dt.da
         "notes": book_notes,
         "entries": book_entries(entries, notes),
         "events": book_events(entries),
+        "accounts": book_accounts(entries, _options, today, (_options.get("operating_currency") or ["EUR"])[0]),
     }
     return Export(book, notes)
 
@@ -558,7 +622,7 @@ def main(argv: list[str] | None = None) -> int:
     print(
         f"{args.out}: {book['year']}, booked until {book['today']}, {len(book['transactions'])} transactions, "
         f"{len(book['categories'])} categories, {len(book['schedules'])} schedules, {len(book['notes'])} notes, "
-        f"{len(book['entries'])} entries, {len(book['events'])} events"
+        f"{len(book['entries'])} entries, {len(book['events'])} events, {len(book['accounts'])} accounts"
     )
     for note in result.notes:
         print(f"  Note: {note}")

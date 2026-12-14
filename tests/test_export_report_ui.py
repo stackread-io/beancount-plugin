@@ -493,6 +493,89 @@ def test_same_transaction_twice_has_two_ids_and_another_flag_is_open(write_book)
 # ---- JSON shape and the file ------------------------------------------------
 
 
+# ---- accounts -----------------------------------------------------------------
+
+
+def account_of(book: dict, name: str) -> dict:
+    return next(item for item in book["accounts"] if item["account"] == name)
+
+
+def test_fixture_book_has_each_opened_account_except_equity_with_open_and_close():
+    book = tool.export(FIXTURE_BOOK, FIXTURE_BANK).book
+    accounts = book["accounts"]
+    names = [item["account"] for item in accounts]
+    assert names == sorted(names)
+    assert not any(name.startswith("Equity") for name in names)
+    assert len(names) == 13
+    savings = account_of(book, "Assets:Bank:Musterbank:Sparbuch")
+    assert (savings["open"], savings["close"], savings["balance"], savings["units"]) == ("2022-01-01", "2025-02-28", 0.0, [])
+    assert {item["type"] for item in accounts} == {"assets", "liabilities", "income", "expenses"}
+    assert account_of(book, "Liabilities:Darlehen:AnnaBeispiel")["type"] == "liabilities"
+    assert account_of(book, "Income:Kursgewinne")["close"] is None
+
+
+def test_fixture_book_values_units_at_the_last_price_up_to_today():
+    book = tool.export(FIXTURE_BOOK, FIXTURE_BANK, today=dt.date(2025, 2, 28)).book
+    fund = account_of(book, "Assets:Depot:Wertpapiere")
+    # 7 purchases of 3 units, then a sale of 6 units: 15 units at 118.40 EUR (price of 2025-02-27).
+    assert fund["units"] == [{"amount": 15.0, "currency": "FONDS"}]
+    assert fund["balance"] == 15 * 118.40
+    # The account in EUR and USD: the USD count at the price of 2024-07-01.
+    trip = account_of(book, "Expenses:Urlaub")
+    assert trip["units"] == [{"amount": 450.0, "currency": "USD"}]
+
+
+def test_fixture_book_balance_counts_the_pad():
+    from beancount import loader
+    from beancount.core import data
+
+    book = tool.export(FIXTURE_BOOK, FIXTURE_BANK, today=dt.date(2025, 2, 28)).book
+    giro = account_of(book, FIXTURE_BANK)
+    entries = [item for item in book["entries"] if item["type"] == "transaction" and item["date"] <= "2025-02-28"]
+    without_pad = sum(posting["amount"] for item in entries for posting in item["postings"]
+                      if posting["account"] == FIXTURE_BANK)
+    loaded, _errors, _options = loader.load_file(str(FIXTURE_BOOK))
+    pads = [entry for entry in loaded if isinstance(entry, data.Transaction) and entry.flag == tool.PAD_FLAG
+            and entry.date == dt.date(2022, 1, 1)]
+    pad = sum(float(posting.units.number) for entry in pads for posting in entry.postings
+              if posting.account == FIXTURE_BANK)
+    assert pad != 0
+    assert giro["balance"] == pytest.approx(without_pad + pad, abs=0.005)
+
+
+def test_balance_is_at_the_end_of_today(write_book):
+    book = run(write_book(household())).book
+    # The book has a payment on 25 November, after today (18 November).
+    assert account_of(book, "Expenses:Freizeit")["balance"] == 24.0
+    assert account_of(book, "Income:Gehalt")["balance"] == -(12 * 2000.0 + 10 * 2100.0)
+    assert account_of(book, "Assets:Sparkonto")["balance"] == 11 * 200.0
+    assert account_of(book, "Expenses:Reisen")["balance"] == 0.0
+
+
+def test_position_without_a_price_has_no_balance_but_its_units(write_book):
+    extra = """\
+2024-01-01 open Assets:Depot
+2026-02-01 * "Kauf" ""
+  Assets:Depot  4 AKTIE {50.00 EUR}
+  Assets:Bank:Giro
+"""
+    depot = account_of(run(write_book(household(extra))).book, "Assets:Depot")
+    assert (depot["balance"], depot["units"]) == (None, [{"amount": 4.0, "currency": "AKTIE"}])
+
+
+def test_price_after_today_does_not_count(write_book):
+    extra = """\
+2024-01-01 open Assets:Depot
+2026-02-01 * "Kauf" ""
+  Assets:Depot  4 AKTIE {50.00 EUR}
+  Assets:Bank:Giro
+2026-03-01 price AKTIE 55.00 EUR
+2026-12-01 price AKTIE 70.00 EUR
+"""
+    depot = account_of(run(write_book(household(extra))).book, "Assets:Depot")
+    assert depot["balance"] == 220.0
+
+
 def test_json_shape_is_the_type_book(write_book, tmp_path):
     """The keys and the value types of plugin/ui/src/report/types.ts."""
     out = tmp_path / "out" / "local.json"
@@ -501,7 +584,7 @@ def test_json_shape_is_the_type_book(write_book, tmp_path):
     assert code == 0
     book = json.loads(out.read_text(encoding="utf-8"))
     assert list(book) == ["year", "today", "openingBalance", "overdraftLimit", "categories", "transactions",
-                          "schedules", "notes", "entries", "events"]
+                          "schedules", "notes", "entries", "events", "accounts"]
     assert isinstance(book["year"], int)
     assert dt.date.fromisoformat(book["today"]) == TODAY
     assert isinstance(book["openingBalance"], float) and isinstance(book["overdraftLimit"], float)
@@ -535,6 +618,14 @@ def test_json_shape_is_the_type_book(write_book, tmp_path):
             assert isinstance(posting.get("amount", 0.0), float)
     for item in book["events"]:
         assert set(item) == {"date", "type", "description"}
+    for item in book["accounts"]:
+        assert set(item) == {"account", "type", "open", "close", "balance", "units"}
+        assert item["type"] in ("assets", "liabilities", "income", "expenses")
+        dt.date.fromisoformat(item["open"])
+        assert item["close"] is None or dt.date.fromisoformat(item["close"])
+        assert item["balance"] is None or isinstance(item["balance"], float)
+        for unit in item["units"]:
+            assert set(unit) == {"amount", "currency"} and isinstance(unit["amount"], float)
     # The file keeps umlauts as text.
     assert "Reisebüro" in out.read_text(encoding="utf-8")
 

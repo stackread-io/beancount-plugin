@@ -27,6 +27,7 @@ const localBook: Book = {
   notes: [],
   entries: [],
   events: [],
+  accounts: [],
 };
 const fileText = `${JSON.stringify(localBook, null, 1)}\n`;
 
