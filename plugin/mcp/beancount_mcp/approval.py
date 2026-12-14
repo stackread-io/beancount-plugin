@@ -20,11 +20,13 @@ One plan is active. An approval replaces the ``plan-goal`` entry and the
 months before stay. The undo of an approval is ``revert`` of its commit.
 
 The messages of this module are UI text for the end user: German (Austria),
-months as "Jänner 2027", dates as "13.12.2026" (CR-1, CR-5, CR-6).
+months as "Jänner 2027", a date in a sentence as "13. Dezember 2026" (CR-1, CR-5, F-8).
 """
 from __future__ import annotations
 
 import datetime
+import hashlib
+import json
 import re
 from decimal import Decimal
 from pathlib import Path
@@ -33,7 +35,7 @@ from pydantic import Field
 
 from . import plans
 from .ledger import PLAN_FILE, Ledger, LedgerError
-from .plans import Account, Month, format_month
+from .plans import MONTHS, Account, Month, format_month
 from .rules import quote
 
 GOAL_TYPE = "plan-goal"
@@ -45,7 +47,7 @@ PLAN_FILE_HEADER = (
     ";   2027-01-01 custom \"plan\" Expenses:Category \"2027-01\" 400.00 EUR\n"
 )
 _NOT_APPROVED = "Der Entwurf ist nicht freigegeben."
-_MONTH_RE = re.compile(r"\d{4}-(0[1-9]|1[0-2])\Z")
+_MONTH_RE = re.compile(r"(\d{4})-(\d{1,2})\Z")
 
 
 # --------------------------------------------------------------- contract ----
@@ -82,12 +84,16 @@ class PlanApproval(plans._Model):
 
     written: bool = Field(description="false: a preview, the book did not change.")
     message: str = Field(description="German text for the user.")
+    preview_id: str | None = Field(
+        default=None, description="The id of the preview. The second call needs it."
+    )
     draft_id: str
     name: str
     first_month: Month
     last_month: Month = Field(description="The last month that has an amount.")
     goal_month: Month
-    accounts: int = Field(description="The count of categories and accounts with an amount.")
+    categories: int = Field(description="The count of accounts under Expenses or Income with an amount.")
+    accounts: int = Field(description="The count of the other accounts with an amount, for example a debt.")
     months: int = Field(description="The count of months with an amount.")
     replaces: ReplacedPlan | None = Field(
         default=None, description="The active plan that this approval replaces, or null."
@@ -119,9 +125,11 @@ def _plan_values(entry) -> tuple[str, str, Decimal] | None:
         account, month, amount = str(values[0]), str(values[1]), values[2].number
     except (IndexError, AttributeError):
         return None
-    if not _MONTH_RE.match(month) or not isinstance(amount, Decimal):
+    # The reader of the report accepts "2027-1": read a month as it does.
+    match = _MONTH_RE.match(month)
+    if not match or not 1 <= int(match.group(2)) <= 12 or not isinstance(amount, Decimal):
         return None
-    return account, month, abs(amount)
+    return account, f"{match.group(1)}-{int(match.group(2)):02d}", abs(amount)
 
 
 def _goal(customs) -> ActivePlan | None:
@@ -173,22 +181,27 @@ def active_plan(ledger: Ledger) -> ActivePlanResult:
 
 
 def format_date(date: datetime.date) -> str:
-    """"13.12.2026" (F-8)."""
-    return f"{date:%d.%m.%Y}"
+    """A date in a sentence: "13. Dezember 2026" (F-8, F-9)."""
+    return f"{date.day}. {MONTHS[date.month - 1]} {date.year}"
 
 
 # ---------------------------------------------------------------- approve ----
 def approve(
-    ledger: Ledger, draft_id: str, confirm: bool = False, *, today: datetime.date | None = None
+    ledger: Ledger, draft_id: str, preview_id: str = "", *, today: datetime.date | None = None
 ) -> PlanApproval:
-    """Preview the approval of a draft, or write it with ``confirm``.
+    """Preview the approval of a draft, or write it with the ``preview_id``.
 
-    The preview changes nothing. The write is one commit of the book. After
-    the write, the draft is deleted from the working state.
+    Without ``preview_id``: the preview. It changes nothing and returns the id.
+    With the id of the preview: the write, one commit of the book. The write
+    is refused if the draft or ``plan.beancount`` changed after the preview
+    (FL-6: write only what the user confirmed). After the write, the draft is
+    deleted from the working state.
     """
     today = today or datetime.date.today()
-    if not confirm:
-        return _prepare(ledger, draft_id, today, None)[2]
+    preview_id = preview_id.strip()
+    if not preview_id:
+        path = ledger.root / PLAN_FILE
+        return _prepare(ledger, draft_id, today, path.read_text() if path.exists() else None)[2]
 
     state: dict = {}
 
@@ -196,6 +209,12 @@ def approve(
         # Inside the write lock: the draft and the book that the checks read
         # are the draft and the book that the commit changes.
         state["draft"], text, state["result"] = _prepare(ledger, draft_id, today, old)
+        if state["result"].preview_id != preview_id:
+            raise LedgerError(
+                f"{_NOT_APPROVED} Die Vorschau {preview_id} gilt nicht mehr: Der Entwurf oder der "
+                "Plan des Haushaltsbuchs hat sich nach der Vorschau geändert. "
+                "Lies die neue Vorschau und gib den Entwurf dann frei."
+            )
         return text
 
     name = plans.get_draft(ledger, draft_id).name
@@ -268,9 +287,9 @@ def _prepare(
         raise LedgerError(
             f"{_NOT_APPROVED} Das Haushaltsbuch hat schon Budgetwerte ab "
             f"{format_month(proposal.first_month)} außerhalb von {PLAN_FILE}: {files}. "
-            "Die Freigabe ändert nur die Datei plan.beancount. Entferne die Einträge "
-            f'custom "plan" ab {format_month(proposal.first_month)} aus der genannten Datei '
-            "und gib den Entwurf noch einmal frei."
+            "Die Freigabe ändert nur die Datei plan.beancount. Öffne die genannte Datei in "
+            f'einem Texteditor, lösch die Zeilen mit custom "plan" ab '
+            f"{format_month(proposal.first_month)} und gib den Entwurf noch einmal frei."
         )
 
     before = _goal(customs)
@@ -282,7 +301,8 @@ def _prepare(
         first_month=proposal.first_month,
         last_month=months[-1],
         goal_month=proposal.goal_month,
-        accounts=len(proposal.amounts),
+        categories=sum(1 for a in proposal.amounts if _is_category(a)),
+        accounts=sum(1 for a in proposal.amounts if not _is_category(a)),
         months=len(months),
         replaces=ReplacedPlan(name=before.name, approved=before.approved) if before else None,
     )
@@ -304,13 +324,31 @@ def _prepare(
         "Nach der Freigabe ist der Entwurf gelöscht. Du kannst die Freigabe rückgängig machen.",
     ])
     text = _compose(old, draft, proposal, currency, today)
+    if text == old:
+        raise LedgerError(
+            f"{_NOT_APPROVED} Der Plan „{draft.name}“ ist schon das Budget des Haushaltsbuchs. "
+            "Die Freigabe ändert nichts. Lösch den Entwurf, wenn du ihn nicht mehr brauchst."
+        )
+    # The id binds the write to this preview: the same draft and the same old plan.
+    seen = json.dumps([draft.model_dump(mode="json", include={"name", "proposal"}), old],
+                      sort_keys=True, ensure_ascii=False)
+    result.preview_id = "pln_" + hashlib.sha256(seen.encode("utf-8")).hexdigest()[:12]
     return draft, text, result
 
 
+def _is_category(account: str) -> bool:
+    """The glossary: a "Kategorie" is an account under Expenses or Income."""
+    return account.startswith(("Expenses:", "Income:"))
+
+
 def _counts(result: PlanApproval) -> str:
-    accounts = "1 Kategorie" if result.accounts == 1 else f"{result.accounts} Kategorien"
+    parts = []
+    if result.categories:
+        parts.append("1 Kategorie" if result.categories == 1 else f"{result.categories} Kategorien")
+    if result.accounts:
+        parts.append("1 Konto" if result.accounts == 1 else f"{result.accounts} Konten")
     months = "1 Monat" if result.months == 1 else f"{result.months} Monate"
-    return f"{accounts}, {months}"
+    return f"{' und '.join(parts)}, {months}"
 
 
 def _next_month(month: str) -> str:
@@ -364,8 +402,12 @@ def _kept_lines(old: str, first_month: str) -> list[str]:
         if entry.type == GOAL_TYPE or (values and values[1] >= first_month):
             number = entry.meta["lineno"]
             drop.add(number)
-            # The metadata of the entry: the indented lines directly below it.
-            while number < len(lines) and lines[number][:1] in (" ", "\t") and lines[number].strip():
-                number += 1
-                drop.add(number)
+            # The metadata of the entry: the indented lines below it, also
+            # after an empty line. `end` is the first line of the next entry.
+            end = number
+            while end < len(lines) and (lines[end][:1] in (" ", "\t") or not lines[end].strip()):
+                end += 1
+            while end > number and not lines[end - 1].strip():
+                end -= 1  # empty lines before the next entry stay
+            drop.update(range(number, end + 1))
     return [line for number, line in enumerate(lines, start=1) if number not in drop]

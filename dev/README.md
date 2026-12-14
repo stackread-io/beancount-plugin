@@ -262,7 +262,7 @@ files. The plugin adds these files later:
 
 `tools/export_report_ui.py` reads the budget of the report from the `custom "plan"` entries of
 all files of the book. The decision is in
-[ADR 0011](adr/0011-plan-from-a-chat-with-claude.md), section "Storage".
+[ADR 0011](adr/0011-plan-from-a-chat-with-claude.md), paragraph "Storage".
 
 ## Working state of a book
 

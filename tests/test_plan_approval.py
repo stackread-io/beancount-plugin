@@ -54,7 +54,8 @@ def new_draft(ledger, prop=None, name="Schuldenfrei in 2 Jahren", today=TODAY) -
 
 
 def approve(ledger, draft_id, today=TODAY) -> approval.PlanApproval:
-    return approval.approve(ledger, draft_id, confirm=True, today=today)
+    preview = approval.approve(ledger, draft_id, today=today)
+    return approval.approve(ledger, draft_id, preview.preview_id, today=today)
 
 
 def budget(root, account: str, year: int = 2027) -> list[float]:
@@ -65,7 +66,7 @@ def budget(root, account: str, year: int = 2027) -> list[float]:
 
 def refused(ledger, draft_id, **kwargs) -> str:
     with pytest.raises(LedgerError) as error:
-        approval.approve(ledger, draft_id, confirm=True, **{"today": TODAY, **kwargs})
+        approval.approve(ledger, draft_id, **{"today": TODAY, **kwargs})
     return str(error.value)
 
 
@@ -77,14 +78,15 @@ def test_the_first_call_is_a_preview_and_changes_nothing(ledger, root):
     preview = approval.approve(ledger, draft_id, today=TODAY)
 
     assert preview.written is False and preview.commit is None
-    assert (preview.accounts, preview.months) == (3, 2)
+    assert (preview.categories, preview.accounts, preview.months) == (2, 1, 2)
+    assert preview.preview_id.startswith("pln_")
     assert (preview.first_month, preview.last_month) == ("2027-01", "2027-02")
     assert preview.replaces is None
     assert preview.message.splitlines() == [
         "Vorschau der Freigabe von „Schuldenfrei in 2 Jahren“. Das Haushaltsbuch ist noch nicht geändert.",
         "Ziel: Ich will in 2 Jahren schuldenfrei sein.",
         "Der Plan gilt ab Jänner 2027. Monat des Ziels: Dezember 2028.",
-        "Budget: 3 Kategorien, 2 Monate, bis Februar 2027.",
+        "Budget: 2 Kategorien und 1 Konto, 2 Monate, bis Februar 2027.",
         "Das Haushaltsbuch hat noch keinen Plan. Die Freigabe ersetzt nichts.",
         "Nach der Freigabe ist der Entwurf gelöscht. Du kannst die Freigabe rückgängig machen.",
     ]
@@ -106,7 +108,7 @@ def test_an_approval_is_one_commit_and_the_budget_of_the_report(ledger, root):
     assert gitbook.is_clean(root)
     assert result.written is True and gitbook.head(root).startswith(result.commit)
     assert result.message == (
-        "Plan „Schuldenfrei in 2 Jahren“ freigegeben: 3 Kategorien, 2 Monate. "
+        "Plan „Schuldenfrei in 2 Jahren“ freigegeben: 2 Kategorien und 1 Konto, 2 Monate. "
         "Er ist ab Jänner 2027 das Budget des Haushaltsbuchs. "
         f"Änderung {result.commit}. Rückgängig machen: /beancount:undo {result.commit}."
     )
@@ -160,7 +162,7 @@ def test_active_plan_returns_the_goal_the_dates_and_the_amounts(ledger):
         "Liabilities:Kredit": {"2027-01": Decimal("400.00"), "2027-02": Decimal("400.00")},
     }
     assert result.message == (
-        "Aktiver Plan: „Schuldenfrei in 2 Jahren“, freigegeben am 13.12.2026. "
+        "Aktiver Plan: „Schuldenfrei in 2 Jahren“, freigegeben am 13. Dezember 2026. "
         "Er gilt ab Jänner 2027. Monat des Ziels: Dezember 2028."
     )
 
@@ -173,7 +175,7 @@ def test_a_second_approval_replaces_the_plan_from_its_first_month(ledger, root):
     preview = approval.approve(ledger, second, today=later)
     assert preview.replaces.name == "Schuldenfrei in 2 Jahren"
     assert (
-        "Die Freigabe ersetzt den Plan „Schuldenfrei in 2 Jahren“ (freigegeben am 13.12.2026) "
+        "Die Freigabe ersetzt den Plan „Schuldenfrei in 2 Jahren“ (freigegeben am 13. Dezember 2026) "
         "ab Februar 2027. Die Monate davor behalten ihre Beträge."
     ) in preview.message.splitlines()
 
@@ -232,6 +234,63 @@ def test_lines_of_a_person_in_the_file_stay(ledger, root):
     assert "; Notiz: mit der Bank besprochen\n" in text
     assert '2027-01-01 custom "plan" Liabilities:Kredit "2027-01" 400.00 EUR\n' in text
     assert '"2027-02" 400.00' not in text
+
+
+def test_a_goal_entry_with_an_empty_line_in_its_metadata_is_replaced_whole(ledger, root):
+    approve(ledger, new_draft(ledger))
+    path = root / "plan.beancount"
+    path.write_text(path.read_text().replace('  goal-kind: "schulden"\n', '  goal-kind: "schulden"\n\n'))
+    gitbook.commit(root, ["plan.beancount"], "An empty line")
+    later = datetime.date(2027, 1, 20)
+
+    approve(ledger, new_draft(ledger, proposal(**SECOND), today=later), today=later)
+
+    text = path.read_text()
+    assert text.count("  first-month: ") == 1 and text.count("  reachable: ") == 1
+    ledger.validate()
+
+
+# ---- the preview binds the write --------------------------------------------
+def test_a_write_without_the_id_of_the_current_preview_is_refused(ledger, root):
+    draft_id = new_draft(ledger)
+    preview = approval.approve(ledger, draft_id, today=TODAY)
+    head = gitbook.head(root)
+    # Claude stores a different proposal after the preview.
+    save(ledger, proposal(goal_month="2028-06"), draft_id=draft_id, name="")
+
+    for stale in (preview.preview_id, "pln_000000000000"):
+        with pytest.raises(LedgerError) as error:
+            approval.approve(ledger, draft_id, stale, today=TODAY)
+        assert str(error.value) == (
+            f"Der Entwurf ist nicht freigegeben. Die Vorschau {stale} gilt nicht mehr: Der Entwurf "
+            "oder der Plan des Haushaltsbuchs hat sich nach der Vorschau geändert. "
+            "Lies die neue Vorschau und gib den Entwurf dann frei."
+        )
+    assert gitbook.head(root) == head and not (root / "plan.beancount").exists()
+    assert plans.get_draft(ledger, draft_id).proposal.goal_month == "2028-06"
+
+
+def test_the_same_plan_on_the_same_day_is_refused_and_makes_no_commit(ledger, root):
+    approve(ledger, new_draft(ledger))
+    head = gitbook.head(root)
+    again = new_draft(ledger)
+
+    assert refused(ledger, again) == (
+        "Der Entwurf ist nicht freigegeben. Der Plan „Schuldenfrei in 2 Jahren“ ist schon das "
+        "Budget des Haushaltsbuchs. Die Freigabe ändert nichts. Lösch den Entwurf, wenn du ihn "
+        "nicht mehr brauchst."
+    )
+    assert gitbook.head(root) == head
+    assert plans.get_draft(ledger, again).proposal is not None
+
+
+def test_a_month_without_a_leading_zero_in_a_different_file_is_found(ledger, root):
+    draft_id = new_draft(ledger)
+    main = root / "main.beancount"
+    main.write_text(main.read_text() + '2027-01-01 custom "plan" Expenses:Lebensmittel "2027-1" 300.00 EUR\n')
+    gitbook.commit(root, ["main.beancount"], "A budget by hand")
+
+    assert "main.beancount (1 Eintrag)" in refused(ledger, draft_id)
 
 
 # ---- refusals ---------------------------------------------------------------
@@ -296,8 +355,8 @@ def test_budget_entries_of_a_different_file_are_refused(ledger, root):
     assert refused(ledger, draft_id) == (
         "Der Entwurf ist nicht freigegeben. Das Haushaltsbuch hat schon Budgetwerte ab Jänner 2027 "
         "außerhalb von plan.beancount: main.beancount (1 Eintrag). Die Freigabe ändert nur die "
-        'Datei plan.beancount. Entferne die Einträge custom "plan" ab Jänner 2027 aus der '
-        "genannten Datei und gib den Entwurf noch einmal frei."
+        "Datei plan.beancount. Öffne die genannte Datei in einem Texteditor, lösch die Zeilen "
+        'mit custom "plan" ab Jänner 2027 und gib den Entwurf noch einmal frei.'
     )
     assert gitbook.head(root) == head and gitbook.is_clean(root)
 
@@ -357,7 +416,7 @@ def test_the_tools_approve_read_and_undo(book, root, monkeypatch):
     assert preview["written"] is False and preview["commit"] is None
     assert call("active_plan")["plan"] is None
 
-    result = call("approve_plan", draft_id=draft["id"], confirm=True)
+    result = call("approve_plan", draft_id=draft["id"], preview_id=preview["preview_id"])
     assert result["written"] is True
     assert call("active_plan")["plan"]["name"] == "Schuldenfrei"
     assert call("list_plan_drafts") == {"drafts": []}
@@ -370,6 +429,7 @@ def test_the_tools_approve_read_and_undo(book, root, monkeypatch):
 def test_the_tools_publish_their_contract(server):
     tools = {tool.name: tool for tool in asyncio.run(server.mcp.list_tools())}
     assert tools["approve_plan"].annotations.readOnlyHint is False
+    assert tools["approve_plan"].annotations.destructiveHint is True
     assert tools["active_plan"].annotations.readOnlyHint is True
     assert "commit" in tools["approve_plan"].outputSchema["properties"]
     assert "plan" in tools["active_plan"].outputSchema["properties"]

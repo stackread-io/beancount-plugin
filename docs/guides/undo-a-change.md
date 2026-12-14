@@ -28,6 +28,5 @@ change. The old change stays in the list of changes.
 
 If the book is not valid after the undo, the plugin cancels the undo. The book does not change.
 
-After the undo of an approval of a plan, the budget of the book is as before the approval: the
-plan before it is active again, or the book has no plan. The undo does not bring the draft back.
-The entry [`approve_plan`](../reference/mcp-tools.md#approve_plan) has the details.
+After the undo of an approval of a plan, the budget of the book is as before the approval. The
+entry [`approve_plan`](../reference/mcp-tools.md#approve_plan) has the details.
