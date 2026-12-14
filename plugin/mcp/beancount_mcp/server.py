@@ -23,7 +23,7 @@ from mcp.types import ToolAnnotations
 
 from .ledger import Ledger, LedgerError
 from . import approval, assessment, charts, demo_books, instructions, plans, proposals, receipts, reporting, rules
-from . import debts
+from . import debts, tasks
 
 BOOK_ENV = "BEANCOUNT_BOOK"
 
@@ -718,7 +718,10 @@ def delete_plan_draft(draft_id: str) -> str:
     no tool brings a deleted draft back. Tell the user the name of the draft
     and wait for a "yes" before you call this tool.
     """
-    return plans.delete_draft(_require(_book()), draft_id)
+    ledger = _require(_book())
+    message = plans.delete_draft(ledger, draft_id)
+    tasks.forget_draft(ledger, draft_id.strip())
+    return message
 
 
 # ------------------------------------------------------------------- plan ----
@@ -947,6 +950,102 @@ def revert(commit: str) -> str:
     """Revert a specific commit (undo a change), creating a new commit."""
     res = _require(_book()).revert(commit)
     return f"Reverted {commit} → {res.commit}"
+
+
+# ------------------------------------------------------- tasks for Claude ----
+# The page in the browser has no model. A message of the user on a draft is a
+# task that Claude runs in the chat (tasks.py, ADR 0011).
+@mcp.tool(**_tool("Store a task for Claude", 'write', destructive=False, idempotent=False))
+def request_claude_task(kind: str, text: str, draft_id: str = "") -> tasks.ClaudeTask:
+    """Store a message of the user as a task for Claude. The browser page calls
+    this tool. In the chat you do not need it: the user talks to you directly.
+
+    kind: "plan", a message on a draft of a plan.
+    text: the message of the user.
+    draft_id: the `id` of an existing draft. Empty: the tool creates a draft
+      with a name from the message.
+
+    The draft gets the message and the state "wartet". The result is the task.
+    Its `prompt` is the sentence that the user sends in the Claude desktop app.
+    The tool changes the working state (`.plugin/`), not the book.
+    """
+    return tasks.request_task(_require(_book()), kind, text, draft_id)
+
+
+@mcp.tool(**_tool("List tasks for Claude", 'read', destructive=False, idempotent=True))
+def list_claude_tasks() -> tasks.ClaudeTasks:
+    """List the open tasks for you, the oldest first.
+
+    A task is a message that the user wrote on the browser page, on a draft of
+    a plan. `text` is the message, `draft_id` its draft. A task is open in the
+    state "wartet" (stored) and "rechnet" (started). Run each task as the
+    command /beancount:inbox tells.
+    """
+    return tasks.list_tasks(_require(_book()))
+
+
+@mcp.tool(**_tool("Start a task for Claude", 'write', destructive=False, idempotent=True))
+def start_claude_task(task_id: str) -> tasks.ClaudeTask:
+    """Tell the browser page that you work on a task, before you work on it.
+
+    task_id: the `id` of the task, from `list_claude_tasks`.
+
+    The task and its draft get the state "rechnet": the page shows "Claude
+    antwortet…". Then read the draft with `get_plan_draft` and answer with
+    `ask_plan_question` or `save_plan_proposal`. A task that is done is refused.
+    If the chat of the draft already has your answer after the message of the
+    task, do not answer again: call `complete_claude_task`.
+    """
+    return tasks.start_task(_require(_book()), task_id)
+
+
+@mcp.tool(**_tool("Complete a task for Claude", 'write', destructive=False, idempotent=False))
+def complete_claude_task(task_id: str) -> str:
+    """End a task after its answer is on the draft.
+
+    task_id: the `id` of the task, from `list_claude_tasks`.
+
+    Call this tool after `ask_plan_question` or `save_plan_proposal`. The tool
+    refuses a task whose message has no answer on the draft yet, and a task
+    that is already done.
+    """
+    return tasks.complete_task(_require(_book()), task_id)
+
+
+@mcp.tool(**_tool("Ask a question on a plan draft", 'write', destructive=False, idempotent=False))
+def ask_plan_question(draft_id: str, text: str, answers: list[str] | None = None) -> str:
+    """Store one question to the user in the chat of a draft. The user reads
+    and answers it on the browser page. The answer comes as a new task.
+
+    draft_id: the `id` of the draft.
+    text: one question, in German, in the "du" form.
+    answers: at most 3 answers that the user can select. Put the answer that
+      you recommend first and add " (empfohlen)" to it. Without a
+      recommendation, sort the answers in alphabetical order. Leave it empty
+      for a question that needs a free text, for example an amount.
+
+    The draft gets the state "frage". Ask one question for each task. Then
+    call `complete_claude_task`. Do not also ask the question in the chat.
+    """
+    return tasks.ask_question(_require(_book()), draft_id, text, answers)
+
+
+@mcp.tool(**_tool("Version of the working state", 'read', destructive=False, idempotent=True))
+def working_state_version() -> tasks.WorkingStateVersion:
+    """Give the version of the working state of the book: the drafts of a plan
+    and the tasks for Claude.
+
+    The browser page calls this tool to see a change of a draft or a task.
+    `version` changes with each change of a file in `.plugin/`. A change of the
+    book itself does not change it. `has_book` is false when no book exists:
+    this is data, not an error. You do not need this tool to answer the user.
+    """
+    ledger = _book()
+    has_book = ledger.exists()
+    return tasks.WorkingStateVersion(
+        has_book=has_book,
+        version=tasks.working_state_version(ledger) if has_book else "",
+    )
 
 
 # ------------------------------------------------- how to keep the books ----

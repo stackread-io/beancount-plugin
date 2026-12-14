@@ -45,6 +45,7 @@ nav:
       - reference/commands/status.md
       - reference/commands/assess.md
       - reference/commands/undo.md
+      - reference/commands/inbox.md
   - "Advanced (needs a terminal)":
       - guides/examine-the-book-in-fava.md
   - "Advanced: how the plugin works":
