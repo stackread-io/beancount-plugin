@@ -25,6 +25,7 @@ The workflow that uses this catalog: `.claude/skills/feature-design/SKILL.md`.
 | PT-11 | App frame | The frame of each page: one header, side menu with sections | `plugin/ui/src/frame/AppFrame.tsx` | REF-E8, REF-E9 |
 | PT-12 | Time chart | Each chart over time: amounts per month against a budget, a balance with a forecast, a value and its average | `plugin/ui/src/chart/TimeChart.tsx` | REF-E5 |
 | PT-13 | Year grid | A grid of categories × the months of one year: booked amounts, budget and differences, with sums | `plugin/ui/src/grid/MonthGrid.tsx` | — |
+| PT-14 | Facts of one object | Facts of the book that the end user cannot change in the app: name, location, content, user | none yet: spec #136 builds the first page | REF-FV1, REF-A8, REF-E10 |
 
 PT-7 to PT-13 are reusable components in the package [`plugin/ui/`](../../plugin/ui/README.md)
 (spec #41, [ADR 0005](../adr/0005-eui-component-library.md); PT-12 and PT-13: spec #73,
@@ -315,6 +316,41 @@ shows all rows on one page: pagination cuts the groups apart (PG-13, an exceptio
 - **Typical decisions:** Which groups, and does a single group need a group row? Which views does
   the button group offer? Which year columns? Which value does a future month show? When is a
   month over the budget?
+
+## PT-14: Facts of one object
+
+A page that shows the facts of one object, for example the open book. The end user cannot change
+the facts in the app. The end user changes a group of facts in the chat, or not at all
+([ADR 0013](../adr/0015-settings-pages-read-only.md)).
+
+- **Structure:** the page header (title and a description of one sentence, no primary action,
+  PG-1, BU-4). Then one `EuiPanel` (`hasBorder`) for each group of facts, from top to bottom.
+  Each panel has, from top to bottom:
+  1. The name of the group as an `h2` in `EuiTitle` (`size="s"`).
+  2. An `EuiDescriptionList` with `type="responsiveColumn"` and `columnWidths={[1, 3]}`: the name of each fact on the left,
+     its value on the right. On a small screen, the list returns to rows.
+  3. Under a value, a hint in subdued small text only when it adds a fact about the value, for
+     example the source of the value: "Du hast diesen Ort im Chat festgelegt." (H-20c; the place
+     under the value as H-16 for a field). No hint that only repeats the name of the fact.
+  4. One sentence in subdued text under the list when the end user changes the group in the chat.
+     The sentence tells the chat action. No button (BU-4; as the row "Action only in the chat" of
+     ST-2): "Einen anderen Ort legst du im
+     Chat mit `/beancount:location` fest." A slash command stands in `EuiCode` inside the
+     sentence (L-22).
+- **Values:** a date in the list has the table format (F-8): "07.12.2026". A date with a time:
+  "07.12.2026, 18:42 Uhr" (F-8 for the date; the language standard has no rule for the time yet). All dates of one list have the same format. A count and an amount come
+  from `plugin/ui/src/format.ts` (F-1, F-13). A path stands in `EuiCode` with an `EuiCopy` icon
+  button "Pfad kopieren" after it. The icon button has a tooltip with its accessible name (A-11).
+- **Not:** no read-only form fields: they look like inputs that the end user can change (ADR 0015,
+  variant B). No panel inside a panel. No metric row (AP-1).
+- **Base:** none in `plugin/ui` yet. The page "Allgemein" of spec #136 builds the first one. Use
+  `plugin/ui/src/proto/settings/AllgemeinPage.tsx` (variant A) on the branch
+  `proto/2026-12-13-settings` as a reference only. Do not copy it. Model: the read-only tables of
+  REF-FV1, not their code.
+- **Rules:** core (BU-4, AP-1), `pages` (PG-1), `flows` (ST-2), `numbers` (F-1, F-8, F-13),
+  `help` (H-20c, H-16), `text` (A-11, L-22), `implementation` (CR-15, IM-1).
+- **Typical decisions:** Which groups, and which facts in each group? Which facts does the end
+  user change in the chat, and with which sentence? Does a value need a hint with its source?
 
 ## Examples: from a request to patterns
 

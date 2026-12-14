@@ -51,6 +51,18 @@ as `actualbudget.org/docs`. Read 2026-12-07, REF-A7 read 2026-12-09.
   2026-12-09). The roadmap for new users sends a person who wants to try Actual without work or
   installation to the demo.
 
+- **REF-A8 Settings, rules list, schedules list** (`github.com/actualbudget/actual`, branch
+  `master`: `packages/docs/docs/settings/index.md`, `packages/docs/docs/schedules.md`,
+  `packages/desktop-client/src/components/settings/`, `.../rules/`, `.../schedules/`,
+  `packages/loot-core/src/shared/schedules.ts`, read 2026-12-13; the repository
+  `actualbudget/docs` is old). Settings: editable groups, a read-only block "About", and the
+  read-only "Budget ID" under "Advanced". The sidebar shows Schedules; Rules are in the Settings
+  navigation by default. Rules list: columns "Stage" and "Rule" (conditions, an arrow icon,
+  actions), the text "Rules are always run in the order that you see them.", an automatic order.
+  Schedules list: Name, Payee, Account, Next date, Status, Amount, Recurring. 6 statuses:
+  `completed`, `paid`, `due` (today), `upcoming` (inside the upcoming length, default 7 days),
+  `missed`, `scheduled`.
+
 ## YNAB
 
 Read 2026-12-07.
@@ -87,6 +99,10 @@ Read 2026-12-07.
   Direct import of Apple Card, Apple Cash and Savings with Apple Card on iOS 17.4 and later. The
   transactions appear almost at once, ready to categorize. A release note; no rules for the UI.
 
+- **REF-Y8 Plan settings** (`support.ynab.com/en_us/how-to-adjust-your-plan-settings-SyFt35cAq`,
+  read 2026-12-13). Plan name, currency, number format, currency placement and date format. All
+  fields are editable.
+
 ## Firefly III
 
 Source: `codeberg.org/firefly-iii/data-generator`, read through a mirror on 2026-12-09.
@@ -94,6 +110,30 @@ Source: `codeberg.org/firefly-iii/data-generator`, read through a mirror on 2026
 - **REF-F1 Data generator.** A separate tool creates the data. It has one data set for the demo
   site and one for the tests. The data sets are files that a person can edit. The generator
   deletes all data of the target database.
+
+- **REF-F2 Navigation, rules, subscriptions** (`github.com/firefly-iii/firefly-iii`, branch
+  `main`, `resources/views/`; `github.com/firefly-iii/docs`; read 2026-12-13;
+  `docs.firefly-iii.org` gave HTTP 403). The sidebar has "Automation" with Rules and Recurring
+  transactions, outside the preferences. Rules: groups, a manual order with a drag handle,
+  columns name, triggers, actions, "See matching transactions". Subscriptions: Name, Amount,
+  "Paid this period", "Next expected match" or "Not expected this period", Repeats; no status
+  badge. A recurring transaction creates transactions; a subscription only expects them.
+
+## Fava
+
+Source: `github.com/beancount/fava`, branch `main`, read 2026-12-13.
+
+- **REF-FV1 Options page** (`frontend/src/reports/options/`, `src/fava/help/options.md`). Two
+  read-only tables with the columns "Key" and "Value": the Fava options and the Beancount
+  options. The only control is the color scheme. The user changes an option in the ledger file.
+
+## Beancount tools for schedules
+
+- **REF-B1 beanahead and the forecast plugin** (`github.com/maread99/beanahead`, `README.md`;
+  `beancount/plugins/forecast.py` on branch `v2` of `github.com/beancount/beancount`; read
+  2026-12-13). beanahead: definitions as transactions in `rx_def.beancount` with the metadata
+  `freq`, `roll` and `final`; generated transactions in `rx.beancount`. The forecast plugin: the
+  flag `#` and a tag in the narration, "[MONTHLY UNTIL 2019-12-31]".
 
 ## GnuCash
 
@@ -149,6 +189,14 @@ The run folder is not on `main`.
   `highContrastMode`. The
   "Complex side nav" of `EuiSideNav` has more than one top-level section and nested items
   (`forceOpen`, `emphasize`, `icon`).
+
+- **REF-E10 Facts of one object** (docs source `github.com/elastic/eui`, `packages/website/docs/`,
+  commit `9524f197`, read 2026-12-13: `components/display/description-list`,
+  `components/forms/layouts/described-groups`, `utilities/copy`, `utilities/text-truncation`).
+  `EuiDescriptionList` with `type="responsiveColumn"` and `columnWidths` shows keys and values.
+  `EuiDescribedFormGroup` has a title, a description of 3 sentences at maximum and the fields; no
+  panels inside panels. `EuiCopy` takes `textToCopy` and a render prop. `EuiTextTruncate` cuts a
+  long text in the middle and gives the full text to a tooltip and a screen reader.
 
 ## Local web servers
 
