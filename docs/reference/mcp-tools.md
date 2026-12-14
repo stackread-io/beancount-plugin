@@ -422,7 +422,7 @@ Returns four values:
 | Value | Meaning |
 | --- | --- |
 | `rules_file` | `exists` tells whether `rules.beancount` exists. `included` tells whether `main.beancount` includes it. |
-| `rules` | The rules that the book uses. Each rule has `kind`, `pattern`, `account`, `date` and `where` (the file and the line). |
+| `rules` | The rules that the book uses, in the order in which the book applies them. Each rule has `kind`, `pattern`, `account`, `date` and `where` (the file and the line). |
 | `problems` | One English sentence for each rule that the book skips, for example for an account that is not open. |
 | `skipped` | The rules that the book skips, in the order of `problems`. Each rule has `where`, `kind`, `pattern` and `account` as the book has them, and `reason`. |
 
@@ -437,8 +437,8 @@ Returns four values:
 | `unknown_kind` | The kind is not `iban`, `payee` or `text`. |
 | `other` | A different cause, for example a missing value. `problems` tells it. |
 
-The page "Haushaltsbuch" calls this tool for its list "Regeln". The list shows a skipped rule with
-the status "Fehler".
+The page "Haushaltsbuch" calls this tool for its list "Regeln". The column "Reihenfolge" shows the
+place of each rule in this order. The list shows a skipped rule with the status "Fehler".
 
 Concept: [Categorisation rules](../learn.md#categorisation-rules)
 

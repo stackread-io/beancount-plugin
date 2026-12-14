@@ -251,8 +251,9 @@ export interface ListConfig<T> {
    */
   linkField?: keyof T & string;
   /**
-   * The sort order when the list opens (PG-9): transactions by date, the newest first. An item
-   * without a value in the sort field (`null`) stands at the end in each direction.
+   * The sort order when the list opens (PG-9): transactions by date, the newest first. In each
+   * sort, also after a click on a column title, an item without a value in the sort field (`null`)
+   * stands at the end in each direction. An empty text (`''`) is a value.
    */
   defaultSort?: { field: keyof T & string; direction: 'asc' | 'desc' };
   rowActions?: Array<ItemAction<T>>;

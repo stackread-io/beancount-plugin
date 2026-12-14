@@ -395,9 +395,8 @@ component. Examples: `src/demo/buchungen.ts` and `src/demo/regeln.ts`.
       field searches the `searchFields`. A filter button writes the clause of its field into the
       search text. A filter without a column is a field with the name of its `label`. The search
       reads the text of a status, not its value.
-   5. `defaultSort`: transactions by date, the newest first (PG-9). An item with the value `null`
-      in the sort field stands at the end in each direction, for example a rule that the book skips
-      in the column "Reihenfolge" of the list "Regeln".
+   5. `defaultSort`: transactions by date, the newest first (PG-9). The comment of `defaultSort`
+      in `src/list/types.ts` tells where an item without a value stands.
    6. `rowActions`: verb and noun for each label (CR-2). The first 2 actions show in the row; more
       go into "…" (PG-10).
    7. `bulkActions` for the selected rows (TB-4). Without bulk actions, the table has no check
