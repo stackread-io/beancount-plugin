@@ -36,6 +36,10 @@ The changes of the plugin that you can see, for each release. The newest release
   amount. Select the period next to the title, for example "Letzter Monat"; the default is the
   running year. A category over its budget has the mark "Über Budget". The page "Haushaltsbuch"
   opens with this page. See [The page in the browser](learn.md#the-page-in-the-browser).
+- A search and filters on the page "Übersicht": search the categories in the way of the list
+  "Journal", for example `gruppe:variabel`. The filters "Über Budget" and "Ohne Budget" and the
+  menu "Gruppe" write their condition into the search. A reload keeps the search and the
+  collapsed groups. The help "Suchsyntax anzeigen" of each list has a width that you can change.
 
 ### Changed
 

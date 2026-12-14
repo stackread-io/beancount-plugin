@@ -28,14 +28,43 @@
 // running month; each period ends in the running month at the latest), ST-2 (the empty state of a
 // period without data has the action "Dieses Jahr anzeigen": a filled button, the one action of an
 // empty state on the EUI page of the empty prompt).
-import { useMemo, useState } from 'react';
+// The search and the filters (ticket #204): V19 (the search directly below the page header, above
+// the tables), H-18 and H-20b (the accessible name "Kategorien durchsuchen"; the placeholder is an
+// example of the syntax), E-17, H-32 and H-33 (an error shows under the field after a pause, and
+// the tables keep the last valid result with the note in the count line), V16, V29, V30 and FL-9
+// (one filter group: the toggles "Über Budget" and "Ohne Budget" and the menu "Gruppe"; each writes
+// one clause into the search text), CR-4 and A-12 (a pressed toggle has a check icon and
+// `aria-pressed`; its label stays), V28 (no button "Filter zurücksetzen" in the toolbar: the clear
+// button of the field removes the text and each filter; the empty state "Keine Kategorie gefunden"
+// has the action), V31 and H-21 (the button "Suchsyntax anzeigen" under the field opens
+// SyntaxHelp), PG-3 (the search and the collapsed groups are in the hash; typing does not add an
+// entry to the browser history).
+// More EUI pages for the search (read December 2026, CR-15): components/forms/search-and-filter/
+// search-bar/ (it recommends EuiFieldSearch; the query syntax of EuiSearchBar.Query; no reset
+// button), components/forms/layouts/row/ (EuiFormRow with `isInvalid` and `error`; without a label
+// the field has an `aria-label`), components/navigation/buttons/filter-group/ (EuiFilterGroup;
+// EuiFilterButton with `isToggle`, `isSelected`, `hasActiveFilters`, `withNext`; `numFilters` and
+// `numActiveFilters` only for the menu: they count values, not rows), components/forms/selection/
+// selectable/ (EuiSelectable with `aria-label`, `options`, `onChange`), components/containers/
+// popover/ (EuiPopover with `button`, `isOpen`, `closePopover`), components/navigation/buttons/
+// button/ (EuiButton in the empty state), components/containers/flyout/ (SyntaxHelp),
+// utilities/accessibility/ (EuiScreenReaderLive for the error).
+import { useMemo, useRef, useState } from 'react';
 import {
   EuiButton,
   EuiContext,
+  EuiEmptyPrompt,
+  EuiFieldSearch,
+  EuiFilterButton,
+  EuiFilterGroup,
   EuiFlexGroup,
   EuiFlexItem,
+  EuiFormRow,
   EuiPageTemplate,
   EuiPanel,
+  EuiPopover,
+  EuiScreenReaderLive,
+  EuiSelectable,
   EuiSkeletonRectangle,
   EuiSpacer,
   EuiText,
@@ -48,28 +77,57 @@ import { LoadErrorBanner } from '../report/LoadErrorBanner';
 import { loadReportData, REPORT_KEY } from '../report/loadBook';
 import { SKELETON_MAPPING } from '../report/ReportPage';
 import type { ReportData } from '../report/types';
+import { SyntaxHelp, SyntaxHelpButton, syntaxExamples } from '../list/SyntaxHelp';
+import { LAST_VALID_NOTE, useLastValidQuery, useQuerySearch } from '../list/useQuerySearch';
 import { GroupedPeriodTable } from './GroupedPeriodTable';
-import { lastBookedDay, periodRows, runningYearPeriod, type Period } from './model';
-import { actualRanges, parsePeriod, periodQuery, samePeriod } from './period';
+import { GROUP_ORDER, lastBookedDay, periodRows, runningYearPeriod, type Period } from './model';
+import { actualRanges, parsePeriod, samePeriod } from './period';
 import { PeriodControl } from './PeriodControl';
 import { countText, OVERVIEW_HASH, OVERVIEW_TERMS, OVERVIEW_TITLE, overviewTables, periodText, TERMS_LABEL } from './overview';
+import {
+  CATEGORY_FIELDS,
+  CATEGORY_SEARCH,
+  categoryItems,
+  matchingAccounts,
+  parseViewState,
+  periodViewQuery,
+  pressedStatuses,
+  selectedGroups,
+  setGroups,
+  STATUS_TOGGLES,
+  toggleCounts,
+  toggleLabel,
+  toggleStatus,
+  viewQuery,
+  withoutStatus,
+  type ViewState,
+} from './search';
 
 /**
  * The page "Übersicht" with the books of the data layer. It needs a `BookDataProvider`. The page
  * uses the data of the page "Jahresbericht" (`REPORT_KEY`), so the two pages load the book once.
  */
 export interface OverviewPageProps {
-  /** The query of the hash: "?von=2026-01&bis=2026-12" (PG-3). */
+  /** The query of the hash: "?von=2026-01&bis=2026-12&q=…&zu=…" (PG-3). */
   subPath?: string;
   /** Called with the new hash when the user selects a period. Default: it sets `location.hash`. */
   onNavigate?: (hash: string) => void;
+  /**
+   * Called with the new hash after each change of the search or of a collapsed group. Default:
+   * it replaces the hash without an entry in the browser history and without a "hashchange".
+   */
+  onReplace?: (hash: string) => void;
 }
 
 function setLocationHash(hash: string): void {
   window.location.hash = hash;
 }
 
-export function OverviewPage({ subPath, onNavigate }: OverviewPageProps) {
+function replaceLocationHash(hash: string): void {
+  window.history.replaceState(window.history.state, '', `${window.location.pathname}${window.location.search}${hash}`);
+}
+
+export function OverviewPage({ subPath, onNavigate, onReplace }: OverviewPageProps) {
   const report = useBookData(REPORT_KEY, loadReportData);
 
   if (report.status === 'loading') {
@@ -93,20 +151,30 @@ export function OverviewPage({ subPath, onNavigate }: OverviewPageProps) {
       </>
     );
   }
-  return <OverviewView data={report.data} subPath={subPath} onNavigate={onNavigate} />;
+  return <OverviewView data={report.data} subPath={subPath} onNavigate={onNavigate} onReplace={onReplace} />;
 }
 
 export interface OverviewViewProps {
   /** The books of the report and the source of the data. */
   data: ReportData;
-  /** The query of the hash with the period: "?von=2026-01&bis=2026-12". Without it: the running year. */
+  /**
+   * The query of the hash: the period "?von=2026-01&bis=2026-12" (without it: the running year),
+   * the search "q" and the collapsed groups "zu".
+   */
   subPath?: string;
   /** Called with the new hash when the user selects a period. Default: it sets `location.hash`. */
   onNavigate?: (hash: string) => void;
+  /** Called with the new hash after a change of the search or of a group. Default: `history.replaceState`. */
+  onReplace?: (hash: string) => void;
 }
 
 /** The page "Übersicht" for loaded data. `OverviewPage` shows it. */
-export function OverviewView({ data, subPath, onNavigate = setLocationHash }: OverviewViewProps) {
+export function OverviewView({
+  data,
+  subPath,
+  onNavigate = setLocationHash,
+  onReplace = replaceLocationHash,
+}: OverviewViewProps) {
   const thisYear = useMemo(() => runningYearPeriod(data.books), [data]);
   const bookedUntil = useMemo(() => lastBookedDay(data.books), [data]);
   // Q11: the running month is the month of the last booked day. The fields start in Jänner of the
@@ -121,17 +189,122 @@ export function OverviewView({ data, subPath, onNavigate = setLocationHash }: Ov
     [subPath, thisYear, running],
   );
   const ranges = useMemo(() => (running ? actualRanges(running) : []), [running]);
-  const selectPeriod = (next: Period) => onNavigate(`${OVERVIEW_HASH}${periodQuery(next, subPath)}`);
-  const rows = useMemo(() => (period ? periodRows(data.books, period) : []), [data, period]);
-  const tables = useMemo(() => (period ? overviewTables(rows, period) : null), [rows, period]);
+
+  // The search text and the collapsed groups (PG-3). The page keeps them as a state and writes
+  // them into the hash without a "hashchange". A new hash from outside (a link, the back button, a
+  // new period) sets them again: the state follows `subPath`.
+  const [view, setView] = useState<ViewState & { subPath?: string }>(() => ({ subPath, ...parseViewState(subPath) }));
+  if (view.subPath !== subPath) setView({ subPath, ...parseViewState(subPath) });
+  const { query, collapsed } = view;
+  const changeView = (next: ViewState) => {
+    setView({ subPath, ...next });
+    onReplace(`${OVERVIEW_HASH}${viewQuery(next, subPath)}`);
+  };
+  const changeQuery = (next: string) => changeView({ query: next, collapsed });
   // The two tables share the collapsed groups. A group is expanded at the start.
-  const [collapsed, setCollapsed] = useState<ReadonlySet<string>>(() => new Set());
-  const toggleGroup = (id: string) =>
-    setCollapsed((current) => {
-      const next = new Set(current);
-      if (!next.delete(id)) next.add(id);
-      return next;
-    });
+  const toggleGroup = (id: string) => {
+    const next = new Set(collapsed);
+    if (!next.delete(id)) next.add(id);
+    changeView({ query, collapsed: next });
+  };
+  // A new period keeps the search and the collapsed groups.
+  const selectPeriod = (next: Period) => onNavigate(`${OVERVIEW_HASH}${periodViewQuery(next, view, subPath)}`);
+
+  const allRows = useMemo(() => (period ? periodRows(data.books, period) : []), [data, period]);
+  const items = useMemo(() => categoryItems(allRows), [allRows]);
+  // The tables show the result of the last search without an error (H-32, H-33).
+  const { validQuery, queryError } = useQuerySearch(query, CATEGORY_FIELDS);
+  const found = useMemo(() => matchingAccounts(validQuery, items), [validQuery, items]);
+  const rows = useMemo(() => allRows.filter((row) => found.has(row.account)), [allRows, found]);
+  const tables = useMemo(() => (period ? overviewTables(rows, period) : null), [rows, period]);
+  // T3: the count of a toggle is the number of rows that the toggle would show.
+  const { validQuery: baseQuery } = useLastValidQuery(withoutStatus(query), CATEGORY_FIELDS);
+  const counts = useMemo(() => toggleCounts(baseQuery, items), [baseQuery, items]);
+  const pressed = pressedStatuses(query);
+  const groupNames = useMemo(() => GROUP_ORDER.filter((group) => allRows.some((row) => row.group === group)), [allRows]);
+  const activeGroups = selectedGroups(query, groupNames);
+  const [isGroupMenuOpen, setIsGroupMenuOpen] = useState(false);
+  // The reference of the search syntax (V31). Its first example is the placeholder (H-20b).
+  const [isHelpOpen, setIsHelpOpen] = useState(false);
+  const helpButtonRef = useRef<HTMLButtonElement>(null);
+  const examples = useMemo(() => syntaxExamples(CATEGORY_SEARCH, CATEGORY_FIELDS, items), [items]);
+  const resetFilters = () => changeQuery('');
+
+  const toolbar = (
+    <EuiFlexGroup gutterSize="m" alignItems="flexStart" wrap>
+      <EuiFlexItem grow style={{ minWidth: '18em' }}>
+        {/* The error shows at the field (E-17). EuiFormRow connects it with aria-describedby. */}
+        <EuiFormRow fullWidth isInvalid={queryError !== null} error={queryError ?? undefined}>
+          <EuiFieldSearch
+            fullWidth
+            value={query}
+            placeholder={examples[0]?.query ?? CATEGORY_SEARCH.texts.searchPlaceholder}
+            aria-label={CATEGORY_SEARCH.texts.searchPlaceholder}
+            onChange={(event) => changeQuery(event.target.value)}
+            isInvalid={queryError !== null}
+            isClearable
+          />
+        </EuiFormRow>
+        <SyntaxHelpButton isOpen={isHelpOpen} onClick={() => setIsHelpOpen((open) => !open)} buttonRef={helpButtonRef} />
+      </EuiFlexItem>
+      <EuiFlexItem grow={false}>
+        <EuiFilterGroup>
+          {STATUS_TOGGLES.map((status) => {
+            const isPressed = pressed.includes(status);
+            return (
+              <EuiFilterButton
+                key={status}
+                isToggle
+                isSelected={isPressed}
+                hasActiveFilters={isPressed}
+                withNext
+                // CR-4: a check icon marks the pressed state, not only the color.
+                iconType={isPressed ? 'check' : undefined}
+                iconSide="left"
+                onClick={() => changeQuery(toggleStatus(query, status))}
+              >
+                {toggleLabel(status, counts[status])}
+              </EuiFilterButton>
+            );
+          })}
+          <EuiPopover
+            isOpen={isGroupMenuOpen}
+            closePopover={() => setIsGroupMenuOpen(false)}
+            panelPaddingSize="none"
+            button={
+              <EuiFilterButton
+                iconType="chevronSingleDown"
+                iconSide="right"
+                isSelected={isGroupMenuOpen}
+                numFilters={groupNames.length}
+                hasActiveFilters={activeGroups.length > 0}
+                numActiveFilters={activeGroups.length}
+                onClick={() => setIsGroupMenuOpen((open) => !open)}
+              >
+                Gruppe
+              </EuiFilterButton>
+            }
+          >
+            <EuiSelectable
+              aria-label="Gruppe"
+              listProps={{ isVirtualized: false }}
+              options={groupNames.map((group) => ({
+                key: group,
+                label: group,
+                checked: activeGroups.includes(group) ? ('on' as const) : undefined,
+              }))}
+              onChange={(next) => {
+                const selected = next.filter((option) => option.checked === 'on').map((option) => option.label);
+                changeQuery(setGroups(query, selected, groupNames));
+              }}
+            >
+              {(list) => <div style={{ minWidth: '14em' }}>{list}</div>}
+            </EuiSelectable>
+          </EuiPopover>
+        </EuiFilterGroup>
+      </EuiFlexItem>
+    </EuiFlexGroup>
+  );
 
   return (
     <>
@@ -144,7 +317,7 @@ export function OverviewView({ data, subPath, onNavigate = setLocationHash }: Ov
             : undefined
         }
       />
-      {!period || !tables || rows.length === 0 ? (
+      {!period || !tables || allRows.length === 0 ? (
         // ST-1, ST-2: a different period can have data, so the action selects the running year.
         // In the running year, only the chat can add a booking or a budget: no button.
         <EuiPageTemplate.EmptyPrompt
@@ -168,28 +341,53 @@ export function OverviewView({ data, subPath, onNavigate = setLocationHash }: Ov
       ) : (
         <EuiPageTemplate.Section>
           {data.loadError && <LoadErrorBanner error={data.loadError} />}
-          <EuiPanel hasBorder>
-            {/* TB-2: the count at the upper left. H-25: the link to the terms at the upper right. */}
-            <EuiFlexGroup gutterSize="m" alignItems="center" justifyContent="spaceBetween" responsive={false} wrap>
-              <EuiFlexItem grow={false}>
-                <EuiText size="xs" data-test-subj="overviewCount">
-                  {countText(rows.length, tables.groupCount)}
-                </EuiText>
-              </EuiFlexItem>
-              <EuiFlexItem grow={false}>
-                <TermsPopover label={TERMS_LABEL} items={OVERVIEW_TERMS} />
-              </EuiFlexItem>
-            </EuiFlexGroup>
-            <EuiSpacer size="s" />
-            {tables.income && (
-              <GroupedPeriodTable config={tables.income} collapsed={collapsed} onToggleGroup={toggleGroup} />
-            )}
-            {tables.income && tables.expenses && <EuiSpacer size="l" />}
-            {tables.expenses && (
-              <GroupedPeriodTable config={tables.expenses} collapsed={collapsed} onToggleGroup={toggleGroup} />
-            )}
-          </EuiPanel>
+          {/* V19: the search controls the tables, so it is above them. */}
+          {toolbar}
+          <EuiSpacer size="m" />
+          {rows.length === 0 ? (
+            // ST-2: the search and the filters remove each category. The action removes them.
+            <EuiEmptyPrompt
+              title={<h2>{CATEGORY_SEARCH.texts.noResults.title}</h2>}
+              body={<p>{CATEGORY_SEARCH.texts.noResults.body}</p>}
+              actions={<EuiButton onClick={resetFilters}>Filter zurücksetzen</EuiButton>}
+            />
+          ) : (
+            <EuiPanel hasBorder>
+              {/* TB-2: the count at the upper left. H-25: the link to the terms at the upper right. */}
+              <EuiFlexGroup gutterSize="m" alignItems="center" justifyContent="spaceBetween" responsive={false} wrap>
+                <EuiFlexItem grow={false}>
+                  <EuiText size="xs" data-test-subj="overviewCount">
+                    {countText(rows.length, tables.groupCount)}
+                    {queryError ? `, ${LAST_VALID_NOTE}` : ''}
+                  </EuiText>
+                </EuiFlexItem>
+                <EuiFlexItem grow={false}>
+                  <TermsPopover label={TERMS_LABEL} items={OVERVIEW_TERMS} />
+                </EuiFlexItem>
+              </EuiFlexGroup>
+              <EuiSpacer size="s" />
+              {tables.income && (
+                <GroupedPeriodTable config={tables.income} collapsed={collapsed} onToggleGroup={toggleGroup} />
+              )}
+              {tables.income && tables.expenses && <EuiSpacer size="l" />}
+              {tables.expenses && (
+                <GroupedPeriodTable config={tables.expenses} collapsed={collapsed} onToggleGroup={toggleGroup} />
+              )}
+            </EuiPanel>
+          )}
         </EuiPageTemplate.Section>
+      )}
+      {/* Announces the error of the search, which shows after a pause. Present from the first
+          render (utilities/accessibility/). */}
+      <EuiScreenReaderLive>{queryError ?? ''}</EuiScreenReaderLive>
+      {isHelpOpen && (
+        <SyntaxHelp
+          config={CATEGORY_SEARCH}
+          fields={CATEGORY_FIELDS}
+          examples={examples}
+          onClose={() => setIsHelpOpen(false)}
+          triggerRef={helpButtonRef}
+        />
       )}
     </>
   );

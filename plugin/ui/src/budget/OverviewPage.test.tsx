@@ -35,10 +35,15 @@ describe('OverviewView: page header (PG-1, Q11)', () => {
     renderWithEui(<OverviewView data={demo()} />);
     expect(screen.getByRole('heading', { name: 'Übersicht', level: 1 })).toBeInTheDocument();
     expect(screen.getByText('Gebucht bis 07.12.2026.')).toBeInTheDocument();
-    // The page does not write (ST-2): the only buttons are the period, the terms and the group buttons.
+    // The page does not write (ST-2): the only buttons are the period, the search, the filters, the
+    // terms and the group buttons.
     const buttons = screen.getAllByRole('button').map((button) => button.textContent || button.getAttribute('aria-label'));
     expect(buttons).toEqual([
       'Jänner–Dezember 2026',
+      'Suchsyntax anzeigen',
+      'Über Budget (3)',
+      'Ohne Budget',
+      'Gruppe4',
       'Begriffe anzeigen',
       'Gruppe Einnahmen einklappen',
       'Gruppe Fixkosten einklappen',
@@ -47,7 +52,7 @@ describe('OverviewView: page header (PG-1, Q11)', () => {
     ]);
   });
 
-  it('starts with the tables, not with a row of metrics (AP-1)', () => {
+  it('starts with the search and the tables, not with a row of metrics (AP-1)', () => {
     const { container } = renderWithEui(<OverviewView data={demo()} />);
     expect(container.querySelector('.euiStat')).toBeNull();
     expect(screen.getAllByRole('heading')).toHaveLength(1);
