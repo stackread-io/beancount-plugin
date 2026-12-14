@@ -9,7 +9,7 @@ import type { Book, ReportData } from '../report/types';
 import { FakeSource } from '../test/fakeSource';
 import { renderWithEui } from '../test/renderWithEui';
 import { OverviewPage, OverviewView } from './OverviewPage';
-import { BUDGET_STATUS, countText, OVERVIEW_TERMS, overviewTables, periodText } from './overview';
+import { BUDGET_STATUS, budgetMonthsText, countText, OVERVIEW_TERMS, overviewTables, overviewTerms, periodText, staleDataTitle } from './overview';
 import { periodRows } from './model';
 
 const demo = (): ReportData => ({ books: [demoHousehold()], isDemo: true });
@@ -382,5 +382,136 @@ describe('OverviewView: the period (ticket #203, FL-8, PG-3)', () => {
     expect(screen.queryByRole('table')).toBeNull();
     await user.click(screen.getByRole('button', { name: 'Dieses Jahr anzeigen' }));
     expect(onNavigate).toHaveBeenCalledWith('#budget/uebersicht?von=2026-01&bis=2026-12');
+  });
+});
+
+describe('OverviewView: a period without budget months (V5, V20, ticket #206)', () => {
+  const noBudget = (): ReportData =>
+    withBook((book) => ({
+      ...book,
+      categories: book.categories.map((category) => ({ ...category, budget: category.budget.map(() => 0) })),
+    }));
+
+  it('shows only the booked amounts: no column "Budget", "Übrig" or "Status"', () => {
+    renderWithEui(<OverviewView data={noBudget()} today="2026-12-07" />);
+    const headers = (name: string) =>
+      within(table(name))
+        .getAllByRole('columnheader')
+        .map((header) => header.textContent);
+    expect(headers(INCOME)).toEqual(['Kategorie', 'Eingenommen']);
+    expect(headers(EXPENSES)).toEqual(['Kategorie', 'Ausgegeben']);
+    expect(screen.queryByText('Ohne Budget')).toBeNull();
+    expect(screen.queryByText(/über Budget/i)).toBeNull();
+    expect(document.querySelector('[data-test-subj="overviewBudgetMonths"]')).toBeNull();
+  });
+
+  it('shows no toggle: only the menu "Gruppe" stays in the filter group', () => {
+    renderWithEui(<OverviewView data={noBudget()} today="2026-12-07" />);
+    expect(screen.queryByRole('button', { name: /^Über Budget/ })).toBeNull();
+    expect(screen.queryByRole('button', { name: /^Ohne Budget/ })).toBeNull();
+    expect(screen.getAllByRole('button').map((button) => button.textContent)).toContain('Gruppe4');
+  });
+
+  it('lists only the terms of the columns that show (H-26)', async () => {
+    const user = userEvent.setup();
+    renderWithEui(<OverviewView data={noBudget()} today="2026-12-07" />);
+    await user.click(screen.getByRole('button', { name: 'Begriffe anzeigen' }));
+    const dialog = await screen.findByRole('dialog');
+    expect(within(dialog).getByText('Ausgegeben')).toBeInTheDocument();
+    expect(within(dialog).getByText('Eingenommen')).toBeInTheDocument();
+    expect(within(dialog).queryByText('Budget')).toBeNull();
+    expect(within(dialog).queryByText('Übrig')).toBeNull();
+  });
+
+  it('has a search with only the fields that show: a budget field is an error', async () => {
+    renderWithEui(<OverviewView data={noBudget()} today="2026-12-07" subPath="?q=budget%3E0" />);
+    // The error shows after a pause (E-17). The tables keep each category.
+    expect(await screen.findByText(/budget/i, { selector: '.euiFormErrorText' }, { timeout: 3000 })).toBeInTheDocument();
+    renderWithEui(<OverviewView data={noBudget()} today="2026-12-07" subPath="?q=ausgegeben%3E1000" />);
+    expect(screen.getAllByRole('table').length).toBeGreaterThan(0);
+  });
+});
+
+describe('OverviewView: a period with budget entries only in some months (V20, F-11)', () => {
+  const book: Book = {
+    year: 2026,
+    today: '2026-03-10',
+    openingBalance: 0,
+    overdraftLimit: 0,
+    categories: [
+      { account: 'Expenses:Lebensmittel', label: 'Lebensmittel', kind: 'expense', group: 'Variabel', budget: [0, 400, 400, 0, 0, 0, 0, 0, 0, 0, 0, 0] },
+      { account: 'Expenses:Miete', label: 'Miete', kind: 'expense', group: 'Fixkosten', budget: [0, 900, 900, 0, 0, 0, 0, 0, 0, 0, 0, 0] },
+    ],
+    transactions: [
+      { date: '2026-01-10', account: 'Expenses:Lebensmittel', payee: 'Supermarkt', amount: 1000 },
+      { date: '2026-02-10', account: 'Expenses:Lebensmittel', payee: 'Supermarkt', amount: 300 },
+      { date: '2026-03-02', account: 'Expenses:Lebensmittel', payee: 'Supermarkt', amount: 100 },
+      { date: '2026-02-03', account: 'Expenses:Miete', payee: 'Hausverwaltung', amount: 900 },
+    ],
+    schedules: [],
+    notes: [],
+  };
+  const data: ReportData = { books: [book], isDemo: false };
+  const tableName = 'Ausgaben nach Gruppe und Kategorie, Jänner–März 2026';
+
+  it('names the budget months in a text line under the tables', () => {
+    renderWithEui(<OverviewView data={data} today="2026-03-10" />);
+    expect(document.querySelector('[data-test-subj="overviewBudgetMonths"]')).toHaveTextContent(
+      'Budget und Status zählen nur die Monate mit Budget: Februar–März 2026.',
+    );
+  });
+
+  it('gives the status of a row only from the budget months', () => {
+    renderWithEui(<OverviewView data={data} today="2026-03-10" />);
+    // 1.400 € booked in the period, but only 400 € in Februar and März, against a budget of 800 €.
+    expect(cellsOf('Lebensmittel', tableName)).toEqual([`800${NBSP}€`, `1.400${NBSP}€`, `${MINUS}600${NBSP}€`, 'Im Budget']);
+  });
+
+  it('shows no text line when each month of the period has budget entries', () => {
+    renderWithEui(<OverviewView data={data} today="2026-03-10" subPath="?von=2026-02&bis=2026-03" />);
+    expect(document.querySelector('[data-test-subj="overviewBudgetMonths"]')).toBeNull();
+  });
+});
+
+describe('OverviewView: old data (Q16)', () => {
+  const callout = () => document.querySelector('[data-test-subj="overviewStaleData"]');
+
+  it('shows the callout with the count of days when today is 6 days after the last booked day', () => {
+    renderWithEui(<OverviewView data={demo()} today="2026-12-13" />);
+    expect(callout()?.textContent).toContain(`Letzte Buchung vor 6${NBSP}Tagen`);
+    expect(callout()).toHaveTextContent('Importiere im Chat einen Kontoauszug, dann sind die Werte aktuell.');
+    // ST-2: the import is in the chat, so the callout has no button.
+    expect(within(callout() as HTMLElement).queryByRole('button')).toBeNull();
+  });
+
+  it('shows no callout when today is the last booked day', () => {
+    renderWithEui(<OverviewView data={demo()} today="2026-12-07" />);
+    expect(callout()).toBeNull();
+  });
+
+  it('shows the callout also above the empty state of a period without data', () => {
+    renderWithEui(<OverviewView data={demo()} today="2026-12-08" subPath="?von=2020-01&bis=2020-02" />);
+    expect(callout()?.textContent).toContain(`Letzte Buchung vor 1${NBSP}Tag`);
+  });
+});
+
+describe('texts of the states (ticket #206)', () => {
+  it('writes the title of the callout with the singular and the plural (F-7)', () => {
+    expect(staleDataTitle(1)).toBe(`Letzte Buchung vor 1${NBSP}Tag`);
+    expect(staleDataTitle(6)).toBe(`Letzte Buchung vor 6${NBSP}Tagen`);
+    expect(staleDataTitle(1234)).toBe(`Letzte Buchung vor 1.234${NBSP}Tagen`);
+  });
+
+  it('writes the budget months as runs, and no text for all or no months', () => {
+    expect(budgetMonthsText(['2027-01', '2027-02', '2027-12'], 24)).toBe(
+      'Budget und Status zählen nur die Monate mit Budget: Jänner–Februar 2027, Dezember 2027.',
+    );
+    expect(budgetMonthsText(['2027-01'], 1)).toBeNull();
+    expect(budgetMonthsText([], 12)).toBeNull();
+  });
+
+  it('keeps all terms with a budget, and only the booked amounts without one', () => {
+    expect(overviewTerms(true)).toBe(OVERVIEW_TERMS);
+    expect(overviewTerms(false).map((item) => item.term)).toEqual(['Ausgegeben', 'Eingenommen']);
   });
 });
