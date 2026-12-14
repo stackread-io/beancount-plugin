@@ -31,6 +31,10 @@ The changes of the plugin that you can see, for each release. The newest release
   "Regeln". The page stays
   current while the Claude desktop app runs. See
   [The page in the browser](learn.md#the-page-in-the-browser).
+- Write a goal for a plan in the page "Haushaltsbuch": "Neuer Plan" has a field for the goal
+  and example goals. On a draft, answer a question of Claude with a button or in your own
+  words. "Chat öffnen" opens the Claude desktop app with the message that starts Claude. See
+  [Write the goal in the app](guides/create-a-plan-to-pay-off-debts.md#write-the-goal-in-the-app).
 - The page "Haushaltsbuch" shows each draft of a plan with its chat: your messages, the
   questions and the answers of Claude, and the state of the draft. The menu has one link for
   each draft in the section "Plan". See

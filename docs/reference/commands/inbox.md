@@ -9,6 +9,7 @@ Claude does not answer in the chat: it stores a question or a proposal on the dr
 
 Type `/beancount:inbox` in the Claude desktop app. Use this after you wrote a goal or an answer on
 a draft of a plan. The draft then shows the sentence to send, and the sentence has the command in
+it: "Chat öffnen" opens the Claude desktop app with the sentence, and "Nachricht kopieren" copies
 it. To make a plan in the chat only, ask Claude in your own words: you do not need this command.
 
 ## Prerequisites

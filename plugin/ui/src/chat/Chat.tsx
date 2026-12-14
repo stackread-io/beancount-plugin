@@ -1,5 +1,6 @@
 // Chat with Claude in a page (PT-14, ADR 0013): the panel "Chat mit Claude", the list of the
-// messages with the state of the task, a handle, and an area for the input below it.
+// messages with the state of the task, a handle, and an area for the input below it. The last
+// question of Claude has one button for each of its answers.
 // EUI has no chat component (REF-E10). This component maps the parts of a chat to EUI components.
 // EUI pages (read December 2026, CR-15, IM-1): components/display/comment-list/ (a message is a
 // regular comment with `children`; a state is an update comment without `children`; `username`,
@@ -11,14 +12,18 @@
 // name; `iconType`, `color="subdued"`), components/display/loading/ ("use loading indicators
 // sparingly": one spinner, only while Claude works), components/display/badge/ (named colors,
 // `iconType`), components/containers/panel/ (`hasBorder`, `color`, `paddingSize`),
-// components/display/title/, components/display/text/.
+// components/display/title/, components/display/text/, components/navigation/buttons/button/
+// (a regular `EuiButton` without `fill` is a secondary action; the size "s" only where the
+// default does not fit: here the buttons are inside a comment), components/layout/flex/
+// (`EuiFlexGroup` with `wrap` and `responsive={false}` for a row of buttons).
 // Rules: B-3 (the chat is at the top of the page, in a panel), PG-11, CR-4 and A-10 (each state
 // is a badge with a text, and a text in the list), HS-11 and HS-9 (a workflow state has the
 // level HS-0 or HS-2 and the named badge color of the level), ST-4 and L-8 (a spinner in a small
 // area and a text with an ellipsis while the user waits), D-3 and spec #134, Q35 (a whole
 // message shows when it is stored: no stream and no animation), V-1 (the names "Du" and
-// "Claude"), V-16 (a question shows its answers as a numbered list), V-18 (a message of Claude
-// names its author), F-8 and F-16 (date and time from format.ts), PG-12 (the keyboard reaches
+// "Claude"), V-16 (a question shows its answers as a numbered list), V-17 (one text button for
+// each answer of the last question: "Antwort 1 senden"; none is a primary button; the message of
+// the end user is the answer without "(empfohlen)"), V-18 (a message of Claude names its author), F-8 and F-16 (date and time from format.ts), PG-12 (the keyboard reaches
 // the list and the handle; the arrow keys move the handle), AP-15 and PG-14 (tokens of the
 // theme; the height of the chat is the one fixed size, see CHAT_HEIGHT; the focus ring uses
 // the tokens `euiTheme.focus`).
@@ -26,10 +31,14 @@ import { useEffect, useRef, type CSSProperties, type ReactNode } from 'react';
 import {
   EuiAvatar,
   EuiBadge,
+  EuiButton,
   EuiCommentList,
+  EuiFlexGroup,
+  EuiFlexItem,
   EuiLoadingSpinner,
   EuiPanel,
   EuiResizableContainer,
+  EuiSpacer,
   EuiText,
   EuiTitle,
   useEuiTheme,
@@ -112,7 +121,26 @@ function MessageText({ message }: { message: ChatMessage }) {
   );
 }
 
-function messageComment(message: ChatMessage): EuiCommentProps {
+/** The mark of the recommended answer of a question, at the end of the answer (V-16). */
+const RECOMMENDED = /\s*\(empfohlen\)\s*$/;
+
+/** The text that the end user sends for an answer of a question: the answer without "(empfohlen)". */
+export function answerText(answer: string): string {
+  return answer.replace(RECOMMENDED, '');
+}
+
+/** The label of the button of the answer at `index`, from 0 (V-17, CR-2). */
+export function answerLabel(index: number): string {
+  return `Antwort ${index + 1} senden`;
+}
+
+/** The answers of a question as buttons. */
+interface AnswerButtons {
+  onAnswer: (text: string) => void;
+  isDisabled: boolean;
+}
+
+function messageComment(message: ChatMessage, buttons?: AnswerButtons): EuiCommentProps {
   const name = CHAT_NAMES[message.author];
   return {
     username: name,
@@ -124,7 +152,24 @@ function messageComment(message: ChatMessage): EuiCommentProps {
         <EuiAvatar name={name} size="m" iconType="sparkles" color="subdued" />
       ),
     eventColor: 'subdued',
-    children: <MessageText message={message} />,
+    children:
+      buttons && message.answers && message.answers.length > 0 ? (
+        <>
+          <MessageText message={message} />
+          <EuiSpacer size="s" />
+          <EuiFlexGroup gutterSize="s" responsive={false} wrap>
+            {message.answers.map((answer, index) => (
+              <EuiFlexItem key={index} grow={false}>
+                <EuiButton size="s" isDisabled={buttons.isDisabled} onClick={() => buttons.onAnswer(answerText(answer))}>
+                  {answerLabel(index)}
+                </EuiButton>
+              </EuiFlexItem>
+            ))}
+          </EuiFlexGroup>
+        </>
+      ) : (
+        <MessageText message={message} />
+      ),
   };
 }
 
@@ -158,7 +203,7 @@ export interface ChatPanelProps {
 
 /**
  * The panel "Chat mit Claude" (PT-14). Its content is `Chat`, or in the start state
- * `ChatPanel.Intro`.
+ * `ChatPanel.Intro` and `ChatPanel.Input`.
  */
 export function ChatPanel({ children }: ChatPanelProps) {
   return (
@@ -182,6 +227,22 @@ ChatPanel.Intro = function ChatIntro({ children }: { children: ReactNode }) {
   );
 };
 
+/**
+ * The input area of the start state, below `ChatPanel.Intro`: the same subdued area with a line
+ * at its upper edge as the input area of `Chat`, without a handle. `label` is its accessible
+ * name, for example "Ziel für Claude".
+ */
+ChatPanel.Input = function ChatInput({ label, children }: { label: string; children: ReactNode }) {
+  const style = useInputAreaStyle();
+  return (
+    <EuiPanel paddingSize="m" color="subdued" borderRadius="none" hasBorder={false} hasShadow={false} style={style}>
+      <div role="group" aria-label={label}>
+        {children}
+      </div>
+    </EuiPanel>
+  );
+};
+
 export interface ChatProps {
   /** The accessible name of the list of messages: "Chat zum Entwurf (Name)". */
   label: string;
@@ -192,6 +253,13 @@ export interface ChatProps {
   state: ChatState;
   /** The content of the area below the handle: the field and the send action, or a text. */
   children: ReactNode;
+  /**
+   * Called with the text of an answer when the end user selects its button. With it, the last
+   * message has one button for each of its answers while the state is `question` (V-17).
+   */
+  onAnswer?: (text: string) => void;
+  /** True: the buttons of the answers are not available, for example while a message is sent. */
+  isAnswerDisabled?: boolean;
 }
 
 /**
@@ -199,7 +267,7 @@ export interface ChatProps {
  * height together. The list scrolls inside its part and shows its end after each new message.
  * Put it into `ChatPanel`.
  */
-export function Chat({ label, inputLabel, messages, state, children }: ChatProps) {
+export function Chat({ label, inputLabel, messages, state, children, onAnswer, isAnswerDisabled = false }: ChatProps) {
   const { euiTheme } = useEuiTheme();
   const inputStyle = useInputAreaStyle();
   // The panel of the list cuts what is outside it: the focus ring of the list is inside (PG-12).
@@ -220,7 +288,14 @@ export function Chat({ label, inputLabel, messages, state, children }: ChatProps
   }, [count, state]);
 
   const last = stateComment(state);
-  const comments = [...messages.map(messageComment), ...(last ? [last] : [])];
+  // Only the last message can have buttons: an older question has its answer in the chat.
+  const openQuestion = state === 'question' && onAnswer && messages[count - 1]?.author === 'claude' ? count - 1 : -1;
+  const comments = [
+    ...messages.map((message, index) =>
+      messageComment(message, index === openQuestion && onAnswer ? { onAnswer, isDisabled: isAnswerDisabled } : undefined),
+    ),
+    ...(last ? [last] : []),
+  ];
 
   return (
     <EuiResizableContainer direction="vertical" style={{ blockSize: CHAT_HEIGHT }}>
