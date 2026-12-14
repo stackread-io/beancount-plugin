@@ -43,8 +43,8 @@ the book does not change. If it passes, git records the change as a commit. Conc
 | Browser page | [`report_book`](#report_book) | No |
 
 Each tool except `book_location`, `set_book_location`, `create_book`, `create_demo_book`,
-`book_status`, `starter_chart`, `set_user_name` and `book_version` needs a book. Without a book, the tool stops
-with the message
+`book_status`, `starter_chart`, `set_user_name` and `book_version` needs a book. Without a book,
+the tool stops with the message
 "No book at <directory>. Create one with `create_book` (or the /beancount:init command)."
 
 ### Prompt and resource
@@ -169,10 +169,11 @@ records it.
 
 | Parameter | Meaning | Default |
 | --- | --- | --- |
-| `name` | Your name. Spaces at the start and at the end are removed. An empty value removes the saved name. | Required |
+| `name` | Your name. Spaces at the start and at the end are removed. More than one space between words becomes one space. An empty value removes the saved name. | Required |
 
 The saved book location does not change. The page "Haushaltsbuch" shows the name on the page
-"Einstellungen > Allgemein" and in the user menu. Without a name, the page shows "Benutzer".
+"Einstellungen > Allgemein" and in the user menu. Without a name, the page "Allgemein" shows
+"Kein Name" and the user menu shows "Benutzer".
 
 Concept: [The page in the browser](../learn.md#the-page-in-the-browser)
 
@@ -655,7 +656,7 @@ Returns these values:
 | `title` | The name of the book: `option "title"` in `main.beancount`. `null` when the book has no title. |
 | `location` | The full path of the directory of the book. |
 | `locationSource` | What chose the directory: `env` for [`BEANCOUNT_BOOK`](environment.md#beancount_book), `config` for [`set_book_location`](#set_book_location), `default` for `~/.beancount/main`. |
-| `currency` | The first operating currency of the book, for example `EUR`. |
+| `currency` | The first operating currency of the book, for example `EUR`. Empty when the book sets no operating currency. |
 | `accounts` | The number of open accounts. A closed account does not count. |
 | `transactions` | The number of transactions. |
 | `firstDate`, `lastDate` | The dates of the first and the last transaction. `null` without a transaction. |

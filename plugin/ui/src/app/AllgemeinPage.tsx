@@ -192,7 +192,7 @@ export function AllgemeinPage() {
       <EuiPageTemplate.Section restrictWidth={880}>
         {info.status === 'loading' ? (
           <EuiPanel hasBorder paddingSize="l">
-            <EuiSkeletonText lines={6} />
+            <EuiSkeletonText lines={6} isLoading contentAriaLabel={ALLGEMEIN_TITLE} />
           </EuiPanel>
         ) : (
           groups(info.data).map((group, index) => (

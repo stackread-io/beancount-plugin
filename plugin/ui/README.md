@@ -195,10 +195,10 @@ A page of the app reads the book through three layers
 | --- | --- | --- |
 | Client | `src/api/client.ts` | `callTool(name, args)`: one `POST /mcp` for one MCP tool. It gives the typed result of the tool, or throws a `ToolError` with a kind: `noAnswer`, `refused` (403 or 421) or `tool`. A call without an answer within 20 seconds is `noAnswer`. |
 | Client | `src/api/types.gen.ts` | The result type and the argument type of each tool of `HTTP_TOOLS`. `tools/gen_ui_types.py` writes the file from the Pydantic models of the tools. Do not edit it. |
-| Data layer | `src/data/DataSource.ts` | The interface `DataSource`: one method for each kind of data (`rules()`, `transactions()`, `reportBook()`), and `bookVersion()`. |
+| Data layer | `src/data/DataSource.ts` | The interface `DataSource`: one method for each kind of data (`bookInfo()`, `rules()`, `transactions()`, `reportBook()`), and `bookVersion()`. |
 | Data layer | `src/data/httpSource.ts` | `httpSource`: each method calls one tool. The built page uses it (`src/main.tsx`). |
 | Data layer | `src/data/demoSource.ts` | `demoSource`: demo data without a server. `npm run dev` and the unit tests use it. `demoReportBook()` gives the report the local book of `src/data/local.json` when the file exists, else the demo household. For a file that it cannot read, it gives the demo household and `loadError`. The unit tests do not read the file. The catalog page does not read the book. |
-| Data layer | `src/data/BookData.tsx` | `BookDataProvider` and the hook `useBookData(key, load)`. The comment at the top of the file tells how they work. |
+| Data layer | `src/data/BookData.tsx` | `BookDataProvider` and the hook `useBookData(key, load, options)`. `options.frame` marks a hook of the frame: its data does not count for the error banner. The comment at the top of the file tells how they work. |
 | Page | `src/app/`, `src/report/`, `src/list/` | A page calls only `useBookData()`. It has no `fetch` and no tool name. It makes its rows from the data. |
 
 `useBookData()` gives a page one of four states:
