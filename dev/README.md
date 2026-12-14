@@ -286,6 +286,13 @@ Rules for a new kind of file:
   `working_state_version` then changes its value: it reads the inode, the time and the size of
   each file in `.plugin/`, and it skips each name that starts with a dot.
 
+## Debt plan
+
+The tool `plan_debt_payoff` calculates the goal "pay off debts by a date". The arithmetic is in
+pure functions without access to the book (`plugin/mcp/beancount_mcp/debt_plan.py`). The page
+[`debt-plan.md`](debt-plan.md) explains the usual month, the payment of a month, the order of
+the debts, the rounding and the limits.
+
 ## Test data from real exports
 
 `tools/anonymize_bank_austria.py` makes test data from real Bank Austria exports. Run it on your
@@ -371,6 +378,7 @@ dev/design-standard.md            design standard (core rules), modules in dev/d
 dev/language-standard.md          language standard for all text, modules in dev/language-standard/
 dev/design/                       pattern catalog and research references of the design workflow
 dev/adr/                          architecture decision records
+dev/debt-plan.md                  arithmetic of a debt plan and its limits
 dev/architecture.html             source of the architecture diagram (dev/architecture-v4.png)
 dev/workflow.html                 source of the workflow diagram (dev/workflow.png)
 .claude/skills/develop/           development workflow for each change (AFK pattern)

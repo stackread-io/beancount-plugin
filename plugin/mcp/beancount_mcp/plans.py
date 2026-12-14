@@ -28,16 +28,13 @@ from typing import Annotated, Literal
 
 from pydantic import BaseModel, ConfigDict, Field, ValidationError
 
+from .debt_plan import MONTH_NAMES as MONTHS
+from .debt_plan import Booking, complete_months, format_amount, format_month, short_name, usual_month
 from .ledger import WORKING_STATE_DIR, Ledger, LedgerError
 
 PLANS_DIR = "plans"
-USUAL_MONTHS = 3  # a usual month is the average of the last 3 complete months (Q10)
 MAX_ANSWERS = 3  # a question of Claude has at most 3 answers (V-16)
 
-MONTHS = (
-    "Jänner", "Februar", "März", "April", "Mai", "Juni", "Juli", "August",
-    "September", "Oktober", "November", "Dezember",
-)
 
 _ID_RE = re.compile(r"[a-z0-9][a-z0-9-]{0,39}\Z")
 _NOT_STORED = "Der Vorschlag ist nicht gespeichert."
@@ -99,25 +96,8 @@ class PlanDrafts(_Model):
 
 
 # ------------------------------------------------------------- formatting ----
-def format_amount(number: Decimal, currency: str = "EUR") -> str:
-    """"1.234,56 €", a negative value with "−" (F-1, F-2), another currency as its code (F-6)."""
-    cents = abs(number).quantize(Decimal("0.01"))
-    whole, _, fraction = f"{cents:f}".partition(".")
-    groups = f"{int(whole):,}".replace(",", ".")
-    sign = "−" if number < 0 and cents else ""
-    unit = "€" if currency == "EUR" else currency
-    return f"{sign}{groups},{fraction} {unit}"
-
-
-def format_month(month: str) -> str:
-    """"2027-01" as "Jänner 2027" (F-9, F-10)."""
-    year, number = month.split("-")
-    return f"{MONTHS[int(number) - 1]} {year}"
-
-
-def short_name(account: str) -> str:
-    """The last part of an account name: "Expenses:Wohnen:Miete" as "Miete" (F-12)."""
-    return account.rsplit(":", 1)[-1]
+# The format functions are in ``debt_plan``: one shared function for each type of
+# value (CR-6, F-13). This module and ``approval`` use them under these names.
 
 
 # ------------------------------------------------------------------ store ----
@@ -384,32 +364,18 @@ def read_book(ledger: Ledger, today: datetime.date) -> Book:
     )
 
     transactions = [e for e in entries if isinstance(e, data.Transaction)]
-    months = _usual_months(today, min((t.date for t in transactions), default=None))
-    income: dict[str, dict[str, Decimal]] = {}  # account -> month -> amount
-    for txn in transactions:
-        month = f"{txn.date:%Y-%m}"
-        if month not in months:
-            continue
-        for posting in txn.postings:
-            units = posting.units
-            if posting.account.startswith("Income:") and units and units.currency == currency:
-                by_month = income.setdefault(posting.account, {})
-                by_month[month] = by_month.get(month, Decimal(0)) - units.number
-    regular = [by_month for by_month in income.values() if len(by_month) == len(months)]
-    total = sum((sum(by_month.values()) for by_month in regular), Decimal(0))
-    usual = (total / len(months)).quantize(Decimal("0.01")) if months else Decimal(0)
+    months = complete_months(today, min((t.date for t in transactions), default=None))
+    # One definition of the usual month for the check and for the debt plan
+    # (debt_plan.usual_month): a plan of that tool passes this check.
+    usual = usual_month(
+        (
+            Booking(f"{txn.date:%Y-%m}", posting.account, "income", -posting.units.number)
+            for txn in transactions
+            for posting in txn.postings
+            if posting.account.startswith("Income:")
+            and posting.units
+            and posting.units.currency == currency
+        ),
+        months,
+    ).income
     return Book(accounts=accounts, currency=currency, usual_income=usual, usual_months=months)
-
-
-def _usual_months(today: datetime.date, first: datetime.date | None) -> tuple[str, ...]:
-    """The last complete months before ``today``, at most 3, not before the first transaction."""
-    if first is None:
-        return ()
-    months = []
-    year, month = today.year, today.month
-    for _ in range(USUAL_MONTHS):
-        year, month = (year, month - 1) if month > 1 else (year - 1, 12)
-        if (year, month) < (first.year, first.month):
-            break
-        months.append(f"{year:04d}-{month:02d}")
-    return tuple(reversed(months))

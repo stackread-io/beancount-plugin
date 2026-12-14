@@ -23,7 +23,7 @@ from mcp.types import ToolAnnotations
 
 from .ledger import Ledger, LedgerError
 from . import approval, assessment, charts, demo_books, instructions, plans, proposals, receipts, reporting, rules
-from . import debts, tasks
+from . import debt_plan, debt_plan_book, debts, tasks
 
 BOOK_ENV = "BEANCOUNT_BOOK"
 
@@ -648,6 +648,69 @@ def set_debt_data(
     else:
         result = debts.propose(book, account, interest_rate, minimum_payment)
     return json.dumps(result, indent=1, ensure_ascii=False)
+
+
+@mcp.tool(**_tool("Calculate a debt plan", 'read', destructive=False, idempotent=True))
+def plan_debt_payoff(
+    goal_month: str,
+    first_month: str = "",
+    order: str = "highest_rate",
+    surplus_share: int = 0,
+    saving_share: int = 0,
+    saving_accounts: list[str] | None = None,
+    variable_share: int = 0,
+    variable_accounts: list[str] | None = None,
+) -> debt_plan.DebtPlan:
+    """Calculate a plan that pays all debts of the book by a month. Writes nothing.
+
+    The tool does the arithmetic of the goal "pay off debts by a date". Take
+    each amount of a debt plan from this tool. Do not calculate or estimate an
+    amount yourself.
+
+    goal_month: the month in which the last debt must be paid, "YYYY-MM".
+    first_month: the first month of the plan, "YYYY-MM". Empty: the month
+      after today. Not before that month.
+    order: which debt gets the rest of the payment after each minimum payment.
+      "highest_rate": the highest interest rate first (the default).
+      "smallest_balance": the smallest balance first.
+    surplus_share, saving_share, variable_share: the sources of extra money
+      that the user allowed, each as its largest part in percent, a whole
+      number from 0 to 100. 0: the plan does not use the source. The surplus is
+      the income minus the expenses of a usual month. Ask the user before you
+      give a value above 0.
+    saving_accounts: the open `Assets` accounts that the user saves to. Their
+      deposits of a month are the saving amount.
+    variable_accounts: the `Expenses` accounts that the user can lower.
+
+    The tool reads the debts as `list_debts` does: the balance of today, the
+    interest rate and the minimum payment. It refuses a debt without an
+    interest rate or a minimum payment and names the account. Set the values
+    with `set_debt_data`, then call this tool again.
+
+    The usual month is the average of the last 3 complete months, or of the
+    complete months that the book has. A category with a booked amount in some
+    of these months and not in each one is in `usual_month.not_each_month`,
+    and in no sum. Tell the user these categories.
+
+    Each month of the plan: the interest of a debt is its balance x rate / 12.
+    Each debt gets its minimum payment. The rest of `payment` goes to the first
+    debt of the order. The payment of a paid debt goes to the next debt. The
+    plan does not count a new purchase on a debt account.
+
+    Returns JSON. `reachable` is false if the allowed amounts do not pay the
+    debts by `goal_month` of the call: then `goal_month` of the result is the
+    earliest possible month, and the plan is the plan for that month.
+    `payment` is the sum of the debt payments of a month, `extra` its part
+    above the usual month, `sources` where the extra amount comes from.
+    `debts` has the payment, the interest and the balance of each debt for
+    each month. `amounts` has the amount of each category for each month, in
+    the form that `save_plan_proposal` needs. `message` is a summary in
+    German: show it to the user.
+    """
+    return debt_plan_book.plan_payoff(
+        _require(_book()), goal_month, first_month, order, surplus_share,
+        saving_share, saving_accounts, variable_share, variable_accounts,
+    )
 
 
 # ------------------------------------------------------------ plan drafts ----
