@@ -207,3 +207,94 @@ def test_markdown_reads_an_indented_block_and_skips_a_block_with_a_different_lan
     path = tmp_path / "guide.md"
     path.write_text(source, encoding="utf-8")
     assert [(f.line, f.rule) for f in checker.check_file(path, path.name)] == [(4, "L-1"), (12, "W-33")]
+
+
+# --- IM-2: no custom CSS where EUI or Elastic Charts gives a component, a prop or a class ---------
+
+IM2_MUST_FIRE = [
+    "<EuiFlexItem style={{ minWidth: '16em' }}>",
+    "<div style={{ display: 'grid' }}>",
+    "<EuiPanel css={{ display: 'grid' }}>",
+    "const layout = { display: 'grid' };",
+    "import { css } from '@emotion/css';",
+    "import { css, Global } from '@emotion/react';",
+    '<div className="metric-card">',
+    '<span className="eui-textNumber metric-card">',
+    "<div className={`eui-yScroll ${focusRing}`}>",
+    "<div className={cardClass}>",
+    "import './page.css';",
+    "import styles from './page.module.scss';",
+    "import {\n  css,\n  Global,\n} from '@emotion/react';",
+    "<span className={cx('eui-textNumber', styles.card)}>",
+    "<span className={'eui-textNumber ' + extra}>",
+    "<span className={classNames({ 'eui-textNumber': a, card: b })}>",
+    "<EuiPanel style={x} /* ui-standard-ignore: IM-2 */>",
+]
+
+IM2_MUST_NOT_FIRE = [
+    "<LineAnnotation style={{ line: { strokeWidth: 1 } }} />",
+    "<RectAnnotation id='band' style={{ fill: euiTheme.colors.danger }} />",
+    '<span className="eui-textNumber eui-textNoWrap">',
+    "<EuiText className={align !== 'center' ? 'eui-textNoWrap' : undefined}>",
+    "import darkStyles from '@elastic/charts/dist/theme_only_dark.css?inline';",
+    "const style = getComputedStyle(element);",
+    "const f = new Intl.NumberFormat('de-DE', { style: 'currency' });",
+    "let style; style = computeStyle();",
+    "function A({ style = {} }) { return null; }",
+    "const html = '<div style=\"color: red\">';",
+    "<LineAnnotation\n  id=\"a>b\"\n  style={{ line: { strokeWidth: 1 } }}\n/>",
+]
+
+
+def test_im2_reports_an_inline_style(tmp_path: Path) -> None:
+    findings = [f for f in checker.check_file(_write(tmp_path, "<EuiFlexItem style={{ minWidth: '16em' }}>"), "a.tsx")]
+    assert [(f.line, f.rule) for f in findings] == [(1, "IM-2")]
+    assert findings[0].message == "Custom CSS."
+    assert "ui-standard-ignore: IM-2 <kind a–e>: <reason>" in findings[0].repair
+
+
+@pytest.mark.parametrize("source", IM2_MUST_FIRE)
+def test_im2_fires(tmp_path: Path, source: str) -> None:
+    assert "IM-2" in _rules(tmp_path, source), f"IM-2 must fire on: {source}"
+
+
+@pytest.mark.parametrize("source", IM2_MUST_NOT_FIRE)
+def test_im2_does_not_fire(tmp_path: Path, source: str) -> None:
+    assert "IM-2" not in _rules(tmp_path, source), f"IM-2 may not fire on: {source}"
+
+
+def test_im2_marker_accepts_the_finding(tmp_path: Path) -> None:
+    source = "<EuiFlexItem style={{ minWidth: '16em' }}> {/* ui-standard-ignore: IM-2 c: title width */}"
+    assert _rules(tmp_path, source) == []
+
+
+def test_im2_style_on_a_chart_spec_over_more_lines(tmp_path: Path) -> None:
+    source = (
+        "<LineAnnotation\n"
+        "  id={`year-${mark.year}`}\n"
+        "  dataValues={[{ dataValue: 1, details: label }]}\n"
+        "  style={{ line: { strokeWidth: 1 } }}\n"
+        "  marker={<EuiText size=\"xs\" style={{ color: 'red' }}>x</EuiText>}\n"
+        "/>\n"
+    )
+    findings = checker.check_file(_write(tmp_path, source), "a.tsx")
+    # The style of the chart spec is the chart API; the style of the EuiText in it is custom CSS.
+    assert [(f.line, f.rule) for f in findings if f.rule == "IM-2"] == [(5, "IM-2")]
+
+
+def test_im2_skips_comments(tmp_path: Path) -> None:
+    assert _rules(tmp_path, "// <div style={{ display: 'grid' }}>\n/* className=\"card\" */") == []
+
+
+def test_im2_checks_only_code_files(tmp_path: Path) -> None:
+    assert "IM-2" not in _rules(tmp_path, "html = '<div style=\"display: grid\">'", ".py")
+
+
+def test_im2_has_no_baseline_entry() -> None:
+    assert "IM-2" not in (ROOT / "tools" / "ui_standard_baseline.txt").read_text(encoding="utf-8")
+
+
+def _write(tmp_path: Path, source: str) -> Path:
+    path = tmp_path / "sample.tsx"
+    path.write_text(source, encoding="utf-8")
+    return path

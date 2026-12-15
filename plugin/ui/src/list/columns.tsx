@@ -1,6 +1,7 @@
 // Columns of ListTable by column type (PT-10).
 // EUI pages (read December 2026, CR-15, IM-1): components/tables/basic/,
-// components/tables/layout-guidelines/, components/display/health/, components/display/badge/,
+// components/tables/layout-guidelines/, getting-started/theming/utilities/typography/
+// (eui-textNumber, eui-textNoWrap), components/display/health/, components/display/badge/,
 // components/display/tooltip/ (EuiToolTip around an element that the keyboard reaches; a screen
 // reader reads the content as the description of the element).
 // Rules: PG-4 (numbers and amounts right, text left), PG-5 (no wrap of amounts, numbers, dates),
@@ -25,9 +26,8 @@ import { ChangeIndicator } from '../trend/ChangeIndicator';
 import { Sparkline } from '../trend/Sparkline';
 import type { ColumnType, ListColumn, Severity, StatusConfig } from './types';
 
-// Digits of equal width, so that the decimal places line up (PG-7).
-// An inline style, because a component imports only React and EUI (spec #41, Q2).
-const tabularNums = { fontVariantNumeric: 'tabular-nums', whiteSpace: 'nowrap' } as const;
+// Digits of equal width, so that the decimal places line up (PG-7), and no wrap (PG-5): the EUI
+// utility classes eui-textNumber and eui-textNoWrap on the span of a value (IM-2).
 
 /**
  * The theme tokens of the status dot for HS-0 to HS-5 (HS-9, PG-12). The text tokens of the
@@ -165,22 +165,22 @@ export function toEuiColumn<T extends object>(
           value === null || value === undefined ? (
             ''
           ) : (
-            <span style={tabularNums}>
+            <span className="eui-textNumber eui-textNoWrap">
               {currency ? formatCurrencyAmount(value, currency(item)) : formatAmount(value)}
             </span>
           ),
       };
     }
     case 'wholeAmount':
-      return { ...base, render: (value: number) => <span style={tabularNums}>{formatWholeAmount(value)}</span> };
+      return { ...base, render: (value: number) => <span className="eui-textNumber eui-textNoWrap">{formatWholeAmount(value)}</span> };
     case 'signedAmount':
-      return { ...base, render: (value: number) => <span style={tabularNums}>{formatSignedAmount(value)}</span> };
+      return { ...base, render: (value: number) => <span className="eui-textNumber eui-textNoWrap">{formatSignedAmount(value)}</span> };
     case 'month':
-      return { ...base, render: (value: string) => <span style={tabularNums}>{formatMonth(value)}</span> };
+      return { ...base, render: (value: string) => <span className="eui-textNumber eui-textNoWrap">{formatMonth(value)}</span> };
     case 'number':
-      return { ...base, render: (value: number) => <span style={tabularNums}>{formatCount(value)}</span> };
+      return { ...base, render: (value: number) => <span className="eui-textNumber eui-textNoWrap">{formatCount(value)}</span> };
     case 'date':
-      return { ...base, render: (value: string) => <span style={tabularNums}>{formatDate(value)}</span> };
+      return { ...base, render: (value: string) => <span className="eui-textNumber eui-textNoWrap">{formatDate(value)}</span> };
     case 'status':
       return {
         ...base,
