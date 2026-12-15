@@ -57,6 +57,10 @@ def ts_type(schema: dict) -> str:
     if kind == "object":
         properties = schema.get("properties")
         if not properties:
+            patterns = schema.get("patternProperties")
+            if patterns:  # a mapping with a pattern for its keys, for example month -> amount
+                values = dict.fromkeys(ts_type(value) for value in patterns.values())
+                return f"Record<string, {' | '.join(_in_union(value) for value in values)}>"
             extra = schema.get("additionalProperties")
             # A tool without arguments has an object without properties: no key is allowed.
             value = ts_type(extra) if isinstance(extra, dict) else "unknown" if extra else "never"

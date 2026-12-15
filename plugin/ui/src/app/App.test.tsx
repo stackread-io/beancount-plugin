@@ -6,6 +6,7 @@ import { stubChartSize } from '../test/chartSize';
 import { renderWithEui } from '../test/renderWithEui';
 import { App, BOOK_NAME, resolveHash, splitHash } from './App';
 import { appMenu } from './menu';
+import { menuWithDrafts } from '../plan/PlanPages';
 import { plannedPages, sentenceText } from './planned';
 
 stubChartSize();
@@ -282,8 +283,13 @@ describe('App "Haushaltsbuch": pages', () => {
       hasPage: false,
       planned: plannedPages['#budget/prognose'],
     });
-    expect(resolveHash('#plan/neu?jahr=2026')).toMatchObject({ link: { label: 'Neuer Plan' }, hasPage: false });
-    expect(resolveHash('#plan/neu?jahr=2026').planned).toBe(plannedPages['#plan/neu']);
+    expect(resolveHash('#plan/aktiv?ansicht=monate')).toMatchObject({
+      link: { label: 'Aktiver Plan' },
+      page: '#plan',
+      subPath: 'aktiv?ansicht=monate',
+      hasPage: true,
+    });
+    expect(resolveHash('#plan/aktiv').planned).toBeUndefined();
     // A planned page has no page below it (PG-15).
     expect(resolveHash('#budget/prognose/2027')).toMatchObject({ link: undefined, hasPage: false });
     expect(resolveHash('#budget/prognose/2027').planned).toBeUndefined();
@@ -293,6 +299,19 @@ describe('App "Haushaltsbuch": pages', () => {
     expect(resolveHash('#budget/xyz')).toMatchObject({ link: undefined, hasPage: false });
     expect(resolveHash('#budget')).toMatchObject({ link: undefined, hasPage: false });
     expect(resolveHash(UNKNOWN)).toMatchObject({ link: undefined, hasPage: false });
+  });
+
+  it('finds the pages of the section "Plan": one page for each link (spec #134, Q18, PG-15)', () => {
+    expect(resolveHash('#plan/neu?jahr=2026')).toMatchObject({ link: { label: 'Neuer Plan' }, subPath: 'neu?jahr=2026', hasPage: true });
+    expect(resolveHash('#plan/neu').planned).toBeUndefined();
+    const menu = menuWithDrafts(appMenu, [{ id: 'e1', name: 'Schuldenfrei' }]);
+    expect(resolveHash('#plan/entwurf/e1', menu)).toMatchObject({ link: { label: 'Schuldenfrei' }, hasPage: true });
+    // A draft that does not exist has its page ("Entwurf nicht gefunden") and no link.
+    expect(resolveHash('#plan/entwurf/e2', menu)).toMatchObject({ link: undefined, hasPage: true });
+    // No other address of the section is a page.
+    for (const hash of ['#plan', '#plan/xyz', '#plan/entwurf', '#plan/entwurf/', '#plan/entwurf/e1/x', '#plan/neu/x']) {
+      expect(resolveHash(hash, menu), hash).toMatchObject({ link: undefined, hasPage: false });
+    }
   });
 });
 
@@ -341,7 +360,7 @@ describe('App "Haushaltsbuch": page not found (PG-15)', () => {
   });
 });
 
-// The 7 pages that a later spec builds (spec #131, R9): the label of the menu link, the hash, the
+// The 5 pages that a later spec builds (spec #131, R9): the label of the menu link, the hash, the
 // 2 sentences and the slash command of sentence 2.
 const PLANNED: Array<[label: string, hash: string, shows: string, untilThen: string, command?: string]> = [
   [
@@ -362,18 +381,6 @@ const PLANNED: Array<[label: string, hash: string, shows: string, untilThen: str
     '#konten/ereignisse',
     'Diese Seite zeigt die Ereignisse des Haushaltsbuchs.',
     'Bis dahin fragst du im Chat nach den Ereignissen.',
-  ],
-  [
-    'Neuer Plan',
-    '#plan/neu',
-    'Auf dieser Seite legst du einen Plan für ein Ziel an.',
-    'Bis dahin beschreibst du das Ziel im Chat.',
-  ],
-  [
-    'Aktiver Plan',
-    '#plan/aktiv',
-    'Diese Seite zeigt den aktiven Plan.',
-    'Bis dahin fragst du im Chat nach dem Plan.',
   ],
   [
     'Allgemein',
@@ -400,7 +407,7 @@ describe('App "Haushaltsbuch": pages that a later spec builds (ST-1, CR-10)', ()
 
   it('has one entry for each link of the menu without a page, and for no other hash', () => {
     const withoutPage = LINKS.map(([, hash]) => hash).filter((hash) => !resolveHash(hash).hasPage);
-    expect(withoutPage).toHaveLength(7);
+    expect(withoutPage).toHaveLength(5);
     expect(Object.keys(plannedPages).sort()).toEqual([...withoutPage].sort());
     expect(PLANNED.map(([, hash]) => hash).sort()).toEqual([...withoutPage].sort());
   });

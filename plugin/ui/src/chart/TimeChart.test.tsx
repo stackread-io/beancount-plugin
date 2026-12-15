@@ -1,9 +1,22 @@
 import { StrictMode } from 'react';
 import { describe, expect, it } from 'vitest';
 import { render, screen, within } from '@testing-library/react';
-import { EuiProvider } from '@elastic/eui';
+import { EuiProvider, useEuiTheme, type EuiThemeColorModeStandard, type EuiThemeComputed } from '@elastic/eui';
+import { DARK_THEME, LIGHT_THEME } from '@elastic/charts';
 import { stubChartSize } from '../test/chartSize';
-import { TimeChart, legendEntries, type TimeChartProps } from './TimeChart';
+import { contrastRatio } from '../test/contrast';
+import {
+  SERIES_CONTRAST,
+  TimeChart,
+  legendEntries,
+  seriesColor,
+  seriesHues,
+  yearMarks,
+  type SeriesColorTheme,
+  type SeriesTone,
+  type TimeChartProps,
+  type TimeSeries,
+} from './TimeChart';
 
 stubChartSize();
 
@@ -214,5 +227,105 @@ describe('TimeChart', () => {
     const chart = container.querySelector('.echChart');
     rerender(chartOf(['Lebensmittel']));
     expect(container.querySelector('.echChart')).toBe(chart);
+  });
+});
+
+/** One value for each month from `from`, for `count` months. */
+function monthSeries(from: string, count: number): TimeSeries[] {
+  const start = Number(from.slice(0, 4)) * 12 + Number(from.slice(5, 7)) - 1;
+  const data = Array.from({ length: count }, (_, index) => {
+    const month = start + index;
+    return { date: `${Math.floor(month / 12)}-${String((month % 12) + 1).padStart(2, '0')}`, value: 100 * (count - index) };
+  });
+  return [{ id: 'debt', label: 'Kredit', type: 'line', data }];
+}
+
+describe('the second level of a month axis (D-12, review R8)', () => {
+  it('has one mark for each year of a period of more than 12 months, at its first month', () => {
+    // Dezember 2026 to Dezember 2028: the first year has 1 month and no mark of its own.
+    expect(yearMarks(monthSeries('2026-12', 25))).toEqual([
+      { year: 2027, date: '2027-01' },
+      { year: 2028, date: '2028-01' },
+    ]);
+  });
+
+  it('marks the first year when it has 3 months or more', () => {
+    expect(yearMarks(monthSeries('2026-10', 6))).toEqual([
+      { year: 2026, date: '2026-10' },
+      { year: 2027, date: '2027-01' },
+    ]);
+  });
+
+  it('has no mark for one calendar year: the title names the year (D-14)', () => {
+    expect(yearMarks(monthSeries('2026-01', 12))).toEqual([]);
+    expect(yearMarks([])).toEqual([]);
+  });
+
+  it('draws the marks only on a month axis', () => {
+    const month = renderChart({ unit: 'month', series: monthSeries('2026-12', 25) });
+    // jsdom has no canvas: the chart gets the marks as annotations, and the function above is their source.
+    expect(month.container.querySelector('.echChart')).not.toBeNull();
+    month.unmount();
+    expect(yearMarks([{ id: 'balance', label: 'Gebucht', type: 'line', data: DAYS }])).toEqual([]);
+  });
+});
+
+const MODES = [
+  { name: 'light', colorMode: 'light', highContrast: false },
+  { name: 'dark', colorMode: 'dark', highContrast: false },
+  { name: 'light high contrast', colorMode: 'light', highContrast: true },
+  { name: 'dark high contrast', colorMode: 'dark', highContrast: true },
+] as const;
+const TONES: SeriesTone[] = ['normal', 'light', 'dark', 'neutral'];
+
+/** The colors that TimeChart gives `seriesColor()` in a display mode. */
+function colorTheme(mode: (typeof MODES)[number]): SeriesColorTheme {
+  let theme: EuiThemeComputed | undefined;
+  let colorMode: EuiThemeColorModeStandard | undefined;
+  function Probe() {
+    ({ euiTheme: theme, colorMode } = useEuiTheme());
+    return null;
+  }
+  const { unmount } = render(
+    <EuiProvider colorMode={mode.colorMode} highContrastMode={mode.highContrast}>
+      <Probe />
+    </EuiProvider>,
+  );
+  unmount();
+  return {
+    colorMode: colorMode!,
+    palette: (colorMode === 'DARK' ? DARK_THEME : LIGHT_THEME).colors.vizColors ?? [],
+    background: theme!.colors.backgroundBasePlain,
+    neutral: theme!.colors.darkShade,
+    fallback: theme!.colors.primary,
+  };
+}
+
+describe.each(MODES)('colors of the series in the $name mode (PG-12, PG-14, D-20, review R7)', (mode) => {
+  it('uses the theme of the display mode', () => {
+    const theme = colorTheme(mode);
+    expect(theme.colorMode).toBe(mode.colorMode === 'dark' ? 'DARK' : 'LIGHT');
+    expect(seriesHues(theme.palette)).toHaveLength(5);
+  });
+
+  it('gives each of the 5 series a contrast of 3:1 on the panel, in each tone', () => {
+    const theme = colorTheme(mode);
+    for (const tone of TONES) {
+      for (let index = 0; index < 5; index++) {
+        const ratio = contrastRatio(seriesColor({ tone }, index, theme), theme.background);
+        expect(ratio, `series ${index + 1}, tone ${tone}`).toBeGreaterThanOrEqual(SERIES_CONTRAST);
+      }
+    }
+  });
+
+  it('gives each of the 5 series its own hue, not the light color of a different series', () => {
+    const theme = colorTheme(mode);
+    const colors = [0, 1, 2, 3, 4].map((index) => seriesColor({}, index, theme));
+    expect(new Set(colors).size).toBe(5);
+    // The light colors of the palette are not the hue of a series (D-20).
+    const light = theme.palette.filter((_, index) => index % 2 === 1);
+    expect(seriesHues(theme.palette).some((hue) => light.includes(hue))).toBe(false);
+    // `hue` selects the hue. Without it, the position of the series selects it.
+    expect(seriesColor({ hue: 2 }, 0, theme)).toBe(colors[2]);
   });
 });

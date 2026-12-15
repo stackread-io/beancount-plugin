@@ -106,7 +106,7 @@ No button until spec #71 lets the browser start an action (Q16).
 ## Alternatives
 
 - **Table B: columns for each month and for the period**, as in the reference of the developer
-  (REF-A8). 12 months give 39 columns. The page "Jahresbericht" already has a grid of months.
+  (REF-A9). 12 months give 39 columns. The page "Jahresbericht" already has a grid of months.
 - **Table C: a `ListTable` with one row for each group.** The search finds only groups.
 - **`EuiDatePickerRange`.** EUI 124 has no calendar of months: the end user selects a day. The
   texts of the calendar were English in the prototype.
@@ -157,5 +157,5 @@ No button until spec #71 lets the browser start an action (Q16).
   `screenshots/`). `plan.md`, section 9, has each decision with its number.
 - Spec #134 and its run folder `dev/design/runs/2026-12-13-plan-with-claude/` on branch
   `proto/2026-12-13-plan-with-claude`.
-- References: REF-A2, REF-A8, REF-Y8, REF-F2, REF-V1, REF-E3, REF-E10 of
+- References: REF-A2, REF-A9, REF-Y8, REF-F2, REF-V1, REF-E3, REF-E12 of
   `dev/design/references.md`.
