@@ -92,6 +92,18 @@ describe('page "Buchungen" with the transactions of the book (spec #71)', () => 
     expect(screen.getByText('haushalt')).toBeInTheDocument();
   });
 
+  it('shows each date and each amount with tabular numerals on one line (PG-5, PG-7, IM-2)', async () => {
+    renderApp(sourceWithBook());
+    await screen.findByText('1–3 von 3 Buchungen');
+    const values = ['01.12.2026', '20.11.2026', '03.11.2026', '2.840,00 €', '200,00 €', '−64,37 €'].map((text) => screen.getByText(text));
+    for (const value of values) {
+      expect(value).toHaveClass('eui-textNumber', 'eui-textNoWrap');
+      const style = getComputedStyle(value);
+      expect(`${style.fontVariantNumeric} ${style.fontFeatureSettings}`).toMatch(/tabular-nums|["']tnum["']/);
+      expect(style.whiteSpace).toBe('nowrap');
+    }
+  });
+
   it('shows the full account of a category in a tooltip (F-12)', async () => {
     renderApp(sourceWithBook());
     const label = await screen.findByText('Lebensmittel');
