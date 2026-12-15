@@ -41,11 +41,11 @@ export function Sparkline({ values, ariaLabel, ariaDescription, widthEm = 8, hei
   }
   const data = values.map((value, index) => ({ x: index, y: value }));
   return (
-    <div style={{ width: `${widthEm}em`, height: `${heightEm}em` }}>
+    <>
       <EuiScreenReaderOnly>
         <span id={labelId}>{ariaLabel}</span>
       </EuiScreenReaderOnly>
-      <Chart size={{ width: '100%', height: '100%' }}>
+      <Chart size={{ width: `${widthEm}em`, height: `${heightEm}em` }}>
         <Settings
           // D-2: the chart theme of the library for the light and the dark mode.
           baseTheme={colorMode === 'DARK' ? DARK_THEME : LIGHT_THEME}
@@ -66,6 +66,6 @@ export function Sparkline({ values, ariaLabel, ariaDescription, widthEm = 8, hei
           lineSeriesStyle={SPARKLINE_STYLE}
         />
       </Chart>
-    </div>
+    </>
   );
 }
