@@ -5,7 +5,8 @@
 //   tab in the URL hash, size "m"), components/display/description-list/,
 //   components/display/badge/, components/containers/panel/, components/display/empty-prompt/,
 //   components/tabular-content/tables/basic-table/, components/navigation/buttons/button/
-//   (EuiButtonEmpty with href and flush).
+//   (EuiButtonEmpty with href and flush), getting-started/theming/utilities/typography/
+//   (eui-textNumber for the values of the history, IM-2).
 // Rules: PG-2 (a sub-page has the link "Zurück zu (Seite)" above its title, no breadcrumbs), PG-1, CR-8 and BU-4 (one primary action at maximum, at the right end of the page header),
 // PG-3 and BU-6 (tabs, 6 at maximum, the selected tab in the hash), BU-5 (4 facts at maximum in one
 // row),
@@ -223,7 +224,7 @@ function HistoryPanel({ history }: { history: EventHistory }) {
       name: history.columns.value,
       align: 'right',
       width: '10em',
-      render: (value: string) => <strong style={{ fontVariantNumeric: 'tabular-nums' }}>{value}</strong>,
+      render: (value: string) => <strong className="eui-textNumber">{value}</strong>,
     },
   ];
 
