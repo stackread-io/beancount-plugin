@@ -143,6 +143,14 @@ describe('TimeChart', () => {
     });
     expect(screen.getByText('Heute').closest('.euiText')).toHaveStyle({ transform: 'translateX(calc(-50% - 4px))' });
     expect(screen.getByText('Jahreswechsel').closest('.euiText')).toHaveStyle({ transform: 'translateX(calc(50% + 4px))' });
+    // The label does not wrap: an EUI utility class, not custom CSS (IM-2).
+    expect(screen.getByText('Heute').closest('.euiText')).toHaveClass('eui-textNoWrap');
+    expect(screen.getByText('Jahreswechsel').closest('.euiText')).toHaveClass('eui-textNoWrap');
+  });
+
+  it('gives the chart its height with the size prop of Chart (D-27, IM-2)', () => {
+    const { container } = renderChart({ height: 320 });
+    expect(container.querySelector('.echChart')).toHaveStyle({ height: '320px', width: '100%' });
   });
 
   it('shows a control of the chart in its header (FL-8)', () => {

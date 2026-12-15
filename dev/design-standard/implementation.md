@@ -22,6 +22,45 @@ Elastic Charts.
   difference in the plan. If a component is not in the table, find its page in the menu of
   `eui.elastic.co/docs` and add a row. If the host is blocked, tell the developer the host name.
 
+- **IM-2** Use no custom CSS where EUI or Elastic Charts gives a component, a prop or a utility
+  class for it. Custom CSS is: the `style` prop, the emotion `css` prop, `css` from `@emotion/css`
+  or `@emotion/react`, a `className` that does not start with `eui-`, and an import of a `.css` or
+  `.scss` file. Core rule CR-16 is the short form of this rule.
+  1. Use an EUI or Elastic Charts component and its props. Layout: `EuiFlexGroup` (`gutterSize`,
+     `alignItems`, `justifyContent`, `wrap`, `responsive`), `EuiFlexGrid` (`columns`,
+     `gutterSize`), `EuiFlexItem` (`grow`), `EuiSpacer`, `EuiPanel` (`paddingSize`, `hasBorder`,
+     `color`). Text: `EuiTitle` (`size`), `EuiText` (`size`, `color`, `textAlign`),
+     `EuiTextColor`. Forms: `EuiFormRow` (`display`). Charts: `Chart` (`size`), `Settings`
+     (`theme`, `baseTheme`).
+  2. If no prop exists, use an EUI utility class (`getting-started/theming/utilities/typography/`),
+     for example `eui-textNumber` for tabular numerals, `eui-textNoWrap` or `eui-textTruncate`.
+  3. If neither exists, write custom CSS only for one of the kinds in the table below. Use theme
+     tokens from `useEuiTheme()`, not fixed values (AP-15). A width in `em` or as a multiple of
+     `euiTheme.size.base` is allowed (PG-6). Put the marker
+     `ui-standard-ignore: IM-2 <kind>: <reason>` in a comment on the line that starts the custom
+     CSS.
+
+  | Kind | Custom CSS that is allowed | The reason names |
+  | --- | --- | --- |
+  | a | The EUI page of the component shows it in an example, for example `overflow: hidden` on `EuiPanel` in the metric chart examples. | The EUI page |
+  | b | A workaround for a bug of EUI or Elastic Charts. | The library, its version and the bug |
+  | c | A width, a minimum width or a maximum width of a content area, in `em` or as a multiple of `euiTheme.size.base`, where no prop exists (PG-6). | The content that needs the width |
+  | d | A CSS variable of EUI that the EUI page of the component names, for example `--euiTableCellStickyBackgroundColor`. | The EUI page |
+  | e | Layout that the page needs and that no EUI prop gives, only with theme tokens. | The rule or the spec that requires it |
+
+  Example: `<EuiFlexItem style={{ minWidth: '16em' }}> {/* ui-standard-ignore: IM-2 c: the chart
+  title wraps at 16em */}`.
+
+  Not custom CSS: the `style` prop of the Elastic Charts spec components (`LineAnnotation`,
+  `RectAnnotation`, `LineSeries`, `BarSeries`, `AreaSeries`) and the `theme` of `Settings`. They
+  are the chart API (D-2). Also not custom CSS: the `?inline` imports of the theme files of
+  `@elastic/charts` in `plugin/ui/src/chart/ChartStyles.tsx`.
+
+  Do not use a raw CSS grid (`display: grid`) for a layout. Use `EuiFlexGrid` with `columns`, or
+  `EuiFlexGroup` with `wrap`.
+
+  `tools/check_ui_standard.py` reports each place of custom CSS without the marker as IM-2.
+
 Use these components for the patterns of this standard:
 
 | Pattern | Component | EUI page |
@@ -56,11 +95,11 @@ Use these components for the patterns of this standard:
 | Popover of the header (PT-11) | `EuiPopover` with `repositionOnScroll` in a fixed header. A popover at the right edge of the header has `buffer={4}`. Without it, the popover opens at the side of its button. The `button` of an icon is an `EuiHeaderSectionItemButton`. The book button is an `EuiButtonEmpty` with its text and `iconSide="right"`. Each `button` has an accessible name and no `EuiToolTip` (A-11) | `components/containers/popover/`, `components/layout/header/` |
 | Avatar of the user menu (PT-11) | `EuiAvatar` with `size="s"`. Inside a button that has an accessible name: `name=""`, `initials={toInitials(<name>)}` and `aria-hidden="true"`. `EuiAvatar` shows its `name` in a tooltip, and the button of a popover has no tooltip (A-11) | `components/display/avatar/` |
 | Display modes (PG-14) | `EuiProvider` with `colorMode` (`light`, `dark`; not set: the system setting) and `highContrastMode` (not set: the system setting). The system setting `forced-colors` overrides `highContrastMode`. The charts get `LIGHT_THEME` or `DARK_THEME` and the CSS file of the active color mode (D-2) | `utilities/provider/` |
-| Search and filters of a list (FL-9, PT-10, H-28 to H-34) | `EuiFieldSearch` in `EuiFormRow` (`isInvalid`, `error`) and `EuiScreenReaderLive` for the error; `EuiFilterGroup` with `EuiFilterButton` (`numFilters`, `hasActiveFilters`, `numActiveFilters`) and `EuiSelectable` in an `EuiPopover`; "Filter zurücksetzen" as `EuiButtonEmpty`. The search syntax uses `EuiSearchBar.Query` (`Query.parse`, `Query.execute`), not the `EuiSearchBar` component ([ADR 0009](../adr/0009-list-query-syntax.md)). In `plugin/ui`: `ListTable` and `plugin/ui/src/list/querySyntax.ts` | `components/forms/search-and-filter/search-bar/`, `components/forms/search-and-filter/search/`, `components/forms/layouts/row/`, `components/forms/layouts/validation/`, `utilities/accessibility/`, `components/navigation/buttons/filter-group/` |
+| Search and filters of a list (FL-9, PT-10, H-28 to H-34) | `EuiFieldSearch` in `EuiFormRow` (`isInvalid`, `error`) and `EuiScreenReaderLive` for the error; `EuiFilterGroup` with `EuiFilterButton` (`numFilters`, `hasActiveFilters`, `numActiveFilters`) and `EuiSelectable` in an `EuiPopover`; "Filter zurücksetzen" as `EuiButtonEmpty`. Each button beside the search field sits in an `EuiFormRow` with `display="center"`, so it stays in line with the field when the error line opens. The search syntax uses `EuiSearchBar.Query` (`Query.parse`, `Query.execute`), not the `EuiSearchBar` component ([ADR 0009](../adr/0009-list-query-syntax.md)). In `plugin/ui`: `ListTable` and `plugin/ui/src/list/querySyntax.ts` | `components/forms/search-and-filter/search-bar/`, `components/forms/search-and-filter/search/`, `components/forms/layouts/row/`, `components/forms/layouts/validation/`, `utilities/accessibility/`, `components/navigation/buttons/filter-group/` |
 | Syntax reference of a search field (H-21, H-22, H-24, PT-10) | `EuiLink` with an `EuiIcon` `documentation` in the primary color in `helpText` of the `EuiFormRow`; `EuiFlyout` with `type="push"`, `size="s"`, `ownFocus={false}` and `aria-labelledby`; `EuiDescriptionList` (`type="column"`, `compressed`) with `EuiCode` for fields, operators and examples; `EuiButtonEmpty` in `EuiFlyoutFooter`. In `plugin/ui`: `SyntaxHelp` in `plugin/ui/src/list/SyntaxHelp.tsx` | `components/containers/flyout/`, `components/navigation/link/`, `components/display/description-list/`, `components/display/code/`, `components/display/title/` |
 | German texts of EUI (CR-1, L-1) | `EuiContext` with `i18n={{ mapping }}`; the mapping is `plugin/ui/src/i18n.ts` | `utilities/i18n/` |
 | Tabs (PG-3) | `EuiTabs` with `size="m"`; the selected tab in `location.hash` | `components/containers/tabs/` |
-| Table layout (PG-4 to PG-8) | Column `align: 'right'` for amounts, `footer` for "Summe", `truncateText: false`, `width`/`minWidth` in `em`; `scrollableInline` and `tableLayout="auto"`; CSS `font-variant-numeric: tabular-nums` for tabular numerals. The actions column is the last column with `sticky: true`. In `plugin/ui`, the column type of `ListTable` sets these props | `components/tables/layout-guidelines/` |
+| Table layout (PG-4 to PG-8) | Column `align: 'right'` for amounts, `footer` for "Summe", `truncateText: false`, `width`/`minWidth` in `em`; `scrollableInline` and `tableLayout="auto"`; the EUI utility class `eui-textNumber` for tabular numerals. The actions column is the last column with `sticky: true`. In `plugin/ui`, the column type of `ListTable` sets these props | `components/tables/layout-guidelines/`, `getting-started/theming/utilities/typography/` |
 | Grid of categories × periods (PG-13) | `plugin/ui`: `MonthGrid` ([PT-13](../design/patterns.md#pt-13-year-grid)) on a custom `EuiTable` with `EuiTableHeader`, `EuiTableBody`, `EuiTableFooter`, `mobileOptions.header` on each `EuiTableRowCell` and `sticky` on the cells of the first column. Not `EuiDataGrid` (PT-13) | `components/tables/custom/`, `components/tables/layout-guidelines/` |
 | Button group that selects a view (PG-3) | `EuiButtonGroup` with `legend`, `options` with a unique `id` each, `idSelected` and `onChange`; the selected view in `location.hash` | `components/navigation/buttons/group/` |
 | Legend of definitions (H-25 to H-27) | `EuiButtonEmpty` with `iconType="list"` as the `button` of `EuiPopover`, `EuiPopoverTitle`, `EuiDescriptionList` with `listItems` | `components/containers/popover/`, `components/display/description-list/` |
