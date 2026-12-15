@@ -10,7 +10,10 @@ the repair:
     example "Regel löschen".
 
 It reads only the UI text of a file: string literals and JSX text in .ts/.tsx/.js/.jsx, string
-literals (not docstrings) in .py, and the plain text of .html. Comments are skipped. It cannot
+literals (not docstrings) in .py, the plain text of .html, and the fenced code blocks with the
+language `text` in .md. Such a block holds an example of UI text, for example a chat answer in a
+skill of the plugin. The other text of a .md file is text for an agent or a developer and is not
+checked. Comments are skipped. It cannot
 judge layout, hierarchy or charts; the review in .claude/skills/feature-design/review.md does that.
 
 Usage:
@@ -40,14 +43,16 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parent.parent
 BASELINE = ROOT / "tools" / "ui_standard_baseline.txt"
 
-# Files that --all checks: the component package plugin/ui and the Excel report.
+# Files that --all checks: the component package plugin/ui, the Excel report and the examples of
+# chat answers in the skills of the plugin.
 DEFAULT_GLOBS = (
+    "plugin/skills/*/SKILL.md",
     "plugin/ui/src/**/*.ts",
     "plugin/ui/src/**/*.tsx",
     "plugin/mcp/beancount_mcp/reporting.py",
     "plugin/mcp/beancount_mcp/charts.py",
 )
-UI_SUFFIXES = {".ts", ".tsx", ".js", ".jsx", ".mjs", ".py", ".html"}
+UI_SUFFIXES = {".ts", ".tsx", ".js", ".jsx", ".mjs", ".py", ".html", ".md"}
 
 
 @dataclass(frozen=True)
@@ -241,6 +246,31 @@ def _py_code_lines(source: str) -> list[str]:
     return lines
 
 
+MD_FENCE = re.compile(r"^\s*(`{3,}|~{3,})\s*([^\s`]*)[^`]*$")
+MD_LIST_MARKER = re.compile(r"^\s*(?:\d+\.|[-*])\s+")
+
+
+def _md_texts(lines: list[str]) -> dict[int, list[str]]:
+    """The lines of each fenced code block with the language ``text``, by line number.
+
+    A fence can have an indent, for example in a list, and an info string after its language.
+
+    A list marker ("1. ", "- ") is not part of the text: "- 80 €" in a list is not a minus sign.
+    """
+    texts: dict[int, list[str]] = {}
+    fence: str | None = None
+    checked = False
+    for lineno, line in enumerate(lines, start=1):
+        m = MD_FENCE.match(line)
+        if fence is None:
+            if m:
+                fence, checked = m.group(1), m.group(2).lower() == "text"
+        elif m and m.group(1)[0] == fence[0] and len(m.group(1)) >= len(fence) and not m.group(2):
+            fence = None
+        elif checked and line.strip():
+            texts[lineno] = [MD_LIST_MARKER.sub("", line).strip()]
+    return texts
+
 
 # --------------------------------------------------------------------------- checks
 
@@ -303,6 +333,10 @@ def check_file(path: Path, rel: str) -> list[Finding]:
         code_lines = raw_lines
         texts_by_line = {i + 1: [m.group(1).strip() for m in HTML_TEXT.finditer(line)]
                          for i, line in enumerate(raw_lines)}
+        hex_allowed = True
+    elif suffix == ".md":
+        code_lines = [""] * len(raw_lines)  # no code rules: a .md file has no code of the UI
+        texts_by_line = _md_texts(raw_lines)
         hex_allowed = True
     else:
         return []

@@ -4,10 +4,15 @@
 // of src/data/local.json when the file exists. tools/export_report_ui.py writes the file. Git
 // ignores it: it holds real book data.
 import { demoHousehold } from '../demo/haushalt';
+import { demoBalances, demoDebts, demoDraftName, demoDrafts, demoPrompt, demoUsualMonth } from '../demo/plan';
 import { parseLocalBook } from '../report/localBook';
+import { ToolError } from './DataSource';
 import type {
+  ActivePlan,
   BookInfo,
+  ClaudeTask,
   DataSource,
+  PlanDraft,
   ReportBookAnswer,
   RuleEntry,
   RuleList,
@@ -240,11 +245,131 @@ export function demoSchedules(): ScheduleList {
   };
 }
 
-export const demoSource: DataSource = {
-  bookInfo: async () => demoBookInfo(),
-  bookVersion: async () => ({ has_book: true, version: 'demo', build: 'demo' }),
-  rules: async () => demoRules(),
-  schedules: async () => demoSchedules(),
-  transactions: async () => demoTransactions(),
-  reportBook: () => demoReportBook(),
-};
+/**
+ * A demo source with its own working state. The state starts with the demo drafts. A message of
+ * the page changes it in the memory of the page: a reload of the page gives the demo drafts
+ * again. No Claude answers a message: a new draft stays in the state "wartet".
+ */
+export function createDemoSource(): DataSource {
+  const drafts: PlanDraft[] = demoDrafts();
+  let count = 0;
+  const task = (draft: PlanDraft, text: string, state: ClaudeTask['state'], time: string): ClaudeTask => ({
+    id: `demo-aufgabe-${++count}`,
+    kind: 'plan',
+    draft_id: draft.id,
+    text,
+    message_index: draft.messages.length - 1,
+    state,
+    time,
+    prompt: demoPrompt(draft.name),
+  });
+  // Each demo draft that waits for Claude has an open task, as in a book.
+  const tasks: ClaudeTask[] = drafts
+    .filter((draft) => draft.state === 'wartet' || draft.state === 'rechnet')
+    .map((draft) => {
+      const last = draft.messages[draft.messages.length - 1];
+      return task(draft, last.text, draft.state === 'rechnet' ? 'rechnet' : 'wartet', last.time);
+    });
+  let version = 0;
+  // The approvals of the demo, the newest last. The last one is the active plan. A revert of its
+  // commit makes the plan before it active again, as in a book.
+  const approvals: ActivePlan[] = [];
+  // The approvals that an undo took back, the newest last. An undo of the undo brings one back.
+  const undoneApprovals: ActivePlan[] = [];
+  let approvalCount = 0;
+  const findDraft = (draftId: string): PlanDraft => {
+    const draft = drafts.find((item) => item.id === draftId);
+    if (!draft) throw new ToolError('tool', `Das Haushaltsbuch hat keinen Entwurf mit der Kennung „${draftId}“.`);
+    return draft;
+  };
+  return {
+    bookInfo: async () => demoBookInfo(),
+    bookVersion: async () => ({ has_book: true, version: 'demo', build: 'demo' }),
+    workingStateVersion: async () => ({ has_book: true, version: `demo-${version}` }),
+    // A copy: a change of the state must not change the data that a page already has.
+    planDrafts: async () => ({ drafts: drafts.map((draft) => ({ ...draft, messages: [...draft.messages] })) }),
+    usualMonth: async () => demoUsualMonth(),
+    debts: async () => demoDebts(),
+    accountBalances: async () => demoBalances(),
+    claudeTasks: async () => ({ tasks: tasks.filter((item) => drafts.some((draft) => draft.id === item.draft_id)) }),
+    sendMessage: async (text, draftId = '') => {
+      const time = new Date().toISOString();
+      let draft = drafts.find((item) => item.id === draftId);
+      if (!draft) {
+        draft = { id: `demo-entwurf-${++count}`, name: demoDraftName(text), state: 'wartet', messages: [], proposal: null };
+        drafts.push(draft);
+        // The tool gives the drafts in the order of their names.
+        drafts.sort((a, b) => a.name.localeCompare(b.name, 'de'));
+      }
+      draft.messages.push({ author: 'du', time, text, answers: null });
+      draft.state = 'wartet';
+      const stored = task(draft, text, 'wartet', time);
+      tasks.push(stored);
+      version++;
+      return stored;
+    },
+    activePlan: async () => {
+      const plan = approvals[approvals.length - 1] ?? null;
+      return { plan, message: plan ? `Aktiver Plan: „${plan.name}“.` : 'Kein Plan aktiv.' };
+    },
+    approvePlan: async (draftId) => {
+      const draft = findDraft(draftId);
+      const proposal = draft.proposal;
+      if (!proposal) throw new ToolError('tool', 'Der Entwurf hat keinen Vorschlag.');
+      approvalCount++;
+      const commit = `demo${String(approvalCount).padStart(3, '0')}`;
+      approvals.push({
+        ...proposal,
+        name: draft.name,
+        approved: new Date().toISOString().slice(0, 10),
+        currency: 'EUR',
+        commit,
+      });
+      drafts.splice(drafts.indexOf(draft), 1);
+      version++;
+      const months = new Set(Object.values(proposal.amounts).flatMap((byMonth) => Object.keys(byMonth)));
+      const last = [...months].sort().pop() ?? proposal.first_month;
+      return {
+        written: true,
+        message: `Plan „${draft.name}“ freigegeben.`,
+        preview_id: null,
+        draft_id: draft.id,
+        name: draft.name,
+        first_month: proposal.first_month,
+        last_month: last,
+        goal_month: proposal.goal_month,
+        categories: Object.keys(proposal.amounts).filter((account) => /^(Expenses|Income):/.test(account)).length,
+        accounts: Object.keys(proposal.amounts).filter((account) => !/^(Expenses|Income):/.test(account)).length,
+        months: months.size,
+        replaces: null,
+        commit,
+      };
+    },
+    revert: async (commit) => {
+      const active = approvals[approvals.length - 1];
+      const undone = undoneApprovals[undoneApprovals.length - 1];
+      if (active && active.commit === commit) {
+        undoneApprovals.push(approvals.pop()!);
+      } else if (undone && commit === `demo-undo-${undone.commit}`) {
+        // The undo of the undo: the approval is active again.
+        approvals.push(undoneApprovals.pop()!);
+      } else {
+        throw new ToolError('tool', `Die Änderung ${commit} ist nicht die letzte Freigabe.`);
+      }
+      version++;
+      return { reverted: commit, commit: `demo-undo-${commit}`, message: `Reverted ${commit}` };
+    },
+    deleteDraft: async (draftId) => {
+      const draft = findDraft(draftId);
+      drafts.splice(drafts.indexOf(draft), 1);
+      version++;
+      return { id: draft.id, name: draft.name, result: `Entwurf „${draft.name}“ gelöscht.` };
+    },
+    rules: async () => demoRules(),
+    schedules: async () => demoSchedules(),
+    transactions: async () => demoTransactions(),
+    reportBook: () => demoReportBook(),
+  };
+}
+
+export const demoSource: DataSource = createDemoSource();

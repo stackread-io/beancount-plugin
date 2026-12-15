@@ -7,20 +7,28 @@
 // connection is lost after the first load: one error banner).
 //
 // How it works:
-// - `BookDataProvider` calls `source.bookVersion()` when it mounts, then each `POLL_MS` while the
-//   tab is visible, and at once when a hidden tab shows again.
+// - `BookDataProvider` calls `source.bookVersion()` and `source.workingStateVersion()` when it
+//   mounts, then each `POLL_MS` while the tab is visible, and at once when a hidden tab shows again.
 // - A different `build` in an answer means that the files of the page changed: the provider
 //   loads the page again.
 // - `useBookData(key, load)` loads the data of one page after the first answer and again after
 //   each change of `version`. The provider keeps the last data of each key, also while no page
 //   uses the key. So a page that the end user opens again shows its data at once.
+// - `useWorkingData(key, load)` does the same for data of the working state of the book: the
+//   drafts of a plan (ADR 0013). It loads again after a change of the book or of the working
+//   state. A change of the working state does not load the data of `useBookData` again.
 // - No answer: the provider keeps the data. A page with data shows it, and the banner shows.
 //   A page without data shows the error state, and the banner does not show.
 // - The server refuses a call, or a tool gives an error: the page shows the error state of this
 //   kind. The provider drops the data of the key, because the page cannot tell how old it is.
 //   The load runs again with each answer of `bookVersion`, until it gives data.
+// - `useBookWrite()` gives a page the function for a write: it calls a method of the source that
+//   writes and then starts a call of the versions at once, so the page shows the change without a wait
+//   for the next interval. A write without an answer shows the banner. Each other error goes to
+//   the page: the page shows it and keeps the input of the end user.
 import {
   createContext,
+  useCallback,
   useContext,
   useEffect,
   useLayoutEffect,
@@ -59,8 +67,11 @@ interface Entry {
 }
 
 interface State {
-  /** The last answer of `bookVersion`. `null` before the first answer. */
-  book: { hasBook: boolean; version: string } | null;
+  /**
+   * The last answers of `bookVersion` and `workingStateVersion`. `null` before the first answers.
+   * `working` is the version of the book with the version of the working state.
+   */
+  book: { hasBook: boolean; version: string; working: string } | null;
   /** The last call got no answer. */
   connectionLost: boolean;
   /** The last call of `bookVersion` was refused, or the tool gave an error. */
@@ -72,7 +83,7 @@ interface State {
 }
 
 type Action =
-  | { type: 'version'; hasBook: boolean; version: string }
+  | { type: 'version'; hasBook: boolean; version: string; working: string }
   | { type: 'loaded'; key: string; version: string; data: unknown }
   | { type: 'failed'; key?: string; version?: string; kind: ToolErrorKind }
   | { type: 'shown'; delta: 1 | -1 };
@@ -80,12 +91,23 @@ type Action =
 /** The version of an entry whose load failed and runs again. No book has this version. */
 const RETRY = '\u0000retry';
 
+/** Between the version of the book and the version of the working state. No version has it. */
+const VERSION_SEPARATOR = '\u0001';
+
 const INITIAL: State = { book: null, connectionLost: false, pollError: null, entries: {}, shown: 0 };
+
+/** True when `version` is the version of the book or of its working state now. */
+function isCurrent(state: State, version: string): boolean {
+  return state.book !== null && state.book.hasBook && (version === state.book.version || version === state.book.working);
+}
 
 function reduce(state: State, action: Action): State {
   switch (action.type) {
     case 'version': {
-      const same = state.book?.hasBook === action.hasBook && state.book.version === action.version;
+      const same =
+        state.book?.hasBook === action.hasBook &&
+        state.book.version === action.version &&
+        state.book.working === action.working;
       const failed = Object.values(state.entries).some((entry) => entry.error && entry.version !== RETRY);
       if (same && !state.connectionLost && state.pollError === null && !failed) return state;
       // A load that failed runs again with each answer of bookVersion. The page keeps its error
@@ -97,7 +119,7 @@ function reduce(state: State, action: Action): State {
         : state.entries;
       return {
         ...state,
-        book: same ? state.book : { hasBook: action.hasBook, version: action.version },
+        book: same ? state.book : { hasBook: action.hasBook, version: action.version, working: action.working },
         connectionLost: false,
         pollError: null,
         // Without a book, the data of the old book is not the data of the page.
@@ -105,6 +127,8 @@ function reduce(state: State, action: Action): State {
       };
     }
     case 'loaded':
+      // A load of an old version ended late: the newer load has the data.
+      if (!isCurrent(state, action.version)) return state;
       return {
         ...state,
         entries: { ...state.entries, [action.key]: { data: action.data, version: action.version } },
@@ -113,6 +137,8 @@ function reduce(state: State, action: Action): State {
       // No answer: keep the data. The banner or the error state tells the problem.
       if (action.kind === 'noAnswer') return state.connectionLost ? state : { ...state, connectionLost: true };
       if (action.key === undefined || action.version === undefined) return { ...state, pollError: action.kind };
+      // A load of an old version failed late: keep the data of the newer load (HS-10).
+      if (!isCurrent(state, action.version)) return state;
       return {
         ...state,
         entries: { ...state.entries, [action.key]: { version: action.version, error: action.kind } },
@@ -134,6 +160,10 @@ interface BookContext {
   source: DataSource;
   state: State;
   dispatch: Dispatch<Action>;
+  /** The loads that run: the key with its version. */
+  loads: Set<string>;
+  /** Ask for the versions now, not at the next interval. */
+  refresh: () => Promise<void>;
 }
 
 const Context = createContext<BookContext | null>(null);
@@ -152,17 +182,39 @@ function reloadPage(): void {
 
 export function BookDataProvider({ source, onNewBuild = reloadPage, children }: BookDataProviderProps) {
   const [state, dispatch] = useReducer(reduce, INITIAL);
+  // The loads that run. A new source starts with no running load.
+  const loads = useMemo(() => new Set<string>(), [source]);
+  // The function `poll` of the effect below, for `refresh`.
+  const pollRef = useRef<() => Promise<void>>(() => Promise.resolve());
+  const refresh = useCallback(() => pollRef.current(), []);
 
   useEffect(() => {
     let stopped = false;
     let busy = false;
+    // A call came while a call ran: the answer of the running call can be older than a write.
+    let again = false;
     let build: string | null = null;
+    // The last version of the working state. A page of the book does not need it: when its call
+    // fails, the pages of the book keep their data, and the data of the working state stays.
+    let workingVersion = '';
+    const readWorking = () =>
+      source.workingStateVersion().then(
+        (answer) => (workingVersion = answer.version),
+        (error: unknown) => {
+          errorKind(error);
+          return workingVersion;
+        },
+      );
     const poll = async () => {
       // A hidden tab does not call the server. It calls at once when it shows again.
-      if (stopped || busy || document.visibilityState !== 'visible') return;
+      if (stopped || document.visibilityState !== 'visible') return;
+      if (busy) {
+        again = true;
+        return;
+      }
       busy = true;
       try {
-        const answer = await source.bookVersion();
+        const [answer, working] = await Promise.all([source.bookVersion(), readWorking()]);
         if (stopped) return;
         // A different build: the plugin got an update. The page loads its new files.
         if (build !== null && build !== answer.build) {
@@ -170,30 +222,44 @@ export function BookDataProvider({ source, onNewBuild = reloadPage, children }: 
           return;
         }
         build = answer.build;
-        dispatch({ type: 'version', hasBook: answer.has_book, version: answer.version });
+        dispatch({
+          type: 'version',
+          hasBook: answer.has_book,
+          version: answer.version,
+          // Data of the working state can name data of the book, for example an account: it
+          // loads again after a change of the book too.
+          working: `${answer.version}${VERSION_SEPARATOR}${working}`,
+        });
       } catch (error) {
         if (!stopped) dispatch({ type: 'failed', kind: errorKind(error) });
       } finally {
         busy = false;
+        if (again) {
+          again = false;
+          void poll();
+        }
       }
     };
+    pollRef.current = poll;
     void poll();
     const timer = window.setInterval(poll, POLL_MS);
     document.addEventListener('visibilitychange', poll);
     return () => {
       stopped = true;
+      // A load of this source that ends later does not write into the state.
+      loads.clear();
       window.clearInterval(timer);
       document.removeEventListener('visibilitychange', poll);
     };
-  }, [source, onNewBuild]);
+  }, [source, onNewBuild, loads]);
 
-  const context = useMemo(() => ({ source, state, dispatch }), [source, state]);
+  const context = useMemo(() => ({ source, state, dispatch, loads, refresh }), [source, state, loads, refresh]);
   return <Context.Provider value={context}>{children}</Context.Provider>;
 }
 
 function useBook(): BookContext {
   const context = useContext(Context);
-  if (!context) throw new Error('useBookData and useConnectionLost need a BookDataProvider.');
+  if (!context) throw new Error('useBookData, useWorkingData, useBookWrite and useConnectionLost need a BookDataProvider.');
   return context;
 }
 
@@ -209,27 +275,18 @@ function dataOf<T>(
   return { status: 'loading' };
 }
 
-/**
- * The data of one page, with its states and the reload after a change of the book.
- *
- * `key` names the data in the provider, for example "rules". Two different loads need two
- * different keys. `load` reads the data from the source: `(source) => source.rules()`.
- *
- * After a change of the book, the hook gives the old data until the new data is there: the page
- * shows no skeleton and keeps its search, its sort and its open row (HS-10, ST-7).
- *
- * `options.frame`: the hook belongs to the frame, not to a page, for example the name of the book
- * in the header. Its data does not count as "the page shows data", so the error banner and the
- * error state of a page never show together (HS-10, E-16).
- */
-export function useBookData<T>(
-  key: string,
-  load: (source: DataSource) => Promise<T>,
-  options: { frame?: boolean } = {},
-): BookData<T> {
-  const { source, state, dispatch } = useBook();
+/** What the data of a hook follows, and where it shows. */
+interface DataOptions {
+  /** `working`: the data loads again after a change of the working state too. */
+  follows: 'book' | 'working';
+  /** True: the data shows in the frame of the app, not in the page. */
+  inFrame: boolean;
+}
+
+function useData<T>(key: string, load: (source: DataSource) => Promise<T>, { follows, inFrame }: DataOptions): BookData<T> {
+  const { source, state, dispatch, loads } = useBook();
   const entry = state.entries[key];
-  const version = state.book?.hasBook ? state.book.version : null;
+  const version = state.book?.hasBook ? state.book[follows === 'working' ? 'working' : 'version'] : null;
   // Load after the first answer of bookVersion and after each change of the version. A failed
   // load runs again with the next answer of bookVersion. After a lost connection, wait for the
   // next answer.
@@ -239,19 +296,21 @@ export function useBookData<T>(
 
   useEffect(() => {
     if (!needsLoad || version === null) return;
-    let stopped = false;
+    // Two hooks can use one key, for example the side menu and a page: one load for both. The
+    // provider gets the result, also when the hook that started the load is not mounted any more.
+    const running = `${key}${VERSION_SEPARATOR}${version}`;
+    if (loads.has(running)) return;
+    loads.add(running);
+    // `loads.delete` is false after the provider stopped the loads of its source.
     loadRef.current(source).then(
       (data) => {
-        if (!stopped) dispatch({ type: 'loaded', key, version, data });
+        if (loads.delete(running)) dispatch({ type: 'loaded', key, version, data });
       },
       (error: unknown) => {
-        if (!stopped) dispatch({ type: 'failed', key, version, kind: errorKind(error) });
+        if (loads.delete(running)) dispatch({ type: 'failed', key, version, kind: errorKind(error) });
       },
     );
-    return () => {
-      stopped = true;
-    };
-  }, [needsLoad, version, source, key, dispatch]);
+  }, [needsLoad, version, source, key, dispatch, loads]);
 
   const { pollError, book, connectionLost } = state;
   const data = useMemo(
@@ -259,14 +318,85 @@ export function useBookData<T>(
     [pollError, book, connectionLost, entry],
   );
   // The banner shows only while a page shows data (HS-10). A layout effect: the banner and the
-  // error state of a page without data never show in the same frame.
-  const showsData = data.status === 'ready' && !options.frame;
+  // error state of a page without data never show in the same frame. Data in the frame of the
+  // app, for example a link of the side menu, does not count: the page tells the state.
+  const showsData = data.status === 'ready' && !inFrame;
   useLayoutEffect(() => {
     if (!showsData) return;
     dispatch({ type: 'shown', delta: 1 });
     return () => dispatch({ type: 'shown', delta: -1 });
   }, [showsData, dispatch]);
   return data;
+}
+
+/**
+ * The data of one page, with its states and the reload after a change of the book.
+ *
+ * `key` names the data in the provider, for example "rules". Two different loads need two
+ * different keys. `load` reads the data from the source: `(source) => source.rules()`.
+ *
+ * After a change of the book, the hook gives the old data until the new data is there: the page
+ * shows no skeleton and keeps its search, its sort and its open row (HS-10, ST-7).
+ *
+ * `inFrame`: the hook belongs to the frame, not to a page, for example the name of the book in
+ * the header. Its data does not count as "the page shows data", so the error banner and the error
+ * state of a page never show together (HS-10, E-16).
+ */
+export function useBookData<T>(
+  key: string,
+  load: (source: DataSource) => Promise<T>,
+  { inFrame = false }: { inFrame?: boolean } = {},
+): BookData<T> {
+  return useData(key, load, { follows: 'book', inFrame });
+}
+
+/**
+ * The data of the working state of the book, for example the drafts of a plan (ADR 0013). The
+ * same states as `useBookData`. The data loads again after a change of the working state and
+ * after a change of the book.
+ *
+ * `inFrame`: the data shows in the frame of the app, for example as links of the side menu. Then
+ * the error banner does not count it as data of the page (HS-10). Two hooks can use one key: the
+ * provider loads the data one time.
+ */
+export function useWorkingData<T>(
+  key: string,
+  load: (source: DataSource) => Promise<T>,
+  { inFrame = false }: { inFrame?: boolean } = {},
+): BookData<T> {
+  return useData(key, load, { follows: 'working', inFrame });
+}
+
+/** The result of a write: the result of the method, or the kind of its error. */
+export type WriteResult<T> = { ok: true; value: T } | { ok: false; kind: ToolErrorKind };
+
+/**
+ * The function for a write of a page, for example a message for Claude:
+ * `write((source) => source.sendMessage(text))`.
+ *
+ * After a write that worked, the provider asks for the versions at once: the data of
+ * `useBookData` and `useWorkingData` loads again when the write changed it. The function does not
+ * throw. A write without an answer (`noAnswer`) shows the error banner of the app (E-16). For
+ * each kind of error, the page keeps the input of the end user and shows the error.
+ */
+export function useBookWrite(): <T>(action: (source: DataSource) => Promise<T>) => Promise<WriteResult<T>> {
+  const { source, dispatch, refresh } = useBook();
+  return useCallback(
+    async <T,>(action: (source: DataSource) => Promise<T>): Promise<WriteResult<T>> => {
+      let value: T;
+      try {
+        value = await action(source);
+      } catch (error) {
+        const kind = errorKind(error);
+        if (kind === 'noAnswer') dispatch({ type: 'failed', kind });
+        return { ok: false, kind };
+      }
+      // No wait: the caller can act at once, for example open an app after a click.
+      void refresh();
+      return { ok: true, value };
+    },
+    [source, dispatch, refresh],
+  );
 }
 
 /**

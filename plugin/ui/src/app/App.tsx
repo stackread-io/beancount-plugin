@@ -7,17 +7,20 @@
 // without a page shows "Seite nicht gefunden" with one action of verb and noun), V-13 (tell the
 // real cause), V-11 (the title of a page is its menu label, spec #131, R5), ST-1 and CR-10 (a
 // link of the menu whose page a later spec builds shows the empty state of PlannedPage), E-16 (one
-// error banner at the top of the page).
+// error banner at the top of the page), spec #134, Q18 and PT-11 (each draft of a plan is a link
+// of the side menu, and the link of the open draft is the current link).
 // The app follows location.hash, so a reload shows the same page.
 // The pages read the book through the data layer (ADR 0011, layer L5): `source` is the HTTP
 // source in the shipped page (src/main.tsx) and the demo source in `npm run dev` and in the tests.
-import { useEffect, useState, type ComponentType, type ReactNode } from 'react';
+import { useEffect, useMemo, useState, type ComponentType } from 'react';
 import { EuiButton, EuiPageTemplate } from '@elastic/eui';
-import { BookDataProvider, useBookData } from '../data/BookData';
+import { BookDataProvider, useBookData, useWorkingData } from '../data/BookData';
+import { AppToastProvider } from './AppToast';
 import type { DataSource } from '../data/DataSource';
 import { demoSource } from '../data/demoSource';
 import { AppFrame } from '../frame/AppFrame';
-import { menuLinks, type MenuLink } from '../frame/menu';
+import { menuLinks, type MenuConfig, type MenuLink } from '../frame/menu';
+import { DRAFTS_KEY, isPlanPath, loadDrafts, menuWithDrafts, PLAN_HASH, PlanPages } from '../plan/PlanPages';
 import { REPORT_HASH, REPORT_TITLE, ReportPage } from '../report/ReportPage';
 import { ALLGEMEIN_HASH, AllgemeinPage, BOOK_INFO_KEY, loadBookInfo } from './AllgemeinPage';
 import { BUCHUNGEN_HASH, BuchungenPage } from './BuchungenPage';
@@ -45,6 +48,8 @@ const appPages: Record<string, ComponentType<{ subPath?: string }>> = {
   [REPORT_HASH]: ReportPage,
   [BUCHUNGEN_HASH]: BuchungenPage,
   '#regeln': RegelnPage,
+  // "Neuer Plan", the page of each draft and "Aktiver Plan" (spec #134).
+  [PLAN_HASH]: PlanPages,
 };
 
 // A page below a section of the menu: its full hash. It has no page below it.
@@ -88,16 +93,27 @@ export interface ResolvedHash {
  * - A page of `appSubPages` has only its own hash, as a planned page:
  *   "#einstellungen/allgemein" → "Allgemein", "#einstellungen/allgemein/x" → none (PG-15).
  * - Each other hash has no link, also under a section: "#budget/xyz" → none (PG-15).
+ * - The section "Plan" has one page for each link: "#plan/entwurf/<id>" has the link of its draft
+ *   in `menu`. Without that link, the page tells that the draft does not exist. "#plan/xyz" → none.
+ *
+ * `menu` is the side menu with the links of the drafts. The default has no draft.
  */
-export function resolveHash(hash: string): ResolvedHash {
+export function resolveHash(hash: string, menu: MenuConfig = appMenu): ResolvedHash {
   const { page, subPath } = splitHash(hash);
   const [path] = hash.split('?');
-  const links = menuLinks(appMenu);
+  const links = menuLinks(menu);
   const planned = Object.hasOwn(plannedPages, path) ? plannedPages[path] : undefined;
   const plannedLink = planned ? links.find((item) => item.hash === path) : undefined;
   if (planned && plannedLink) return { link: plannedLink, page, subPath, hasPage: false, planned };
   const subPageLink = Object.hasOwn(appSubPages, path) ? links.find((item) => item.hash === path) : undefined;
   if (subPageLink) return { link: subPageLink, page, hasPage: true, component: appSubPages[path] };
+  if (page === PLAN_HASH) {
+    const hasPlanPage = isPlanPath(subPath);
+    const link = links.find((item) => item.hash === path);
+    return hasPlanPage
+      ? { link, page, subPath, hasPage: true, component: appPages[page] }
+      : { link, page, subPath, hasPage: false };
+  }
   const hasPage = Object.hasOwn(appPages, page);
   const link = hasPage
     ? (links.find((item) => path === item.hash || path.startsWith(`${item.hash}/`)) ??
@@ -133,6 +149,39 @@ export interface AppProps {
   onNewBuild?: () => void;
 }
 
+/**
+ * The frame with the page of the hash. It reads the drafts for the side menu (spec #134, Q18), and
+ * the name of the book and of the user from the facts of the book (spec #136, R3, R11). While the
+ * facts load, and on an error, the header shows the words of the glossary: the page shows the
+ * state of the error (E-15, E-16).
+ */
+function Pages({ hash }: { hash: string }) {
+  const drafts = useWorkingData(DRAFTS_KEY, loadDrafts, { inFrame: true });
+  const info = useBookData(BOOK_INFO_KEY, loadBookInfo, { inFrame: true });
+  const menu = useMemo(() => menuWithDrafts(appMenu, drafts.status === 'ready' ? drafts.data : []), [drafts]);
+  const { link, subPath, component: Page, planned } = resolveHash(hash, menu);
+  const facts = info.status === 'ready' ? info.data : null;
+
+  return (
+    <AppFrame
+      menu={menu}
+      currentHash={link?.hash ?? ''}
+      homeHash={APP_HOME}
+      bookName={facts?.title || BOOK_NAME}
+      userName={facts?.user || USER_NAME}
+      banner={<ConnectionBanner />}
+    >
+      {Page ? (
+        <Page subPath={subPath} />
+      ) : planned && link ? (
+        <PlannedPage name={link.label} page={planned} />
+      ) : (
+        <NotFoundPage />
+      )}
+    </AppFrame>
+  );
+}
+
 export function App({ source = demoSource, onNewBuild }: AppProps) {
   const [hash, setHash] = useState(currentHash);
 
@@ -142,41 +191,13 @@ export function App({ source = demoSource, onNewBuild }: AppProps) {
     return () => window.removeEventListener('hashchange', onHashChange);
   }, []);
 
-  const { link, subPath, component: Page, planned } = resolveHash(hash);
-
   return (
     <BookDataProvider source={source} onNewBuild={onNewBuild}>
-      <Frame currentHash={link?.hash ?? ''}>
-        {Page ? (
-          <Page subPath={subPath} />
-        ) : planned && link ? (
-          <PlannedPage name={link.label} page={planned} />
-        ) : (
-          <NotFoundPage />
-        )}
-      </Frame>
+      {/* One toast list for the app: a toast stays when a write opens a different page (ST-6). */}
+      <AppToastProvider>
+        <Pages hash={hash} />
+      </AppToastProvider>
     </BookDataProvider>
   );
 }
 
-/**
- * The frame with the name of the book and of the user from the facts of the book (spec #136,
- * R3, R11). While the facts load, and on an error, the header shows the words of the glossary:
- * the page shows the state of the error (E-15, E-16).
- */
-function Frame({ currentHash, children }: { currentHash: string; children: ReactNode }) {
-  const info = useBookData(BOOK_INFO_KEY, loadBookInfo, { frame: true });
-  const facts = info.status === 'ready' ? info.data : null;
-  return (
-    <AppFrame
-      menu={appMenu}
-      currentHash={currentHash}
-      homeHash={APP_HOME}
-      bookName={facts?.title || BOOK_NAME}
-      userName={facts?.user || USER_NAME}
-      banner={<ConnectionBanner />}
-    >
-      {children}
-    </AppFrame>
-  );
-}

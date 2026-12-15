@@ -83,9 +83,9 @@ are in ACT.
 
 Added to `dev/design/references.md`:
 
-- REF-A8 (Actual Budget, settings, rules list, schedules list and statuses), read 2026-12-13.
+- REF-A9 (Actual Budget, settings, rules list, schedules list and statuses), read 2026-12-13.
 - REF-FV1 (Fava, options page), read 2026-12-13.
 - REF-F2 (Firefly III, navigation, rules, subscriptions and recurring transactions), read 2026-12-13.
 - REF-Y8 (YNAB, plan settings), read 2026-12-13.
 - REF-B1 (beanahead and `beancount.plugins.forecast`), read 2026-12-13.
-- REF-E10 (EUI, description list, described form group, copy, text truncation), read 2026-12-13.
+- REF-E11 (EUI, description list, described form group, copy, text truncation), read 2026-12-13.

@@ -2,7 +2,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { act, cleanup, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { demoBookInfo } from '../data/demoSource';
-import { NBSP } from '../format';
+import { formatDateTime } from '../format';
 import { FakeSource } from '../test/fakeSource';
 import { renderWithEui } from '../test/renderWithEui';
 import { App, BOOK_NAME, USER_NAME } from './App';
@@ -44,7 +44,7 @@ afterEach(() => {
   vi.restoreAllMocks();
 });
 
-describe('page "Allgemein" with the facts of the book (spec #136, PT-14)', () => {
+describe('page "Allgemein" with the facts of the book (spec #136, PT-15)', () => {
   it('shows the page header and the 3 groups in this order, with no button but "Pfad kopieren" (BU-4, ST-2)', async () => {
     renderApp();
     expect(screen.getByRole('heading', { name: 'Allgemein', level: 1 })).toBeInTheDocument();
@@ -69,7 +69,7 @@ describe('page "Allgemein" with the facts of the book (spec #136, PT-14)', () =>
       ['Ort', `${info.location}${SOURCE_HINT.config}`],
       ['Währung', 'Euro (EUR)'],
     ]);
-    // The path is in code format (PT-14, L-22).
+    // The path is in code format (PT-15, L-22).
     expect(panel('Haushaltsbuch').getByText(info.location).tagName).toBe('CODE');
     const chat = panel('Haushaltsbuch').getByText(/^Einen anderen Ort legst du/);
     expect(chat).toHaveTextContent(
@@ -87,7 +87,8 @@ describe('page "Allgemein" with the facts of the book (spec #136, PT-14)', () =>
       ['Buchungen', String(info.transactions)],
       ['Erste Buchung', '01.10.2026'],
       ['Letzte Buchung', '07.12.2026'],
-      ['Letzte Änderung', `07.12.2026, 18:42${NBSP}Uhr`],
+      // F-16: the time of day without "Uhr", in the time zone of the browser.
+      ['Letzte Änderung', formatDateTime(info.lastChange!)],
     ]);
     expect(panel('Inhalt').queryAllByText(/Chat/)).toEqual([]);
   });

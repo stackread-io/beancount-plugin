@@ -1,7 +1,8 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { act, cleanup, render, screen } from '@testing-library/react';
-import { FakeSource, ruleList, setTabVisible } from '../test/fakeSource';
-import { BookDataProvider, POLL_MS, useBookData, useConnectionLost } from './BookData';
+import { FakeSource, planDraft, ruleList, setTabVisible } from '../test/fakeSource';
+import { BookDataProvider, POLL_MS, useBookData, useBookWrite, useConnectionLost, useWorkingData, type WriteResult } from './BookData';
+import type { ClaudeTask } from './DataSource';
 import type { DataSource } from './DataSource';
 
 const loadRules = (source: DataSource) => source.rules();
@@ -235,5 +236,218 @@ describe('BookDataProvider and useBookData (ADR 0011, layer L5, HS-10)', () => {
 
   it('throws without a provider', () => {
     expect(() => render(<Probe />)).toThrow('BookDataProvider');
+  });
+});
+
+const loadDrafts = (source: DataSource) => source.planDrafts();
+
+/** Shows the names of the drafts: "ready: A, B". */
+function DraftsProbe({ inFrame = false }: { inFrame?: boolean }) {
+  const data = useWorkingData('drafts', loadDrafts, { inFrame });
+  const detail = data.status === 'ready' ? `: ${data.data.drafts.map((draft) => draft.name).join(', ')}` : data.status === 'error' ? `: ${data.kind}` : '';
+  return <p data-testid="drafts">{`${data.status}${detail}`}</p>;
+}
+
+function renderDrafts(source: FakeSource, { inFrame = false, withRules = true } = {}) {
+  render(
+    <BookDataProvider source={source} onNewBuild={vi.fn()}>
+      <Banner />
+      {withRules && <Probe />}
+      <DraftsProbe inFrame={inFrame} />
+      {inFrame && <DraftsProbe inFrame />}
+    </BookDataProvider>,
+  );
+}
+
+const drafts = () => screen.getAllByTestId('drafts').map((item) => item.textContent);
+
+describe('useWorkingData: the working state of the book (ADR 0013, HS-10)', () => {
+  it('reads the version of the working state with each call of bookVersion', async () => {
+    const source = new FakeSource();
+    renderDrafts(source);
+    await settle();
+    await nextPoll();
+    expect(source.calls).toMatchObject({ bookVersion: 2, workingStateVersion: 2, planDrafts: 1, rules: 1 });
+    expect(drafts()).toEqual(['ready: ']);
+  });
+
+  it('loads the drafts again after a change of the working state, and not the data of the book', async () => {
+    const source = new FakeSource();
+    renderDrafts(source);
+    await settle();
+    source.setDrafts([planDraft({ name: 'Schuldenfrei' })], 'w2');
+    await nextPoll();
+    expect(drafts()).toEqual(['ready: Schuldenfrei']);
+    expect(source.calls).toMatchObject({ planDrafts: 2, rules: 1 });
+  });
+
+  it('loads the drafts again after a change of the book too', async () => {
+    const source = new FakeSource();
+    renderDrafts(source);
+    await settle();
+    source.setVersion('v2');
+    await nextPoll();
+    expect(source.calls).toMatchObject({ planDrafts: 2, rules: 2 });
+  });
+
+  it('does not read the working state while the tab is hidden', async () => {
+    const source = new FakeSource();
+    setTabVisible(false);
+    renderDrafts(source);
+    await nextPoll();
+    expect(source.calls.workingStateVersion).toBe(0);
+    act(() => setTabVisible(true));
+    await settle();
+    expect(source.calls.workingStateVersion).toBe(1);
+  });
+
+  it('loads one key one time for two hooks, and data in the frame does not show the banner', async () => {
+    const source = new FakeSource();
+    renderDrafts(source, { inFrame: true, withRules: false });
+    await settle();
+    expect(drafts()).toEqual(['ready: ', 'ready: ']);
+    expect(source.calls.planDrafts).toBe(1);
+    // No answer: the frame keeps its data, and no page shows data, so the banner does not show.
+    source.version = 'noAnswer';
+    await nextPoll();
+    expect(drafts()).toEqual(['ready: ', 'ready: ']);
+    expect(banner()).toBe('no banner');
+  });
+
+  it('shows the banner for data of the working state in a page after a lost connection', async () => {
+    const source = new FakeSource();
+    renderDrafts(source, { withRules: false });
+    await settle();
+    source.version = 'noAnswer';
+    await nextPoll();
+    expect(drafts()).toEqual(['ready: ']);
+    expect(banner()).toBe('banner');
+  });
+
+  it('keeps the newer data when an older load ends later, with data or with an error', async () => {
+    const source = new FakeSource();
+    renderDrafts(source, { withRules: false });
+    await settle();
+    // Load 2 (w2) does not end. Load 3 (w3) ends first.
+    const pending: Array<{ resolve: (value: { drafts: ReturnType<typeof planDraft>[] }) => void; reject: (error: unknown) => void }> = [];
+    source.planDrafts = () => new Promise((resolve, reject) => pending.push({ resolve, reject }));
+    source.working = { has_book: true, version: 'w2' };
+    await nextPoll();
+    source.working = { has_book: true, version: 'w3' };
+    await nextPoll();
+    expect(pending).toHaveLength(2);
+    await act(async () => pending[1].resolve({ drafts: [planDraft({ name: 'Neu' })] }));
+    expect(drafts()).toEqual(['ready: Neu']);
+    await act(async () => pending[0].resolve({ drafts: [planDraft({ name: 'Alt' })] }));
+    expect(drafts()).toEqual(['ready: Neu']);
+    // The same for an old load that fails.
+    source.working = { has_book: true, version: 'w4' };
+    await nextPoll();
+    source.working = { has_book: true, version: 'w5' };
+    await nextPoll();
+    await act(async () => pending[3].resolve({ drafts: [planDraft({ name: 'Neuer' })] }));
+    await act(async () => pending[2].reject(new Error('old load')));
+    expect(drafts()).toEqual(['ready: Neuer']);
+  });
+
+  it('keeps the pages of the book when the version of the working state gives an error', async () => {
+    const source = new FakeSource();
+    renderDrafts(source);
+    await settle();
+    source.working = 'tool';
+    source.setVersion('v2');
+    source.rulesAnswer = ruleList(['SPAR']);
+    await nextPoll();
+    expect(probe()).toBe('ready: SPAR');
+    expect(drafts()).toEqual(['ready: ']);
+    // The next answer of the working state loads the drafts again.
+    source.setDrafts([planDraft({ name: 'Schuldenfrei' })], 'w2');
+    await nextPoll();
+    expect(drafts()).toEqual(['ready: Schuldenfrei']);
+  });
+});
+
+describe('useBookWrite (a write of a page, ADR 0013)', () => {
+  let write: (text: string, draftId?: string) => Promise<WriteResult<ClaudeTask>>;
+
+  function Writer() {
+    const run = useBookWrite();
+    write = (text, draftId) => run((source) => source.sendMessage(text, draftId));
+    return null;
+  }
+
+  function renderWriter(source: FakeSource) {
+    render(
+      <BookDataProvider source={source} onNewBuild={vi.fn()}>
+        <Banner />
+        <Probe />
+        <DraftsProbe />
+        <Writer />
+      </BookDataProvider>,
+    );
+  }
+
+  it('shows the change at once, without a wait for the next interval, and does not load the book again', async () => {
+    const source = new FakeSource();
+    renderWriter(source);
+    await settle();
+    expect(drafts()).toEqual(['ready: ']);
+    let result: WriteResult<ClaudeTask> | undefined;
+    await act(async () => {
+      result = await write('Schuldenfrei');
+    });
+    expect(result).toMatchObject({ ok: true, value: { draft_id: 'neu-1', text: 'Schuldenfrei' } });
+    await settle();
+    expect(drafts()).toEqual(['ready: Schuldenfrei']);
+    expect(source.calls.rules).toBe(1);
+    expect(source.calls.bookVersion).toBe(2);
+  });
+
+  it('asks for the versions again when a call ran during the write: its answer can be older', async () => {
+    const source = new FakeSource();
+    renderWriter(source);
+    await settle();
+    // A call of the interval runs and has the old version. The write ends before its answer.
+    let answerOld: () => void = () => undefined;
+    const old = { has_book: true, version: 'w1' };
+    vi.spyOn(source, 'workingStateVersion').mockImplementationOnce(() => new Promise((resolve) => (answerOld = () => resolve(old))));
+    await nextPoll();
+    await act(async () => {
+      await write('Urlaub');
+    });
+    expect(drafts()).toEqual(['ready: ']);
+    await act(async () => answerOld());
+    await settle();
+    expect(drafts()).toEqual(['ready: Urlaub']);
+  });
+
+  it('gives the kind of the error and stores nothing; without an answer the banner shows', async () => {
+    const source = new FakeSource();
+    renderWriter(source);
+    await settle();
+    source.sendError = 'tool';
+    let result: WriteResult<ClaudeTask> | undefined;
+    await act(async () => {
+      result = await write('Ziel');
+    });
+    expect(result).toEqual({ ok: false, kind: 'tool' });
+    expect(banner()).toBe('no banner');
+    expect(probe()).toBe('ready: BILLA, HOFER');
+    source.sendError = 'refused';
+    await act(async () => {
+      result = await write('Ziel');
+    });
+    expect(result).toEqual({ ok: false, kind: 'refused' });
+    expect(probe()).toBe('ready: BILLA, HOFER');
+    source.sendError = 'noAnswer';
+    await act(async () => {
+      result = await write('Ziel');
+    });
+    expect(result).toEqual({ ok: false, kind: 'noAnswer' });
+    expect(banner()).toBe('banner');
+    expect(drafts()).toEqual(['ready: ']);
+    // The next answer of the server removes the banner.
+    await nextPoll();
+    expect(banner()).toBe('no banner');
   });
 });
