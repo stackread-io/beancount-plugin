@@ -52,9 +52,11 @@ import {
   EuiSpacer,
   EuiText,
   EuiTitle,
+  makeHighContrastColor,
   shade,
   tint,
   useEuiTheme,
+  type EuiThemeColorModeStandard,
   type IconType,
 } from '@elastic/eui';
 import { dayTimestamp, formatAxisAmount, formatDate, formatMonth, formatShortMonth, formatWholeAmount } from '../format';
@@ -83,7 +85,11 @@ export interface TimeSeries {
   type: 'bar' | 'line' | 'dashedLine';
   /** The values in date order. */
   data: TimePoint[];
-  /** The index of the hue in the palette of the theme. Default: the order of the series. */
+  /**
+   * The index of the hue: 0 to 4, the 5 hues of the palette of the theme (BU-1, D-20). Default:
+   * the order of the series. Each series has its own hue, with a contrast of 3:1 on the panel in
+   * each display mode (PG-12).
+   */
   hue?: number;
   tone?: SeriesTone;
   /**
@@ -176,9 +182,84 @@ function labelShift(align: 'center' | 'start' | 'end', gap: string) {
   return { transform: align === 'start' ? `translateX(calc(50% + ${gap}))` : `translateX(calc(-50% - ${gap}))` };
 }
 
+// The label of a year starts at its line and is one line below the month labels (D-12a). The
+// gap after the line is the same as for a date line. The label does not wrap (`eui-textNoWrap`).
+function yearLabelShift(gap: string) {
+  return { transform: `translate(calc(50% + ${gap}), 2em)` };
+}
+
 /** The labels of the legend entries: each series and each projected part. */
 export function legendEntries(series: TimeSeries[]): string[] {
   return series.flatMap((item) => (item.projected ? [item.label, item.projected.label] : [item.label]));
+}
+
+/** The smallest contrast of a mark that carries a meaning on its background (PG-12). */
+export const SERIES_CONTRAST = 3;
+
+/**
+ * The hues of the series: each second color of the palette of the chart theme. The palette has
+ * pairs of one hue, a strong color and a light color. The light color of a pair suggests an
+ * order with its strong color, so it is not the hue of a different series (D-20).
+ */
+export function seriesHues(palette: readonly string[]): string[] {
+  return palette.filter((_, index) => index % 2 === 0);
+}
+
+/** The colors that `seriesColor()` needs from the theme of the display mode. */
+export interface SeriesColorTheme {
+  colorMode: EuiThemeColorModeStandard;
+  /** The palette of the chart theme: `LIGHT_THEME.colors.vizColors` or `DARK_THEME.colors.vizColors`. */
+  palette: readonly string[];
+  /** The background of the panel: `euiTheme.colors.backgroundBasePlain`. */
+  background: string;
+  /** The color of a budget or a plan: `euiTheme.colors.darkShade` (D-23). */
+  neutral: string;
+  /** The color of a chart without a palette: `euiTheme.colors.primary`. */
+  fallback: string;
+}
+
+/**
+ * The color of a series: its hue in its tone (D-23), changed until it has a contrast of 3:1 on
+ * the panel (PG-12). EUI moves the color away from the background and keeps the hue. `index` is
+ * the position of the series in the chart.
+ */
+export function seriesColor(item: Pick<TimeSeries, 'hue' | 'tone'>, index: number, theme: SeriesColorTheme): string {
+  const hues = seriesHues(theme.palette);
+  let color = theme.neutral;
+  if (item.tone !== 'neutral') {
+    const hue = hues[(item.hue ?? index) % Math.max(hues.length, 1)] ?? theme.fallback;
+    // D-23: the average has more contrast to the background than its values. On a dark
+    // background, the lighter color has more contrast.
+    const strong = theme.colorMode === 'DARK' ? tint : shade;
+    const weak = theme.colorMode === 'DARK' ? shade : tint;
+    color = item.tone === 'light' ? weak(hue, 0.45) : item.tone === 'dark' ? strong(hue, 0.35) : hue;
+  }
+  return makeHighContrastColor(color, SERIES_CONTRAST)(theme.background);
+}
+
+/** One label of the second level of a month axis: a year and the date of its line. */
+export interface YearMark {
+  year: number;
+  /** The first month of the year on the axis: "2027-01". */
+  date: string;
+}
+
+/** The smallest number of months of the first year for its own label: the next label needs room. */
+const FIRST_YEAR_MONTHS = 3;
+
+/**
+ * The second level of a month axis (D-12, D-12a): one mark for each calendar year of the
+ * values, at its first month, when the values cover more than one year. A first year with fewer
+ * than 3 months has no mark: the title of the chart names the first month. One year or no value:
+ * an empty list, and the title names the year (D-14).
+ */
+export function yearMarks(series: TimeSeries[]): YearMark[] {
+  const months = [...new Set(series.flatMap((item) => item.data.map((point) => point.date.slice(0, 7))))].sort();
+  const years = [...new Set(months.map((month) => Number(month.slice(0, 4))))];
+  if (years.length < 2) return [];
+  return years
+    .map((year) => ({ year, date: months.find((month) => Number(month.slice(0, 4)) === year)! }))
+    .filter((mark, index) => index > 0 || months.filter((month) => month.startsWith(`${mark.year}-`)).length >= FIRST_YEAR_MONTHS);
 }
 
 /** The date of a timestamp of the time axis, as an ISO date "2026-11-18". */
@@ -235,25 +316,25 @@ export function TimeChart({
 
   // D-17: a legend only for 2 entries or more. It is under the chart at each width (D-29).
   const showLegend = legendEntries(series).length >= 2;
+  // D-12: a month axis that covers more than one calendar year has the year as its second level.
+  const years = unit === 'month' ? yearMarks(series) : [];
   // D-36: room above the plot for the labels of the markers and the date lines. Room at the right
-  // for the labels of the value lines. No other theme value changes (D-2).
+  // for the labels of the value lines. Room below the plot for the years of a month axis
+  // (D-12a). No other theme value changes (D-2).
   const hasTopLabels = markers.length > 0 || referenceLines.some((line) => line.axis === 'time');
   const hasRightLabels = referenceLines.some((line) => line.axis === 'value');
   const theme: RecursivePartial<Theme> = {
-    chartMargins: { top: hasTopLabels ? 28 : 0, right: hasRightLabels ? 56 : 0 },
+    chartMargins: { top: hasTopLabels ? 28 : 0, right: hasRightLabels ? 56 : 0, bottom: years.length > 0 ? 20 : 0 },
   };
 
-  const colorOf = (item: TimeSeries, index: number): string => {
-    if (item.tone === 'neutral') return euiTheme.colors.darkShade;
-    const hue = palette[(item.hue ?? index) % Math.max(palette.length, 1)] ?? euiTheme.colors.primary;
-    // D-23: the average has more contrast to the background than its values. On a dark
-    // background, the lighter color has more contrast.
-    const strong = colorMode === 'DARK' ? tint : shade;
-    const weak = colorMode === 'DARK' ? shade : tint;
-    if (item.tone === 'light') return weak(hue, 0.45);
-    if (item.tone === 'dark') return strong(hue, 0.35);
-    return hue;
+  const colorTheme: SeriesColorTheme = {
+    colorMode,
+    palette,
+    background: euiTheme.colors.backgroundBasePlain,
+    neutral: euiTheme.colors.darkShade,
+    fallback: euiTheme.colors.primary,
   };
+  const colorOf = (item: TimeSeries, index: number): string => seriesColor(item, index, colorTheme);
 
   const tooltipHeader = ({ value }: { value: unknown }) =>
     unit === 'month' ? formatMonth(isoDate(Number(value))) : formatDate(isoDate(Number(value)));
@@ -422,13 +503,37 @@ export function TimeChart({
             markerPosition={Position.Top}
           />
         ))}
+        {years.map((mark) => (
+          // D-12, D-12a: the second level of a month axis. A darker line at the first month of
+          // each year, and the year under the month labels, at the right side of its line.
+          <LineAnnotation
+            key={`year-${mark.year}`}
+            id={`year-${mark.year}`}
+            domainType={AnnotationDomainType.XDomain}
+            dataValues={[{ dataValue: dayTimestamp(mark.date), details: String(mark.year) }]}
+            style={{ line: { stroke: euiTheme.colors.mediumShade, strokeWidth: 1, opacity: 1 } }}
+            marker={
+              <EuiText
+                size="xs"
+                color={euiTheme.colors.textParagraph}
+                className="eui-textNoWrap"
+                style={yearLabelShift(euiTheme.size.xs)} // ui-standard-ignore: IM-2 e: D-12a puts the year after its line and below the month labels; LineAnnotation has no prop for it
+              data-test-subj="timeChartYear"
+            >
+                <span>{mark.year}</span>
+              </EuiText>
+            }
+            markerPosition={Position.Bottom}
+          />
+        ))}
         {unit === 'day' ? (
           // D-12, D-12a: two levels on the time axis, the days and under them the month.
           <Axis id="time" position={Position.Bottom} timeAxisLayerCount={2} gridLine={{ visible: true }} />
         ) : (
           // F-9: the short month names "Jän.", "März" through format.ts. The library ignores a
-          // tick format on an axis with two levels (its default), so this axis has one level. The
-          // year is the only context: the title tells it (D-7, D-14).
+          // tick format on an axis with two levels (its default), so this axis has one level.
+          // One calendar year: the title tells the year (D-7, D-14). More than one year: the
+          // year marks below are the second level (D-12).
           <Axis
             id="time"
             position={Position.Bottom}
