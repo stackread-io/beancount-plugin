@@ -31,6 +31,32 @@ The changes of the plugin that you can see, for each release. The newest release
   "Regeln". The page stays
   current while the Claude desktop app runs. See
   [The page in the browser](learn.md#the-page-in-the-browser).
+- The page "Übersicht" in the section "Budget" of the page "Haushaltsbuch": the categories of a
+  period of whole months by group, each with its budget, the spent amount and the remaining
+  amount. Select the period next to the title, for example "Letzter Monat"; the default is the
+  running year. A category over its budget has the mark "Über Budget". The page "Haushaltsbuch"
+  opens with this page. See [The page in the browser](learn.md#the-page-in-the-browser).
+- A search and filters on the page "Übersicht": search the categories with the search syntax of
+  the list "Journal", for example `gruppe:variabel`. The filters "Über Budget" and "Ohne Budget"
+  and the menu "Gruppe" write their condition into the search. A reload keeps the search and the
+  collapsed groups. See [The page in the browser](learn.md#the-page-in-the-browser).
+- A line chart on the page "Übersicht": the booked amount of each month, with one line for each
+  group. With a search or a filter, the chart shows the categories of the result, at most the 5
+  largest. A period of 1 month has no chart. See
+  [The page in the browser](learn.md#the-page-in-the-browser).
+- The page "Übersicht" without a budget: a period without months with a budget shows only the
+  booked amounts, without the columns "Budget", "Übrig" and "Status". If only some months of the
+  period have a budget, a line under the tables names these months, and the status counts only
+  them. See [The page in the browser](learn.md#the-page-in-the-browser).
+- A note on the page "Übersicht" when your last booking is older than today: it tells how many
+  days ago it was. See [The page in the browser](learn.md#the-page-in-the-browser).
+- The page "Forecast" in the section "Budget". It shows each category with the booked amount up
+  to your last booking. It adds the amounts of your active plan up to the end of the plan. The
+  chart shows this part as dashed lines. Without an active plan, the page leads you to "Plan
+  erstellen". See [The page in the browser](learn.md#the-page-in-the-browser).
+- A note on the page "Übersicht" for a period without a budget: it tells you when your plan
+  starts, or that no plan is active. See
+  [The page in the browser](learn.md#the-page-in-the-browser).
 - Write a goal for a plan in the page "Haushaltsbuch": "Neuer Plan" has a field for the goal
   and example goals. On a draft, answer a question of Claude with a button or in your own
   words. "Chat öffnen" opens the Claude desktop app with the message that starts Claude. See
@@ -70,6 +96,9 @@ The changes of the plugin that you can see, for each release. The newest release
 
 ### Changed
 
+- The tab "Prognose" of the page "Jahresbericht" is now "Forecast", as the new page.
+- The syntax reference of each list opens from the button "Suchsyntax anzeigen" under the search
+  field. You can change its width. Close it with the button at the upper right or with Escape.
 - [`/beancount:init`](reference/commands/init.md) recommends `/beancount:report` to see the book in
   the browser, in place of Fava. The guide
   [Examine the book in Fava](guides/examine-the-book-in-fava.md) stays.
