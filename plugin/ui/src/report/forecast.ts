@@ -54,7 +54,7 @@ export interface VariableMonth {
   /** The booked expenses of the month ("Schon ausgegeben"). 0 after the running month. */
   spent: number;
   /**
-   * The budget minus the booked expenses, 0 at minimum ("In der Prognose"). 0 on the last day of
+   * The budget minus the booked expenses, 0 at minimum ("Im Forecast"). 0 on the last day of
    * the running month: no day remains.
    */
   inForecast: number;

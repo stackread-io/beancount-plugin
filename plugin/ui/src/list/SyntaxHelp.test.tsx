@@ -5,7 +5,7 @@ import { formatWholeAmount } from '../format';
 import { renderWithEui } from '../test/renderWithEui';
 import { ListTable } from './ListTable';
 import { executeQuery, parseQuery, queryFields } from './querySyntax';
-import { syntaxExamples } from './SyntaxHelp';
+import { SYNTAX_HELP_MAX_WIDTH, SYNTAX_HELP_MIN_WIDTH, syntaxExamples } from './SyntaxHelp';
 import type { ListConfig } from './types';
 
 interface Item {
@@ -58,14 +58,14 @@ function makeConfig(overrides: Partial<ListConfig<Item>> = {}): ListConfig<Item>
   };
 }
 
-const helpLink = () => screen.getByRole('button', { name: 'Suchsyntax anzeigen' });
+const helpButton = () => screen.getByRole('button', { name: 'Suchsyntax anzeigen' });
 const searchBox = () => screen.getByRole('searchbox', { name: 'Buchungen durchsuchen' }) as HTMLInputElement;
 const helpTitle = () => screen.getByRole('heading', { name: 'Suchsyntax der Buchungen', level: 2 });
 const flyout = () => document.querySelector('.euiFlyout') as HTMLElement;
 
 function openHelp(config = makeConfig(), list = items) {
   renderWithEui(<ListTable config={config} items={list} />);
-  fireEvent.click(helpLink());
+  fireEvent.click(helpButton());
   return within(flyout());
 }
 
@@ -120,21 +120,25 @@ describe('syntaxExamples (H-22, H-34)', () => {
   });
 });
 
-describe('Syntax reference of ListTable (spec #81 Q6, H-21, H-22, H-24)', () => {
-  it('shows the link "Suchsyntax anzeigen" with a documentation icon under the search field', async () => {
+describe('Syntax reference of ListTable (spec #81 Q6, spec #132 V31, H-21, H-22)', () => {
+  it('shows the button "Suchsyntax anzeigen" with a documentation icon under the search field (V31)', async () => {
     renderWithEui(<ListTable config={makeConfig()} items={items} />);
-    const link = helpLink();
-    expect(link).toHaveAttribute('aria-expanded', 'false');
-    const icon = link.querySelector('.euiIcon');
-    expect(icon?.getAttribute('class')).toMatch(/primary/);
+    const button = helpButton();
+    expect(button).toHaveAttribute('aria-expanded', 'false');
+    // An empty button in the primary color, small and flush left (implementation module, IM-1).
+    expect(button.className).toMatch(/euiButtonEmpty/);
+    expect(button.className).toMatch(/primary/);
+    expect(button.className).toMatch(/xs/);
+    expect(button.className).toMatch(/flush-left/);
     // EUI loads the icon after the first render.
-    await waitFor(() => expect(link.querySelector('.euiIcon')).toHaveAttribute('data-icon-type', 'documentation'));
-    expect(icon).toHaveAttribute('aria-hidden', 'true');
-    // The link is in the help text of the form row, under the field.
+    await waitFor(() => expect(button.querySelector('.euiIcon')).toHaveAttribute('data-icon-type', 'documentation'));
+    expect(button.querySelector('.euiIcon')).toHaveAttribute('aria-hidden', 'true');
+    // The button is under the form row of the field, with a space of size "s", not in its help text.
     const row = searchBox().closest('.euiFormRow') as HTMLElement;
-    expect(link.closest('.euiFormHelpText')).not.toBeNull();
-    expect(row).toContainElement(link);
-    expect(searchBox().compareDocumentPosition(link) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    expect(button.closest('.euiFormHelpText')).toBeNull();
+    expect(row).not.toContainElement(button);
+    expect(row.nextElementSibling?.className).toMatch(/euiSpacer--s/);
+    expect(searchBox().compareDocumentPosition(button) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
     expect(document.querySelector('.euiFlyout')).toBeNull();
   });
 
@@ -150,7 +154,7 @@ describe('Syntax reference of ListTable (spec #81 Q6, H-21, H-22, H-24)', () => 
     expect(panel.className).toMatch(/push/);
     expect(panel.className).not.toMatch(/overlay/);
     expect(document.querySelector('.euiOverlayMask')).toBeNull();
-    expect(helpLink()).toHaveAttribute('aria-expanded', 'true');
+    expect(helpButton()).toHaveAttribute('aria-expanded', 'true');
   });
 
   it('lists the fields of the list with type and format', () => {
@@ -160,7 +164,9 @@ describe('Syntax reference of ListTable (spec #81 Q6, H-21, H-22, H-24)', () => 
     expect(text('datum')).toBe('Tag: 01.01.2026. Monat: 11.2026. Jahr: 2026.');
     expect(text('empfänger')).toBe('Text.');
     expect(text('schlagwörter')).toBe('Schlagwort.');
-    expect(text('status')).toBe('Status: Neu, Offen, Gebucht.');
+    // Each value as code, as the end user types it (H-22).
+    expect(text('status')).toBe('Status: neu, offen, gebucht.');
+    expect(help.getByText('offen', { selector: 'dd code' })).toBeInTheDocument();
     expect(text('anzahl')).toBe('Zahl: 12 oder 12,5.');
     expect(text('betrag')).toBe('Betrag: 12,50 oder 1.234,56. Eine Ausgabe hat ein Minus vor der Zahl.');
     expect(help.getByText('Ein Wort ohne Feld sucht in Empfänger.')).toBeInTheDocument();
@@ -179,6 +185,8 @@ describe('Syntax reference of ListTable (spec #81 Q6, H-21, H-22, H-24)', () => 
       ['-', 'nicht, vor einem Feld'],
       ['ODER', 'eine der Bedingungen'],
       ['( )', 'gruppiert Bedingungen'],
+      // A value with a space needs quotes (spec #132, review T4).
+      ['" "', 'schließen einen Wert mit Leerzeichen ein'],
     ];
     operators.forEach(([sign, meaning]) => {
       const title = help.getByText(sign, { selector: 'code' }).closest('dt');
@@ -207,30 +215,34 @@ describe('Syntax reference of ListTable (spec #81 Q6, H-21, H-22, H-24)', () => 
     openHelp();
     fireEvent.keyDown(helpTitle(), { key: 'Escape' });
     await waitFor(() => expect(document.querySelector('.euiFlyout')).toBeNull());
-    await waitFor(() => expect(helpLink()).toHaveFocus());
-    expect(helpLink()).toHaveAttribute('aria-expanded', 'false');
+    await waitFor(() => expect(helpButton()).toHaveFocus());
+    expect(helpButton()).toHaveAttribute('aria-expanded', 'false');
   });
 
-  it('closes with the close icon "Suchsyntax schließen" and gives the focus back to the link', async () => {
+  it('closes with the close button "Suchsyntax schließen" and gives the focus back to the button', async () => {
     const help = openHelp();
-    const buttons = help.getAllByRole('button', { name: 'Suchsyntax schließen' });
-    expect(buttons).toHaveLength(2);
-    fireEvent.click(buttons.find((button) => button.closest('.euiFlyoutFooter') === null) as HTMLElement);
+    fireEvent.click(help.getByRole('button', { name: 'Suchsyntax schließen' }));
     await waitFor(() => expect(document.querySelector('.euiFlyout')).toBeNull());
-    await waitFor(() => expect(helpLink()).toHaveFocus());
+    await waitFor(() => expect(helpButton()).toHaveFocus());
   });
 
-  it('closes with "Suchsyntax schließen" in the footer and gives the focus back to the link (H-24)', async () => {
-    openHelp();
-    const footer = flyout().querySelector('.euiFlyoutFooter') as HTMLElement;
-    fireEvent.click(within(footer).getByRole('button', { name: 'Suchsyntax schließen' }));
-    await waitFor(() => expect(document.querySelector('.euiFlyout')).toBeNull());
-    await waitFor(() => expect(helpLink()).toHaveFocus());
+  it('has no footer: the close button at the upper right is the one close button (V31)', () => {
+    const help = openHelp();
+    expect(flyout().querySelector('.euiFlyoutFooter')).toBeNull();
+    expect(help.getAllByRole('button', { name: 'Suchsyntax schließen' })).toHaveLength(1);
+  });
+
+  it('can be resized between 320 px and its maximum width, with a German name of the handle (V31, T1, T2)', () => {
+    const help = openHelp();
+    const handle = help.getByRole('button', { name: 'Mit den Pfeiltasten nach links und rechts änderst du die Breite' });
+    expect(handle).toHaveAttribute('data-test-subj', 'euiResizableButton');
+    expect(SYNTAX_HELP_MIN_WIDTH).toBe(320);
+    expect(flyout().style.maxInlineSize).toBe(`${SYNTAX_HELP_MAX_WIDTH}px`);
   });
 
   it('closes with a second click on the link', () => {
     openHelp();
-    fireEvent.click(helpLink());
+    fireEvent.click(helpButton());
     expect(document.querySelector('.euiFlyout')).toBeNull();
   });
 
@@ -266,17 +278,17 @@ describe('Syntax reference of ListTable (spec #81 Q6, H-21, H-22, H-24)', () => 
   it('closes the details of a row before it opens, so that one flyout shows (H-11, PT-8)', () => {
     const onCloseItem = vi.fn();
     renderWithEui(<Page initialOpen="1" onCloseItem={onCloseItem} />);
-    fireEvent.click(helpLink());
+    fireEvent.click(helpButton());
     expect(onCloseItem).toHaveBeenCalledTimes(1);
     expect(helpTitle()).toHaveFocus();
   });
 
   it('closes when the details of a row open', () => {
     renderWithEui(<Page />);
-    fireEvent.click(helpLink());
+    fireEvent.click(helpButton());
     expect(flyout()).not.toBeNull();
     fireEvent.click(screen.getByRole('button', { name: 'Zeile öffnen' }));
     expect(document.querySelector('.euiFlyout')).toBeNull();
-    expect(helpLink()).toHaveAttribute('aria-expanded', 'false');
+    expect(helpButton()).toHaveAttribute('aria-expanded', 'false');
   });
 });

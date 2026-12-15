@@ -346,6 +346,18 @@ export function TimeChart({
     return item.projected ? [main, { label: item.projected.label, color, shape, pattern: true }] : [main];
   });
 
+  // A new spec in a mounted chart can leave the plot empty: under StrictMode (src/mount.tsx), React
+  // runs the effects of a new component twice. The cleanup of the first run removes the spec, and
+  // @elastic/charts then drops each other spec at the next upsert and never parses them again (its
+  // useSpecFactory). So the chart mounts again when its set of specs changes: a series, a part,
+  // a band, a reference line or a marker. A change of the values only keeps the chart.
+  const specKey = [
+    ...series.flatMap((item) => splitSeries(item).map((part) => part.id)),
+    `bands:${bands.length}`,
+    `lines:${referenceLines.length}`,
+    `markers:${markers.length}`,
+  ].join('|');
+
   const seriesElements = series.flatMap((item, index) => {
     const color = colorOf(item, index);
     return splitSeries(item).map((part) => {
@@ -429,7 +441,7 @@ export function TimeChart({
         <p id={descriptionId}>{description}</p>
       </EuiScreenReaderOnly>
       <EuiSpacer size="s" />
-      <Chart size={{ height }}>
+      <Chart size={{ height }} key={specKey}>
         <Settings
           // D-2: the chart theme of the library for the light and the dark mode. The app loads the
           // CSS file of the same mode (plugin/ui/README.md).
