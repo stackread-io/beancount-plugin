@@ -44,7 +44,7 @@ import {
   useEuiTheme,
   type EuiCommentProps,
 } from '@elastic/eui';
-import { css } from '@emotion/css';
+import { css } from '@emotion/css'; // ui-standard-ignore: IM-2 e: PG-12, the focus ring of the scrolling list; the class eui-yScroll removes the outline
 import { formatDateTime } from '../format';
 import { SEVERITY_BADGE_COLOR } from '../list/columns';
 import type { Severity } from '../list/types';
@@ -207,7 +207,7 @@ export interface ChatPanelProps {
  */
 export function ChatPanel({ children }: ChatPanelProps) {
   return (
-    <EuiPanel hasBorder paddingSize="none" style={PANEL_STYLE}>
+    <EuiPanel hasBorder paddingSize="none" style={PANEL_STYLE} /* ui-standard-ignore: IM-2 a: the metric chart examples of Elastic Charts show overflow hidden on EuiPanel (spec #230); PG-14, the panel cuts the subdued area at its round corners */>
       <EuiPanel paddingSize="m" color="transparent" hasBorder={false} hasShadow={false}>
         <EuiTitle size="xs">
           <h2>{CHAT_TITLE}</h2>
@@ -235,7 +235,7 @@ ChatPanel.Intro = function ChatIntro({ children }: { children: ReactNode }) {
 ChatPanel.Input = function ChatInput({ label, children }: { label: string; children: ReactNode }) {
   const style = useInputAreaStyle();
   return (
-    <EuiPanel paddingSize="m" color="subdued" borderRadius="none" hasBorder={false} hasShadow={false} style={style}>
+    <EuiPanel paddingSize="m" color="subdued" borderRadius="none" hasBorder={false} hasShadow={false} style={style} /* ui-standard-ignore: IM-2 e: PT-14, a line of the theme at the upper edge of the input area */>
       <div role="group" aria-label={label}>
         {children}
       </div>
@@ -273,7 +273,7 @@ export function Chat({ label, inputLabel, messages, state, children, onAnswer, i
   // The panel of the list cuts what is outside it: the focus ring of the list is inside (PG-12).
   const { width, color } = euiTheme.focus;
   // The class eui-yScroll removes the outline of a focused element: two "&" win over it.
-  const focusRing = css`
+  const focusRing = /* ui-standard-ignore: IM-2 e: PG-12, the focus ring of the scrolling list; the class eui-yScroll removes the outline */ css`
     &&:focus-visible {
       outline: ${width} solid ${color};
       outline-offset: calc(-1 * ${width});
@@ -298,15 +298,15 @@ export function Chat({ label, inputLabel, messages, state, children, onAnswer, i
   ];
 
   return (
-    <EuiResizableContainer direction="vertical" style={{ blockSize: CHAT_HEIGHT }}>
+    <EuiResizableContainer direction="vertical" style={{ blockSize: CHAT_HEIGHT }} /* ui-standard-ignore: IM-2 a: components/containers/resizable-container/ gives the container a fixed height in style */>
       {(EuiResizablePanel, EuiResizableButton) => (
         <>
           <EuiResizablePanel initialSize={62} minSize="25%" paddingSize="none" scrollable={false}>
             {/* role="log": a screen reader tells a new message. The keyboard scrolls the list. */}
             <div
               ref={scrollRef}
-              className={`eui-yScroll ${focusRing}`}
-              style={{ blockSize: '100%', padding: euiTheme.size.m }}
+              className={`eui-yScroll ${focusRing}`} // ui-standard-ignore: IM-2 e: PG-12, the focus ring of the scrolling list; the class eui-yScroll removes the outline
+              style={{ blockSize: '100%', padding: euiTheme.size.m }} // ui-standard-ignore: IM-2 e: spec #134 Q31, the list scrolls inside its part and keeps its end in view; EuiResizablePanel gives no ref to its scroll area
               tabIndex={0}
               role="log"
               aria-label={label}
@@ -321,7 +321,7 @@ export function Chat({ label, inputLabel, messages, state, children, onAnswer, i
             paddingSize="m"
             color="subdued"
             tabIndex={0}
-            style={inputStyle}
+            style={inputStyle} // ui-standard-ignore: IM-2 e: PT-14, a line of the theme at the upper edge of the input area
           >
             {/* The name needs a role: a screen reader does not read a name of a plain div. */}
             <div role="group" aria-label={inputLabel}>

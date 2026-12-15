@@ -10,6 +10,7 @@
 //     pixels: the user drags the handle or moves it with the arrow keys)
 //   components/display/description-list/ (listItems, type="column", columnWidths, compressed)
 //   components/display/code/ (EuiCode: static inline code in a read-only context)
+//   getting-started/theming/utilities/typography/ (eui-textNoWrap: code on one line, IM-2)
 //   components/display/title/ (EuiTitle with a heading tag), components/display/text/,
 //   components/navigation/buttons/button/ (EuiButtonEmpty with iconType, size="xs" and flush:
 //     the button under the search field)
@@ -70,7 +71,7 @@ export interface SyntaxExample {
 
 /** Code that the end user can copy. It stays on one line (spec #81, review R9). */
 function code(text: string): ReactElement {
-  return <EuiCode style={{ whiteSpace: 'nowrap' }}>{text}</EuiCode>;
+  return <EuiCode className="eui-textNoWrap">{text}</EuiCode>;
 }
 
 const quote = (text: string) => `„${text}“`;

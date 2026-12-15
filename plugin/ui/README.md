@@ -31,8 +31,8 @@ Run these commands in `plugin/ui/`:
 | `npm run build:page` | Runs the type check, then builds the shipped page into `plugin/mcp/beancount_mcp/webui/` ([The shipped page](#the-shipped-page)). |
 
 `tools/check.sh` runs `npm run build` and `npm test` in step 3
-([Tests](../../dev/README.md#tests)). `tools/check_ui_standard.py --all` checks the text of
-`src/**/*.ts` and `src/**/*.tsx`.
+([Tests](../../dev/README.md#tests)). `tools/check_ui_standard.py --all` checks the text and the custom CSS (IM-2)
+of `src/**/*.ts` and `src/**/*.tsx`.
 
 ## Contents
 
@@ -911,7 +911,8 @@ The chat shows a whole message. It does not stream text (D-3).
 2. Start the file with a comment that names the EUI pages and the rules that it applies.
 3. Import only React, `@elastic/eui` and `@elastic/charts`. Do not import an app framework.
 4. Format each value with a function of `src/format.ts`. Do not format inside a component (F-13).
-5. Use only theme tokens for colors, fonts and spacing (AP-15, B-7).
+5. Use only theme tokens for colors, fonts and spacing (AP-15, B-7). Use the props and the
+   utility classes of EUI, not custom CSS (IM-2, CR-16).
 6. Add the EUI tokens that the component renders to `src/i18n.ts`. The tokens are in
    `node_modules/@elastic/eui/i18ntokens.json`.
 7. Add a test next to the file: `<Name>.test.tsx`.

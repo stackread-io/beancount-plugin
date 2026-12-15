@@ -172,16 +172,21 @@ export interface TimeChartProps {
   panel?: boolean;
 }
 
-// The library centers the label of a date line on the line. A shift by half of the width of the
-// label and a small gap puts the label after or before the line.
-const LABEL_SHIFT = {
-  center: undefined,
-  start: { transform: 'translateX(calc(50% + 4px))', whiteSpace: 'nowrap' },
-  end: { transform: 'translateX(calc(-50% - 4px))', whiteSpace: 'nowrap' },
-} as const;
+// The library centers the label of a date line on the line. `markerPosition` of `LineAnnotation`
+// (Elastic Charts 74) sets only the side of the marker (top, bottom, left or right), not its
+// alignment at the line. A shift by half of the width of the label and a gap of the theme puts the
+// label after or before the line, so that the labels of two near lines do not overlap (D-36,
+// `labelAlign`). The label does not wrap (`eui-textNoWrap`).
+function labelShift(align: 'center' | 'start' | 'end', gap: string) {
+  if (align === 'center') return undefined;
+  return { transform: align === 'start' ? `translateX(calc(50% + ${gap}))` : `translateX(calc(-50% - ${gap}))` };
+}
 
-// The label of a year starts at its line and is one line below the month labels (D-12a).
-const YEAR_LABEL_SHIFT = { transform: 'translate(calc(50% + 4px), 2em)', whiteSpace: 'nowrap' } as const;
+// The label of a year starts at its line and is one line below the month labels (D-12a). The
+// gap after the line is the same as for a date line. The label does not wrap (`eui-textNoWrap`).
+function yearLabelShift(gap: string) {
+  return { transform: `translate(calc(50% + ${gap}), 2em)` };
+}
 
 /** The labels of the legend entries: each series and each projected part. */
 export function legendEntries(series: TimeSeries[]): string[] {
@@ -409,7 +414,9 @@ export function TimeChart({
     <>
       {/* D-6a: the bold title at the upper left, the link at the upper right. */}
       <EuiFlexGroup gutterSize="m" alignItems="flexStart" justifyContent="spaceBetween" responsive={false} wrap>
-        <EuiFlexItem style={{ minWidth: '16em' }}>
+        <EuiFlexItem
+          style={{ minWidth: '16em' }} // ui-standard-ignore: IM-2 c: the chart title needs 16em, else it wraps beside the link at 375 px; EuiFlexItem has no minimum width prop
+        >
           <EuiTitle size="xs">
             <Heading id={titleId}>{title}</Heading>
           </EuiTitle>
@@ -434,120 +441,128 @@ export function TimeChart({
         <p id={descriptionId}>{description}</p>
       </EuiScreenReaderOnly>
       <EuiSpacer size="s" />
-      <div style={{ height }}>
-        <Chart key={specKey}>
-          <Settings
-            // D-2: the chart theme of the library for the light and the dark mode. The app loads the
-            // CSS file of the same mode (plugin/ui/README.md).
-            baseTheme={baseTheme}
-            theme={theme}
-            // D-31, D-33: the visible title is the name, the hidden text is the description.
-            ariaLabelledBy={titleId}
-            ariaDescribedBy={descriptionId}
-            ariaUseDefaultSummary={false}
-            // TimeChart draws its own legend under the chart (TimeLegend): it shows the dash and the
-            // texture of each entry, so a projected part differs from its series without color
-            // (CR-4, D-37). The legend of the library shows only a colored dot, and in React
-            // StrictMode it stays at the right side.
-            showLegend={false}
-            // The labels of the time axis in German: "November 2026" (F-9, F-10).
-            locale="de-AT"
-          />
-          {/* F-8, F-10: the date in the tooltip as "18.11.2026" or "November 2026". */}
-          <Tooltip headerFormatter={tooltipHeader} />
-          {bands.map((band, index) => (
-            <RectAnnotation
-              key={`band-${index}`}
-              id={`band-${index}`}
-              // The band goes from the threshold to the top (above) or to the bottom (below) of the
-              // value axis, from its date to the end of the time axis.
-              dataValues={[
-                {
-                  coordinates: {
-                    ...(band.side === 'above' ? { y0: band.threshold } : { y1: band.threshold }),
-                    ...(band.from ? { x0: dayTimestamp(band.from) } : {}),
-                  },
-                  details: band.label,
+      <Chart size={{ height }} key={specKey}>
+        <Settings
+          // D-2: the chart theme of the library for the light and the dark mode. The app loads the
+          // CSS file of the same mode (plugin/ui/README.md).
+          baseTheme={baseTheme}
+          theme={theme}
+          // D-31, D-33: the visible title is the name, the hidden text is the description.
+          ariaLabelledBy={titleId}
+          ariaDescribedBy={descriptionId}
+          ariaUseDefaultSummary={false}
+          // TimeChart draws its own legend under the chart (TimeLegend): it shows the dash and the
+          // texture of each entry, so a projected part differs from its series without color
+          // (CR-4, D-37). The legend of the library shows only a colored dot, and in React
+          // StrictMode it stays at the right side.
+          showLegend={false}
+          // The labels of the time axis in German: "November 2026" (F-9, F-10).
+          locale="de-AT"
+        />
+        {/* F-8, F-10: the date in the tooltip as "18.11.2026" or "November 2026". */}
+        <Tooltip headerFormatter={tooltipHeader} />
+        {bands.map((band, index) => (
+          <RectAnnotation
+            key={`band-${index}`}
+            id={`band-${index}`}
+            // The band goes from the threshold to the top (above) or to the bottom (below) of the
+            // value axis, from its date to the end of the time axis.
+            dataValues={[
+              {
+                coordinates: {
+                  ...(band.side === 'above' ? { y0: band.threshold } : { y1: band.threshold }),
+                  ...(band.from ? { x0: dayTimestamp(band.from) } : {}),
                 },
-              ]}
-            />
-          ))}
-          {referenceLines.map((line, index) => (
-            <LineAnnotation
-              key={`reference-${index}`}
-              id={`reference-${index}`}
-              domainType={line.axis === 'value' ? AnnotationDomainType.YDomain : AnnotationDomainType.XDomain}
-              dataValues={[
-                { dataValue: line.axis === 'value' ? line.value : dayTimestamp(line.date), details: line.label },
-              ]}
-              style={{ line: { stroke: euiTheme.colors.darkShade, strokeWidth: 1, opacity: 1 } }}
-              // The library draws a label only with a marker, so the label is the marker.
-              marker={
-                <EuiText size="xs" style={line.axis === 'time' ? LABEL_SHIFT[line.labelAlign ?? 'center'] : undefined}>
-                  <span>{line.label}</span>
-                </EuiText>
-              }
-              markerPosition={line.axis === 'value' ? Position.Right : Position.Top}
-            />
-          ))}
-          {markers.map((marker, index) => (
-            <LineAnnotation
-              key={`marker-${index}`}
-              id={`marker-${index}`}
-              domainType={AnnotationDomainType.XDomain}
-              dataValues={[{ dataValue: dayTimestamp(marker.date), details: marker.label }]}
-              marker={<EuiIcon type={marker.icon ?? 'flag'} aria-hidden />}
-              markerBody={
-                <EuiText size="xs">
-                  <span>{marker.count ?? marker.label}</span>
-                </EuiText>
-              }
-              markerPosition={Position.Top}
-            />
-          ))}
-          {years.map((mark) => (
-            // D-12, D-12a: the second level of a month axis. A darker line at the first month of
-            // each year, and the year under the month labels, at the right side of its line.
-            <LineAnnotation
-              key={`year-${mark.year}`}
-              id={`year-${mark.year}`}
-              domainType={AnnotationDomainType.XDomain}
-              dataValues={[{ dataValue: dayTimestamp(mark.date), details: String(mark.year) }]}
-              style={{ line: { stroke: euiTheme.colors.mediumShade, strokeWidth: 1, opacity: 1 } }}
-              marker={
-                <EuiText size="xs" style={{ ...YEAR_LABEL_SHIFT, color: euiTheme.colors.textParagraph }} data-test-subj="timeChartYear">
-                  <span>{mark.year}</span>
-                </EuiText>
-              }
-              markerPosition={Position.Bottom}
-            />
-          ))}
-          {unit === 'day' ? (
-            // D-12, D-12a: two levels on the time axis, the days and under them the month.
-            <Axis id="time" position={Position.Bottom} timeAxisLayerCount={2} gridLine={{ visible: true }} />
-          ) : (
-            // F-9: the short month names "Jän.", "März" through format.ts. The library ignores a
-            // tick format on an axis with two levels (its default), so this axis has one level.
-            // One calendar year: the title tells the year (D-7, D-14). More than one year: the
-            // year marks below are the second level (D-12).
-            <Axis
-              id="time"
-              position={Position.Bottom}
-              timeAxisLayerCount={0}
-              gridLine={{ visible: true }}
-              tickFormat={(value: number) => formatShortMonth(isoDate(value))}
-            />
-          )}
-          <Axis
-            id="value"
-            position={Position.Left}
-            tickFormat={valueFormat}
-            gridLine={{ visible: true }}
-            domain={valueDomain}
+                details: band.label,
+              },
+            ]}
           />
-          {seriesElements}
-        </Chart>
-      </div>
+        ))}
+        {referenceLines.map((line, index) => (
+          <LineAnnotation
+            key={`reference-${index}`}
+            id={`reference-${index}`}
+            domainType={line.axis === 'value' ? AnnotationDomainType.YDomain : AnnotationDomainType.XDomain}
+            dataValues={[
+              { dataValue: line.axis === 'value' ? line.value : dayTimestamp(line.date), details: line.label },
+            ]}
+            style={{ line: { stroke: euiTheme.colors.darkShade, strokeWidth: 1, opacity: 1 } }}
+            // The library draws a label only with a marker, so the label is the marker.
+            marker={
+              <EuiText
+                size="xs"
+                className={line.axis === 'time' && (line.labelAlign ?? 'center') !== 'center' ? 'eui-textNoWrap' : undefined}
+                style={line.axis === 'time' ? labelShift(line.labelAlign ?? 'center', euiTheme.size.xs) : undefined} // ui-standard-ignore: IM-2 e: D-36 and labelAlign put the label of a date line after or before the line, so that near labels do not overlap; LineAnnotation has no prop for it
+              >
+                <span>{line.label}</span>
+              </EuiText>
+            }
+            markerPosition={line.axis === 'value' ? Position.Right : Position.Top}
+          />
+        ))}
+        {markers.map((marker, index) => (
+          <LineAnnotation
+            key={`marker-${index}`}
+            id={`marker-${index}`}
+            domainType={AnnotationDomainType.XDomain}
+            dataValues={[{ dataValue: dayTimestamp(marker.date), details: marker.label }]}
+            marker={<EuiIcon type={marker.icon ?? 'flag'} aria-hidden />}
+            markerBody={
+              <EuiText size="xs">
+                <span>{marker.count ?? marker.label}</span>
+              </EuiText>
+            }
+            markerPosition={Position.Top}
+          />
+        ))}
+        {years.map((mark) => (
+          // D-12, D-12a: the second level of a month axis. A darker line at the first month of
+          // each year, and the year under the month labels, at the right side of its line.
+          <LineAnnotation
+            key={`year-${mark.year}`}
+            id={`year-${mark.year}`}
+            domainType={AnnotationDomainType.XDomain}
+            dataValues={[{ dataValue: dayTimestamp(mark.date), details: String(mark.year) }]}
+            style={{ line: { stroke: euiTheme.colors.mediumShade, strokeWidth: 1, opacity: 1 } }}
+            marker={
+              <EuiText
+                size="xs"
+                color={euiTheme.colors.textParagraph}
+                className="eui-textNoWrap"
+                style={yearLabelShift(euiTheme.size.xs)} // ui-standard-ignore: IM-2 e: D-12a puts the year after its line and below the month labels; LineAnnotation has no prop for it
+                data-test-subj="timeChartYear"
+              >
+                <span>{mark.year}</span>
+              </EuiText>
+            }
+            markerPosition={Position.Bottom}
+          />
+        ))}
+        {unit === 'day' ? (
+          // D-12, D-12a: two levels on the time axis, the days and under them the month.
+          <Axis id="time" position={Position.Bottom} timeAxisLayerCount={2} gridLine={{ visible: true }} />
+        ) : (
+          // F-9: the short month names "Jän.", "März" through format.ts. The library ignores a
+          // tick format on an axis with two levels (its default), so this axis has one level.
+          // One calendar year: the title tells the year (D-7, D-14). More than one year: the
+          // year marks below are the second level (D-12).
+          <Axis
+            id="time"
+            position={Position.Bottom}
+            timeAxisLayerCount={0}
+            gridLine={{ visible: true }}
+            tickFormat={(value: number) => formatShortMonth(isoDate(value))}
+          />
+        )}
+        <Axis
+          id="value"
+          position={Position.Left}
+          tickFormat={valueFormat}
+          gridLine={{ visible: true }}
+          domain={valueDomain}
+        />
+        {seriesElements}
+      </Chart>
       {showLegend && <TimeLegend entries={legendItems} />}
       <Notes explanation={explanation} bands={bands} markers={markers} />
     </>
@@ -573,9 +588,9 @@ function TimeLegend({ entries }: { entries: LegendItem[] }) {
       <EuiFlexGroup gutterSize="m" responsive={false} wrap component="ul" aria-label="Legende">
         {entries.map((entry, index) => (
           <EuiFlexItem key={index} grow={false} component="li">
-            <EuiText size="xs">
-              <span>
-                <svg width="16" height="10" aria-hidden="true" style={{ marginRight: 4, verticalAlign: 'middle' }}>
+            <EuiFlexGroup gutterSize="xs" alignItems="center" responsive={false}>
+              <EuiFlexItem grow={false}>
+                <svg width="16" height="10" aria-hidden="true">
                   {entry.shape === 'line' ? (
                     <line
                       x1="0"
@@ -606,9 +621,13 @@ function TimeLegend({ entries }: { entries: LegendItem[] }) {
                     <rect width="16" height="10" fill={entry.color} />
                   )}
                 </svg>
-                {entry.label}
-              </span>
-            </EuiText>
+              </EuiFlexItem>
+              <EuiFlexItem grow={false}>
+                <EuiText size="xs">
+                  <span>{entry.label}</span>
+                </EuiText>
+              </EuiFlexItem>
+            </EuiFlexGroup>
           </EuiFlexItem>
         ))}
       </EuiFlexGroup>
