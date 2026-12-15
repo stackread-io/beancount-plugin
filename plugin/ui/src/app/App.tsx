@@ -7,19 +7,22 @@
 // without a page shows "Seite nicht gefunden" with one action of verb and noun), V-13 (tell the
 // real cause), V-11 (the title of a page is its menu label, spec #131, R5), ST-1 and CR-10 (a
 // link of the menu whose page a later spec builds shows the empty state of PlannedPage), E-16 (one
-// error banner at the top of the page).
+// error banner at the top of the page), spec #134, Q18 and PT-11 (each draft of a plan is a link
+// of the side menu, and the link of the open draft is the current link).
 // The app follows location.hash, so a reload shows the same page.
 // The pages read the book through the data layer (ADR 0011, layer L5): `source` is the HTTP
 // source in the shipped page (src/main.tsx) and the demo source in `npm run dev` and in the tests.
-import { useEffect, useState, type ComponentType } from 'react';
+import { useEffect, useMemo, useState, type ComponentType } from 'react';
 import { EuiButton, EuiPageTemplate } from '@elastic/eui';
-import { BookDataProvider } from '../data/BookData';
+import { BookDataProvider, useWorkingData } from '../data/BookData';
+import { AppToastProvider } from './AppToast';
 import type { DataSource } from '../data/DataSource';
 import { demoSource } from '../data/demoSource';
 import { OverviewPage } from '../budget/OverviewPage';
 import { OVERVIEW_HASH, OVERVIEW_TITLE } from '../budget/overview';
 import { AppFrame } from '../frame/AppFrame';
-import { menuLinks, type MenuLink } from '../frame/menu';
+import { menuLinks, type MenuConfig, type MenuLink } from '../frame/menu';
+import { DRAFTS_KEY, isPlanPath, loadDrafts, menuWithDrafts, PLAN_HASH, PlanPages } from '../plan/PlanPages';
 import { REPORT_HASH, ReportPage } from '../report/ReportPage';
 import { BUCHUNGEN_HASH, BuchungenPage } from './BuchungenPage';
 import { ConnectionBanner } from './ConnectionBanner';
@@ -42,6 +45,8 @@ const appPages: Record<string, ComponentType<{ subPath?: string }>> = {
   [REPORT_HASH]: ReportPage,
   [BUCHUNGEN_HASH]: BuchungenPage,
   '#regeln': RegelnPage,
+  // "Neuer Plan", the page of each draft and "Aktiver Plan" (spec #134).
+  [PLAN_HASH]: PlanPages,
 };
 
 // The page of a full address under a section of the menu, for example "#budget/uebersicht". Such
@@ -85,11 +90,15 @@ export interface ResolvedHash {
  * - A planned page has only its own hash: "#budget/prognose" → "Prognose", also with a query.
  *   It has no page below it: "#budget/prognose/2027" → none (PG-15).
  * - Each other hash has no link, also under a section: "#budget/xyz" → none (PG-15).
+ * - The section "Plan" has one page for each link: "#plan/entwurf/<id>" has the link of its draft
+ *   in `menu`. Without that link, the page tells that the draft does not exist. "#plan/xyz" → none.
+ *
+ * `menu` is the side menu with the links of the drafts. The default has no draft.
  */
-export function resolveHash(hash: string): ResolvedHash {
+export function resolveHash(hash: string, menu: MenuConfig = appMenu): ResolvedHash {
   const { page, subPath } = splitHash(hash);
   const [path] = hash.split('?');
-  const links = menuLinks(appMenu);
+  const links = menuLinks(menu);
   const sectionLink = Object.hasOwn(sectionPages, path) ? links.find((item) => item.hash === path) : undefined;
   if (sectionLink) {
     const query = hash.slice(path.length);
@@ -98,6 +107,9 @@ export function resolveHash(hash: string): ResolvedHash {
   const planned = Object.hasOwn(plannedPages, path) ? plannedPages[path] : undefined;
   const plannedLink = planned ? links.find((item) => item.hash === path) : undefined;
   if (planned && plannedLink) return { link: plannedLink, page, subPath, hasPage: false, planned };
+  if (page === PLAN_HASH) {
+    return { link: links.find((item) => item.hash === path), page, subPath, hasPage: isPlanPath(subPath) };
+  }
   const hasPage = Object.hasOwn(appPages, page);
   const link = hasPage
     ? (links.find((item) => path === item.hash || path.startsWith(`${item.hash}/`)) ??
@@ -131,6 +143,26 @@ export interface AppProps {
   onNewBuild?: () => void;
 }
 
+/** The frame with the page of the hash. It reads the drafts for the side menu (spec #134, Q18). */
+function Pages({ hash }: { hash: string }) {
+  const drafts = useWorkingData(DRAFTS_KEY, loadDrafts, { inFrame: true });
+  const menu = useMemo(() => menuWithDrafts(appMenu, drafts.status === 'ready' ? drafts.data : []), [drafts]);
+  const { link, page, subPath, hasPage, planned } = resolveHash(hash, menu);
+  const Page = hasPage ? (sectionPages[page] ?? appPages[page]) : undefined;
+
+  return (
+    <AppFrame menu={menu} currentHash={link?.hash ?? ''} homeHash={APP_HOME} bookName={BOOK_NAME} banner={<ConnectionBanner />}>
+      {Page ? (
+        <Page subPath={subPath} />
+      ) : planned && link ? (
+        <PlannedPage name={link.label} page={planned} />
+      ) : (
+        <NotFoundPage />
+      )}
+    </AppFrame>
+  );
+}
+
 export function App({ source = demoSource, onNewBuild }: AppProps) {
   const [hash, setHash] = useState(currentHash);
 
@@ -140,26 +172,12 @@ export function App({ source = demoSource, onNewBuild }: AppProps) {
     return () => window.removeEventListener('hashchange', onHashChange);
   }, []);
 
-  const { link, page, subPath, hasPage, planned } = resolveHash(hash);
-  const Page = hasPage ? (sectionPages[page] ?? appPages[page]) : undefined;
-
   return (
     <BookDataProvider source={source} onNewBuild={onNewBuild}>
-      <AppFrame
-        menu={appMenu}
-        currentHash={link?.hash ?? ''}
-        homeHash={APP_HOME}
-        bookName={BOOK_NAME}
-        banner={<ConnectionBanner />}
-      >
-        {Page ? (
-          <Page subPath={subPath} />
-        ) : planned && link ? (
-          <PlannedPage name={link.label} page={planned} />
-        ) : (
-          <NotFoundPage />
-        )}
-      </AppFrame>
+      {/* One toast list for the app: a toast stays when a write opens a different page (ST-6). */}
+      <AppToastProvider>
+        <Pages hash={hash} />
+      </AppToastProvider>
     </BookDataProvider>
   );
 }

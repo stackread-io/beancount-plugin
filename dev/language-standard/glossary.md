@@ -47,6 +47,9 @@ Its heading is the German name of the target group.
 | Note on a transaction or a difference (`narration`, metadata) | Notiz | Kommentar | Anmerkung |
 | Kinds of a rule: the rule matches the IBAN, the payee or the note (`narration`) | IBAN, Empfänger, Notiz | IBAN, Lieferant, Kommentar | IBAN, Lieferant, Anmerkung |
 | Way to a goal: steps and amounts over more than one period | Plan | Plan | Zielplan |
+| Way to a goal that is not approved yet. It is in the working state, not in the book | Entwurf | Entwurf | Entwurf |
+| Message of the end user on a draft that Claude has not answered yet (a task for Claude) | Aufgabe | Aufgabe | Aufgabe |
+| Approval of a draft: the way to a goal becomes the budget of the book | Freigabe | Freigabe | Freigabe |
 | List of all transactions in the order of their dates | Journal | Journal | Journal |
 | List of all accounts of the book (`open`) | Kontenplan | Kontenplan | Kontenplan |
 | Dated events of the book that are not transactions (`event`) | Ereignisse | Ereignisse | Ereignisse |

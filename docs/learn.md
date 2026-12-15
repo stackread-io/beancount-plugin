@@ -161,6 +161,8 @@ proposal: this is the **preview**. Only after you agree does the plugin write th
   each payee one time. After you agree, the plugin writes all rows as one change.
 - For a receipt, the plugin makes the proposed entry. A value that Claude is not sure of is
   **flagged**, not filled in. Claude asks you about it.
+- For the interest rate and the minimum payment of a debt, the plugin shows the account entry
+  before and after the change. See [`set_debt_data`](reference/mcp-tools.md#set_debt_data).
 
 A transaction that you must still check has the flag `!` in place of `*`.
 [The page in the browser](#the-page-in-the-browser) shows it as "Offen" in its list "Journal".
@@ -284,6 +286,10 @@ You want to know which files the plugin writes, and where, for example for a bac
 | The book (a folder of `.beancount` files with its history) | Default: `~/.beancount/main`. On Windows: `C:\Users\<you>\.beancount\main`. You can select a different folder: see the guide [Use a different folder for the book](guides/use-a-different-directory.md). |
 | Excel workbooks of [`/beancount:report excel`](reference/commands/report.md) | `<book>/reports/`. The history does not save these files (`*.xlsx`). |
 | Statements and import proposals before the import | `<book>/.git/beancount-imports/`. The history does not save these files. |
+| The approved plan (the budget) | `<book>/plan.beancount`. The history saves this file. See [`approve_plan`](reference/mcp-tools.md#approve_plan). |
+| Drafts of a plan | `<book>/.plugin/plans/`, one file for each draft. The history does not save these files. |
+| A copy of each approved proposal, for the chart of the page "Aktiver Plan" | `<book>/.plugin/approved/`, one file for each approval. The history does not save these files. |
+| Tasks for Claude: the messages that you wrote on a draft | `<book>/.plugin/tasks/`, one file for each task. The history does not save these files. |
 | A Testbuch | Default: `~/.beancount/demo-<target group>`, for example `~/.beancount/demo-small-business`. See the guide [Try the plugin with a Testbuch](guides/try-the-plugin-with-a-testbuch.md). |
 | The saved folder of the book | `~/.beancount/config.json` |
 | Receipt photos and PDF files | `~/.beancount/receipts/`. These files are outside the book. Thus, they do not make the history large. |
@@ -316,15 +322,20 @@ side by side. The page opens with "Übersicht": your categories by group, each w
 spent amount and the remaining amount of the running year. Without a budget, it shows only the
 spent amount. Select the period next to the title to show other months, for example "Letztes
 Jahr". If your last booking is older than today, a note at the top tells how many days ago it was.
-Then import a bank statement in the chat. The page also has the report
-"Jahresbericht", the list of transactions "Journal" and the list "Regeln". Each other link of its
-menu shows "… ist noch nicht verfügbar": a later version of the plugin adds that page.
+Then import a bank statement in the chat. The page also has the report "Jahresbericht", the list
+of transactions "Journal", the list "Regeln" and, in the section "Plan", the page "Neuer Plan",
+one page for each draft of a plan and the page "Aktiver Plan". Each other link of its menu shows
+"… ist noch nicht verfügbar": a later version of the plugin adds that page.
 
 Type [`/beancount:report`](reference/commands/report.md) in the chat. The browser opens the page
 with your book. When you change the book in the chat, the page shows the change after some
 seconds.
 
-The page only reads the book. Each change of the book goes through the chat. The page comes from
+The page reads the book. It changes the book in 2 cases only: you approve a draft of a plan, or
+you take an approval back. Each other change of the book goes through the chat. On
+"Neuer Plan" and on a draft of a plan, you can write a message for Claude: the message is not in
+the book, and Claude answers it after you send a prepared message in the chat
+([`/beancount:inbox`](reference/commands/inbox.md)). The page comes from
 the plugin on your computer. Only your computer can open it, and it works while the Claude
 desktop app runs.
 

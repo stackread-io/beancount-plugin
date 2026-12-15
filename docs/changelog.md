@@ -50,6 +50,42 @@ The changes of the plugin that you can see, for each release. The newest release
   them. See [The page in the browser](learn.md#the-page-in-the-browser).
 - A note on the page "Übersicht" when your last booking is older than today: it tells how many
   days ago it was. See [The page in the browser](learn.md#the-page-in-the-browser).
+- Write a goal for a plan in the page "Haushaltsbuch": "Neuer Plan" has a field for the goal
+  and example goals. On a draft, answer a question of Claude with a button or in your own
+  words. "Chat öffnen" opens the Claude desktop app with the message that starts Claude. See
+  [Write the goal in the app](guides/create-a-plan-to-pay-off-debts.md#write-the-goal-in-the-app).
+- Approve a draft of a plan in the page "Haushaltsbuch" with **Plan freigeben**. The page
+  "Aktiver Plan" shows the approved plan with its chart and tables, and takes the approval back
+  with **Freigabe rückgängig machen**. **Entwurf löschen** deletes a draft after a question. See
+  [Approve the plan in the app](guides/create-a-plan-to-pay-off-debts.md#approve-the-plan-in-the-app).
+- The page "Haushaltsbuch" shows each draft of a plan with its chat: your messages, the
+  questions and the answers of Claude, and the state of the draft. The menu has one link for
+  each draft in the section "Plan". See
+  [The page in the browser](learn.md#the-page-in-the-browser).
+- The book keeps the interest rate and the minimum payment of a debt. Claude reads them with
+  [`list_debts`](reference/mcp-tools.md#list_debts) and writes them, after a preview, with
+  [`set_debt_data`](reference/mcp-tools.md#set_debt_data).
+- Drafts of a plan: Claude can store a proposal for a plan as a draft, list the drafts and
+  delete one. A draft does not change the book. See
+  [`save_plan_proposal`](reference/mcp-tools.md#save_plan_proposal).
+- A plan to pay off your debts by a month: Claude calculates the payment, the interest and
+  the balance of each debt for each month with a tested tool. If the month is not reachable,
+  the tool gives the earliest month and the plan for it. See
+  [`plan_debt_payoff`](reference/mcp-tools.md#plan_debt_payoff).
+- The command [`/beancount:inbox`](reference/commands/inbox.md): Claude runs the messages that
+  you wrote for it on a draft of a plan, and stores a question or a proposal on the draft.
+- Approval of a plan: Claude can approve a draft after a preview. The plan is then the budget of
+  the book from the next month. You can undo the approval. See
+  [`approve_plan`](reference/mcp-tools.md#approve_plan) and
+  [`active_plan`](reference/mcp-tools.md#active_plan).
+- A guided plan to pay off debts: tell Claude a goal such as "Ich will in 2 Jahren schuldenfrei
+  sein". Claude asks you which debts, by which month and where extra money can come from, and
+  stores a proposal as a draft. See
+  [Create a plan to pay off debts](guides/create-a-plan-to-pay-off-debts.md).
+- The page "Haushaltsbuch" shows the proposal of a draft below its chat: the month of the goal,
+  a chart of each debt for each month of the plan, and 3 tabs with your numbers of today next to
+  the proposal. If the goal is not reachable, a message names the month that you wanted and the
+  earliest month. See [The page in the browser](learn.md#the-page-in-the-browser).
 
 ### Changed
 

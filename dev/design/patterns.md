@@ -25,12 +25,16 @@ The workflow that uses this catalog: `.claude/skills/feature-design/SKILL.md`.
 | PT-11 | App frame | The frame of each page: one header, side menu with sections | `plugin/ui/src/frame/AppFrame.tsx` | REF-E8, REF-E9 |
 | PT-12 | Time chart | Each chart over time: amounts per month against a budget, a balance with a forecast, a value and its average | `plugin/ui/src/chart/TimeChart.tsx` | REF-E5 |
 | PT-13 | Year grid | A grid of categories × the months of one year: booked amounts, budget and differences, with sums | `plugin/ui/src/grid/MonthGrid.tsx` | — |
-| PT-16 | Grouped table for a period | An overview page of a period of whole months: the categories by group with the budget, the booked amount and the remaining amount, with a chart and a search | `plugin/ui/src/budget/GroupedPeriodTable.tsx` | REF-A8, REF-Y8, REF-E10 |
+| PT-14 | Chat with Claude in a page | A task that the end user gives Claude in own words, with the result in the page: a plan for a goal | `plugin/ui/src/chat/Chat.tsx`, `plugin/ui/src/plan/PlanPages.tsx` | REF-E10, REF-U1 to REF-U5 |
+| PT-16 | Grouped table for a period | An overview page of a period of whole months: the categories by group with the budget, the booked amount and the remaining amount, with a chart and a search | `plugin/ui/src/budget/GroupedPeriodTable.tsx` | REF-A9, REF-Y8, REF-E12 |
 
 PT-7 to PT-13 are reusable components in the package [`plugin/ui/`](../../plugin/ui/README.md)
 (spec #41, [ADR 0005](../adr/0005-eui-component-library.md); PT-12 and PT-13: spec #73,
 [ADR 0007](../adr/0007-report-in-plugin-ui.md)). PT-7 to PT-13 are built. The lists of PT-2, PT-4,
-PT-5 and PT-6 use PT-10.
+PT-5 and PT-6 use PT-10. PT-14 is built in parts: spec #134 builds it
+([ADR 0013](../adr/0013-plan-from-a-chat-with-claude.md)). Its chat component, the read part of
+its pages, the input of the chat (the goal, an answer, a message and the hand-over to Claude) and
+the results below the chat are built.
 The table, the page and the period control of PT-16 are built. The tickets #204 to #207 of spec
 #132 build its search, its chart and its forecast mode
 ([ADR 0014](../adr/0014-budget-pages-grouped-period-table-and-forecast.md)).
@@ -278,7 +282,13 @@ panel header, the axes, the legend and the accessible text are the same in each 
   plan is a dark neutral dashed line. Bands above or below a threshold, from a date. Reference
   lines at a value or at a date with a label ("0 €", "Jahreswechsel"). Markers with an icon, a
   label and an optional count as text ("8 Kategorien", A-10). The time unit is a day (two levels on
-  the time axis, D-12) or a month ("Jän.", F-9).
+  the time axis, D-12) or a month ("Jän.", F-9). A month axis that covers more than one
+  calendar year has the year as its second level: a darker line at the first month of each
+  year, and the year under the month labels (D-12, D-12a). The first level keeps the short month
+  names of F-9. A first year with fewer than 3 months on the axis gets no year label: at a small
+  width, its label touches the label of the next year (D-15). The title names the first month
+  with its year (D-7), so the axis keeps its context. Each series has its own hue with a contrast of 3:1 on the panel in each display
+  mode (PG-12, D-20), 5 series at maximum (BU-1).
 - **Base:** `TimeChart` in `plugin/ui/src/chart/`. Use it as
   [`plugin/ui/README.md`](../../plugin/ui/README.md#use-timechart) tells. Model: the four chart
   panels of REF-E5 (`research.md` of the run `2026-12-11-report-rebuild`, section "Model of
@@ -322,6 +332,62 @@ shows all rows on one page: pagination cuts the groups apart (PG-13, an exceptio
   the button group offer? Which year columns? Which value does a future month show? When is a
   month over the budget?
 
+## PT-14: Chat with Claude in a page
+
+A page where the end user gives Claude a task in own words and gets a result that the page shows.
+The page has no model. Each message is a task that Claude runs in the Claude desktop app
+([ADR 0013](../adr/0013-plan-from-a-chat-with-claude.md)).
+
+- **Structure:** from top to bottom:
+  1. Page header: the title, a status badge with the state of the draft, the actions (PG-1). The
+     action that applies the result is the one primary action (BU-4).
+  2. A warning callout directly under the page header, if the result needs attention (E-20).
+  3. Panel "Chat mit Claude" at the top of the page, not in a flyout (B-3). The panel is an
+     `EuiResizableContainer` with `direction="vertical"` and a fixed height. It has two parts
+     and a handle between them:
+     - The messages: an `EuiCommentList` with its own scroll. It shows its end after each
+       message. The names are "Du" and "Claude" (V-1).
+     - The input: a subdued area with a line at its upper edge. It has a field with a label, the
+       limit of the content (V-18) and the send action as a text button with a verb and a noun
+       (CR-2). No icon button. When a result exists, the send button has no fill: the action
+       that applies the result is the primary button in view (S-9).
+
+     The fixed height of the panel is a size. No token of the theme fits it: record the value
+     in the plan.
+  4. The results below the chat, and only when a result exists: facts, a chart (PT-12), tables
+     in tabs (PG-3, PT-13). A draft without a result shows an empty state there (ST-1).
+- **Start state:** the page shows only the page header and the panel. The panel has one
+  sentence, a combo box with examples, the text area and the first button. A selected example
+  goes into the text area, and the end user can change it. No chart and no table: these come
+  from a calculation of Claude (P-2).
+- **States of a draft:** each state is a badge with a text (PG-11) at the level of HS-11.
+
+  | State | Meaning | Shows in the chat |
+  | --- | --- | --- |
+  | "Wartet auf Claude" | The task is stored. Claude did not take it yet. | The box "Claude antwortet in der Claude-App" with "Chat öffnen" and "Nachricht kopieren" |
+  | "Claude antwortet" | Claude runs the task. | An `EuiLoadingSpinner` and "Claude antwortet…". One comment is a small area, so a spinner replaces the progress bar of ST-5 (ST-4, L-8) |
+  | "Claude fragt" | Claude stored a question. | The question with numbered answers and one button for each answer (V-16, V-17) |
+  | "Vorschlag liegt vor" | Claude stored a result. | The answer text. The results show below the chat. |
+
+- **Hand-over to Claude:** the page cannot start Claude. While a task waits, the chat tells this
+  and gives two actions: "Chat öffnen" (the link `claude://claude.ai/new?q=<prompt>`, REF-M3) and
+  "Nachricht kopieren" (the fallback).
+- **Messages:** the page shows a whole message when it is stored. No streaming of text and no
+  animation that types a text (D-3).
+- **Base:** `Chat.tsx` in `plugin/ui/src/chat/` (`ChatPanel`, `Chat`, `ChatStateBadge`, on
+  `EuiCommentList` and `EuiResizableContainer`), `PlanPages.tsx` in `plugin/ui/src/plan/` (the
+  page "Neuer Plan" and the page of a draft) and `PlanChat.tsx` next to it (the input of each
+  state). See [Use Chat](../../plugin/ui/README.md#use-chat). Spec #134 builds the results and
+  the approval. EUI has no chat component (REF-E10). Do not copy the prototype (`plugin/ui/src/plan/`
+  on the branch `proto/2026-12-13-plan-with-claude`).
+- **Rules:** `pages` (B-3, PG-1, PG-3, PG-11, PG-12, S-9), `charts` (D-3, and the rules of PT-12), `flows` (ST-1, ST-4 to ST-6, FL-1,
+  FL-6), `status` (HS-9, HS-11), `prevention` (P-2, P-3), `implementation` (CR-15, IM-1:
+  `EuiCommentList`, `EuiResizableContainer`, `EuiComboBox`, `EuiTextArea`, `EuiLoadingSpinner`,
+  `EuiDescriptionList`), `text` (CR-2, V-1, V-16 to V-18, L-8), `help` (H-16 to H-18, H-20b),
+  `messages` (E-12 to E-14, E-20), `numbers`, `glossary`.
+- **Typical decisions:** Which task does Claude do, and which tool calculates and checks the
+  result (PT-0)? Which examples does the combo box offer? Which results show below the chat?
+  Which action applies the result, and how does the end user undo it (FL-1)?
 ## PT-16: Grouped table for a period
 
 An overview page for a period of whole months. It shows one row for each category, grouped by
@@ -367,7 +433,7 @@ state up to the last booked day, and a forecast that adds the amounts of the act
   has the status "Ohne Budget". Income rows have no status. No mark uses color alone (CR-4, A-10).
 - **Base:** `plugin/ui/src/budget/`:
   - `GroupedPeriodTable.tsx`: the table with group rows that collapse, on a custom `EuiTable`, on
-    the model of `MonthGrid` (PT-13). EUI has no table with row grouping (REF-E10). Use it as
+    the model of `MonthGrid` (PT-13). EUI has no table with row grouping (REF-E12). Use it as
     [`plugin/ui/README.md`](../../plugin/ui/README.md#use-groupedperiodtable) tells.
   - `model.ts`: the rows and the sums of a period of whole months across the books (PT-0).
   - `overview.ts`: the UI texts and the two table configurations of the page.
@@ -409,3 +475,4 @@ fixed list. Classify each request on its own (`classify.md`).
 | "Erstelle eine Funktion, die regelmäßig Daten prüft" | K1 or K2 | PT-0, PT-6, PT-4 | Who starts the checks, and where does the result appear? |
 | "Erstelle eine Übersicht eines Kontos" | K3, or K2 as a tab of the report | PT-1, PT-4 | Is the primary goal the balance, the upcoming payments or the spending? |
 | "Füge eine Seite für die Kategorisierungsregeln hinzu" | K3 | PT-5, PT-2 | Does the end user edit rules, or only check the proposals of the rules? |
+| "Erstelle eine Seite, auf der Claude einen Plan für ein Ziel vorschlägt" | K3 | PT-14, PT-0, PT-12 | Which tool calculates the result, and which action applies it? |
