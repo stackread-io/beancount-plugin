@@ -202,7 +202,7 @@ filters, statuses and actions.
   A list without any item is a fully empty page: `ListPage` shows only
   `EuiPageTemplate.EmptyPrompt` with the empty state of the first use, without the page header
   and its buttons (ST-3, PG-1, spec #136 R9). An optional callout for the whole list stands
-  between the page header and the list (E-13), for example "Aus den Buchungen erkannt".
+  between the page header and the list (spec #136 Q9), for example "Aus den Buchungen erkannt".
 
   A tab of a page uses `ListTable` without the page header.
 - **Optional parts:** each list can add a trend column (the column type `sparkline`), a change

@@ -11,7 +11,7 @@
 import { accountLabels } from '../account';
 import type { ScheduleList } from '../data/DataSource';
 import type { ListConfig, StatusValue } from '../list/types';
-import { upcomingPayments, type PaymentStatus } from '../report/forecast';
+import { daysIn, upcomingPayments, type PaymentStatus } from '../report/forecast';
 import { PAYMENT_STATUS_VALUES } from '../report/paymentStatus';
 import type { Book, Schedule } from '../report/types';
 
@@ -59,8 +59,7 @@ const pad = (n: number): string => String(n).padStart(2, '0');
 /** The first date of a single payment: the first of its months, day 31 gives the last day of a shorter month. */
 function firstDate(schedule: Schedule & { year: number }): string {
   const month = Math.min(...schedule.months);
-  const days = new Date(Date.UTC(schedule.year, month, 0)).getUTCDate();
-  return `${schedule.year}-${pad(month)}-${pad(Math.min(schedule.day, days))}`;
+  return `${schedule.year}-${pad(month)}-${pad(Math.min(schedule.day, daysIn(schedule.year, month)))}`;
 }
 
 /**
@@ -90,8 +89,10 @@ function forecastBook(list: ScheduleList, schedules: Schedule[]): Book {
 /**
  * The row of each schedule. The next payment is the oldest overdue payment, else the first payment
  * from the last booked day on: a payment that is already booked shows "Bezahlt". A single payment
- * without such a payment is over: no date, the status "Beendet". A single payment after the horizon
- * of the forecast is planned on its first date.
+ * without such a payment is over: no date, the status "Beendet". `upcomingPayments` starts on the
+ * first day of the running month, so a single payment of an earlier month of this year is also
+ * "Beendet", booked or not. A single payment after the horizon of the forecast is planned on its
+ * first date.
  */
 export function scheduleRows(list: ScheduleList): ScheduleRow[] {
   const schedules: Schedule[] = list.schedules.map(({ year, source: _source, ...schedule }) =>

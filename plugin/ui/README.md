@@ -414,7 +414,7 @@ component. Examples: `src/demo/buchungen.ts` and `src/demo/regeln.ts`.
 5. Put `ListPage` into `AppFrame`. Inside a tab, use `ListTable`. A list without items is a
    fully empty page: `ListPage` shows only `EuiPageTemplate.EmptyPrompt` with the texts of
    `firstUse`, without the page header (ST-3, PG-1, spec #136 R9). A callout for the whole list
-   goes into the prop `callout`: it stands between the page header and the list (E-13).
+   goes into the prop `callout`: it stands between the page header and the list (spec #136 Q9).
 6. For details of a row, set `linkField` and see [Use DetailFlyout](#use-detailflyout).
 7. Do not set the number of rows. `ListTable` shows 25 rows and saves the choice of the user
    (CR-9, TB-7 to TB-10).

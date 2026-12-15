@@ -9,7 +9,7 @@
 // components/display/badge/ (through ListTable), components/display/empty-prompt/ (through
 // ListPage), components/display/skeleton/ (ListTable shows one skeleton for the list).
 // Rules: spec #136 R6 to R10 and Q9 (the callout "Aus den Buchungen erkannt" between the page
-// header and the list when the book has no schedule), E-13 (a callout with a title), F-7 (no-break
+// header and the list when the book has no schedule; a callout with `size="s"` and a title), F-7 (no-break
 // space in "4 Monaten"), ST-4 (a skeleton for the first load), HS-10 and ST-7 (after a change of
 // the book the list shows the new schedules without a skeleton and without a toast), E-15 (the
 // error state keeps the page header), spec #71 Q7 (no write action).

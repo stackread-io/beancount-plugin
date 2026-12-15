@@ -314,8 +314,8 @@ The plugin has a second entry point to the book: the page "Haushaltsbuch" in you
 chat and the page are equal. They read the same book with the same tools, and you can use them
 side by side. The page has the report "Jahresbericht", the list of transactions "Journal", the
 list "Regeln", the page "Allgemein" with the facts of the book and the list "Daueraufträge". Each
-other link of its menu
-shows "… ist noch nicht verfügbar": a later version of the plugin adds that page.
+other link of its menu shows "… ist noch nicht verfügbar": a later version of the plugin adds that
+page.
 
 Type [`/beancount:report`](reference/commands/report.md) in the chat. The browser opens the page
 with your book. When you change the book in the chat, the page shows the change after some

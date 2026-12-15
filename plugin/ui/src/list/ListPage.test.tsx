@@ -45,7 +45,7 @@ describe('ListPage empty state (ST-3, PG-1, spec #136 R9)', () => {
   const section = () => screen.getByRole('main').querySelector('section');
 
   it('shows only the centered empty state for a list without rows: no page header', () => {
-    renderPage(config({ headerActions: { primary: { label: 'Eintrag anlegen', onClick: () => undefined } } }), []);
+    renderPage(config({ headerActions: { secondary: [{ label: 'Exportieren', onClick: () => undefined }] } }), []);
     expect(screen.getByRole('heading', { name: 'Noch keine Einträge' }).closest('section')).toBe(section());
     expect(section()?.className).toMatch(/euiPageSection-grow.*center/);
     expect(screen.getByText('Nach dem Import stehen die Einträge hier.')).toBeInTheDocument();
@@ -53,6 +53,15 @@ describe('ListPage empty state (ST-3, PG-1, spec #136 R9)', () => {
     expect(screen.queryByText('Alle Einträge des Testbuchs.')).not.toBeInTheDocument();
     // The buttons of the page header go with the header.
     expect(screen.queryByRole('button')).not.toBeInTheDocument();
+  });
+
+  it('gives the empty state the primary action of the page header when the first use has no action (ST-1)', () => {
+    const onClick = vi.fn();
+    renderPage(config({ headerActions: { primary: { label: 'Eintrag anlegen', onClick } } }), []);
+    const button = screen.getByRole('button', { name: 'Eintrag anlegen' });
+    expect(button.className).toMatch(/fill/);
+    fireEvent.click(button);
+    expect(onClick).toHaveBeenCalledOnce();
   });
 
   it('shows the action of the first use as the one primary button', () => {

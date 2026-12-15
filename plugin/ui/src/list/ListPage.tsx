@@ -9,8 +9,9 @@
 // conflict, ADR 0005), PG-3 (the search text is in the URL hash: "#buchungen?q=betrag%3E100"),
 // ST-3 and PG-1 (a list without rows is a fully empty page: it shows only
 // `EuiPageTemplate.EmptyPrompt`, without the page header; the guidelines tab of the page
-// template, "When to center content"; spec #136, finding R9), E-13 (a callout between the page
-// header and the list, for example "Aus den Buchungen erkannt" of the page "Daueraufträge").
+// template, "When to center content"; spec #136, finding R9), spec #136 Q9 and finding F4 (a
+// callout between the page header and the list, for example "Aus den Buchungen erkannt" of the
+// page "Daueraufträge"; components/display/callout/).
 //
 // EuiPageHeader renders `rightSideItems` from right to left. ListPage gives it one flex group in
 // the order of S-9, so the order on the screen and the order of the keyboard are the same.
@@ -51,7 +52,7 @@ export interface ListPageProps<T extends object> {
   renderDetails?: (onResult: (result: ActionResult | void) => void) => ReactNode;
   /**
    * A callout between the page header and the list, for example an `EuiCallOut` with `size="s"`
-   * and a title (E-13). A page without rows does not show it.
+   * and a title (spec #136 Q9). A page without rows does not show it.
    */
   callout?: ReactNode;
 }
@@ -143,9 +144,10 @@ export function ListPage<T extends object>({
   }, []);
   // ST-3 and PG-1: a list without rows is a fully empty page. It shows only the empty state of the
   // first use, without the page header. The side menu still shows the place of the page (PG-2).
-  // The action of the empty state is the one primary action of the page (BU-4).
+  // The action of the empty state is the one primary action of the page (BU-4): the action of the
+  // first use, else the primary action of the page header (ST-1, CR-10).
   if (isEmpty) {
-    const action = config.texts.firstUse.action;
+    const action = config.texts.firstUse.action ?? config.headerActions?.primary;
     return (
       <>
         <EuiPageTemplate.EmptyPrompt
