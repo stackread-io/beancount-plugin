@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { callTool, TIMEOUT_MS, ToolError } from './client';
+import { callTool, TIMEOUT_MS, ToolError, XSRF_HEADER, xsrfValue } from './client';
 
 function answer(body: unknown, status = 200): Response {
   return new Response(typeof body === 'string' ? body : JSON.stringify(body), { status });
@@ -91,5 +91,37 @@ describe('callTool (ADR 0011, layer L4)', () => {
     expect((await errorOf(callTool('list_rules'))).kind).toBe('tool');
     stubFetch(answer({ result: { content: [{ type: 'text', text: 'text only' }] } }));
     expect((await errorOf(callTool('list_rules'))).kind).toBe('tool');
+  });
+
+  it('sends the XSRF value of the cookie of this port as a header, for a read and for a write', async () => {
+    const port = window.location.port;
+    const expire = (name: string) => (document.cookie = `${name}=; expires=Thu, 01 Jan 1970 00:00:00 GMT; path=/`);
+    try {
+      // Without the cookie: no header. The server refuses the call.
+      expect(xsrfValue()).toBe('');
+      let fetchMock = stubFetch(answer({ result: { structuredContent: { has_book: true, version: 'v1', build: 'b1' } } }));
+      await callTool('book_version');
+      expect(new Headers(fetchMock.mock.calls[0][1]?.headers).has(XSRF_HEADER)).toBe(false);
+
+      // The cookie of a different port is not the value of this page.
+      document.cookie = `beancount_ui_xsrf_${port}9=other; path=/`;
+      document.cookie = `beancount_ui_${port}=session; path=/`;
+      expect(xsrfValue()).toBe('');
+      document.cookie = `beancount_ui_xsrf_${port}=abc-DEF_123; path=/`;
+      expect(xsrfValue()).toBe('abc-DEF_123');
+
+      fetchMock = stubFetch(answer({ result: { structuredContent: { id: 't1', draft_id: 'e1', prompt: 'p' } } }));
+      await callTool('request_claude_task', { kind: 'plan', text: 'Ziel', draft_id: '' });
+      const [, init] = fetchMock.mock.calls[0];
+      expect(XSRF_HEADER).toBe('X-XSRF-Token');
+      expect(new Headers(init?.headers).get(XSRF_HEADER)).toBe('abc-DEF_123');
+      expect(new Headers(init?.headers).get('Content-Type')).toBe('application/json');
+      expect(JSON.parse(String(init?.body)).params).toEqual({
+        name: 'request_claude_task',
+        arguments: { kind: 'plan', text: 'Ziel', draft_id: '' },
+      });
+    } finally {
+      [`beancount_ui_xsrf_${port}9`, `beancount_ui_${port}`, `beancount_ui_xsrf_${port}`].forEach(expire);
+    }
   });
 });

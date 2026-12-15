@@ -8,6 +8,7 @@ import { AppFrame } from '../frame/AppFrame';
 import { menuLinks } from '../frame/menu';
 import { CATALOG_HOME, CATALOG_NAME, catalogMenu } from '../demo/menu';
 import { splitHashQuery } from '../list/hashQuery';
+import { CHAT_HASH, ChatPage } from './ChatPage';
 import { EventPage } from './EventPage';
 import { FramePage } from './FramePage';
 import { BuchungenPage, DetailsPage, RegelnPage } from './ListDemoPage';
@@ -28,6 +29,7 @@ const catalogPages: Record<string, ComponentType<{ subPath?: string }>> = {
   [TREND_HASH]: TrendPage,
   [TIME_CHART_HASH]: TimeChartPage,
   [MONTH_GRID_HASH]: MonthGridPage,
+  [CHAT_HASH]: ChatPage,
 };
 
 function currentHash(): string {

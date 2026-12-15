@@ -56,6 +56,15 @@ Use the same six levels and colors for both, everywhere in the product.
     error banner (E-16) that tells that the page shows the last data. Show the banner only while
     the page shows data.
   - When the first load fails, show an error page (E-15), not the banner.
+- **HS-11** A workflow state tells where an object is in a process. It is not good and not
+  bad. Show it as a status badge with a text (PG-11), at one of two levels:
+  - HS-0 while the object waits or is in work. Examples: "Wartet auf Claude", "Claude
+    antwortet", "Claude fragt".
+  - HS-2 when a result is ready for the user. Example: "Vorschlag liegt vor".
+
+  Do not use the primary color or the levels HS-1 and HS-3 to HS-5 for a workflow state. A
+  problem of the object is a different status at the level of its severity, or a warning
+  callout (E-20).
 
 ## 15. Trees and nested drag and drop
 
