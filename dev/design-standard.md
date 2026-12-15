@@ -75,6 +75,7 @@ load no module. The core rules for text (CR-1, CR-2, CR-3, CR-5, CR-6, CR-12) ar
 | **CR-13** | Status colors come from the theme. Text in a status color uses the text tokens. | HS-7, HS-8, HS-9 |
 | **CR-14** | Each chart has an accessible name and a description. Text has a contrast of 4.5:1 in each display mode. The keyboard reaches each control. | D-31, D-33, PG-12, PG-14 |
 | **CR-15** | Read the EUI page of each component before you design, plan, build or review with it. Use the props of its examples. | IM-1 |
+| **CR-16** | Headings use one scale: page 30 px, section 24 px, panel 16 px, sub-heading 14 px. A heading is never larger than the heading of its container. | PG-16 to PG-22 |
 
 ## Anti-patterns
 
@@ -120,7 +121,7 @@ from its own load matrix.
 
 | Module | Sections | Rules | Load for |
 | --- | --- | --- | --- |
-| [`pages.md`](design-standard/pages.md) | 11, 12, 13, 20 | B, S, TB, PG | Class K3, each table, each button group, each page header |
+| [`pages.md`](design-standard/pages.md) | 11, 12, 13, 20 | B, S, TB, PG | Class K3, each table, each button group, each page header, each heading |
 | [`charts.md`](design-standard/charts.md) | 9, 10 | D, C | Each chart, metric or sparkline |
 | [`flows.md`](design-standard/flows.md) | 18, 19 | ST, FL | Empty states, loading, toasts, confirmations, flows with steps, periods, filters |
 | [`prevention.md`](design-standard/prevention.md) | 7 | P | Input, import, forms, checks |
