@@ -12,7 +12,7 @@
 //   ("Ohne Budget"). `over`: booked is above the budget ("Über Budget"). `in`: each other case ("Im
 //   Budget"). The status compares only the budget months of the period (V20, ticket #206).
 // - budget month: a month for which the book has budget entries (V5, V20). `hasBudgetEntries` keeps
-//   the rule in one place, so that the forecast against the active plan (#207) can replace it.
+//   the rule in one place. The forecast (forecast.ts) adds the months of the active plan.
 // Rounding (F-5, rule of PT-16): a row rounds its budget and its booked amount to whole euros, and
 // `rest` and the status use the rounded values. A sum adds the rounded rows. So each sum agrees
 // with the rows that the user sees. The amounts of a month keep their cents.
@@ -78,9 +78,9 @@ export const GROUP_ORDER: readonly CategoryGroup[] = ['Einnahmen', 'Fixkosten', 
 /** Longest period that the model counts: 50 years. It stops a wrong period of the URL. */
 const MAX_MONTHS = 600;
 
-const cents = (value: number): number => Math.round(value * 100) / 100;
+export const cents = (value: number): number => Math.round(value * 100) / 100;
 /** Whole euros. `+ 0` makes −0 to 0. */
-const euros = (value: number): number => Math.round(value) + 0;
+export const euros = (value: number): number => Math.round(value) + 0;
 
 function isoMonth(year: number, month: number): IsoMonth {
   return `${year}-${String(month).padStart(2, '0')}`;
@@ -121,7 +121,7 @@ export function runningYearPeriod(books: Book[]): Period | null {
  * True if the books have budget entries for the month (V20). The data of the app give each
  * category 12 budget amounts, also 0, so a month counts as a month without budget entries when each
  * category of the book of its year has the budget 0 in it. A month without a book has no entries.
- * The ticket of the forecast (#207) replaces this rule with the months of the active plan.
+ * The forecast adds the months of the active plan (forecast.ts: `isForecastBudgetMonth`).
  */
 export function hasBudgetEntries(books: Book[], month: IsoMonth): boolean {
   const year = Number(month.slice(0, 4));
@@ -176,17 +176,40 @@ function statusOf(kind: CategoryKind, hasBudget: boolean, budget: number, booked
 }
 
 /**
- * One row for each category that has a budget or a booked amount in the period.
- * - A month counts with the book of its year. A month without a book counts 0.
+ * One row for each category that has a budget or a booked amount in the period (`bookRows`).
  * - The status compares the budget with the booked amount of the budget months only
  *   (`hasBudgetEntries`, V20). "Ausgegeben" and "Übrig" count each month of the period.
+ * - Order (PG-9): `sortRows`.
+ */
+export function periodRows(books: Book[], period: Period): PeriodRow[] {
+  const months = monthsOf(period);
+  const result = bookRows(books, period).filter((row) =>
+    row.months.some((cell) => cell.budget !== 0 || cell.booked !== 0),
+  );
+  const withBudget = new Set(months.filter((month) => hasBudgetEntries(books, month)));
+  for (const row of result) {
+    row.months = row.months.map((cell) => ({ month: cell.month, budget: cents(cell.budget), booked: cents(cell.booked) }));
+    row.budget = euros(row.months.reduce((total, cell) => total + cell.budget, 0));
+    row.booked = euros(row.months.reduce((total, cell) => total + cell.booked, 0));
+    row.rest = restOf(row.kind, row.budget, row.booked);
+    const bookedInBudgetMonths = euros(
+      row.months.filter((cell) => withBudget.has(cell.month)).reduce((total, cell) => total + cell.booked, 0),
+    );
+    row.status = statusOf(row.kind, row.months.some((cell) => cell.budget !== 0), row.budget, bookedInBudgetMonths);
+  }
+  return sortRows(result);
+}
+
+/**
+ * One row for each category of the books, with the budget entries and the booked amount of each
+ * month of the period, not rounded. The sums, `rest` and the status are 0 and `null`: the caller
+ * sets them. `periodRows` and the forecast (forecast.ts) use it.
+ * - A month counts with the book of its year. A month without a book counts 0.
  * - A transaction counts when its date is in the period, in the year of its book and not after
  *   the last booked day of that book.
  * - A category of more than one book is one row. The newest book gives its label and its group.
- * - Order (PG-9): the groups in the order of `GROUP_ORDER`. In a group: the largest budget first,
- *   then the largest booked amount, then the label.
  */
-export function periodRows(books: Book[], period: Period): PeriodRow[] {
+export function bookRows(books: Book[], period: Period): PeriodRow[] {
   const months = monthsOf(period);
   const indexOf = new Map(months.map((month, index) => [month, index]));
   const rows = new Map<string, PeriodRow>();
@@ -220,19 +243,15 @@ export function periodRows(books: Book[], period: Period): PeriodRow[] {
       if (index !== undefined && row) row.months[index].booked += transaction.amount;
     }
   }
-  const result = [...rows.values()].filter((row) => row.months.some((cell) => cell.budget !== 0 || cell.booked !== 0));
-  const withBudget = new Set(months.filter((month) => hasBudgetEntries(books, month)));
-  for (const row of result) {
-    row.months = row.months.map((cell) => ({ month: cell.month, budget: cents(cell.budget), booked: cents(cell.booked) }));
-    row.budget = euros(row.months.reduce((total, cell) => total + cell.budget, 0));
-    row.booked = euros(row.months.reduce((total, cell) => total + cell.booked, 0));
-    row.rest = restOf(row.kind, row.budget, row.booked);
-    const bookedInBudgetMonths = euros(
-      row.months.filter((cell) => withBudget.has(cell.month)).reduce((total, cell) => total + cell.booked, 0),
-    );
-    row.status = statusOf(row.kind, row.months.some((cell) => cell.budget !== 0), row.budget, bookedInBudgetMonths);
-  }
-  return result.sort(
+  return [...rows.values()];
+}
+
+/**
+ * The order of the rows (PG-9): the groups in the order of `GROUP_ORDER`. In a group: the largest
+ * budget first, then the largest booked amount, then the label.
+ */
+export function sortRows<R extends PeriodRow>(rows: R[]): R[] {
+  return rows.sort(
     (a, b) =>
       GROUP_ORDER.indexOf(a.group) - GROUP_ORDER.indexOf(b.group) ||
       b.budget - a.budget ||
@@ -255,7 +274,7 @@ export function sumRows(rows: PeriodRow[]): PeriodSum {
  * The groups of the rows of one kind, in the order of `GROUP_ORDER`, each with its sums. A group
  * without a row of the kind is not in the result.
  */
-export function periodGroups(rows: PeriodRow[], kind: CategoryKind): PeriodGroup[] {
+export function periodGroups<R extends PeriodRow>(rows: R[], kind: CategoryKind): Array<PeriodGroup & { rows: R[] }> {
   return GROUP_ORDER.map((group) => {
     const groupRows = rows.filter((row) => row.kind === kind && row.group === group);
     return { group, rows: groupRows, ...sumRows(groupRows) };

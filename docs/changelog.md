@@ -50,6 +50,13 @@ The changes of the plugin that you can see, for each release. The newest release
   them. See [The page in the browser](learn.md#the-page-in-the-browser).
 - A note on the page "Übersicht" when your last booking is older than today: it tells how many
   days ago it was. See [The page in the browser](learn.md#the-page-in-the-browser).
+- The page "Forecast" in the section "Budget": the booked amount of each category up to your last
+  booking, plus the amounts of your active plan up to the end of the plan. The columns are
+  "Budget", "Gebucht", "Forecast" and "Status"; the chart shows the forecast as dashed lines.
+  Without an active plan, the page leads you to "Plan erstellen". On "Übersicht", a period
+  without a budget tells you when your plan starts, or that no plan is active. The tab
+  "Prognose" of the page "Jahresbericht" is now "Forecast". See
+  [The page in the browser](learn.md#the-page-in-the-browser).
 - Write a goal for a plan in the page "Haushaltsbuch": "Neuer Plan" has a field for the goal
   and example goals. On a draft, answer a question of Claude with a button or in your own
   words. "Chat öffnen" opens the Claude desktop app with the message that starts Claude. See

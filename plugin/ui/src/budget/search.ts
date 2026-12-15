@@ -16,6 +16,7 @@
 import { formatCount } from '../format';
 import { executeQuery, queryFields, selectedOptions, setFieldValues, type ParsedQuery, type QueryField } from '../list/querySyntax';
 import type { ListConfig } from '../list/types';
+import type { ForecastRow } from './forecast';
 import { GROUP_ORDER, type BudgetStatus, type Period, type PeriodRow } from './model';
 import { BUDGET_STATUS } from './overview';
 import { periodQuery } from './period';
@@ -100,16 +101,106 @@ export const NO_BUDGET_SEARCH: ListConfig<CategoryItem> = {
 export const NO_BUDGET_FIELDS: Array<QueryField<CategoryItem>> = queryFields(NO_BUDGET_SEARCH);
 
 /** The search configuration and its fields for a period with or without budget months. */
-export function categorySearch(withBudget: boolean): {
-  config: ListConfig<CategoryItem>;
-  fields: Array<QueryField<CategoryItem>>;
-} {
+/**
+ * The search configuration and its fields for a period with or without budget months.
+ * `filterFields` are the fields of the filters: always with `status` and `gruppe`.
+ */
+export function categorySearch(withBudget: boolean): BudgetSearch<CategoryItem> {
   return withBudget
-    ? { config: CATEGORY_SEARCH, fields: CATEGORY_FIELDS }
-    : { config: NO_BUDGET_SEARCH, fields: NO_BUDGET_FIELDS };
+    ? { config: CATEGORY_SEARCH, fields: CATEGORY_FIELDS, filterFields: CATEGORY_FIELDS }
+    : { config: NO_BUDGET_SEARCH, fields: NO_BUDGET_FIELDS, filterFields: CATEGORY_FIELDS };
 }
-const STATUS_FIELD = CATEGORY_FIELDS.find((field) => field.field === 'status')!;
-const GROUP_FIELD = CATEGORY_FIELDS.find((field) => field.field === 'group')!;
+
+/** The search of a budget page: its configuration, the fields of the text, the fields of the filters. */
+export interface BudgetSearch<T> {
+  config: ListConfig<T>;
+  fields: Array<QueryField<T>>;
+  filterFields: Array<QueryField<T>>;
+}
+// ---- The search of the page "Forecast" (ticket #207, V11, V32) ----
+// The fields `kategorie`, `gruppe`, `budget`, `gebucht`, `forecast` and `status` (H-28).
+
+/** One category of "Forecast" as the search reads it. */
+export interface ForecastItem {
+  account: string;
+  label: string;
+  group: string;
+  budget: number;
+  /** "Gebucht". */
+  booked: number;
+  /** "Forecast". */
+  forecast: number;
+  /** `null` for income: it has no status (V3). */
+  status: BudgetStatus | null;
+}
+
+export function forecastItems(rows: ForecastRow[]): ForecastItem[] {
+  return rows.map((row) => ({
+    account: row.account,
+    label: row.label,
+    group: row.group,
+    budget: row.budget,
+    booked: row.booked,
+    forecast: row.forecast,
+    status: row.status,
+  }));
+}
+
+/** The search configuration of the categories of "Forecast". See `CATEGORY_SEARCH`. */
+export const FORECAST_SEARCH: ListConfig<ForecastItem> = {
+  ...(CATEGORY_SEARCH as unknown as ListConfig<ForecastItem>),
+  title: 'Forecast',
+  columns: [
+    { field: 'label', name: 'Kategorie', type: 'text' },
+    { field: 'group', name: 'Gruppe', type: 'text' },
+    { field: 'budget', name: 'Budget', type: 'wholeAmount' },
+    { field: 'booked', name: 'Gebucht', type: 'wholeAmount' },
+    { field: 'forecast', name: 'Forecast', type: 'wholeAmount' },
+    { field: 'status', name: 'Status', type: 'status' },
+  ],
+  searchFields: ['label', 'group'],
+  status: { field: 'status', display: 'badge', values: BUDGET_STATUS },
+};
+
+export const FORECAST_FIELDS: Array<QueryField<ForecastItem>> = queryFields(FORECAST_SEARCH);
+
+/** The search configuration of "Forecast" for a period without budget months (V5): no budget, no status. */
+export const NO_BUDGET_FORECAST_SEARCH: ListConfig<ForecastItem> = {
+  ...FORECAST_SEARCH,
+  columns: FORECAST_SEARCH.columns.filter((column) => column.field !== 'budget' && column.field !== 'status'),
+  status: undefined,
+};
+
+export const NO_BUDGET_FORECAST_FIELDS: Array<QueryField<ForecastItem>> = queryFields(NO_BUDGET_FORECAST_SEARCH);
+
+/** The search configuration of "Forecast" and its fields for a period with or without budget months. */
+export function forecastSearch(withBudget: boolean): BudgetSearch<ForecastItem> {
+  return withBudget
+    ? { config: FORECAST_SEARCH, fields: FORECAST_FIELDS, filterFields: FORECAST_FIELDS }
+    : { config: NO_BUDGET_FORECAST_SEARCH, fields: NO_BUDGET_FORECAST_FIELDS, filterFields: FORECAST_FIELDS };
+}
+
+// ---- The filters of both pages ----
+// Each function takes the fields of the search of the page: `CATEGORY_FIELDS` (default) or
+// `FORECAST_FIELDS`. Both have the fields `status` and `gruppe`.
+
+/** The parts of an item of the search that the filters read. */
+export interface FilterItem {
+  account: string;
+  label: string;
+  group: string;
+  status: BudgetStatus | null;
+}
+
+/** P-2: a word without a field searches the category and the group. */
+const SEARCH_FIELDS: Array<'label' | 'group'> = ['label', 'group'];
+
+function fieldOf<T>(fields: Array<QueryField<T>>, name: 'status' | 'group'): QueryField<T> {
+  const found = fields.find((field) => field.field === name);
+  if (!found) throw new Error(`The search has no field "${name}".`);
+  return found;
+}
+
 /** The texts of all status values, so that a filter clause finds only its value. */
 const STATUS_LABELS = Object.values(BUDGET_STATUS).map((value) => value.label);
 
@@ -123,8 +214,11 @@ export function toggleLabel(status: BudgetStatus, count: number): string {
 }
 
 /** The statuses of the toggles that the search text selects alone (review T6). */
-export function pressedStatuses(text: string): BudgetStatus[] {
-  const selected = selectedOptions(text, CATEGORY_FIELDS, STATUS_FIELD, STATUS_LABELS);
+export function pressedStatuses<T = CategoryItem>(
+  text: string,
+  fields: Array<QueryField<T>> = CATEGORY_FIELDS as unknown as Array<QueryField<T>>,
+): BudgetStatus[] {
+  const selected = selectedOptions(text, fields, fieldOf(fields, 'status'), STATUS_LABELS);
   return STATUS_TOGGLES.filter((status) => selected.includes(BUDGET_STATUS[status].label));
 }
 
@@ -132,35 +226,51 @@ export function pressedStatuses(text: string): BudgetStatus[] {
  * The search text after a click on a toggle: it adds the value of the toggle to the `status`
  * clause, or removes it. The two toggles combine: `status:("über budget" ODER "ohne budget")`.
  */
-export function toggleStatus(text: string, status: BudgetStatus): string {
-  const pressed = pressedStatuses(text);
+export function toggleStatus<T = CategoryItem>(
+  text: string,
+  status: BudgetStatus,
+  fields: Array<QueryField<T>> = CATEGORY_FIELDS as unknown as Array<QueryField<T>>,
+): string {
+  const pressed = pressedStatuses(text, fields);
   const next = pressed.includes(status) ? pressed.filter((value) => value !== status) : [...pressed, status];
   const labels = next.map((value) => BUDGET_STATUS[value].label);
-  return setFieldValues(text, CATEGORY_FIELDS, STATUS_FIELD, labels, STATUS_LABELS);
+  return setFieldValues(text, fields, fieldOf(fields, 'status'), labels, STATUS_LABELS);
 }
 
 /** The search text without the `status` clause of the toggles. The other text stays. */
-export function withoutStatus(text: string): string {
-  return setFieldValues(text, CATEGORY_FIELDS, STATUS_FIELD, [], STATUS_LABELS);
+export function withoutStatus<T = CategoryItem>(
+  text: string,
+  fields: Array<QueryField<T>> = CATEGORY_FIELDS as unknown as Array<QueryField<T>>,
+): string {
+  return setFieldValues(text, fields, fieldOf(fields, 'status'), [], STATUS_LABELS);
 }
 
 /** The groups of the menu "Gruppe" that the search text selects alone: `gruppe:variabel` marks "Variabel". */
-export function selectedGroups(text: string, groups: string[]): string[] {
-  return selectedOptions(text, CATEGORY_FIELDS, GROUP_FIELD, groups);
+export function selectedGroups<T = CategoryItem>(
+  text: string,
+  groups: string[],
+  fields: Array<QueryField<T>> = CATEGORY_FIELDS as unknown as Array<QueryField<T>>,
+): string[] {
+  return selectedOptions(text, fields, fieldOf(fields, 'group'), groups);
 }
 
 /** The search text with the `gruppe` clause of the menu: `gruppe:(fixkosten ODER variabel)`. */
-export function setGroups(text: string, selected: string[], groups: string[]): string {
-  return setFieldValues(text, CATEGORY_FIELDS, GROUP_FIELD, selected, groups);
+export function setGroups<T = CategoryItem>(
+  text: string,
+  selected: string[],
+  groups: string[],
+  fields: Array<QueryField<T>> = CATEGORY_FIELDS as unknown as Array<QueryField<T>>,
+): string {
+  return setFieldValues(text, fields, fieldOf(fields, 'group'), selected, groups);
 }
 
 /** The accounts of the items that the query finds. Without a query: each item. */
-export function matchingAccounts(
+export function matchingAccounts<T extends FilterItem = CategoryItem>(
   query: ParsedQuery | null,
-  items: CategoryItem[],
-  fields: Array<QueryField<CategoryItem>> = CATEGORY_FIELDS,
+  items: T[],
+  fields: Array<QueryField<T>> = CATEGORY_FIELDS as unknown as Array<QueryField<T>>,
 ): Set<string> {
-  const found = query ? executeQuery(query, items, fields, CATEGORY_SEARCH.searchFields) : items;
+  const found = query ? executeQuery(query, items, fields, SEARCH_FIELDS) : items;
   return new Set(found.map((item) => item.account));
 }
 
@@ -169,8 +279,12 @@ export function matchingAccounts(
  * `status` clause (review T3). So the count is the number of rows that the toggle would show.
  * `query` is the parsed text of `withoutStatus`.
  */
-export function toggleCounts(query: ParsedQuery | null, items: CategoryItem[]): Record<BudgetStatus, number> {
-  const found = matchingAccounts(query, items);
+export function toggleCounts<T extends FilterItem = CategoryItem>(
+  query: ParsedQuery | null,
+  items: T[],
+  fields: Array<QueryField<T>> = CATEGORY_FIELDS as unknown as Array<QueryField<T>>,
+): Record<BudgetStatus, number> {
+  const found = matchingAccounts(query, items, fields);
   const counts: Record<BudgetStatus, number> = { in: 0, over: 0, none: 0 };
   for (const item of items) {
     if (item.status !== null && found.has(item.account)) counts[item.status] += 1;

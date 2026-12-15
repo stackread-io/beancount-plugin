@@ -322,7 +322,8 @@ side by side. The page opens with "Übersicht": your categories by group, each w
 spent amount and the remaining amount of the running year. Without a budget, it shows only the
 spent amount. Select the period next to the title to show other months, for example "Letztes
 Jahr". If your last booking is older than today, a note at the top tells how many days ago it was.
-Then import a bank statement in the chat. The page also has the report "Jahresbericht", the list
+Then import a bank statement in the chat. "Forecast" shows the same categories with the amounts
+of your active plan after your last booking, up to the end of the plan. The page also has the report "Jahresbericht", the list
 of transactions "Journal", the list "Regeln" and, in the section "Plan", the page "Neuer Plan",
 one page for each draft of a plan and the page "Aktiver Plan". Each other link of its menu shows
 "… ist noch nicht verfügbar": a later version of the plugin adds that page.
