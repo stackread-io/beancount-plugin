@@ -518,8 +518,8 @@ export function TimeChart({
                 color={euiTheme.colors.textParagraph}
                 className="eui-textNoWrap"
                 style={yearLabelShift(euiTheme.size.xs)} // ui-standard-ignore: IM-2 e: D-12a puts the year after its line and below the month labels; LineAnnotation has no prop for it
-              data-test-subj="timeChartYear"
-            >
+                data-test-subj="timeChartYear"
+              >
                 <span>{mark.year}</span>
               </EuiText>
             }

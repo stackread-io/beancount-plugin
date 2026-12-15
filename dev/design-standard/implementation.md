@@ -22,6 +22,45 @@ Elastic Charts.
   difference in the plan. If a component is not in the table, find its page in the menu of
   `eui.elastic.co/docs` and add a row. If the host is blocked, tell the developer the host name.
 
+- **IM-2** Use no custom CSS where EUI or Elastic Charts gives a component, a prop or a utility
+  class for it. Custom CSS is: the `style` prop, the emotion `css` prop, `css` from `@emotion/css`
+  or `@emotion/react`, a `className` that does not start with `eui-`, and an import of a `.css` or
+  `.scss` file. Core rule CR-16 is the short form of this rule.
+  1. Use an EUI or Elastic Charts component and its props. Layout: `EuiFlexGroup` (`gutterSize`,
+     `alignItems`, `justifyContent`, `wrap`, `responsive`), `EuiFlexGrid` (`columns`,
+     `gutterSize`), `EuiFlexItem` (`grow`), `EuiSpacer`, `EuiPanel` (`paddingSize`, `hasBorder`,
+     `color`). Text: `EuiTitle` (`size`), `EuiText` (`size`, `color`, `textAlign`),
+     `EuiTextColor`. Forms: `EuiFormRow` (`display`). Charts: `Chart` (`size`), `Settings`
+     (`theme`, `baseTheme`).
+  2. If no prop exists, use an EUI utility class (`getting-started/theming/utilities/typography/`),
+     for example `eui-textNumber` for tabular numerals, `eui-textNoWrap` or `eui-textTruncate`.
+  3. If neither exists, write custom CSS only for one of the kinds in the table below. Use theme
+     tokens from `useEuiTheme()`, not fixed values (AP-15). A width in `em` or as a multiple of
+     `euiTheme.size.base` is allowed (PG-6). Put the marker
+     `ui-standard-ignore: IM-2 <kind>: <reason>` in a comment on the line that starts the custom
+     CSS.
+
+  | Kind | Custom CSS that is allowed | The reason names |
+  | --- | --- | --- |
+  | a | The EUI page of the component shows it in an example, for example `overflow: hidden` on `EuiPanel` in the metric chart examples. | The EUI page |
+  | b | A workaround for a bug of EUI or Elastic Charts. | The library, its version and the bug |
+  | c | A width, a minimum width or a maximum width of a content area, in `em` or as a multiple of `euiTheme.size.base`, where no prop exists (PG-6). | The content that needs the width |
+  | d | A CSS variable of EUI that the EUI page of the component names, for example `--euiTableCellStickyBackgroundColor`. | The EUI page |
+  | e | Layout that the page needs and that no EUI prop gives, only with theme tokens. | The rule or the spec that requires it |
+
+  Example: `<EuiFlexItem style={{ minWidth: '16em' }}> {/* ui-standard-ignore: IM-2 c: the chart
+  title wraps at 16em */}`.
+
+  Not custom CSS: the `style` prop of the Elastic Charts spec components (`LineAnnotation`,
+  `RectAnnotation`, `LineSeries`, `BarSeries`, `AreaSeries`) and the `theme` of `Settings`. They
+  are the chart API (D-2). Also not custom CSS: the `?inline` imports of the theme files of
+  `@elastic/charts` in `plugin/ui/src/chart/ChartStyles.tsx`.
+
+  Do not use a raw CSS grid (`display: grid`) for a layout. Use `EuiFlexGrid` with `columns`, or
+  `EuiFlexGroup` with `wrap`.
+
+  `tools/check_ui_standard.py` reports each place of custom CSS without the marker as IM-2.
+
 Use these components for the patterns of this standard:
 
 | Pattern | Component | EUI page |
