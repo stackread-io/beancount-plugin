@@ -26,7 +26,8 @@ The workflow that uses this catalog: `.claude/skills/feature-design/SKILL.md`.
 | PT-12 | Time chart | Each chart over time: amounts per month against a budget, a balance with a forecast, a value and its average | `plugin/ui/src/chart/TimeChart.tsx` | REF-E5 |
 | PT-13 | Year grid | A grid of categories × the months of one year: booked amounts, budget and differences, with sums | `plugin/ui/src/grid/MonthGrid.tsx` | — |
 | PT-14 | Chat with Claude in a page | A task that the end user gives Claude in own words, with the result in the page: a plan for a goal | `plugin/ui/src/chat/Chat.tsx`, `plugin/ui/src/plan/PlanPages.tsx` | REF-E10, REF-U1 to REF-U5 |
-| PT-15 | Facts of one object | Facts of the book that the end user cannot change in the app: name, location, content, user | none yet: spec #136 builds the first page | REF-FV1, REF-A9, REF-E11 |
+| PT-15 | Facts of one object | Facts of the book that the end user cannot change in the app: name, location, content, user | none yet: spec #136 builds the first page | REF-FV1, REF-A10, REF-E11 |
+| PT-16 | Grouped table for a period | An overview page of a period of whole months: the categories by group with the budget, the booked amount and the remaining amount, with a chart and a search | `plugin/ui/src/budget/GroupedPeriodTable.tsx` | REF-A9, REF-Y8, REF-E12 |
 
 PT-7 to PT-13 are reusable components in the package [`plugin/ui/`](../../plugin/ui/README.md)
 (spec #41, [ADR 0005](../adr/0005-eui-component-library.md); PT-12 and PT-13: spec #73,
@@ -35,6 +36,9 @@ PT-5 and PT-6 use PT-10. PT-14 is built in parts: spec #134 builds it
 ([ADR 0013](../adr/0013-plan-from-a-chat-with-claude.md)). Its chat component, the read part of
 its pages, the input of the chat (the goal, an answer, a message and the hand-over to Claude) and
 the results below the chat are built.
+PT-16 is complete: the table, the page, the period control, the search, the chart, the states and
+the forecast mode (spec #132,
+[ADR 0014](../adr/0014-budget-pages-grouped-period-table-and-forecast.md)).
 The reference IDs are in [`references.md`](references.md). They show where an earlier run saw the
 pattern. They are examples, not a model to copy.
 
@@ -53,6 +57,8 @@ pattern. They are examples, not a model to copy.
 - **Structure:** page header with title, period (FL-8) and one primary action (PG-1). Row 1: the
   chart that answers the primary goal, full width (B-3, B-4, D-27). Row 2: a card with tabs that
   holds the detail tables (PG-3). Metrics only if they answer a question of B-1 (AP-1, BU-5).
+  An overview page of a period that shows categories by group uses PT-16 in place of the card
+  with tabs.
 - **Base:** `ReportPage.tsx` (one chart at full width, then one card with tabs; the chart follows
   the tab), `balanceChart.ts` (daily balance with forecast, overdraft limit, today),
   `YearGridTab.tsx`, all in `plugin/ui/src/report/`.
@@ -192,7 +198,7 @@ filters, statuses and actions.
   1. Toolbar: search field, filter buttons with the count of options, "Filter zurücksetzen" when
      the search is not empty (FL-9), "Spalten auswählen". The search field reads the search syntax
      `feld:wert`, for example `empfänger:supermarkt betrag<-50` (H-28 to H-34,
-     [ADR 0009](../adr/0009-list-query-syntax.md)). Under the field, the link "Suchsyntax
+     [ADR 0009](../adr/0009-list-query-syntax.md)). Under the field, the button "Suchsyntax
      anzeigen" opens the syntax reference in a push flyout (H-21). `ListPage` keeps the search
      text in the URL hash (`#buchungen?q=…`, PG-3; see
      [`plugin/ui/README.md`](../../plugin/ui/README.md#search-text-in-the-url)).
@@ -422,6 +428,83 @@ the facts in the app. The end user changes a group of facts in the chat, or not 
   `help` (H-20c, H-16), `text` (A-11, L-22), `implementation` (CR-15, IM-1).
 - **Typical decisions:** Which groups, and which facts in each group? Which facts does the end
   user change in the chat, and with which sentence? Does a value need a hint with its source?
+## PT-16: Grouped table for a period
+
+An overview page for a period of whole months. It shows one row for each category, grouped by
+category group, with one set of amount columns for the period. The page has two modes: the actual
+state up to the last booked day, and a forecast that adds the amounts of the active plan
+([ADR 0014](../adr/0014-budget-pages-grouped-period-table-and-forecast.md)).
+
+- **Structure:** from top to bottom:
+  1. Page header: the title, one sentence that tells the last booked day, and the period control
+     on the right side (PG-1, FL-8). The period control is a button with the period as text. It
+     opens a popover with ranges and the fields "Erster Monat" and "Letzter Monat". No primary
+     action when the page does not write (ST-2).
+  2. Optional blocks, directly below the page header: in the forecast mode, a block that tells
+     the plan that the forecast uses, with a link to the plan. Then the information callouts, for
+     example for data that are older than today or for a period without a plan.
+  3. Search with a filter group: the search field of PT-10 (`querySyntax.ts`, H-28 to H-34) and,
+     under it, the button "Suchsyntax anzeigen" (H-21). Next to the field, one filter group:
+     toggles for a status, for example "Über Budget (5)" and "Ohne Budget", and a menu for the
+     groups. Each filter writes one clause into the search text and removes it again (H-34). The
+     toolbar has no button "Filter zurücksetzen" (FL-9). The search is above the chart and the
+     table, because it controls both.
+  4. Line chart in its own panel (PT-12): the booked amount of each month. Without a search: one
+     line for each group. With a search or a filter: one line for each category of the result, 5
+     at maximum (BU-1). The title then tells that the chart shows the 5 largest categories (D-7).
+     No budget lines. No chart for a period of 1 month. In the forecast mode, the expected part of
+     a line is dashed and has its own name in the legend (D-37).
+  5. Count line and legend: "18 Kategorien in 4 Gruppen" (TB-2) and the link "Begriffe anzeigen"
+     (H-25 to H-27).
+  6. Two tables in one panel, with aligned columns. The first table has the income, with its own
+     column titles (F-3). The second table has the expense groups and the footer row "Summe
+     Ausgaben" (PG-8). All rows are on one page (PG-13). Two tables and a footer for the expenses
+     only are an exception to PG-13, which asks for one grid with one footer row "Summe" (V3 of
+     ADR 0014): a sum of income and expenses has no meaning.
+  7. Group row: a button that collapses the group, the group name, the count of its categories
+     "(5)", the sums of the group and the count of its categories over the budget, for example
+     "2 über Budget". The button has `aria-expanded` and a label that names the action: "Gruppe
+     Fixkosten einklappen", "Gruppe Fixkosten ausklappen" (A-11, A-12).
+  8. Text line under the tables, if a column does not count each month of the period.
+  9. Empty state in place of the tables (ST-1, ST-2): no data for the period, or no result of the
+     search. The empty state "no result" has the action "Filter zurücksetzen" (FL-9).
+- **Marks:** a category over its budget has a warning badge with a warning icon, the text "Über
+  Budget" and a tooltip that tells the next step (E-20, HS-3). A category without budget entries
+  has the status "Ohne Budget". Income rows have no status. No mark uses color alone (CR-4, A-10).
+- **Base:** `plugin/ui/src/budget/`:
+  - `GroupedPeriodTable.tsx`: the table with group rows that collapse, on a custom `EuiTable`, on
+    the model of `MonthGrid` (PT-13). EUI has no table with row grouping (REF-E12). Use it as
+    [`plugin/ui/README.md`](../../plugin/ui/README.md#use-groupedperiodtable) tells.
+  - `model.ts`: the rows and the sums of a period of whole months across the books (PT-0).
+  - `overview.ts`: the UI texts and the two table configurations of the page.
+  - `OverviewPage.tsx`: the pages "Budget > Übersicht" and "Budget > Forecast", one view in two
+    modes (`BudgetLayout`), with the page header, the search, the chart, the count line, the link
+    "Begriffe anzeigen", the two tables and the empty states. It reads its period from the hash
+    (`von`, `bis`). The default period of "Übersicht" is the running year up to the running month.
+  - `forecast.ts`: the model of the forecast against the active plan (V21, V22).
+  - `PeriodControl.tsx` and `period.ts`: the period control of the page header and the ranges,
+    the hash and the month fields of a period (FL-8). Use it as
+    [`plugin/ui/README.md`](../../plugin/ui/README.md#use-periodcontrol) tells.
+  - Demo: `#zeitraumtabelle` on the catalog page.
+- **Rules:** `pages` (PG-1, PG-3 to PG-9, PG-11 to PG-14, TB-2), `flows` (FL-8, FL-9, ST-1, ST-2,
+  ST-4), `charts` (D-7, D-37), the budget BU-1, `numbers` (F-1 to F-5, F-9 to F-11, F-13),
+  `messages` (E-17, E-20), `help` (H-4, H-21, H-25 to H-34), `text` (A-10 to A-12), `status`
+  (HS-3, HS-9), `implementation` (CR-15, IM-1). More rules of this pattern:
+  - The period, the search text and the collapsed groups are in the URL hash, for example
+    `#budget/uebersicht?von=2026-01&bis=2026-12&q=…&zu=…` (PG-3).
+  - The remaining amount ("Übrig" in the [glossary](../language-standard/glossary.md)) has no "+"
+    (F-4).
+  - A row rounds its amount to whole euros (F-5). A group sum and the footer add the rounded
+    rows, so that each sum agrees with the rows that the user sees.
+  - A period without budget entries shows only the booked amounts: no budget columns, no status
+    and no filter for a status. The search and the legend offer only the columns that show.
+  - A sticky first column has an edge and the background of its row, also in the footer (PG-13).
+  - The name of a category is indented under its group row by the width of the button of the
+    group row.
+- **Typical decisions:** Which ranges does the period control offer, and where does the period
+  end? How does the running month count? Which columns does each mode show? Which status filters
+  does the filter group offer? What does the page show without a budget or without an active
+  plan? Does the page tell that the data are older than today?
 
 ## Examples: from a request to patterns
 

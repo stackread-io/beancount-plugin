@@ -58,12 +58,12 @@ Rows from top to bottom. Two variants for the prototype:
 ### Regeln (`#regeln`)
 
 `ListPage`. Description: one sentence about what a rule does. A second sentence or a help icon
-tells the order (H-4, REF-A9). Two variants for the prototype:
+tells the order (H-4, REF-A10). Two variants for the prototype:
 
 - Variant A, columns of spec #71, Q8, and the order: "Reihenfolge" (1, 2, 3 …), "Art"
   ("Buchungstext", "IBAN", "Empfänger"), "Muster", "Kategorie" (short name, F-12), "Status"
   ("Aktiv", "Fehler"). Filters: "Art", "Kategorie", "Status".
-- Variant B, one sentence for each rule, as the reference screenshot and REF-A9: "Reihenfolge",
+- Variant B, one sentence for each rule, as the reference screenshot and REF-A10: "Reihenfolge",
   "Regel" ("Empfänger enthält `BILLA|HOFER` → Kategorie Lebensmittel"), "Status".
 - Default sort: the order of force (R4). Search fields: `art`, `muster`, `kategorie`, `status`.
 - A rule with the status "Fehler" has a tooltip with the cause and the chat action (HS-3).
@@ -153,7 +153,7 @@ tells the order (H-4, REF-A9). Two variants for the prototype:
 | Rule or gap | Conflict | Decision of the developer |
 | --- | --- | --- |
 | R6 of spec #136 ("name", "account") | A schedule has no name and no bank account in the data (`Schedule`). The design shows the payee and the category. | open |
-| ADR 0010, menu | No product of the research has schedules under settings (REF-A9, REF-F2). The menu of #131 has "Daueraufträge" under "Einstellungen". | open |
+| ADR 0010, menu | No product of the research has schedules under settings (REF-A10, REF-F3). The menu of #131 has "Daueraufträge" under "Einstellungen". | open |
 | Spec #71, Q8 | Variant B of "Regeln" replaces the columns "Muster", "Art" and "Kategorie" by one sentence. | open |
 | R7 of spec #136 (examples "missed, due, upcoming, planned") | `forecast.ts` has "overdue, due, planned, paid". "Upcoming" has no own status: "Fällig" covers the next 7 days. | open |
 | Gap: read-only field | No rule tells how a page shows a fact that the end user cannot change in the app. EUI has no guideline. | open (pattern PT-15) |

@@ -11,7 +11,8 @@
 // and a text), HS-3 (a warning status tells where the user repairs the object: `tooltip`), F-5
 // (whole euros for the sum of a category in a period), F-9 and F-10 (month with its year), PG-5
 // and H-4 (help of a column: a question-mark icon with a tooltip), F-12 (a text cell with a
-// tooltip: the short name of an account in the cell, the full account in the tooltip).
+// tooltip: the short name of an account in the cell, the full account in the tooltip), E-20 and
+// CR-4 (a status badge can have an icon before its text: `StatusValue.icon`).
 import {
   EuiBadge,
   EuiFlexGroup,
@@ -112,15 +113,27 @@ export function StatusCell<T>({
 }) {
   const entry = status.values[String(value)];
   if (!entry) return <>{String(value ?? '')}</>;
-  const mark =
-    status.display === 'badge' ? (
-      <EuiBadge color={SEVERITY_BADGE_COLOR[entry.severity]}>{entry.label}</EuiBadge>
-    ) : (
-      <EuiHealth color={colors[SEVERITY_TOKEN[entry.severity]]} textSize="s">
-        {entry.label}
-      </EuiHealth>
-    );
   const tooltip = (item !== undefined ? status.tooltip?.(item) : undefined) ?? entry.tooltip;
+  if (status.display === 'badge') {
+    // IM-1 row "Status badge with an icon": the icon is before the text. With a tooltip, the badge
+    // gets the keyboard focus and is the child of the tooltip (tooltip page, PG-12).
+    const badge = (
+      <EuiBadge
+        color={SEVERITY_BADGE_COLOR[entry.severity]}
+        iconType={entry.icon}
+        iconSide="left"
+        tabIndex={tooltip ? 0 : undefined}
+      >
+        {entry.label}
+      </EuiBadge>
+    );
+    return tooltip ? <EuiToolTip content={tooltip}>{badge}</EuiToolTip> : badge;
+  }
+  const mark = (
+    <EuiHealth color={colors[SEVERITY_TOKEN[entry.severity]]} textSize="s">
+      {entry.label}
+    </EuiHealth>
+  );
   if (!tooltip) return mark;
   // The tooltip needs an element that the keyboard reaches (tooltip page, PG-12).
   return (

@@ -88,8 +88,22 @@ and Actual Budget import (see [`dev/design/references.md`](../design/references.
   elsewhere on the page.
   - For a forecast, offer the ranges "Nächste 3 Monate", "Nächste 6 Monate" and
     "Nächste 12 Monate". Write a no-break space between the number and the word (F-7).
+  - For a forecast against a plan that has a last month, offer the ranges "Bis Jahresende",
+    "Nächste 12 Monate" and "Bis Planende (Monat)", for example "Bis Planende (Juni 2028)". The
+    forecast ends at the last month of the plan.
+  - A page whose amounts are amounts of a month, for example a budget, has a period of whole
+    months. Its control is a button with the period as text, for example "Jänner–Dezember 2026"
+    (F-10). The button opens a popover with the ranges and the two fields "Erster Monat" and
+    "Letzter Monat". The selected range has a check icon (CR-4). The fields offer only the months
+    that the page can show. Do not use a date picker that selects a day.
   - If a period applies only to one panel, put its control into that panel, not into the page
     header. Write the period in the chart title of the panel (D-7). Keep the period of the page in
     the page header.
 - **FL-9** Show the active filters near the content. Give the action "Filter zurücksetzen". Use
   "Apply" ("Anwenden") only for a filter in a popover (S-3).
+  - A toolbar whose filters are clauses of the search text (H-34) needs no button "Filter
+    zurücksetzen". The clear button of the search field removes the text and each filter.
+  - The empty state after a search or a filter keeps the action "Filter zurücksetzen" (ST-2).
+  - A filter with one click is a toggle button. A pressed toggle has a check icon (CR-4, A-10).
+    A count of the rows that the toggle selects is text in brackets in its label: "Über Budget
+    (5)". The count follows the search. Do not show "(0)": write the label without a count.

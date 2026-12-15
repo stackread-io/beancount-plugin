@@ -18,10 +18,12 @@ import { BookDataProvider, useBookData, useWorkingData } from '../data/BookData'
 import { AppToastProvider } from './AppToast';
 import type { DataSource } from '../data/DataSource';
 import { demoSource } from '../data/demoSource';
+import { ForecastPage, OverviewPage } from '../budget/OverviewPage';
+import { FORECAST_HASH, OVERVIEW_HASH, OVERVIEW_TITLE } from '../budget/overview';
 import { AppFrame } from '../frame/AppFrame';
 import { menuLinks, type MenuConfig, type MenuLink } from '../frame/menu';
 import { DRAFTS_KEY, isPlanPath, loadDrafts, menuWithDrafts, PLAN_HASH, PlanPages } from '../plan/PlanPages';
-import { REPORT_HASH, REPORT_TITLE, ReportPage } from '../report/ReportPage';
+import { REPORT_HASH, ReportPage } from '../report/ReportPage';
 import { ALLGEMEIN_HASH, AllgemeinPage, BOOK_INFO_KEY, loadBookInfo } from './AllgemeinPage';
 import { BUCHUNGEN_HASH, BuchungenPage } from './BuchungenPage';
 import { ConnectionBanner } from './ConnectionBanner';
@@ -42,8 +44,8 @@ export const USER_NAME = 'Benutzer';
 
 // The page of each first part of the hash. A page gets the rest of the hash as subPath (PG-3).
 // The pages "Journal" and "Regeln" show the transactions and the rules of the book (spec #71).
-// A link of the menu without a page here has an entry in plannedPages (planned.ts) until its
-// page exists.
+// A link of the menu without a page here or in sectionPages has an entry in plannedPages
+// (planned.ts) until its page exists.
 const appPages: Record<string, ComponentType<{ subPath?: string }>> = {
   [REPORT_HASH]: ReportPage,
   [BUCHUNGEN_HASH]: BuchungenPage,
@@ -52,8 +54,13 @@ const appPages: Record<string, ComponentType<{ subPath?: string }>> = {
   [PLAN_HASH]: PlanPages,
 };
 
-// A page below a section of the menu: its full hash. It has no page below it.
-const appSubPages: Record<string, ComponentType<{ subPath?: string }>> = {
+// The page of a full address under a section of the menu, for example "#budget/uebersicht". Such
+// a page has no page below it: "#budget/uebersicht/2027" shows "Seite nicht gefunden" (PG-15). It
+// gets the query of the hash as subPath, for example "?von=2026-01" (PG-3).
+const sectionPages: Record<string, ComponentType<{ subPath?: string }>> = {
+  [OVERVIEW_HASH]: OverviewPage,
+  [FORECAST_HASH]: ForecastPage,
+  // "Einstellungen > Allgemein" and "Einstellungen > Daueraufträge" (spec #136).
   [ALLGEMEIN_HASH]: AllgemeinPage,
   [DAUERAUFTRAEGE_HASH]: DauerauftraegePage,
 };
@@ -76,22 +83,21 @@ export interface ResolvedHash {
   link?: MenuLink;
   page: string;
   subPath?: string;
-  /** True: `appPages` or `appSubPages` has the page of the hash. */
+  /** True: `appPages` or `sectionPages` has the page of the hash. */
   hasPage: boolean;
-  /** The page of the hash, when `hasPage` is true. */
-  component?: ComponentType<{ subPath?: string }>;
   /** The empty state of the hash, if a later spec builds its page. */
   planned?: PlannedPageConfig;
 }
 
 /**
- * The link of the menu for a hash, and its page: a page of `appPages` or a planned page.
+ * The link of the menu for a hash, and its page: a page of `appPages` or `sectionPages`, or a
+ * planned page.
+ * - A page under a section has only its own hash: "#budget/uebersicht" → "Übersicht", also with a
+ *   query. `page` is the full hash, and `subPath` is the query.
  * - A hash that is a link, or that is below a link, has that link: "#buchungen/b-60" → "Journal".
  * - A page with tabs has one link for all its tabs: "#bericht/einnahmen" → "Jahresbericht".
- * - A planned page has only its own hash: "#budget/prognose" → "Prognose", also with a query.
- *   It has no page below it: "#budget/prognose/2027" → none (PG-15).
- * - A page of `appSubPages` has only its own hash, as a planned page:
- *   "#einstellungen/allgemein" → "Allgemein", "#einstellungen/allgemein/x" → none (PG-15).
+ * - A planned page has only its own hash: "#konten/kontenplan" → "Kontenplan", also with a query.
+ *   It has no page below it: "#konten/kontenplan/2027" → none (PG-15).
  * - Each other hash has no link, also under a section: "#budget/xyz" → none (PG-15).
  * - The section "Plan" has one page for each link: "#plan/entwurf/<id>" has the link of its draft
  *   in `menu`. Without that link, the page tells that the draft does not exist. "#plan/xyz" → none.
@@ -102,26 +108,23 @@ export function resolveHash(hash: string, menu: MenuConfig = appMenu): ResolvedH
   const { page, subPath } = splitHash(hash);
   const [path] = hash.split('?');
   const links = menuLinks(menu);
+  const sectionLink = Object.hasOwn(sectionPages, path) ? links.find((item) => item.hash === path) : undefined;
+  if (sectionLink) {
+    const query = hash.slice(path.length);
+    return { link: sectionLink, page: path, subPath: query === '' ? undefined : query, hasPage: true };
+  }
   const planned = Object.hasOwn(plannedPages, path) ? plannedPages[path] : undefined;
   const plannedLink = planned ? links.find((item) => item.hash === path) : undefined;
   if (planned && plannedLink) return { link: plannedLink, page, subPath, hasPage: false, planned };
-  const subPageLink = Object.hasOwn(appSubPages, path) ? links.find((item) => item.hash === path) : undefined;
-  if (subPageLink) return { link: subPageLink, page, hasPage: true, component: appSubPages[path] };
   if (page === PLAN_HASH) {
-    const hasPlanPage = isPlanPath(subPath);
-    const link = links.find((item) => item.hash === path);
-    return hasPlanPage
-      ? { link, page, subPath, hasPage: true, component: appPages[page] }
-      : { link, page, subPath, hasPage: false };
+    return { link: links.find((item) => item.hash === path), page, subPath, hasPage: isPlanPath(subPath) };
   }
   const hasPage = Object.hasOwn(appPages, page);
   const link = hasPage
     ? (links.find((item) => path === item.hash || path.startsWith(`${item.hash}/`)) ??
       links.find((item) => splitHash(item.hash).page === page))
     : undefined;
-  return hasPage && link !== undefined
-    ? { link, page, subPath, hasPage: true, component: appPages[page] }
-    : { link, page, subPath, hasPage: false };
+  return { link, page, subPath, hasPage: hasPage && link !== undefined };
 }
 
 function currentHash(): string {
@@ -135,7 +138,7 @@ function NotFoundPage() {
       body={<p>Das Haushaltsbuch hat keine Seite mit dieser Adresse.</p>}
       actions={
         <EuiButton fill href={APP_HOME}>
-          {REPORT_TITLE} öffnen
+          {OVERVIEW_TITLE} öffnen
         </EuiButton>
       }
     />
@@ -159,7 +162,8 @@ function Pages({ hash }: { hash: string }) {
   const drafts = useWorkingData(DRAFTS_KEY, loadDrafts, { inFrame: true });
   const info = useBookData(BOOK_INFO_KEY, loadBookInfo, { inFrame: true });
   const menu = useMemo(() => menuWithDrafts(appMenu, drafts.status === 'ready' ? drafts.data : []), [drafts]);
-  const { link, subPath, component: Page, planned } = resolveHash(hash, menu);
+  const { link, page, subPath, hasPage, planned } = resolveHash(hash, menu);
+  const Page = hasPage ? (sectionPages[page] ?? appPages[page]) : undefined;
   const facts = info.status === 'ready' ? info.data : null;
 
   return (
@@ -200,4 +204,3 @@ export function App({ source = demoSource, onNewBuild }: AppProps) {
     </BookDataProvider>
   );
 }
-
