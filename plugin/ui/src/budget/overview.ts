@@ -12,11 +12,23 @@
 // amounts; the terms list only the columns that show, H-26), F-11 (the text line names the budget
 // months when the status uses fewer months than the page), Q16 and ST-2 (the callout of old data,
 // without a button), F-7 (a no-break space between the count and "Tagen").
-import { formatCount, formatMonth, formatMonthRange, NBSP } from '../format';
+import type { ActivePlan } from '../data/DataSource';
+import { formatCount, formatDate, formatMonth, formatMonthRange, NBSP } from '../format';
 import type { MonthGridTerm } from '../grid/MonthGrid';
 import type { StatusValue } from '../list/types';
 import type { GroupedPeriodTableConfig, PeriodTableGroup } from './GroupedPeriodTable';
-import { monthRuns, periodGroups, sumRows, type BudgetStatus, type IsoMonth, type Period, type PeriodGroup, type PeriodRow } from './model';
+import { forecastSum, planPeriod, withForecastSums, type ForecastPlan, type ForecastRow } from './forecast';
+import {
+  monthRuns,
+  monthsOf,
+  periodGroups,
+  sumRows,
+  type BudgetStatus,
+  type IsoMonth,
+  type Period,
+  type PeriodGroup,
+  type PeriodRow,
+} from './model';
 
 /** The title of the page. It is also the label of its link in the side menu (V-11). */
 export const OVERVIEW_TITLE = 'Übersicht';
@@ -191,6 +203,159 @@ export function overviewTables(rows: PeriodRow[], period: Period, withBudget = t
             footer: {
               name: 'Summe Ausgaben',
               sums: withBudget ? [expenseSum.budget, expenseSum.booked, expenseSum.rest] : [expenseSum.booked],
+            },
+            texts: GROUP_TEXTS,
+          },
+  };
+}
+
+// ---- The page "Forecast" (ticket #207, ADR 0014: Q1a, V10, V11, V21 to V23, V26, V32) ----
+// Rules: CR-1 and L-1 with the exception for "Forecast" (glossary), V-11 (the column, the field of
+// the search, the legend and the terms say "Forecast", not "Erwartet"), V-7 and A-4 (the block of
+// the plan as a description list), F-8 (dates with the year), F-10 (the months of the plan),
+// ST-1 to ST-3 and CR-10 (the empty state without a plan), V20 and V23 (the callouts of
+// "Übersicht" that need the plan).
+
+/** The title of the page. It is also the label of its link in the side menu (V25, V27). */
+export const FORECAST_TITLE = 'Forecast';
+export const FORECAST_HASH = '#budget/forecast';
+
+/** The action and the title of the states without a plan (V23, as spec #134). */
+export const CREATE_PLAN_LABEL = 'Plan erstellen';
+export const NO_PLAN_TITLE = 'Kein Plan aktiv';
+/** The body of the empty state of "Forecast" without an active plan (Q1a). */
+export const NO_PLAN_FORECAST_TEXT =
+  'Der Forecast rechnet mit einem Plan, den du freigegeben hast. Erstell einen Plan und gib ihn frei.';
+/** The text of the callout of "Übersicht" without an active plan (V20, V23). */
+export const NO_PLAN_OVERVIEW_TEXT = 'Ohne Plan zeigt die Übersicht nur die gebuchten Beträge.';
+
+/** The title of the callout of "Übersicht" when the plan starts after the period (V20). */
+export function planLaterTitle(plan: ForecastPlan): string {
+  return `Dein Plan gilt ab ${formatMonth(plan.first_month)}`;
+}
+
+/** The text of the callout of "Übersicht" when the plan starts after the period (V20). */
+export function planLaterText(period: Period): string {
+  return `Für ${periodText(period)} hat das Haushaltsbuch kein Budget. Die Übersicht zeigt hier nur die gebuchten Beträge.`;
+}
+
+/** The title of the block of the plan (V26). */
+export const PLAN_BASIS_TITLE = 'Grundlage: dein aktiver Plan';
+/** The link of the block of the plan to the page "Aktiver Plan" (V26). */
+export const VIEW_ACTIVE_PLAN = 'Aktiven Plan ansehen';
+
+/** "Jänner 2027–Juni 2028 (18 Monate)": the months of the plan and their count (F-10, F-7). */
+export function planMonthsText(plan: ForecastPlan): string {
+  const months = planPeriod(plan);
+  const count = monthsOf(months).length;
+  return `${periodText(months)} (${formatCount(count)}${NBSP}${count === 1 ? 'Monat' : 'Monate'})`;
+}
+
+/**
+ * The facts of the block of the plan (V26): "Ziel", "Freigegeben am", "Gilt" and "Forecast ab".
+ * `start` is the first month of the expected part; `null` when the plan has ended.
+ */
+export function planBasisFacts(
+  plan: Pick<ActivePlan, 'goal_text' | 'approved'> & ForecastPlan,
+  start: IsoMonth | null,
+  bookedUntil: string | null,
+): Array<{ title: string; description: string }> {
+  const after = bookedUntil ? `, nach der letzten Buchung vom ${formatDate(bookedUntil)}` : '';
+  return [
+    { title: 'Ziel', description: plan.goal_text },
+    { title: 'Freigegeben am', description: formatDate(plan.approved) },
+    { title: 'Gilt', description: planMonthsText(plan) },
+    { title: 'Forecast ab', description: start ? `${formatMonth(start)}${after}` : 'Der Plan ist zu Ende.' },
+  ];
+}
+
+/** The terms of the columns of "Forecast" (H-27, V32). */
+export const FORECAST_TERMS: MonthGridTerm[] = [
+  {
+    term: 'Budget',
+    definition:
+      'Der Betrag, den das Haushaltsbuch und dein aktiver Plan für die Kategorie im Zeitraum vorsehen. Der laufende Monat zählt mit seinem ganzen Budget.',
+  },
+  { term: 'Gebucht', definition: 'Die Summe der gebuchten Beträge der Kategorie im Zeitraum, bis zur letzten Buchung.' },
+  {
+    term: 'Forecast',
+    definition:
+      'Gebucht plus die Beträge deines aktiven Plans für die restlichen Monate des Zeitraums. Der laufende Monat zählt mit seinem Budget oder mit dem gebuchten Betrag, wenn dieser höher ist.',
+  },
+];
+
+/** The terms that show: without budget months only "Gebucht" and "Forecast" (V5, H-26). */
+export function forecastTerms(withBudget: boolean): MonthGridTerm[] {
+  return withBudget ? FORECAST_TERMS : FORECAST_TERMS.filter((item) => item.term !== 'Budget');
+}
+
+function forecastTableGroups(rows: ForecastRow[], kind: 'income' | 'expense', withBudget: boolean): PeriodTableGroup[] {
+  return withForecastSums(periodGroups(rows, kind)).map((group) => ({
+    id: group.group,
+    name: group.group,
+    sums: withBudget ? [group.budget, group.booked, group.forecast] : [group.booked, group.forecast],
+    warning: withBudget ? groupWarning(group) : undefined,
+    rows: group.rows.map((row) => ({
+      id: row.account,
+      name: row.label,
+      nameTooltip: row.account,
+      values: withBudget ? [row.budget, row.booked, row.forecast] : [row.booked, row.forecast],
+      status: withBudget ? (row.status ?? undefined) : undefined,
+    })),
+  }));
+}
+
+/**
+ * The two tables of "Forecast" (V3, V11, V32): the columns "Budget", "Gebucht", "Forecast" and,
+ * for expenses, "Status". Income has the same column titles: each column of this page counts in
+ * one direction. `withBudget` false: only "Gebucht" and "Forecast", no status.
+ */
+export function forecastTables(rows: ForecastRow[], period: Period, withBudget = true): OverviewTables {
+  const range = periodText(period);
+  const columns: GroupedPeriodTableConfig['columns'] = withBudget
+    ? [
+        { id: 'budget', name: 'Budget', format: 'amount' },
+        { id: 'booked', name: 'Gebucht', format: 'amount' },
+        { id: 'forecast', name: 'Forecast', format: 'amount' },
+      ]
+    : [
+        { id: 'booked', name: 'Gebucht', format: 'amount' },
+        { id: 'forecast', name: 'Forecast', format: 'amount' },
+      ];
+  const income = forecastTableGroups(rows, 'income', withBudget);
+  const expenses = forecastTableGroups(rows, 'expense', withBudget);
+  const expenseRows = rows.filter((row) => row.kind === 'expense');
+  const expenseSum = sumRows(expenseRows);
+  const expenseForecast = forecastSum(expenseRows);
+  return {
+    groupCount: income.length + expenses.length,
+    income:
+      income.length === 0
+        ? null
+        : {
+            title: `Einnahmen nach Kategorie, ${range}`,
+            rowColumnName: 'Kategorie',
+            columns,
+            groups: income,
+            statusColumn: withBudget ? 'space' : 'none',
+            texts: GROUP_TEXTS,
+          },
+    expenses:
+      expenses.length === 0
+        ? null
+        : {
+            title: `Ausgaben nach Gruppe und Kategorie, ${range}`,
+            rowColumnName: 'Kategorie',
+            columns,
+            groups: expenses,
+            ...(withBudget
+              ? { statusColumn: 'show' as const, status: { columnName: 'Status', values: BUDGET_STATUS } }
+              : { statusColumn: 'none' as const }),
+            footer: {
+              name: 'Summe Ausgaben',
+              sums: withBudget
+                ? [expenseSum.budget, expenseSum.booked, expenseForecast]
+                : [expenseSum.booked, expenseForecast],
             },
             texts: GROUP_TEXTS,
           },

@@ -1,4 +1,4 @@
-// The TimeChart configuration (PT-12) of the tab "Prognose" and the text of the balance warning:
+// The TimeChart configuration (PT-12) of the tab "Forecast" and the text of the balance warning:
 // the balance of the current account on each day, booked up to today and expected after it.
 // EUI pages (CR-15, IM-1): none here; see src/chart/TimeChart.tsx.
 // Rules: C-3 and C-4 (a line for the balance), D-7, F-10 and F-11 (title with measure, unit, period

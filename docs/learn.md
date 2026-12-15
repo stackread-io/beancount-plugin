@@ -324,8 +324,11 @@ spent amount. Select the period next to the title to show other months, for exam
 Jahr". If your last booking is older than today, a note at the top tells how many days ago it was.
 Then import a bank statement in the chat. The page also has the report "Jahresbericht", the list
 of transactions "Journal", the list "Regeln" and, in the section "Plan", the page "Neuer Plan",
-one page for each draft of a plan and the page "Aktiver Plan". Each other link of its menu shows
-"… ist noch nicht verfügbar": a later version of the plugin adds that page.
+one page for each draft of a plan and the page "Aktiver Plan". When you approve a plan, the page
+"Forecast" in the section "Budget" shows your categories with the amounts of this plan after your
+last booking, up to the end of the plan. Without an active plan, it leads you to "Plan erstellen".
+Each other link of its menu shows "… ist noch nicht verfügbar": a later version of the plugin adds
+that page.
 
 Type [`/beancount:report`](reference/commands/report.md) in the chat. The browser opens the page
 with your book. When you change the book in the chat, the page shows the change after some

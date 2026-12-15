@@ -40,6 +40,7 @@ Its heading is the German name of the target group.
 | Projected amount at the end of the month | Erwartet bis Monatsende | Hochrechnung Monat | Hochrechnung Monat |
 | Projected amount at the end of the year | Erwartet bis Jahresende | Hochrechnung Jahr | Hochrechnung Jahr |
 | Forecast of a balance or of the amounts of a period | Forecast | Forecast | Forecast |
+| Amount of a category in a period: booked up to the last booked day plus the plan for the remaining months of the period | Forecast | Forecast | Forecast |
 | Actual amount minus the budget | Unterschied zum Budget | Abweichung | Plan-Abweichung |
 | Budget of `Expenses` minus the actual amount: the remaining amount (no "+", F-4) | Übrig | Restbudget | Plan-Rest |
 | Category that has booked amounts and no budget entries in the period | Ohne Budget | Ohne Budget | Ohne Plan |

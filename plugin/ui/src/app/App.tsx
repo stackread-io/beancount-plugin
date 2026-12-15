@@ -18,8 +18,8 @@ import { BookDataProvider, useWorkingData } from '../data/BookData';
 import { AppToastProvider } from './AppToast';
 import type { DataSource } from '../data/DataSource';
 import { demoSource } from '../data/demoSource';
-import { OverviewPage } from '../budget/OverviewPage';
-import { OVERVIEW_HASH, OVERVIEW_TITLE } from '../budget/overview';
+import { ForecastPage, OverviewPage } from '../budget/OverviewPage';
+import { FORECAST_HASH, OVERVIEW_HASH, OVERVIEW_TITLE } from '../budget/overview';
 import { AppFrame } from '../frame/AppFrame';
 import { menuLinks, type MenuConfig, type MenuLink } from '../frame/menu';
 import { DRAFTS_KEY, isPlanPath, loadDrafts, menuWithDrafts, PLAN_HASH, PlanPages } from '../plan/PlanPages';
@@ -54,6 +54,7 @@ const appPages: Record<string, ComponentType<{ subPath?: string }>> = {
 // gets the query of the hash as subPath, for example "?von=2026-01" (PG-3).
 const sectionPages: Record<string, ComponentType<{ subPath?: string }>> = {
   [OVERVIEW_HASH]: OverviewPage,
+  [FORECAST_HASH]: ForecastPage,
 };
 
 /**
@@ -87,8 +88,8 @@ export interface ResolvedHash {
  *   query. `page` is the full hash, and `subPath` is the query.
  * - A hash that is a link, or that is below a link, has that link: "#buchungen/b-60" → "Journal".
  * - A page with tabs has one link for all its tabs: "#bericht/einnahmen" → "Jahresbericht".
- * - A planned page has only its own hash: "#budget/prognose" → "Prognose", also with a query.
- *   It has no page below it: "#budget/prognose/2027" → none (PG-15).
+ * - A planned page has only its own hash: "#konten/kontenplan" → "Kontenplan", also with a query.
+ *   It has no page below it: "#konten/kontenplan/2027" → none (PG-15).
  * - Each other hash has no link, also under a section: "#budget/xyz" → none (PG-15).
  * - The section "Plan" has one page for each link: "#plan/entwurf/<id>" has the link of its draft
  *   in `menu`. Without that link, the page tells that the draft does not exist. "#plan/xyz" → none.

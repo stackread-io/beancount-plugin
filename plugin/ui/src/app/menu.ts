@@ -1,8 +1,8 @@
 // Side menu of the app "Haushaltsbuch" (PT-11, spec #131, Q7). No EUI component: a typed
-// configuration for AppFrame, with the titles of the pages "Übersicht" and "Jahresbericht". The words are the words of the target group "Private" (glossary,
+// configuration for AppFrame, with the titles of the pages "Übersicht", "Forecast" and "Jahresbericht". The words are the words of the target group "Private" (glossary,
 // V-11): "Budget" is the amounts of a period, "Plan" is the way to a goal.
 import type { MenuConfig } from '../frame/menu';
-import { OVERVIEW_HASH, OVERVIEW_TITLE } from '../budget/overview';
+import { FORECAST_HASH, FORECAST_TITLE, OVERVIEW_HASH, OVERVIEW_TITLE } from '../budget/overview';
 import { REPORT_HOME, REPORT_TITLE } from '../report/ReportPage';
 
 /**
@@ -18,7 +18,7 @@ export const appMenu: MenuConfig = {
       icon: 'payment',
       links: [
         { label: OVERVIEW_TITLE, hash: OVERVIEW_HASH },
-        { label: 'Prognose', hash: '#budget/prognose' },
+        { label: FORECAST_TITLE, hash: FORECAST_HASH },
       ],
     },
     {
