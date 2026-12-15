@@ -11,6 +11,8 @@ import {
   formatCountRange,
   formatDate,
   formatDateTime,
+  formatRate,
+  formatTime,
   formatWholeAmount,
   formatLongDate,
   dayTimestamp,
@@ -54,6 +56,20 @@ describe('formatCount (F-1)', () => {
   });
 });
 
+describe('formatRate (F-15, F-7, review R14)', () => {
+  it('writes an interest rate with 1 decimal place at minimum and 2 at maximum', () => {
+    expect(formatRate(4)).toBe(`4,0${NBSP}%`);
+    expect(formatRate(12.9)).toBe(`12,9${NBSP}%`);
+    expect(formatRate(7.25)).toBe(`7,25${NBSP}%`);
+    expect(formatRate(7.254)).toBe(`7,25${NBSP}%`);
+    expect(formatRate(0)).toBe(`0,0${NBSP}%`);
+  });
+  it('uses the minus sign and no negative zero', () => {
+    expect(formatRate(-0.5)).toBe(`${MINUS}0,5${NBSP}%`);
+    expect(formatRate(-0.001)).toBe(`0,0${NBSP}%`);
+  });
+});
+
 describe('formatChange (F-4, F-7)', () => {
   it('always shows the sign', () => {
     expect(formatChange(105)).toBe(`+105${NBSP}%`);
@@ -84,21 +100,6 @@ describe('formatDate (F-8)', () => {
   });
   it('rejects a value that is not an ISO date', () => {
     expect(() => formatDate('7.12.2026')).toThrow();
-  });
-});
-
-describe('formatDateTime (F-8, F-7)', () => {
-  it('writes the date, a comma, the time and "Uhr" after a no-break space', () => {
-    expect(formatDateTime('2026-12-07T18:42:05+01:00')).toBe(`07.12.2026, 18:42${NBSP}Uhr`);
-  });
-  it('shows the time as the value writes it, without a change of the time zone', () => {
-    expect(formatDateTime('2026-01-03T00:05:00-08:00')).toBe(`03.01.2026, 00:05${NBSP}Uhr`);
-    expect(formatDateTime('2026-06-30T23:59')).toBe(`30.06.2026, 23:59${NBSP}Uhr`);
-  });
-  it('rejects a value that is not an ISO time', () => {
-    expect(() => formatDateTime('2026-12-07')).toThrow();
-    expect(() => formatDateTime('2026-12-07T24:00')).toThrow();
-    expect(() => formatDateTime('07.12.2026, 18:42')).toThrow();
   });
 });
 
@@ -225,5 +226,20 @@ describe('formatCurrencyAmount (F-6)', () => {
     expect(formatCurrencyAmount(1234.5, 'USD')).toBe(`1.234,50${NBSP}USD`);
     expect(formatCurrencyAmount(-20, 'USD')).toBe(`${MINUS}20,00${NBSP}USD`);
     expect(formatCurrencyAmount(-0.001, 'CHF')).toBe(`0,00${NBSP}CHF`);
+  });
+});
+
+describe('formatTime and formatDateTime (F-8, F-16)', () => {
+  it('writes the time of day with a colon in the 24-hour form, without "Uhr"', () => {
+    expect(formatTime(new Date(2026, 11, 13, 14, 5))).toBe('14:05');
+    expect(formatTime(new Date(2026, 11, 13, 0, 0))).toBe('00:00');
+  });
+  it('writes the date and the time of an ISO value in the time zone of the browser', () => {
+    const value = new Date(2026, 11, 3, 9, 15);
+    expect(formatDateTime(value)).toBe('03.12.2026, 09:15');
+    expect(formatDateTime(value.toISOString())).toBe('03.12.2026, 09:15');
+  });
+  it('rejects a value that is not a date', () => {
+    expect(() => formatDateTime('gestern')).toThrow();
   });
 });

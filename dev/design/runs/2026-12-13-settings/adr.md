@@ -17,7 +17,7 @@ source of the schedules. The app has no write action from the browser (spec #71,
 
 - All three pages only read. Each page tells the chat action in a sentence, without a button
   (ST-2, BU-4).
-- "Allgemein" is a page of facts of one object, a new pattern PT-14 "Facts of one object". It has
+- "Allgemein" is a page of facts of one object, a new pattern PT-15 "Facts of one object". It has
   one `EuiPanel` for each group, with an `h2`, an `EuiDescriptionList`
   (`type="responsiveColumn"`) and the chat sentence under the list (variant A). Groups:
   "Haushaltsbuch" (Name, Ort with a copy button and the source of the location, Währung),
@@ -44,7 +44,7 @@ source of the schedules. The app has no write action from the browser (spec #71,
   fields look like inputs that the end user can change.
 - "Regeln" as one sentence for each rule ("Empfänger enthält … → Kategorie …"): rejected. The
   columns of spec #71, Q8 stay, and search and filters work on them.
-- "Daueraufträge" under "Budget" or "Plan", as in other products (REF-A8, REF-F2): rejected. The
+- "Daueraufträge" under "Budget" or "Plan", as in other products (REF-A9, REF-F2): rejected. The
   menu of spec #131 and ADR 0010 stay.
 - The user name from the operating system: rejected. The end user chooses the name.
 
@@ -53,7 +53,7 @@ source of the schedules. The app has no write action from the browser (spec #71,
 - R6 of spec #136 changes: a schedule has no name and no bank account; the list shows the payee
   and the category.
 - `ListPage` gets a place for a callout between the page header and the list.
-- `dev/design/patterns.md` gets PT-14. `dev/design-standard/implementation.md` (IM-1) gets rows
+- `dev/design/patterns.md` gets PT-15. `dev/design-standard/implementation.md` (IM-1) gets rows
   for `EuiDescriptionList` and `EuiCopy`.
 - The demo source gives the rules in the order of `list_rules`.
 - The status "Bezahlt" shows only for a payment that is booked before its date; a booked payment
@@ -63,4 +63,4 @@ source of the schedules. The app has no write action from the browser (spec #71,
 
 - Prototype and run folder: branch `proto/2026-12-13-settings`, folder
   `dev/design/runs/2026-12-13-settings/`
-- References: REF-A8, REF-FV1, REF-F2, REF-Y8, REF-B1, REF-E10
+- References: REF-A9, REF-FV1, REF-F2, REF-Y8, REF-B1, REF-E11

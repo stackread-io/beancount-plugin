@@ -15,7 +15,7 @@ Result: no findings (before and after the repairs of section 3).
 
 - [x] UI class correct: yes, K3 (2 new pages, 1 changed page).
 - [x] Each module of the load matrices loaded: yes, `brief.md`.
-- [x] Pattern and base from the plan: yes, PT-10, PT-4, PT-11; `ListPage`, `forecast.ts`; PT-14 new.
+- [x] Pattern and base from the plan: yes, PT-10, PT-4, PT-11; `ListPage`, `forecast.ts`; PT-15 new.
 
 **Text (CR-1 to CR-3, CR-6)**
 
@@ -82,7 +82,7 @@ R9, R10 and R12 are prototype code that the build writes again. Each ticket name
 - Final state: HS-0 to HS-5 have no level for a known final state such as "Beendet". Proposal:
   HS-0 also for "over, nothing to do", or a new level.
 - Page of read-only facts: date format in a description list, a hint under a value that is not a
-  field (H-16 covers fields), `EuiCopy` and the IM-1 tooltip row. PT-14 closes this gap (T1).
+  field (H-16 covers fields), `EuiCopy` and the IM-1 tooltip row. PT-15 closes this gap (T1).
 - Content of the page description: PG-1 allows one sentence, but does not say what it contains.
   Proposal: "tells what the page shows, not a definition" (H-6a for the page header).
 - German grammar of generated text (dative plural of the count line). Proposal: a rule in `text`.

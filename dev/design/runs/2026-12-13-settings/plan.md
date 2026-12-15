@@ -18,7 +18,7 @@ Each item with "(proposal)" is a recommendation, not a decision.
 
 - Pattern: PT-11 (frame, no change), PT-10 (lists "Regeln" and "Daueraufträge"), PT-4 (status of
   a schedule), PT-8 (details, proposal), PT-0 (data). "Allgemein": no pattern; candidate for a
-  new pattern "PT-14: Facts of one object".
+  new pattern "PT-15: Facts of one object".
 - Base in the code:
   - `plugin/ui/src/list/ListPage.tsx`, `ListTable.tsx` with the search of spec #81 — reuse.
   - `plugin/ui/src/demo/regeln.ts` — adapt (columns of spec #71, Q8; no write action).
@@ -58,12 +58,12 @@ Rows from top to bottom. Two variants for the prototype:
 ### Regeln (`#regeln`)
 
 `ListPage`. Description: one sentence about what a rule does. A second sentence or a help icon
-tells the order (H-4, REF-A8). Two variants for the prototype:
+tells the order (H-4, REF-A9). Two variants for the prototype:
 
 - Variant A, columns of spec #71, Q8, and the order: "Reihenfolge" (1, 2, 3 …), "Art"
   ("Buchungstext", "IBAN", "Empfänger"), "Muster", "Kategorie" (short name, F-12), "Status"
   ("Aktiv", "Fehler"). Filters: "Art", "Kategorie", "Status".
-- Variant B, one sentence for each rule, as the reference screenshot and REF-A8: "Reihenfolge",
+- Variant B, one sentence for each rule, as the reference screenshot and REF-A9: "Reihenfolge",
   "Regel" ("Empfänger enthält `BILLA|HOFER` → Kategorie Lebensmittel"), "Status".
 - Default sort: the order of force (R4). Search fields: `art`, `muster`, `kategorie`, `status`.
 - A rule with the status "Fehler" has a tooltip with the cause and the chat action (HS-3).
@@ -153,10 +153,10 @@ tells the order (H-4, REF-A8). Two variants for the prototype:
 | Rule or gap | Conflict | Decision of the developer |
 | --- | --- | --- |
 | R6 of spec #136 ("name", "account") | A schedule has no name and no bank account in the data (`Schedule`). The design shows the payee and the category. | open |
-| ADR 0010, menu | No product of the research has schedules under settings (REF-A8, REF-F2). The menu of #131 has "Daueraufträge" under "Einstellungen". | open |
+| ADR 0010, menu | No product of the research has schedules under settings (REF-A9, REF-F2). The menu of #131 has "Daueraufträge" under "Einstellungen". | open |
 | Spec #71, Q8 | Variant B of "Regeln" replaces the columns "Muster", "Art" and "Kategorie" by one sentence. | open |
 | R7 of spec #136 (examples "missed, due, upcoming, planned") | `forecast.ts` has "overdue, due, planned, paid". "Upcoming" has no own status: "Fällig" covers the next 7 days. | open |
-| Gap: read-only field | No rule tells how a page shows a fact that the end user cannot change in the app. EUI has no guideline. | open (pattern PT-14) |
+| Gap: read-only field | No rule tells how a page shows a fact that the end user cannot change in the app. EUI has no guideline. | open (pattern PT-15) |
 | Gap: PT-5 | PT-5 names a stage and the matches of a rule. The rules of the book have kinds, no stage, and no tool lists the matches. | open |
 | IM-1 | `EuiCopy`, `EuiDescriptionList`, `EuiDescribedFormGroup` and `EuiTextTruncate` have no row in the table of `implementation.md`. The first ticket adds the rows. | — |
 
@@ -188,10 +188,10 @@ Filled in step 5 (grilling) and step 6 (selected variant).
 | Q10 | Detail flyout | No flyout in this spec. "Letzte Zahlungen" belongs to "Budget > Prognose" (#132). | PT-8 |
 | Q11 | Data source of "Allgemein" | A new typed read tool `book_info`: title, location and its source, currency, counts, first and last booking date, last change, user name. `book_status` stays for the chat. The header shows the title (replaces `BOOK_NAME`) and the user name. | spec #71 Q24, spec #131 R6 |
 | Q12 | Write tool for the user name | A new chat tool `set_user_name` writes the key `user`. | R3 |
-| Q13 | Gap: page of read-only facts | New pattern PT-14 "Facts of one object" in `dev/design/patterns.md`. The prototype selects its form. | plan section 7 |
+| Q13 | Gap: page of read-only facts | New pattern PT-15 "Facts of one object" in `dev/design/patterns.md`. The prototype selects its form. | plan section 7 |
 | Q14 | Prototype | On `proto/2026-12-13-settings`, demo data. "Allgemein" A and B; "Regeln" with "Reihenfolge"; "Daueraufträge" with list, callout and empty state. | step 6 |
-| Q15 | Slices | T1 docs (ADR, PT-14, IM-1 rows). T2 "Regeln". T3 "Allgemein" (`book_info`, `set_user_name`, header). T4 "Daueraufträge" (`list_schedules`, page). T3 and T4 blocked by T1. | step 4 of develop |
-| Q16 | Variant of "Allgemein" | Variant A: one panel for each group with `EuiDescriptionList` (`type="responsiveColumn"`), the chat sentence under the list. Variant B (read-only form) is rejected: its fields look like inputs that the end user can change (F5). | step 6, PT-14, ST-2 |
+| Q15 | Slices | T1 docs (ADR, PT-15, IM-1 rows). T2 "Regeln". T3 "Allgemein" (`book_info`, `set_user_name`, header). T4 "Daueraufträge" (`list_schedules`, page). T3 and T4 blocked by T1. | step 4 of develop |
+| Q16 | Variant of "Allgemein" | Variant A: one panel for each group with `EuiDescriptionList` (`type="responsiveColumn"`), the chat sentence under the list. Variant B (read-only form) is rejected: its fields look like inputs that the end user can change (F5). | step 6, PT-15, ST-2 |
 
 ## 10. EUI pages
 

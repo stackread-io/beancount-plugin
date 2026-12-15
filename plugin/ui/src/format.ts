@@ -5,6 +5,7 @@
 // F-5 (whole euros, "Tsd." and "Mio." on axes), F-7 (no-break space before the unit),
 // F-8 (date "07.12.2026", date and time "07.12.2026, 18:42 Uhr"), F-9 ("Jänner", "Jän."),
 // F-13 (one function for each type of value), F-14 (no de-AT number format),
+// F-15 (percent: "4,0 %"), F-16 (time of day: "14:05"),
 // F-6 (the ISO code after the number for a currency that is not the euro).
 
 /** Minus sign U+2212 (F-2). */
@@ -117,6 +118,17 @@ export function formatChange(percent: number): string {
   return `${sign}${countFormat.format(Math.abs(rounded))}${NBSP}%`;
 }
 
+// F-15: an interest rate has 1 decimal place at minimum and 2 at maximum.
+const rateFormat = new Intl.NumberFormat('de-DE', { minimumFractionDigits: 1, maximumFractionDigits: 2 });
+
+/**
+ * Percent value of an interest rate: "4,0 %", "7,25 %", "12,9 %" (F-15, F-7). `percent` is the
+ * rate in percent: 4 gives "4,0 %". For a change with a sign, use `formatChange()`.
+ */
+export function formatRate(percent: number): string {
+  return `${withMinusSign(rateFormat.format(noNegativeZero(percent, 2)))}${NBSP}%`;
+}
+
 /**
  * Change of a group against the last period, or "Neu" for a group without a value in the last
  * period: "+105 %", "−12 %", "±0 %", "Neu" (F-4, F-7, L-3). `null` means new.
@@ -146,15 +158,20 @@ export function formatDate(value: string | Date): string {
   return `${pad(day)}.${pad(month)}.${year}`;
 }
 
+/** Time of day in the 24-hour form, in the time zone of the browser: "14:05" (F-16). */
+export function formatTime(value: Date): string {
+  return `${pad(value.getHours())}:${pad(value.getMinutes())}`;
+}
+
 /**
- * Date and time of a moment: "07.12.2026, 18:42 Uhr" (F-8 for the date, F-7 no-break space before
- * "Uhr"). The value is an ISO time, for example "2026-12-07T18:42:05+01:00". The function shows
- * the date and the time as the value writes them: it does not convert the time zone.
+ * Date and time of day of an event, for example in the header of a message: "13.12.2026, 09:15"
+ * (F-8, F-16). Accepts an ISO date with a time and a time zone, or a `Date`. The result is in the
+ * time zone of the browser.
  */
-export function formatDateTime(value: string): string {
-  const match = /^(\d{4}-\d{2}-\d{2})T(\d{2}):(\d{2})/.exec(value);
-  if (!match || Number(match[2]) > 23 || Number(match[3]) > 59) throw new Error(`Not an ISO time: ${value}`);
-  return `${formatDate(match[1])}, ${match[2]}:${match[3]}${NBSP}Uhr`;
+export function formatDateTime(value: string | Date): string {
+  const date = typeof value === 'string' ? new Date(value) : value;
+  if (Number.isNaN(date.getTime())) throw new Error(`Not an ISO date with a time: ${String(value)}`);
+  return `${formatDate(date)}, ${formatTime(date)}`;
 }
 
 /** Date in running text and titles: "18. November 2026" (F-8, F-9). */

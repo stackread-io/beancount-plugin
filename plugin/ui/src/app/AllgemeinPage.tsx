@@ -1,5 +1,5 @@
 // The page "Einstellungen > Allgemein" of the app "Haushaltsbuch": the facts of the open book and
-// the name of the user, read only (spec #136, R1 to R3, Q2, Q5, Q6, Q16; ADR 0015). Pattern PT-14,
+// the name of the user, read only (spec #136, R1 to R3, Q2, Q5, Q6, Q16; ADR 0015). Pattern PT-15,
 // variant A: one panel for each group of facts.
 // The page reads the book only through the data layer (ADR 0011, layer L6): no fetch and no tool
 // name here.
@@ -11,7 +11,7 @@
 // render prop gives the copy function), components/display/code/ (a path and a slash command),
 // components/display/tooltip/ (EuiCopy shows its message in a tooltip),
 // components/display/skeleton/ (the first load).
-// Rules: PT-14, PG-1 and BU-4 (page header with one sentence, no primary action), ST-2 (the chat
+// Rules: PT-15, PG-1 and BU-4 (page header with one sentence, no primary action), ST-2 (the chat
 // action in a sentence, no button), P-2 and V-11 (the header does not repeat), H-16 and H-20c (a
 // hint under a value only for the source of the location), A-11 (the icon button has an
 // accessible name and a tooltip), L-22 (a slash command in code format inside the sentence), F-1
