@@ -84,4 +84,5 @@ report UI (`plugin/ui/src/format.ts`) and `docs/research/plan-forecast-variance.
   number, percent (F-15), date (F-8), time of day (F-16). Do not format a value inside a component.
 - **F-14** Do not use `Intl.NumberFormat('de-AT', { style: 'currency' })` without a check. It gives
   "€ 1.234,56" (currency sign before the number) and groups plain numbers with a space
-  ("1 234,5"). Both are not the format of F-1. Section 16 names the helper to use.
+  ("1 234,5"). Both are not the format of F-1. Section 21 of
+  [`components.md`](../design-standard/components.md) names the helper to use.
