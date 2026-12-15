@@ -3,7 +3,7 @@
 // (src/data/BookData.tsx). A page has no fetch and no tool name: src/layers.test.ts checks it.
 // A result holds data of the book, not the form of a page: the page makes its rows.
 // A new page adds a method here, in httpSource.ts and in demoSource.ts.
-import type { BookInfo, BookVersion, RuleList, TransactionList } from '../api/types.gen';
+import type { BookInfo, BookVersion, RuleList, ScheduleList, TransactionList } from '../api/types.gen';
 import type { Book, LoadError } from '../report/types';
 
 export type {
@@ -12,6 +12,8 @@ export type {
   PostingEntry,
   RuleEntry,
   RuleList,
+  ScheduleEntry,
+  ScheduleList,
   SkippedRule,
   TransactionEntry,
   TransactionList,
@@ -36,6 +38,11 @@ export interface DataSource {
   bookVersion(): Promise<BookVersion>;
   /** The rules of the book: the rules that the book uses and the rules that it skips. */
   rules(): Promise<RuleList>;
+  /**
+   * The schedules of the book, with the last booked day and the transactions of their accounts
+   * (page "Daueraufträge").
+   */
+  schedules(): Promise<ScheduleList>;
   /** All transactions of the book, with the operating currency of the book. */
   transactions(): Promise<TransactionList>;
   /** The book of the report: the newest year of the bank account with the most transactions. */

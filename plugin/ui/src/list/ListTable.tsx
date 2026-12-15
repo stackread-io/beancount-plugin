@@ -664,6 +664,9 @@ export function ListTable<T extends object>({
     );
 
   // ---- Content: empty state (ST-1, ST-2) or table ----
+  // ListPage shows a list without items itself (ST-3, spec #136 R9). The empty state of the first
+  // use here is for a direct use of ListTable, for example in a tab. `hasPagePrimary` is for a
+  // ListTable under a page header with a primary button.
   let content;
   if (items.length === 0) {
     const action = texts.firstUse.action;

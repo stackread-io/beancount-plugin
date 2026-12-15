@@ -1,6 +1,6 @@
 // A fake DataSource for the unit tests: each answer is a field that a test can change.
 import { demoHousehold } from '../demo/haushalt';
-import { demoBookInfo } from '../data/demoSource';
+import { DEMO_ENDED_SCHEDULE, demoBookInfo, demoSchedules } from '../data/demoSource';
 import {
   ToolError,
   type BookInfo,
@@ -9,6 +9,7 @@ import {
   type PostingEntry,
   type ReportBookAnswer,
   type RuleList,
+  type ScheduleList,
   type ToolErrorKind,
   type TransactionEntry,
   type TransactionList,
@@ -56,6 +57,12 @@ export function transactionList(transactions: TransactionEntry[], operating_curr
   return { operating_currency, transactions };
 }
 
+/** The schedules of the demo household, without the single payment that is over. */
+export function householdSchedules(): ScheduleList {
+  const list = demoSchedules();
+  return { ...list, schedules: list.schedules.filter((schedule) => schedule !== DEMO_ENDED_SCHEDULE) };
+}
+
 export class FakeSource implements DataSource {
   /** The answer of `bookInfo`, or the kind of its error. The default is the demo book. */
   bookInfoAnswer: BookInfo | ToolErrorKind = demoBookInfo();
@@ -63,11 +70,13 @@ export class FakeSource implements DataSource {
   version: BookVersion | ToolErrorKind = { has_book: true, version: 'v1', build: 'b1' };
   /** The answer of `rules`, or the kind of its error. */
   rulesAnswer: RuleList | ToolErrorKind = ruleList(['BILLA', 'HOFER']);
+  /** The answer of `schedules`, or the kind of its error. The default is the 12 schedules of the demo household. */
+  schedulesAnswer: ScheduleList | ToolErrorKind = householdSchedules();
   /** The answer of `transactions`, or the kind of its error. */
   transactionsAnswer: TransactionList | ToolErrorKind = transactionList([]);
   /** The answer of `reportBook`, or the kind of its error. The default is the demo household. */
   reportAnswer: ReportBookAnswer | ToolErrorKind = { book: demoHousehold(), isDemo: true };
-  calls = { bookInfo: 0, bookVersion: 0, rules: 0, transactions: 0, reportBook: 0 };
+  calls = { bookInfo: 0, bookVersion: 0, rules: 0, schedules: 0, transactions: 0, reportBook: 0 };
 
   private static answer<T extends object>(value: T | ToolErrorKind): Promise<T> {
     return typeof value === 'string'
@@ -88,6 +97,11 @@ export class FakeSource implements DataSource {
   rules(): Promise<RuleList> {
     this.calls.rules++;
     return FakeSource.answer(this.rulesAnswer);
+  }
+
+  schedules(): Promise<ScheduleList> {
+    this.calls.schedules++;
+    return FakeSource.answer(this.schedulesAnswer);
   }
 
   transactions(): Promise<TransactionList> {

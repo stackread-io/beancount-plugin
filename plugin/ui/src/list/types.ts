@@ -22,7 +22,7 @@ export type Severity = 'unknown' | 'good' | 'neutral' | 'warning' | 'risk' | 'da
  * - `signedAmount`: right, `formatSignedAmount` in whole euros, tabular numerals: a difference
  *   (F-4, F-5).
  * - `number`: right, `formatCount`, tabular numerals. A cell without a value (`null`) is empty.
- * - `date`: left, `formatDate`, tabular numerals.
+ * - `date`: left, `formatDate`, tabular numerals. A cell without a value (`null`) is empty.
  * - `month`: left, `formatMonth`: "Oktober 2026" (F-9, F-10). The field holds an ISO month
  *   ("2026-10"), so the column sorts by time.
  * - `status`: `EuiHealth` or `EuiBadge` with the text and the severity color (PG-11, HS-7).
