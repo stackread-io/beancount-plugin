@@ -75,6 +75,7 @@ load no module. The core rules for text (CR-1, CR-2, CR-3, CR-5, CR-6, CR-12) ar
 | **CR-13** | Status colors come from the theme. Text in a status color uses the text tokens. | HS-7, HS-8, HS-9 |
 | **CR-14** | Each chart has an accessible name and a description. Text has a contrast of 4.5:1 in each display mode. The keyboard reaches each control. | D-31, D-33, PG-12, PG-14 |
 | **CR-15** | Read the EUI page of each component before you design, plan, build or review with it. Use the props of its examples. | IM-1 |
+| **CR-16** | Use EUI and Elastic Charts components, props and utility classes for layout, spacing, font and color. Write custom CSS only for a recorded exception. | IM-2 |
 
 ## Anti-patterns
 
@@ -94,6 +95,7 @@ anti-patterns for text (AP-5, AP-6, AP-7, AP-9, AP-11) are in the
 | **AP-13** | A pulled-out or three-dimensional pie slice. | A flat chart in the order of C-14. | C-15 |
 | **AP-14** | An empty page with only a sentence. | An empty state with title, description and action. | ST-1 |
 | **AP-15** | Colors, fonts or spacing written as fixed values in a component. | Tokens of the theme. | D-2, B-7, HS-7 |
+| **AP-16** | An inline `style`, an emotion `css` prop or a CSS grid for layout, spacing, font or color, without a marker. | The EUI component and its prop, or an EUI utility class. A recorded exception (IM-2). | IM-2, CR-16 |
 
 ## Budget
 

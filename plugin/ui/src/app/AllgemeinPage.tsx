@@ -77,8 +77,9 @@ const dateOrDash = (value: string | null) => (value ? formatDate(value) : '–')
 function PathWithCopy({ path }: { path: string }) {
   return (
     <EuiFlexGroup gutterSize="xs" alignItems="center" responsive={false} wrap>
-      <EuiFlexItem grow={false} css={{ minWidth: 0 }}>
-        <EuiCode css={{ overflowWrap: 'anywhere' }}>{path}</EuiCode>
+      <EuiFlexItem grow={false}>
+        {/* A long path breaks at any character (IM-2: the EUI utility class, no custom CSS). */}
+        <EuiCode className="eui-textBreakAll">{path}</EuiCode>
       </EuiFlexItem>
       <EuiFlexItem grow={false}>
         <EuiCopy textToCopy={path} beforeMessage={COPY_PATH_LABEL} afterMessage={PATH_COPIED}>
