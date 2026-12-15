@@ -57,7 +57,15 @@ as `actualbudget.org/docs`. Read 2026-12-07, REF-A7 read 2026-12-09.
   a category (for example `#template 10000 by 2025-12`) is separate from the budgeted amount.
   "Apply budget template" fills only categories with 0.00. "Overwrite with budget template"
   replaces amounts. A "save by date" rule computes the monthly amount again after each change.
-- **REF-A9 Settings, rules list, schedules list** (`github.com/actualbudget/actual`, branch
+- **REF-A9 Budget table and range reports** (`github.com/actualbudget/actual`, folders
+  `packages/docs/docs/` and `packages/desktop-client/src/components/reports/`, read 2026-12-13).
+  The budget table has the columns "Budgeted", "Spent" and "Balance" for each month. The screen
+  width limits the number of months. An arrow at the group name collapses a group. "Add group" is
+  at the end of the table. Only one income group exists. The user edits "Budgeted" in the cell.
+  Reports select whole months by default, with presets such as "Last 6 months" and "Year to
+  date". The experimental budget analysis report compares budgeted and spent over a start month
+  and an end month. An account has no kind: only on-budget or off-budget.
+- **REF-A10 Settings, rules list, schedules list** (`github.com/actualbudget/actual`, branch
   `master`: `packages/docs/docs/settings/index.md`, `packages/docs/docs/schedules.md`,
   `packages/desktop-client/src/components/settings/`, `.../rules/`, `.../schedules/`,
   `packages/loot-core/src/shared/schedules.ts`, read 2026-12-13; the repository
@@ -124,7 +132,17 @@ Read 2026-12-07.
   The user changes them afterwards. Undo on the web stops after a page reload
   (`support.ynab.com/en_us/how-to-fix-mistakes-with-undo-and-redo-HJzO5CfA9`).
 
-- **REF-Y8 Plan settings** (`support.ynab.com/en_us/how-to-adjust-your-plan-settings-SyFt35cAq`,
+- **REF-Y8 Plan table, range report and account types**
+  (`support.ynab.com/en_us/ynab-glossary-a-guide-BJd80SORq`,
+  `support.ynab.com/en_us/spending-breakdown-H1H7YxmD0`,
+  `support.ynab.com/en_us/account-types-an-overview-BkmGM0qCq`, `api.ynab.com/papi/open_api_spec.yaml`,
+  read 2026-12-13). The plan table has the columns Assigned, Activity and Available for one month.
+  Category groups collapse. The report "Spending Breakdown" selects a month or a range of months,
+  with the presets last 3, 6 and 12 months, year to date and previous year. No view compares the
+  assigned amounts with the spending over many months. Each account has a type: cash (checking,
+  savings, cash), credit (credit card, line of credit), loans (mortgage, auto loan, student loan
+  and more) and tracking (asset, liability). No type for a pension account.
+- **REF-Y12 Plan settings** (`support.ynab.com/en_us/how-to-adjust-your-plan-settings-SyFt35cAq`,
   read 2026-12-13). Plan name, currency, number format, currency placement and date format. All
   fields are editable.
 
@@ -136,7 +154,14 @@ Source: `codeberg.org/firefly-iii/data-generator`, read through a mirror on 2026
   site and one for the tests. The data sets are files that a person can edit. The generator
   deletes all data of the target database.
 
-- **REF-F2 Navigation, rules, subscriptions** (`github.com/firefly-iii/firefly-iii`, branch
+- **REF-F2 Budgets and account types** (`github.com/firefly-iii/docs`, files
+  `explanation/financial-concepts/budgets.md`, `how-to/firefly-iii/finances/budgets.md`,
+  `references/firefly-iii/account-types.md`, read 2026-12-13; the host `docs.firefly-iii.org` was
+  blocked). A budget amount belongs to one fixed period (day, week, month, quarter, half year,
+  year). The product does not prorate an amount to a different period. An account has a type
+  (asset, loan, debt, mortgage and more) and an asset account has a role (default, shared,
+  savings, credit card, cash wallet).
+- **REF-F3 Navigation, rules, subscriptions** (`github.com/firefly-iii/firefly-iii`, branch
   `main`, `resources/views/`; `github.com/firefly-iii/docs`; read 2026-12-13;
   `docs.firefly-iii.org` gave HTTP 403). The sidebar has "Automation" with Rules and Recurring
   transactions, outside the preferences. Rules: groups, a manual order with a drag handle,
@@ -167,13 +192,24 @@ Source: `code.gnucash.org/docs/C/gnucash-guide`, read 2026-12-09.
 - **REF-G1 Sample business and account templates.** The tutorial of the guide builds the account
   hierarchy of a sample business. The assistant for a new book offers account templates by use.
 
+## Fava
+
+Source: `github.com/beancount/fava`, folder `src/fava/`, read 2026-12-13.
+
+- **REF-V1 Budgets for a range of days** (`help/budgets.md`, `core/budgets.py`, `help/filters.md`,
+  `help/conversion.md`). A budget is a `custom "budget"` directive with an interval (daily to
+  yearly). For a range of days, Fava adds for each day the amount divided by the real number of
+  days of its period: 300 EUR per month gives 150 EUR for 1 to 15 June. The time filter takes
+  years, quarters, months, weeks, days and ranges. "At Market Value" shows each position at the
+  last price.
+
 ## Elastic UI (EUI)
 
 Source: `eui.elastic.co/docs`, read 2026-12-07. The design and language standards are based on these pages.
 
 - **REF-E1 Content, patterns, dataviz** (`/docs/content/`, `/docs/patterns/`, `/docs/dataviz/`,
-  31 pages). Sections 1 to 16 of the design and language standards cover them. Small differences: HS-8 (text tokens
-  for status), the note at C-14 (direction of slices), the sparkline settings in section 16.
+  31 pages). Sections 1 to 16 and 21 of the design and language standards cover them. Small differences: HS-8 (text tokens
+  for status), the note at C-14 (direction of slices), the sparkline settings in section 21.
 - **REF-E2 Components** (`/docs/components/`: empty prompt, skeleton, progress, toast, modal,
   steps, super date picker, page template, page header, breadcrumbs, tabs, basic table, table
   layout guidelines, health, badge). Sources of sections 18 to 20 of the design standard.
@@ -273,6 +309,13 @@ Read 2026-12-13 for spec #134 (run `dev/design/runs/2026-12-13-plan-with-claude/
   `www.wealthsimple.com/en-ca/legal/ai-disclosure`, read 2026-12-13). Three parts recur: the
   answer is information and not advice on law, tax or investment; it can be incorrect or old;
   the user must check the numbers.
+- **REF-E12 Date pickers and grouped tables** (`/docs/components/forms/date-and-time/date-picker/`,
+  `/date-picker-range/`, `/super-date-picker/`, `/docs/components/tables/basic/`, `/custom/`,
+  `/docs/components/data-grid/`, read 2026-12-13, EUI 124.0.0). `EuiDatePicker` has no calendar of
+  months: the user selects a day. 5 texts of its calendar are English and have no i18n token.
+  `EuiSuperDatePicker` selects times with the tabs "Absolute", "Relative" and "Now"; its texts
+  have about 120 tokens. No table component of EUI has row grouping. A group row that collapses
+  is a row of a custom `EuiTable` with a button that has `aria-expanded`.
 
 ## Local web servers
 

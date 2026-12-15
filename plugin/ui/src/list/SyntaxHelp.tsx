@@ -1,28 +1,34 @@
 // SyntaxHelp: the reference of the search syntax of one list, in a pushed flyout next to the list
-// (pattern PT-10, ADR 0009, spec #81 Q6).
+// (pattern PT-10, ADR 0009, spec #81 Q6), and `SyntaxHelpButton`, the button under the search
+// field that opens it (spec #132 V31).
 // EUI pages (read December 2026, CR-15, IM-1):
 //   components/containers/flyout/ (EuiFlyout with type="push", size="s", ownFocus={false} and
-//     aria-labelledby with the id of the title; EuiFlyoutHeader, EuiFlyoutBody, EuiFlyoutFooter; a
-//     push flyout has no focus trap, no Escape, no dialog role and does not move the focus into
-//     itself; focusTrapProps.returnFocus sets the element that gets the focus after the close;
-//     below the breakpoint "l" the flyout is an overlay)
+//     aria-labelledby with the id of the title; EuiFlyoutHeader, EuiFlyoutBody; a push flyout has
+//     no focus trap, no Escape, no dialog role and does not move the focus into itself;
+//     focusTrapProps.returnFocus sets the element that gets the focus after the close; below the
+//     breakpoint "l" the flyout is an overlay; `resizable` with `minWidth` and `maxWidth` in
+//     pixels: the user drags the handle or moves it with the arrow keys)
 //   components/display/description-list/ (listItems, type="column", columnWidths, compressed)
 //   components/display/code/ (EuiCode: static inline code in a read-only context)
 //   getting-started/theming/utilities/typography/ (eui-textNoWrap: code on one line, IM-2)
 //   components/display/title/ (EuiTitle with a heading tag), components/display/text/,
-//   components/navigation/buttons/button/ (EuiButtonEmpty with flush in the footer)
-// Rules: H-11 (pushed flyout), H-22 (the title tells the scope; sections for scanning; code that
-// the end user can find and copy), H-24 (a close button in the footer), H-28 to H-30 and H-34 (the
-// fields, the operators and the formats of the values), BU-11 (3 sections), CR-2 and V-10
-// ("Suchsyntax schließen"), F-3 (the sign of an expense), F-13 (values through src/format.ts).
-import { useEffect, useId, useRef, type ReactElement, type RefObject } from 'react';
+//   components/navigation/buttons/button/ (EuiButtonEmpty with iconType, size="xs" and flush:
+//     the button under the search field)
+// Rules: H-11 (pushed flyout; its `maxWidth` keeps the page behind usable), H-15 and H-24 with the
+// exception V31 of spec #132 (no footer: the close button at the upper right and Escape close the
+// flyout), H-21 (a documentation icon in the primary color under the field, with link text), H-22
+// (the title tells the scope; sections for scanning; code that the end user can find and copy; a
+// value with a space is code in quotes), H-28 to H-30 and H-34 (the fields, the operators and the
+// formats of the values), BU-11 (3 sections), CR-2 and V-10 ("Suchsyntax schließen"), CR-1 (the
+// German name of the resize handle, src/i18n.ts), F-3 (the sign of an expense), F-13 (values
+// through src/format.ts).
+import { Fragment, useEffect, useId, useRef, type ReactElement, type RefObject } from 'react';
 import {
   EuiButtonEmpty,
   EuiCode,
   EuiDescriptionList,
   EuiFlyout,
   EuiFlyoutBody,
-  EuiFlyoutFooter,
   EuiFlyoutHeader,
   EuiSpacer,
   EuiText,
@@ -33,8 +39,14 @@ import { formatCount, formatWholeAmount } from '../format';
 import type { QueryField } from './querySyntax';
 import type { ColumnType, ListConfig } from './types';
 
-/** The name of the close icon and the text of the close button in the footer (CR-2, V-10). */
+/** The name of the close button at the upper right (CR-2, V-10). */
 export const CLOSE_SYNTAX_HELP_LABEL = 'Suchsyntax schließen';
+/** The text of the button under the search field that opens the syntax reference (H-21, CR-2, A-4). */
+export const SYNTAX_HELP_BUTTON = 'Suchsyntax anzeigen';
+/** The narrowest width of the flyout in pixels (V31). */
+export const SYNTAX_HELP_MIN_WIDTH = 320;
+/** The widest width of the flyout in pixels: the page behind stays usable (H-11, review T2 of spec #132). */
+export const SYNTAX_HELP_MAX_WIDTH = 640;
 
 /** The operators of the search syntax, each with its meaning (H-29, spec #81). */
 const OPERATORS: Array<{ sign: string; meaning: string }> = [
@@ -47,6 +59,8 @@ const OPERATORS: Array<{ sign: string; meaning: string }> = [
   { sign: '-', meaning: 'nicht, vor einem Feld' },
   { sign: 'ODER', meaning: 'eine der Bedingungen' },
   { sign: '( )', meaning: 'gruppiert Bedingungen' },
+  // A value with a space needs quotes: `status:"über budget"` (H-22, review T4 of spec #132).
+  { sign: '" "', meaning: 'schließen einen Wert mit Leerzeichen ein' },
 ];
 
 /** One example of the reference: the search text and what it finds. */
@@ -62,6 +76,11 @@ function code(text: string): ReactElement {
 
 const quote = (text: string) => `„${text}“`;
 const lower = (text: string) => text.toLocaleLowerCase('de');
+
+/** A value as the end user types it: lowercase, in quotes if it has a space ("über budget"). */
+function typedValue(label: string): string {
+  return /\s/.test(label) ? `"${lower(label)}"` : lower(label);
+}
 const WORD = /[\p{L}\p{N}]+/u;
 
 function columnType<T>(config: ListConfig<T>, field: QueryField<T>): ColumnType | undefined {
@@ -112,8 +131,20 @@ function fieldFormat<T>(config: ListConfig<T>, field: QueryField<T>): ReactEleme
     );
   }
   if (config.status?.field === field.field) {
+    // Each value as code that the end user can copy (H-22, review T4 of spec #132).
     const labels = Object.values(config.status.values).map((value) => value.label);
-    return `Status: ${labels.join(', ')}.`;
+    return (
+      <>
+        Status:{' '}
+        {labels.map((label, index) => (
+          <Fragment key={label}>
+            {index > 0 && ', '}
+            {code(typedValue(label))}
+          </Fragment>
+        ))}
+        .
+      </>
+    );
   }
   return type === 'tags' ? 'Schlagwort.' : 'Text.';
 }
@@ -221,6 +252,10 @@ export function SyntaxHelp<T>({ config, fields, examples, onClose, triggerRef }:
       ref={flyoutRef}
       type="push"
       size="s"
+      // V31: the user can make the reference wider. `maxWidth` keeps the page behind usable (T2).
+      resizable
+      minWidth={SYNTAX_HELP_MIN_WIDTH}
+      maxWidth={SYNTAX_HELP_MAX_WIDTH}
       ownFocus={false}
       onClose={onClose}
       aria-labelledby={titleId}
@@ -286,11 +321,31 @@ export function SyntaxHelp<T>({ config, fields, examples, onClose, triggerRef }:
           </>
         )}
       </EuiFlyoutBody>
-      <EuiFlyoutFooter>
-        <EuiButtonEmpty flush="left" onClick={onClose}>
-          {CLOSE_SYNTAX_HELP_LABEL}
-        </EuiButtonEmpty>
-      </EuiFlyoutFooter>
+      {/* No footer (V31): the close button at the upper right and Escape close the reference. */}
     </EuiFlyout>
+  );
+}
+
+export interface SyntaxHelpButtonProps {
+  isOpen: boolean;
+  onClick: () => void;
+  /** The button gets the focus after the close of the reference (H-24). */
+  buttonRef: RefObject<HTMLButtonElement>;
+}
+
+/**
+ * The button "Suchsyntax anzeigen" under the search field, with a space of size `s` (V31, H-21).
+ * Put it after the `EuiFormRow` of the field. A click opens and closes the reference.
+ */
+export function SyntaxHelpButton({ isOpen, onClick, buttonRef }: SyntaxHelpButtonProps) {
+  return (
+    <>
+      <EuiSpacer size="s" />
+      <div>
+        <EuiButtonEmpty buttonRef={buttonRef} size="xs" iconType="documentation" flush="left" onClick={onClick} aria-expanded={isOpen}>
+          {SYNTAX_HELP_BUTTON}
+        </EuiButtonEmpty>
+      </div>
+    </>
   );
 }

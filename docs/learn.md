@@ -318,11 +318,26 @@ expenses of each month, the budget, the list of all transactions.
 
 The plugin has a second entry point to the book: the page "Haushaltsbuch" in your browser. The
 chat and the page are equal. They read the same book with the same tools, and you can use them
-side by side. The page has the report "Jahresbericht", the list of transactions "Journal", the
-list "Regeln", the page "Allgemein" with the facts of the book, the list "Daueraufträge" and, in
-the section "Plan", the page "Neuer Plan", one page for each draft of a plan and the page "Aktiver
-Plan". Each other link of its menu shows "… ist noch nicht verfügbar": a later version of the
-plugin adds that page.
+side by side.
+
+The page opens with "Übersicht": your categories by group, each with its budget, the spent amount
+and the remaining amount of the running year. Without a budget, it shows only the spent amount.
+Select the period next to the title to show other months, for example "Letztes Jahr".
+
+A line chart above the tables shows the spent amount of each month, with one line for each group.
+Search the categories with the search syntax of the list "Journal", for example `gruppe:variabel`,
+or press the filter "Über Budget". The chart then shows the categories of the result. If your last
+booking is older than today, a note at the top tells how many days ago it was. Then import a bank
+statement in the chat.
+
+The page also has the report "Jahresbericht", the list of transactions "Journal", the list
+"Regeln", the page "Allgemein" with the facts of the book, the list "Daueraufträge" and, in the
+section "Plan", the page "Neuer Plan", one page for each draft of a plan and the page "Aktiver
+Plan". When you approve a plan, the page
+"Forecast" in the section "Budget" shows your categories with the amounts of this plan after your
+last booking, up to the end of the plan. Without an active plan, it leads you to "Plan erstellen".
+Each other link of its menu shows "… ist noch nicht verfügbar": a later version of the plugin adds
+that page.
 
 Type [`/beancount:report`](reference/commands/report.md) in the chat. The browser opens the page
 with your book. When you change the book in the chat, the page shows the change after some
@@ -340,7 +355,7 @@ Next: [Fava](#fava) is a different program that shows the book in a browser.
 
 ## Fava
 
-The page in the browser shows the report and two lists. Sometimes you want to browse all accounts,
+The page in the browser shows the budget overview, the report and two lists. Sometimes you want to browse all accounts,
 and click from a total to its entries.
 
 [Fava](https://beancount.github.io/fava/) is a web interface for Beancount. It reads the book and
