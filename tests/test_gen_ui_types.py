@@ -95,3 +95,14 @@ def test_the_types_of_arguments_and_nested_models():
     assert "  count: number;" in text
     assert "  read_whole: Whole;" in text
     assert "  read_whole: { year: number; account?: string };" in text
+
+
+def test_a_mapping_with_a_pattern_for_its_keys_has_the_type_of_its_values():
+    # Pydantic writes a mapping "month -> amount" with `patternProperties` (ticket #191).
+    months = {"type": "object", "patternProperties": {r"^\d{4}-\d{2}$": {"type": "string"}}}
+    assert tool.ts_type(months) == "Record<string, string>"
+    mixed = {"type": "object", "patternProperties": {
+        "^a": {"anyOf": [{"type": "number"}, {"type": "string"}]}, "^b": {"type": "boolean"}}}
+    assert tool.ts_type(mixed) == "Record<string, (number | string) | boolean>"
+    assert tool.ts_type({"type": "object", "additionalProperties": months}) == (
+        "Record<string, Record<string, string>>")

@@ -22,6 +22,45 @@ Elastic Charts.
   difference in the plan. If a component is not in the table, find its page in the menu of
   `eui.elastic.co/docs` and add a row. If the host is blocked, tell the developer the host name.
 
+- **IM-2** Use no custom CSS where EUI or Elastic Charts gives a component, a prop or a utility
+  class for it. Custom CSS is: the `style` prop, the emotion `css` prop, `css` from `@emotion/css`
+  or `@emotion/react`, a `className` that does not start with `eui-`, and an import of a `.css` or
+  `.scss` file. Core rule CR-16 is the short form of this rule.
+  1. Use an EUI or Elastic Charts component and its props. Layout: `EuiFlexGroup` (`gutterSize`,
+     `alignItems`, `justifyContent`, `wrap`, `responsive`), `EuiFlexGrid` (`columns`,
+     `gutterSize`), `EuiFlexItem` (`grow`), `EuiSpacer`, `EuiPanel` (`paddingSize`, `hasBorder`,
+     `color`). Text: `EuiTitle` (`size`), `EuiText` (`size`, `color`, `textAlign`),
+     `EuiTextColor`. Forms: `EuiFormRow` (`display`). Charts: `Chart` (`size`), `Settings`
+     (`theme`, `baseTheme`).
+  2. If no prop exists, use an EUI utility class (`getting-started/theming/utilities/typography/`),
+     for example `eui-textNumber` for tabular numerals, `eui-textNoWrap` or `eui-textTruncate`.
+  3. If neither exists, write custom CSS only for one of the kinds in the table below. Use theme
+     tokens from `useEuiTheme()`, not fixed values (AP-15). A width in `em` or as a multiple of
+     `euiTheme.size.base` is allowed (PG-6). Put the marker
+     `ui-standard-ignore: IM-2 <kind>: <reason>` in a comment on the line that starts the custom
+     CSS.
+
+  | Kind | Custom CSS that is allowed | The reason names |
+  | --- | --- | --- |
+  | a | The EUI page of the component shows it in an example, for example `overflow: hidden` on `EuiPanel` in the metric chart examples. | The EUI page |
+  | b | A workaround for a bug of EUI or Elastic Charts. | The library, its version and the bug |
+  | c | A width, a minimum width or a maximum width of a content area, in `em` or as a multiple of `euiTheme.size.base`, where no prop exists (PG-6). | The content that needs the width |
+  | d | A CSS variable of EUI that the EUI page of the component names, for example `--euiTableCellStickyBackgroundColor`. | The EUI page |
+  | e | Layout that the page needs and that no EUI prop gives, only with theme tokens. | The rule or the spec that requires it |
+
+  Example: `<EuiFlexItem style={{ minWidth: '16em' }}> {/* ui-standard-ignore: IM-2 c: the chart
+  title wraps at 16em */}`.
+
+  Not custom CSS: the `style` prop of the Elastic Charts spec components (`LineAnnotation`,
+  `RectAnnotation`, `LineSeries`, `BarSeries`, `AreaSeries`) and the `theme` of `Settings`. They
+  are the chart API (D-2). Also not custom CSS: the `?inline` imports of the theme files of
+  `@elastic/charts` in `plugin/ui/src/chart/ChartStyles.tsx`.
+
+  Do not use a raw CSS grid (`display: grid`) for a layout. Use `EuiFlexGrid` with `columns`, or
+  `EuiFlexGroup` with `wrap`.
+
+  `tools/check_ui_standard.py` reports each place of custom CSS without the marker as IM-2.
+
 Use these components for the patterns of this standard:
 
 | Pattern | Component | EUI page |
@@ -65,3 +104,9 @@ Use these components for the patterns of this standard:
 | Button group that selects a view (PG-3) | `EuiButtonGroup` with `legend`, `options` with a unique `id` each, `idSelected` and `onChange`; the selected view in `location.hash` | `components/navigation/buttons/group/` |
 | Legend of definitions (H-25 to H-27) | `EuiButtonEmpty` with `iconType="list"` as the `button` of `EuiPopover`, `EuiPopoverTitle`, `EuiDescriptionList` with `listItems` | `components/containers/popover/`, `components/display/description-list/` |
 | Status (PG-11, PG-12, HS-9) | `EuiHealth` or `EuiBadge` with the theme token of the level from HS-0 to HS-5 and a text. In `plugin/ui`, one mapping in `plugin/ui/src/list/columns.tsx`: `SEVERITY_TOKEN` gives the dot of `EuiHealth` the text token of the level (`euiTheme.colors.textSubdued`, `.textSuccess`, `.textNeutral`, `.textWarning`, `.textRisk`, `.textDanger`, 3:1 on the row). `SEVERITY_BADGE_COLOR` gives `EuiBadge` the named color of the level (`default` for HS-0, 4.5:1 for the text). The test `plugin/ui/src/list/statusContrast.test.tsx` computes both contrasts in the light and the dark mode | `components/display/health/`, `components/display/badge/` |
+| Messages of a chat (PT-14) | `EuiCommentList` with `aria-label`, and `comments` or `EuiComment` children. `EuiComment` with `username`, `timestamp`, `event`, `actions`, `children`, `eventColor`, `timelineAvatar` and `timelineAvatarAriaLabel` on each comment. A message is a regular comment (with `children`, `eventColor` `subdued`). A state or an event is an update comment (without `children`). The text is in `EuiText` with `size="s"`. An action of a comment is an `EuiButtonIcon` with an accessible name (A-11) | `components/display/comment-list/` |
+| Two parts with a handle between them (PT-14) | `EuiResizableContainer` with `direction="vertical"` and a fixed height in `style`. Its render function gives `EuiResizablePanel` and `EuiResizableButton`. Each panel has `initialSize` in percent, `minSize` and, if it scrolls, `tabIndex={0}`. The input panel has `color="subdued"` | `components/containers/resizable-container/` |
+| Examples for a text field (PT-14, H-18) | `EuiComboBox` with `singleSelection={{ asPlainText: true }}`, `options`, `selectedOptions` and `onChange`, in an `EuiFormRow` with a `label`. `onCreateOption` and `customOptionText` only if the combo box is the only field of the value: then the `helpText` tells that an own value is possible. The EUI page does not show a selected example that goes into a text area: this combination is a decision of [ADR 0013](../adr/0013-plan-from-a-chat-with-claude.md) | `components/forms/selection/combo-box/` |
+| Text of more than one line (H-16 to H-18) | `EuiTextArea` with `fullWidth`, `rows` and `resize="vertical"`, in an `EuiFormRow` with `label`, `helpText` and `fullWidth`. `EuiTextArea` has no `prepend` and no `append`: a button is outside the field | `components/forms/text/`, `components/forms/layouts/row/` |
+| Facts of one object (PT-14, BU-5) | `EuiDescriptionList` with `listItems`, `type="column"` and `compressed` | `components/display/description-list/` |
+| Waiting in a small area (ST-4, PT-14) | `EuiLoadingSpinner` with `size`, and a text next to it. In a chat: the `timelineAvatar` of an update comment with the text "Claude antwortet…". The EUI page of the comment list shows only an icon or an `EuiAvatar` as `timelineAvatar`: this combination is a decision of [ADR 0013](../adr/0013-plan-from-a-chat-with-claude.md). The EUI page of the spinner says: "Use loading indicators sparingly". For content with a known shape, use a skeleton (ST-4) | `components/display/loading/` |
