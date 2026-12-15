@@ -100,7 +100,6 @@ export const NO_BUDGET_SEARCH: ListConfig<CategoryItem> = {
 
 export const NO_BUDGET_FIELDS: Array<QueryField<CategoryItem>> = queryFields(NO_BUDGET_SEARCH);
 
-/** The search configuration and its fields for a period with or without budget months. */
 /**
  * The search configuration and its fields for a period with or without budget months.
  * `filterFields` are the fields of the filters: always with `status` and `gruppe`.

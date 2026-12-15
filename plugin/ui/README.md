@@ -90,10 +90,13 @@ Run these commands in `plugin/ui/`:
 ## The budget folder
 
 `src/budget/` holds the pages "Budget > Übersicht" and "Budget > Forecast" of the app (PT-16, spec #132,
-[ADR 0014](../../dev/adr/0014-budget-pages-grouped-period-table-and-forecast.md)). The page shows
-the categories of a period of whole months by group. The default period is the running year. It
-reads the same data as the page "Jahresbericht":
-`loadReportData()` with the key `REPORT_KEY` ([Data of the book](#data-of-the-book)).
+[ADR 0014](../../dev/adr/0014-budget-pages-grouped-period-table-and-forecast.md)). Both pages are
+one view in two modes. They show the categories of a period of whole months by group. The default
+period of "Übersicht" is the running year. "Forecast" adds the amounts of the active plan after the
+last booked day; its default period is "Nächste 12 Monate". Both pages read the same data as the
+page "Jahresbericht": `loadReportData()` with the key `REPORT_KEY`
+([Data of the book](#data-of-the-book)). They read the active plan as the page "Aktiver Plan":
+`loadActivePlan()` with the key `ACTIVE_PLAN_KEY` ([The pages of "Plan"](#the-pages-of-plan)).
 
 | Path | Content |
 | --- | --- |
@@ -118,6 +121,11 @@ The search and the collapsed groups are also in the hash:
 `#budget/uebersicht?von=2026-01&bis=2026-12&q=gruppe%3Avariabel&zu=Einnahmen,Variabel`. A new
 period keeps them.
 
+"Forecast" has the same parameters on `#budget/forecast`. Without `von` and `bis`, or with a wrong
+value, its period is "Nächste 12 Monate": from Jänner of the running year to 12 months after the
+running month. No period of "Forecast" ends after the last month of the active plan (V21). Its
+search has the fields `kategorie`, `gruppe`, `budget`, `gebucht`, `forecast` and `status`.
+
 The page has these states:
 
 | State | Result |
@@ -133,6 +141,11 @@ The page has these states:
 | Today is later than the last booked day | An information callout below the page header: "Letzte Buchung vor 6 Tagen", "Importiere im Chat einen Kontoauszug, dann sind die Werte aktuell." No button (Q16, ST-2). |
 | The search and the filters find no category | The search with its filters and the empty state "Keine Kategorie gefunden" with the action "Filter zurücksetzen" (ST-2). |
 | The search has an error | After 700 ms the error under the field. The tables keep the last valid result; the count line adds "Ergebnis der letzten gültigen Suche". |
+| "Übersicht": no month of the period has budget entries, and no plan is active | An information callout "Kein Plan aktiv" with the link "Plan erstellen" (`#plan/neu`) (V20, V23). |
+| "Übersicht": no month of the period has budget entries, and the active plan starts after the period | An information callout "Dein Plan gilt ab (Monat)" (V20). |
+| "Forecast": no plan is active | Only the empty state "Kein Plan aktiv" with the filled action "Plan erstellen"; no page header (Q1a, ST-3). |
+| "Forecast": the active plan cannot load | The page header and `PageState` (E-15). |
+| "Forecast" with an active plan | Below the page header the block "Grundlage: dein aktiver Plan" with "Ziel", "Freigegeben am", "Gilt", "Forecast ab" and the link "Aktiven Plan ansehen" (V26). The columns are "Budget", "Gebucht", "Forecast" and "Status" (V32). The chart shows the expected part of each line dashed, with the vertical line "Gebucht bis (date)". |
 | `npm run dev`: `local.json` exists and cannot be read | The error banner of the page "Jahresbericht" above the panel. The page shows the demo household (E-16). |
 
 ## The report folder
@@ -201,6 +214,11 @@ The page has these states:
 | The book has no difference to the budget | The tab label is "Unterschiede (0)". The empty state "Keine Unterschiede zum Budget" replaces the list (ST-1). |
 | The data is the demo household | The badge "Testbuch" in the page header. |
 | The book changes | The page shows the new data without a skeleton and without a toast. It keeps its tab, its view and its open row (HS-10). |
+| "Übersicht": no month of the period has budget entries, and no plan is active | An information callout "Kein Plan aktiv" with the link "Plan erstellen" (`#plan/neu`) (V20, V23). |
+| "Übersicht": no month of the period has budget entries, and the active plan starts after the period | An information callout "Dein Plan gilt ab (Monat)" (V20). |
+| "Forecast": no plan is active | Only the empty state "Kein Plan aktiv" with the filled action "Plan erstellen"; no page header (Q1a, ST-3). |
+| "Forecast": the active plan cannot load | The page header and `PageState` (E-15). |
+| "Forecast" with an active plan | Below the page header the block "Grundlage: dein aktiver Plan" with "Ziel", "Freigegeben am", "Gilt", "Forecast ab" and the link "Aktiven Plan ansehen" (V26). The columns are "Budget", "Gebucht", "Forecast" and "Status" (V32). The chart shows the expected part of each line dashed, with the vertical line "Gebucht bis (date)". |
 | `npm run dev`: `local.json` exists and cannot be read | The error banner "Der Bericht kann die Datei local.json nicht lesen" under the page header, with the line of the error or the name of the entry. The page shows the demo household (E-2, E-16). |
 | The expected balance goes below zero within the horizon | The warning callout "Kontostand sinkt im … auf …" under the page header, on each tab. Its link opens the list of payments. |
 | `today` is not in the year of the book | The tab "Forecast" shows only the booked balance of the year and the empty state "Kein Forecast für …". The page shows no warning callout. |

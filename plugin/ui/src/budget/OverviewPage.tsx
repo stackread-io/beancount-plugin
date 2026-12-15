@@ -804,8 +804,8 @@ export function ForecastView({
       basis={<PlanBasis plan={plan} start={start} bookedUntil={bookedUntil} />}
       staleDays={daysSinceLastBooking(bookedUntil, today ?? isoDay(new Date()))}
       period={period}
-      // "Dieses Jahr anzeigen": the range "Bis Jahresende".
-      home={ranges[0]?.period ?? null}
+      // The default period: the empty state of another period selects it.
+      home={running ? defaultForecastPeriod(plan, running) : null}
       allRowCount={allRows.length}
       view={view}
       search={search}
