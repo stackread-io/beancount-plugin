@@ -1,2 +1,6 @@
 # Known findings of tools/check_ui_standard.py. Format: path|rule|hash of line.
 # New and changed lines must have no findings. Remove an entry when you repair it.
+plugin/ui/src/grid/MonthGrid.tsx|PG-17|434b88284481
+plugin/ui/src/list/ListTable.tsx|PG-17|4b3d15afde19
+plugin/ui/src/report/ForecastTab.tsx|PG-17|4b3d15afde19
+plugin/ui/src/report/ReportPage.tsx|PG-17|4b3d15afde19
