@@ -451,7 +451,7 @@ the high contrast mode. `DisplayProvider` (`src/frame/display.tsx`) sets them on
   choice stays until the page closes.
 - **Forced colors:** with the system setting `forced-colors`, the toggle says "Hohen Kontrast
   ausschalten", and a click does not change the display. The rule is in the row "Display modes"
-  of [`implementation.md`](../../dev/design-standard/implementation.md).
+  of [`components.md`](../../dev/design-standard/components.md).
 - **Charts:** `ChartStyles` (`src/chart/ChartStyles.tsx`) puts the text of
   `theme_only_light.css` or `theme_only_dark.css` of `@elastic/charts` into one style element. The
   tooltip, the legend and the annotation markers of a chart get their colors from this file.
@@ -906,8 +906,8 @@ The chat shows a whole message. It does not stream text (D-3).
 
 ## Add a component
 
-1. Read the EUI page of each component that you use (CR-15, IM-1). The pages are in section 16 of
-   [`implementation.md`](../../dev/design-standard/implementation.md).
+1. Read the EUI page of each component that you use (CR-15, IM-1). The pages are in section 21 of
+   [`components.md`](../../dev/design-standard/components.md).
 2. Start the file with a comment that names the EUI pages and the rules that it applies.
 3. Import only React, `@elastic/eui` and `@elastic/charts`. Do not import an app framework.
 4. Format each value with a function of `src/format.ts`. Do not format inside a component (F-13).

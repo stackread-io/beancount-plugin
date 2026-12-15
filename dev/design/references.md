@@ -171,8 +171,8 @@ Source: `github.com/beancount/fava`, folder `src/fava/`, read 2026-12-13.
 Source: `eui.elastic.co/docs`, read 2026-12-07. The design and language standards are based on these pages.
 
 - **REF-E1 Content, patterns, dataviz** (`/docs/content/`, `/docs/patterns/`, `/docs/dataviz/`,
-  31 pages). Sections 1 to 16 of the design and language standards cover them. Small differences: HS-8 (text tokens
-  for status), the note at C-14 (direction of slices), the sparkline settings in section 16.
+  31 pages). Sections 1 to 16 and 21 of the design and language standards cover them. Small differences: HS-8 (text tokens
+  for status), the note at C-14 (direction of slices), the sparkline settings in section 21.
 - **REF-E2 Components** (`/docs/components/`: empty prompt, skeleton, progress, toast, modal,
   steps, super date picker, page template, page header, breadcrumbs, tabs, basic table, table
   layout guidelines, health, badge). Sources of sections 18 to 20 of the design standard.

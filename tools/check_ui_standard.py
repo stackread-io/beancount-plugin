@@ -137,7 +137,7 @@ SINGLE_VERBS = {
 CODE_RULES: list[tuple[str, re.Pattern[str], str, str]] = [
     ("F-14", re.compile(r"""(?:NumberFormat\(\s*['"]de-AT['"]|toLocaleString\(\s*['"]de-AT['"])"""),
      "Number format \"de-AT\" gives \"€ 1.234,56\" and \"1 234,5\".",
-     "Use the shared amount helper with \"1.234,56 €\" (F-1, section 16)."),
+     "Use the shared amount helper with \"1.234,56 €\" (F-1, section 21)."),
     ("F-2", re.compile(r"""\?\s*['"]\+['"]\s*:\s*['"]-['"]|\?\s*['"]-['"]\s*:\s*['"]\+['"]"""),
      "Hyphen \"-\" as minus sign.", "Use \"−\" (U+2212)."),
 ]
