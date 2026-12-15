@@ -154,6 +154,34 @@ export interface RulesFile {
   included: boolean;
 }
 
+/** One schedule of the book. */
+export interface ScheduleEntry {
+  /** The account of the category. */
+  account: string;
+  /** The payee. */
+  payee: string;
+  /** A positive amount. */
+  amount: number;
+  /** The day of the month, 1 to 31. */
+  day: number;
+  /** The months of the payment, 1 to 12. */
+  months: Array<number>;
+  /** Only in this year: a single payment. Null for a payment of each year. */
+  year: number | null;
+  /** `book`: a `custom "schedule"` entry of the book. `found`: the book has no such entry, and the tool found the monthly payment in the transactions of the last 4 complete months. */
+  source: "book" | "found";
+}
+
+/** The result of the tool `list_schedules`. */
+export interface ScheduleList {
+  /** The ISO date of the last booked day of the bank account. The transactions are complete up to this day. */
+  today: string;
+  /** The schedules of the book. */
+  schedules: Array<ScheduleEntry>;
+  /** The transactions of the bank account on the accounts of the schedules, from 1 January of the year of `today` to `today`. */
+  transactions: Array<ReportTransaction>;
+}
+
 /** One rule that the book skips, with its values as the book has them. */
 export interface SkippedRule {
   /** The place of the entry: file and line. */
@@ -201,6 +229,7 @@ export interface ToolResults {
   book_info: BookInfo;
   book_version: BookVersion;
   list_rules: RuleList;
+  list_schedules: ScheduleList;
   list_transactions: TransactionList;
   report_book: ReportBook;
 }
@@ -210,6 +239,7 @@ export interface ToolArguments {
   book_info: Record<string, never>;
   book_version: Record<string, never>;
   list_rules: Record<string, never>;
+  list_schedules: Record<string, never>;
   list_transactions: { date_from?: string; date_to?: string };
   report_book: { year?: number; account?: string };
 }

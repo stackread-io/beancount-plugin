@@ -26,7 +26,7 @@ from mcp.types import ToolAnnotations
 
 from .ledger import Ledger, LedgerError
 from . import assessment, bookinfo, charts, demo_books, instructions, proposals, receipts, reportbook, reporting, rules
-from . import transactions
+from . import schedules, transactions
 from . import webui
 
 BOOK_ENV = "BEANCOUNT_BOOK"
@@ -918,9 +918,25 @@ def book_info() -> bookinfo.BookInfo:
     return bookinfo.build(_require(Ledger(root)), source, _user_name())
 
 
+@mcp.tool(**_tool("List the schedules", 'read', destructive=False, idempotent=True))
+def list_schedules() -> schedules.ScheduleList:
+    """List the payments that come back (the schedules of the book) as data: for
+    each one the account, the payee, the amount, the day, the months, the year
+    of a single payment, and the source. `source` is `book` for a
+    `custom "schedule"` entry. A book without such entries gets the monthly
+    payments that the tool finds in the last 4 complete months: `source` is
+    `found`. The result also has the last booked day and the transactions on
+    the accounts of the schedules of its year.
+
+    The browser page "Daueraufträge" calls this tool. To answer the user in
+    the chat about the next payments, `report_book` has the same schedules.
+    """
+    return schedules.listing(_require(_book()).main)
+
+
 # The tools that the browser page can call. Only tools that read the book
 # (ADR 0011). Each tool here needs arguments in tests/test_webui.py.
-HTTP_TOOLS = [book_info, book_version, list_rules, list_transactions, report_book]
+HTTP_TOOLS = [book_info, book_version, list_rules, list_schedules, list_transactions, report_book]
 
 
 _OPEN_BROWSER = "import sys, webbrowser; sys.exit(0 if webbrowser.open(sys.argv[1]) else 1)"

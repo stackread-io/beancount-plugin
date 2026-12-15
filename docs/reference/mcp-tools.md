@@ -40,6 +40,7 @@ the book does not change. If it passes, git records the change as a commit. Conc
 | Browser page | [`open_ui`](#open_ui) | No |
 | Browser page | [`book_version`](#book_version) | No |
 | Browser page | [`book_info`](#book_info) | No |
+| Browser page | [`list_schedules`](#list_schedules) | No |
 | Browser page | [`report_book`](#report_book) | No |
 
 Each tool except `book_location`, `set_book_location`, `create_book`, `create_demo_book`,
@@ -662,6 +663,29 @@ Returns these values:
 | `firstDate`, `lastDate` | The dates of the first and the last transaction. `null` without a transaction. |
 | `lastChange` | The time of the last commit of the book. `null` when the book has no commit. |
 | `user` | Your name from [`set_user_name`](#set_user_name). `null` without a name. |
+
+Concept: [The page in the browser](../learn.md#the-page-in-the-browser)
+
+## `list_schedules`
+
+Gives the payments that come back: the schedules of the book. The page "Haushaltsbuch" calls this
+tool for the page "Einstellungen > Daueraufträge". The page shows the next payment of each
+schedule and its status. To answer you, Claude uses [`report_book`](#report_book): it has the same
+schedules.
+
+No parameters.
+
+Returns these values:
+
+| Value | Meaning |
+| --- | --- |
+| `today` | The last booked day, as an ISO date: as `today` of [`report_book`](#report_book). For a book without a transaction on a bank account, the current date. |
+| `schedules` | The payments that come back. Each one has `account`, `payee`, `amount`, `day`, `months`, `year` and `source`. `year` is `null` for a payment of each year. `source` is `book` for a `custom "schedule"` entry, and `found` for a monthly payment that the tool found in the transactions. |
+| `transactions` | The transactions of the bank account on the accounts of the schedules, from 1 January of the year of `today` to `today`. Each item has `date`, `account`, `payee` and `amount`, as in [`report_book`](#report_book). |
+
+The schedules come from the `custom "schedule"` entries of the book. Without such an entry, the
+tool finds the monthly payments of the last 4 complete months, as [`report_book`](#report_book)
+does.
 
 Concept: [The page in the browser](../learn.md#the-page-in-the-browser)
 

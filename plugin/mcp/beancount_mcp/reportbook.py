@@ -167,6 +167,8 @@ class Export:
 
     book: ReportBook
     notes: list[str] = field(default_factory=list)
+    # True: the book has no `custom "schedule"` entry, and `find_schedules()` found the schedules.
+    found_schedules: bool = False
 
     def file_content(self) -> dict:
         """The content of the file local.json: the book without the bank account.
@@ -480,6 +482,7 @@ def build(path: str | Path, bank: str = "", *, year: int | None = None, today: d
         notes.append(f"{len(late_opening)} opening entry(s) after 1 January {year} count into the opening balance.")
 
     budget, schedules, book_notes = read_custom(entries, year, depth, notes)
+    found_schedules = not schedules
     if not budget:
         budget = average_budget(flows, year)
         notes.append(
@@ -546,4 +549,4 @@ def build(path: str | Path, bank: str = "", *, year: int | None = None, today: d
         schedules=[ReportSchedule(**{"year": None, **schedule}) for schedule in schedules],
         notes=[ReportNote(**note) for note in book_notes],
     )
-    return Export(book, notes)
+    return Export(book, notes, found_schedules)

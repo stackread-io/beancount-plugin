@@ -319,12 +319,6 @@ const PLANNED: Array<[label: string, hash: string, shows: string, untilThen: str
     'Diese Seite zeigt den aktiven Plan.',
     'Bis dahin fragst du im Chat nach dem Plan.',
   ],
-  [
-    'Daueraufträge',
-    '#einstellungen/dauerauftraege',
-    'Diese Seite zeigt die Daueraufträge des Haushaltsbuchs.',
-    'Bis dahin fragst du im Chat nach den Daueraufträgen.',
-  ],
 ];
 // The tab of the page "Jahresbericht" that has the values of the page today.
 const REPORT_TAB: Record<string, [hash: string, tab: string]> = {
@@ -338,7 +332,7 @@ describe('App "Haushaltsbuch": pages that a later spec builds (ST-1, CR-10)', ()
 
   it('has one entry for each link of the menu without a page, and for no other hash', () => {
     const withoutPage = LINKS.map(([, hash]) => hash).filter((hash) => !resolveHash(hash).hasPage);
-    expect(withoutPage).toHaveLength(7);
+    expect(withoutPage).toHaveLength(6);
     expect(Object.keys(plannedPages).sort()).toEqual([...withoutPage].sort());
     expect(PLANNED.map(([, hash]) => hash).sort()).toEqual([...withoutPage].sort());
   });

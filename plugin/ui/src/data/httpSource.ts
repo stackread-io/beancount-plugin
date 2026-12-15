@@ -9,6 +9,7 @@ export const httpSource: DataSource = {
   bookInfo: () => callTool('book_info'),
   bookVersion: () => callTool('book_version'),
   rules: () => callTool('list_rules'),
+  schedules: () => callTool('list_schedules'),
   transactions: () => callTool('list_transactions'),
   reportBook: async () => ({ book: bookOfResult(await callTool('report_book')), isDemo: false }),
 };

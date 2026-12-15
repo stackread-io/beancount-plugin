@@ -79,7 +79,8 @@ const isoDay = (year: number, month: number, day: number): string => `${year}-${
 const timeOf = (date: string): number => Date.UTC(Number(date.slice(0, 4)), Number(date.slice(5, 7)) - 1, Number(date.slice(8, 10)));
 const yearOf = (date: string): number => Number(date.slice(0, 4));
 const monthOf = (date: string): number => Number(date.slice(5, 7));
-const daysIn = (year: number, month: number): number => new Date(Date.UTC(year, month, 0)).getUTCDate();
+/** The number of days of a month (1 to 12) of a year. */
+export const daysIn = (year: number, month: number): number => new Date(Date.UTC(year, month, 0)).getUTCDate();
 
 /** The date `days` days after an ISO date. */
 export function addDays(date: string, days: number): string {

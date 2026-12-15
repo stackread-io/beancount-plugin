@@ -36,6 +36,11 @@ The changes of the plugin that you can see, for each release. The newest release
   transaction, the last change, and your name. The header of the page shows the name of the book
   and your name. Tell Claude your name in the chat, for example "Nenn mich Alex"
   ([`set_user_name`](reference/mcp-tools.md#set_user_name)).
+- The page "Einstellungen > Daueraufträge" of the page "Haushaltsbuch": each payment that comes
+  back, with its next date, its status ("Überfällig", "Fällig", "Geplant", "Bezahlt",
+  "Beendet"), its amount and how often it comes. When the book has no schedule, the page shows
+  the monthly payments that the plugin found in the transactions
+  ([`list_schedules`](reference/mcp-tools.md#list_schedules)).
 
 ### Changed
 

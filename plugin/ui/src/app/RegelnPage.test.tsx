@@ -268,7 +268,7 @@ describe('page "Regeln" with the rules of the book (spec #71)', () => {
     expect(source.calls.rules).toBe(0);
   });
 
-  it('shows the empty state "Noch keine Regeln" in the center of the page, without a button (ST-1 to ST-3)', async () => {
+  it('shows only the empty state "Noch keine Regeln" in the center of the page, without the page header and without a button (ST-1 to ST-3, spec #136 R9)', async () => {
     const source = new FakeSource();
     source.rulesAnswer = ruleList([]);
     renderApp(source);
@@ -276,8 +276,9 @@ describe('page "Regeln" with the rules of the book (spec #71)', () => {
     const prompt = title.closest('.euiEmptyPrompt') as HTMLElement;
     expect(within(prompt).getByText('Lege eine Regel im Chat an, zum Beispiel: „Buche Supermarkt immer auf Lebensmittel.“')).toBeInTheDocument();
     expect(within(prompt).queryByRole('button')).toBeNull();
-    // The body does not repeat the description of the page header.
-    expect(screen.getAllByText(/Regeln ordnen neue Buchungen/)).toHaveLength(1);
+    // A fully empty page has no page header (PG-1, ST-3).
+    expect(pageHeader()).toBeNull();
+    expect(screen.queryByText(/Regeln ordnen neue Buchungen/)).toBeNull();
     // The section of the page centers its content vertically and horizontally.
     expect(prompt.closest('section')?.className).toMatch(/euiPageSection-grow.*center/);
   });
