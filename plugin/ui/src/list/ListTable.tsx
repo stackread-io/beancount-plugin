@@ -450,13 +450,11 @@ export function ListTable<T extends object>({
       : undefined;
 
   // ---- Toolbar: search, filters, "Filter zurücksetzen", "Spalten auswählen" (FL-9, TB-2) ----
-  // The empty buttons are as high as the search field, so that they stay in line with it when the
-  // error line opens under the field (AP-15: a token of the theme).
-  // EuiFlexItem is a column: justifyContent centers the button in the height of the field.
-  const besideField = { minHeight: euiTheme.size.xxl, justifyContent: 'center' } as const;
+  // Each empty button sits in an EuiFormRow with display="center": the row is as high as the
+  // search field, so the button stays in line with it when the error line opens under the field.
   const toolbar = (
     <EuiFlexGroup gutterSize="s" alignItems="flexStart" wrap>
-      <EuiFlexItem grow style={{ minWidth: '16em' }}>
+      <EuiFlexItem grow style={{ minWidth: '16em' }} /* ui-standard-ignore: IM-2 c: the search field with its example query needs 16em */>
         {/* The error shows at the field, not in a tooltip or a toast (E-17, AP-8). EuiFormRow
             connects it with aria-describedby. */}
         <EuiFormRow
@@ -535,7 +533,7 @@ export function ListTable<T extends object>({
                     }}
                   >
                     {(list, search) => (
-                      <div style={{ minWidth: '14em' }}>
+                      <div style={{ minWidth: '14em' }} /* ui-standard-ignore: IM-2 a: the EuiSelectable page sets a width on the element around the list in a popover */>
                         {search}
                         {list}
                       </div>
@@ -548,41 +546,49 @@ export function ListTable<T extends object>({
         </EuiFlexItem>
       )}
       {hasFilter && (
-        <EuiFlexItem grow={false} style={besideField}>
-          <EuiButtonEmpty size="s" onClick={resetFilters}>
-            Filter zurücksetzen
-          </EuiButtonEmpty>
+        <EuiFlexItem grow={false}>
+          <EuiFormRow display="center">
+            <EuiButtonEmpty size="s" onClick={resetFilters}>
+              Filter zurücksetzen
+            </EuiButtonEmpty>
+          </EuiFormRow>
         </EuiFlexItem>
       )}
-      <EuiFlexItem grow={false} style={besideField}>
-        <EuiPopover
-          isOpen={isColumnsOpen}
-          closePopover={() => setIsColumnsOpen(false)}
-          panelPaddingSize="none"
-          anchorPosition="downRight"
-          button={
-            <EuiButtonEmpty size="s" iconType={ICON_COLUMNS} onClick={() => setIsColumnsOpen((open) => !open)}>
-              Spalten auswählen
-            </EuiButtonEmpty>
-          }
-        >
-          <EuiSelectable
-            aria-label="Spalten auswählen"
-            listProps={{ isVirtualized: false }}
-            options={config.columns.map((column) => ({
-              key: column.field,
-              label: column.name,
-              checked: hiddenColumns.has(column.field) ? undefined : 'on',
-            }))}
-            onChange={(next) => {
-              const hidden = new Set(next.filter((option) => option.checked !== 'on').map((option) => String(option.key)));
-              // At least one column stays visible.
-              if (hidden.size < config.columns.length) setHiddenColumns(hidden);
-            }}
+      <EuiFlexItem grow={false}>
+        <EuiFormRow display="center">
+          <EuiPopover
+            isOpen={isColumnsOpen}
+            closePopover={() => setIsColumnsOpen(false)}
+            panelPaddingSize="none"
+            anchorPosition="downRight"
+            button={
+              <EuiButtonEmpty size="s" iconType={ICON_COLUMNS} onClick={() => setIsColumnsOpen((open) => !open)}>
+                Spalten auswählen
+              </EuiButtonEmpty>
+            }
           >
-            {(list) => <div style={{ minWidth: '14em' }}>{list}</div>}
-          </EuiSelectable>
-        </EuiPopover>
+            <EuiSelectable
+              aria-label="Spalten auswählen"
+              listProps={{ isVirtualized: false }}
+              options={config.columns.map((column) => ({
+                key: column.field,
+                label: column.name,
+                checked: hiddenColumns.has(column.field) ? undefined : 'on',
+              }))}
+              onChange={(next) => {
+                const hidden = new Set(next.filter((option) => option.checked !== 'on').map((option) => String(option.key)));
+                // At least one column stays visible.
+                if (hidden.size < config.columns.length) setHiddenColumns(hidden);
+              }}
+            >
+              {(list) => (
+                <div style={{ minWidth: '14em' }} /* ui-standard-ignore: IM-2 a: the EuiSelectable page sets a width on the element around the list in a popover */>
+                  {list}
+                </div>
+              )}
+            </EuiSelectable>
+          </EuiPopover>
+        </EuiFormRow>
       </EuiFlexItem>
     </EuiFlexGroup>
   );

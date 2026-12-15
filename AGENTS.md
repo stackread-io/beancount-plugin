@@ -78,5 +78,6 @@ its `SKILL.md` and follow the steps.
 - Starting a page with a row of metric tiles (AP-1).
 - Writing a design without loading the modules of the two load matrices.
 - Using an EUI component without reading its page on eui.elastic.co (CR-15).
+- Writing an inline `style` or a `css` prop where EUI has a prop (IM-2).
 - Copying a prototype into `main`. Write the code again in phase B of `develop`.
 - Building before the release of the tickets, or asking and waiting during an AFK session.
