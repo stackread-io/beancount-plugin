@@ -459,6 +459,8 @@ state up to the last booked day, and a forecast that adds the amounts of the act
   - A period without budget entries shows only the booked amounts: no budget columns, no status
     and no filter for a status. The search and the legend offer only the columns that show.
   - A sticky first column has an edge and the background of its row, also in the footer (PG-13).
+  - The name of a category is indented under its group row by the width of the button of the
+    group row.
 - **Typical decisions:** Which ranges does the period control offer, and where does the period
   end? How does the running month count? Which columns does each mode show? Which status filters
   does the filter group offer? What does the page show without a budget or without an active
