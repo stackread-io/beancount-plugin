@@ -432,7 +432,7 @@ function BudgetLayout<I extends FilterItem>({
 
   const toolbar = (
     <EuiFlexGroup gutterSize="m" alignItems="flexStart" wrap>
-      <EuiFlexItem grow style={{ minWidth: '18em' }}>
+      <EuiFlexItem grow style={{ minWidth: '18em' }} /* ui-standard-ignore: IM-2 c: the search field keeps 18em before the filters wrap below it, EuiFlexItem has no width prop */>
         {/* The error shows at the field (E-17). EuiFormRow connects it with aria-describedby. */}
         <EuiFormRow fullWidth isInvalid={queryError !== null} error={queryError ?? undefined}>
           <EuiFieldSearch
@@ -500,7 +500,7 @@ function BudgetLayout<I extends FilterItem>({
                 changeQuery(setGroups(query, selected, groupNames, search.filterFields));
               }}
             >
-              {(list) => <div style={{ minWidth: '14em' }}>{list}</div>}
+              {(list) => <div style={{ minWidth: '14em' }} /* ui-standard-ignore: IM-2 c: the list of the groups shows the longest group name on one line */>{list}</div>}
             </EuiSelectable>
           </EuiPopover>
         </EuiFilterGroup>
@@ -529,13 +529,13 @@ function BudgetLayout<I extends FilterItem>({
         }
       />
       {basis && (
-        <EuiPageTemplate.Section paddingSize="l" style={{ paddingBlockEnd: 0 }}>
+        <EuiPageTemplate.Section paddingSize="l">
           {basis}
         </EuiPageTemplate.Section>
       )}
       {staleDays > 0 && (
         // Q16, ST-2: an information callout below the page header. The import is in the chat: no button.
-        <EuiPageTemplate.Section paddingSize="l" style={{ paddingBlockEnd: 0 }}>
+        <EuiPageTemplate.Section paddingSize="l">
           <EuiCallOut
             title={staleDataTitle(staleDays)}
             iconType="clock"
@@ -545,7 +545,7 @@ function BudgetLayout<I extends FilterItem>({
         </EuiPageTemplate.Section>
       )}
       {callouts && (
-        <EuiPageTemplate.Section paddingSize="l" style={{ paddingBlockEnd: 0 }}>
+        <EuiPageTemplate.Section paddingSize="l">
           {callouts}
         </EuiPageTemplate.Section>
       )}

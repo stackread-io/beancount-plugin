@@ -267,16 +267,44 @@ describe('GroupedPeriodTable: layout (PG-4 to PG-7, PG-13)', () => {
     const sticky = table().querySelectorAll('[data-sticky="start"]');
     // The column title, 2 group rows, 3 rows and the footer.
     expect(sticky).toHaveLength(7);
-    for (const cell of sticky) expect((cell as HTMLElement).style.borderInlineEnd).not.toBe('');
+    for (const cell of sticky) {
+      // The edge of PG-13, and a level above the icons that scroll under the column.
+      expect((cell as HTMLElement).style.borderInlineEnd).not.toBe('');
+      expect((cell as HTMLElement).style.zIndex).toBe('1');
+    }
     const footer = table().querySelector('tfoot [data-sticky="start"]') as HTMLElement;
     expect(footer.style.getPropertyValue('--euiTableCellStickyBackgroundColor')).not.toBe('');
   });
 
   it('shows each amount on one line with digits of equal width', () => {
     renderWithEui(<Harness />);
-    const amount = rowOf('Miete').querySelector('td span[style*="tabular"]') as HTMLElement;
+    const amount = within(rowOf('Miete')).getAllByRole('cell')[0].querySelector('.eui-textNumber') as HTMLElement;
     expect(amount.textContent).toBe(euro('1.800'));
-    expect(amount.style.fontVariantNumeric).toBe('tabular-nums');
-    expect(amount.style.whiteSpace).toBe('nowrap');
+    // EUI utility classes (IM-2): tabular numerals and no line break.
+    expect(amount).toHaveClass('eui-textNumber', 'eui-textNoWrap');
+    expect(amount.tagName).toBe('SPAN');
+  });
+
+  it('shows the names and the sums of the group rows and of the footer bold with <strong>', () => {
+    renderWithEui(<Harness />);
+    for (const name of ['Summe Ausgaben', /^Fixkosten/]) {
+      const row = rowOf(name);
+      const header = within(row).getByRole('rowheader');
+      expect(header.querySelector('strong')?.textContent).toMatch(/Fixkosten|Summe Ausgaben/);
+      const amounts = row.querySelectorAll('.eui-textNumber');
+      expect(amounts).toHaveLength(3);
+      for (const amount of amounts) {
+        expect(amount.tagName).toBe('STRONG');
+        expect(amount).toHaveClass('eui-textNoWrap');
+      }
+    }
+  });
+
+  it('indents a row under its group row', () => {
+    renderWithEui(<Harness />);
+    const name = within(rowOf('Miete')).getByRole('rowheader').querySelector('[style*="padding-inline-start"]');
+    expect(name).toHaveTextContent('Miete');
+    const group = within(rowOf(/^Fixkosten/)).getByRole('rowheader');
+    expect(group.querySelector('[style*="padding-inline-start"]')).toBeNull();
   });
 });
