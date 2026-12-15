@@ -12,7 +12,9 @@
 //   components/navigation/buttons/button/ (EuiButtonIcon with `aria-label`, inside an EuiToolTip
 //     with `disableScreenReaderOutput` when the tooltip repeats the label),
 //   components/display/badge/ (`color`, `iconType`, `iconSide`),
-//   components/display/tooltip/ (the anchor gets the keyboard focus; plain text only).
+//   components/display/tooltip/ (the anchor gets the keyboard focus; plain text only),
+//   utilities/css-utility-classes/ and getting-started/theming/utilities/typography/
+//     (eui-textNumber: tabular numerals, eui-textNoWrap: no line break).
 // Rules: PG-13 and CR-9 (all rows on one page, group rows with sums, a footer row, a first column
 // that stays visible on horizontal scroll, with an edge and the background of its row), PG-4 to
 // PG-8 (amounts right, not cut, widths in em, tabular numerals, footer), PG-11, CR-4 and A-10 (a
@@ -126,9 +128,6 @@ const NAME_MIN_WIDTH = '18em';
 export const AMOUNT_WIDTH = '14em';
 /** The status column: the badge "12 über Budget" with its icon. */
 export const STATUS_WIDTH = '11em';
-// PG-5 and PG-7: an amount stays on one line, with digits of equal width.
-const AMOUNT_STYLE = { fontVariantNumeric: 'tabular-nums', whiteSpace: 'nowrap' } as const;
-const BOLD = { fontWeight: 600 } as const;
 
 function formatValue(value: number, format: PeriodValueFormat): string {
   return format === 'signed' ? formatSignedAmount(value) : formatWholeAmount(value);
@@ -141,27 +140,31 @@ export function GroupedPeriodTable({ config, collapsed, onToggleGroup }: Grouped
   const statusConfig: StatusConfig<PeriodTableRow> | undefined =
     statusColumn === 'show' && status ? { field: 'status', display: 'badge', values: status.values } : undefined;
 
-  // The first column stays visible on horizontal scroll. It has an edge at its end (PG-13). An
-  // icon of EUI makes its own stacking context, so the sticky cells are above the icons.
+  // The first column stays visible on horizontal scroll (PG-13). It has an edge at its end (PT-16):
+  // the sticky prop of EUI 124 draws a line only at the start of the cell, and only while the table
+  // can scroll. An icon of EUI makes its own stacking context, so the sticky cells are above the
+  // icons: the sticky cells of EUI 124 have no z-index.
   const stickyStyle: CSSProperties = {
     zIndex: 1,
     borderInlineEnd: euiTheme.border.thin,
   };
   const sticky = { side: 'start' } as const;
 
-  const valueCells = (values: number[], Cell: typeof EuiTableRowCell | typeof EuiTableFooterCell, bold: boolean) =>
-    columns.map((column, index) => (
+  const valueCells = (values: number[], Cell: typeof EuiTableRowCell | typeof EuiTableFooterCell, bold: boolean) => {
+    // PG-5 and PG-7: an amount stays on one line, with digits of equal width (EUI utility classes).
+    // A sum is bold: <strong> has the bold weight of the EUI theme.
+    const Amount = bold ? 'strong' : 'span';
+    return columns.map((column, index) => (
       <Cell
         key={column.id}
         align="right"
         // EuiTableFooterCell has no mobile header: the table never collapses to cards.
         {...(Cell === EuiTableRowCell ? { mobileOptions: { header: column.name } } : {})}
       >
-        <span style={bold ? { ...AMOUNT_STYLE, ...BOLD } : AMOUNT_STYLE}>
-          {formatValue(values[index] ?? 0, column.format)}
-        </span>
+        <Amount className="eui-textNumber eui-textNoWrap">{formatValue(values[index] ?? 0, column.format)}</Amount>
       </Cell>
     ));
+  };
 
   /** The last cell of a body row: the status, or an empty cell that keeps the width. */
   const statusCell = (content: ReactNode) => {
@@ -176,7 +179,12 @@ export function GroupedPeriodTable({ config, collapsed, onToggleGroup }: Grouped
         <caption>{config.title}</caption>
       </EuiScreenReaderOnly>
       <EuiTableHeader>
-        <EuiTableHeaderCell scope="col" minWidth={NAME_MIN_WIDTH} sticky={sticky} style={stickyStyle}>
+        <EuiTableHeaderCell
+          scope="col"
+          minWidth={NAME_MIN_WIDTH}
+          sticky={sticky}
+          style={stickyStyle} // ui-standard-ignore: IM-2 b: EUI 124 sticky cells have no z-index, so icons show above them, and no edge at their end, which PT-16 asks for
+        >
           {config.rowColumnName}
         </EuiTableHeaderCell>
         {columns.map((column) => (
@@ -199,7 +207,9 @@ export function GroupedPeriodTable({ config, collapsed, onToggleGroup }: Grouped
         {/* An empty cell, not a column title: the rows of this table have no status. It has the
             font size of a column title, so that its width in em is the width of a status column. */}
         {statusColumn === 'space' && (
-          <td style={{ width: STATUS_WIDTH, minWidth: STATUS_WIDTH, maxWidth: STATUS_WIDTH, fontSize: headerFontSize }} />
+          <td
+            style={{ width: STATUS_WIDTH, minWidth: STATUS_WIDTH, maxWidth: STATUS_WIDTH, fontSize: headerFontSize }} // ui-standard-ignore: IM-2 c: the empty cell has the width of a status column, the xs font size of a column title makes 11em that width; EuiTableHeaderCell would be an empty column title
+          />
         )}
       </EuiTableHeader>
       <EuiTableBody>
@@ -211,7 +221,7 @@ export function GroupedPeriodTable({ config, collapsed, onToggleGroup }: Grouped
               <EuiTableRowCell
                 setScopeRow
                 sticky={sticky}
-                style={stickyStyle}
+                style={stickyStyle} // ui-standard-ignore: IM-2 b: EUI 124 sticky cells have no z-index, so icons show above them, and no edge at their end, which PT-16 asks for
                 mobileOptions={{ header: config.rowColumnName }}
               >
                 {/* A-11: the tooltip repeats the accessible name, so a screen reader reads it once. */}
@@ -224,7 +234,7 @@ export function GroupedPeriodTable({ config, collapsed, onToggleGroup }: Grouped
                     onClick={() => onToggleGroup(group.id)}
                   />
                 </EuiToolTip>{' '}
-                <span style={BOLD}>{group.name}</span>{' '}
+                <strong>{group.name}</strong>{' '}
                 <EuiText component="span" size="xs" color="subdued">
                   ({formatCount(group.rows.length)})
                 </EuiText>
@@ -247,11 +257,11 @@ export function GroupedPeriodTable({ config, collapsed, onToggleGroup }: Grouped
                     <EuiTableRowCell
                       setScopeRow
                       sticky={sticky}
-                      style={stickyStyle}
+                      style={stickyStyle} // ui-standard-ignore: IM-2 b: EUI 124 sticky cells have no z-index, so icons show above them, and no edge at their end, which PT-16 asks for
                       mobileOptions={{ header: config.rowColumnName }}
                     >
                       {/* A row is indented under its group row, after the width of the button. */}
-                      <span style={{ paddingInlineStart: euiTheme.size.xl }}>
+                      <span style={{ paddingInlineStart: euiTheme.size.xl }} /* ui-standard-ignore: IM-2 e: PT-16 indents a category under the button of its group row, EuiTableRowCell has no indent prop */>
                         {row.nameTooltip ? (
                           <EuiToolTip content={row.nameTooltip}>
                             <span tabIndex={0}>{row.name}</span>
@@ -281,14 +291,14 @@ export function GroupedPeriodTable({ config, collapsed, onToggleGroup }: Grouped
           <EuiTableFooterCell
             role="rowheader"
             sticky={sticky}
-            style={
+            style={ // ui-standard-ignore: IM-2 d: --euiTableCellStickyBackgroundColor of the sticky prop, components/tables/custom/
               {
-                ...stickyStyle,
+                ...stickyStyle, // ui-standard-ignore: IM-2 b: EUI 124 sticky cells have no z-index, so icons show above them, and no edge at their end, which PT-16 asks for
                 '--euiTableCellStickyBackgroundColor': euiTheme.components.tableFooterBackground,
               } as CSSProperties
             }
           >
-            <span style={BOLD}>{footer.name}</span>
+            <strong>{footer.name}</strong>
           </EuiTableFooterCell>
           {valueCells(footer.sums, EuiTableFooterCell, true)}
           {statusColumn !== 'none' && <EuiTableFooterCell />}

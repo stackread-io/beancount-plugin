@@ -200,7 +200,7 @@ export function PeriodControl({ period, ranges, first, last, onChange }: PeriodC
       }
     >
       <EuiPopoverTitle id={titleId}>{PERIOD_TITLE}</EuiPopoverTitle>
-      <div style={{ width: '18em' }}>
+      <div style={{ width: '18em' }} /* ui-standard-ignore: IM-2 c: the ranges and the two month fields of the period need 18em */>
         <EuiListGroup maxWidth={false}>
           {ranges.map((range) => {
             const isSelected = samePeriod(range.period, period);
