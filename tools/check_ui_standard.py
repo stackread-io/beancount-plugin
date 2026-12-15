@@ -15,7 +15,9 @@ literals (not docstrings) in .py, and the plain text of .html. Comments are skip
 In .ts/.tsx/.js/.jsx it also reads the JSX elements over several lines and finds a heading size
 outside the scale of dev/design-standard/pages.md, "Headings": EuiTitle size="l" (PG-16),
 EuiTitle size="s" outside an EuiFlyout with size="s" (PG-16), EuiTitle size="m" inside one
-(PG-16), and an EuiEmptyPrompt without titleSize (PG-17). It reads only literal sizes.
+(PG-16), and an EuiEmptyPrompt without titleSize (PG-17). EuiTitle without size is "m". It
+reads only literal sizes; a spread {...props} can set each size. JSX in a template string is an
+example and is not checked.
 
 It cannot judge layout, the order of heading levels or charts; the review in
 .claude/skills/feature-design/review.md does that.
@@ -294,11 +296,16 @@ def _check_buttons(line: str) -> list[tuple[str, str, str]]:
 # PG-16 and PG-17 need the whole file: a JSX element can span lines, and the size of a title
 # depends on the flyout around it. The scale is in dev/design-standard/pages.md, "Headings".
 
-JSX_TAG = re.compile(r"<(EuiTitle|EuiEmptyPrompt|EuiFlyout)(?![\w.])")
-FLYOUT_CLOSE = re.compile(r"</EuiFlyout\s*>")
+JSX_TAG = re.compile(r"<(EuiTitle|EuiEmptyPrompt|EuiFlyout(?:Resizable)?)(?![\w.])")
+FLYOUT_CLOSE = re.compile(r"</EuiFlyout(?:Resizable)?\s*>")
 SIZE_PROP = re.compile(
     r"""(?<![\w-])(size|titleSize)\s*=\s*(?:"([^"]*)"|'([^']*)'|\{\s*["'`]([^"'`]*)["'`]\s*\})""")
 PROP_NAME = re.compile(r"(?<![\w-])(size|titleSize)\s*=")
+SPREAD = re.compile(r"\{\s*\.\.\.")
+TEMPLATE_STRING = re.compile(r"`(?:[^`\\]|\\.)*`")
+# A quote starts a string only after one of these characters. After a letter it is an apostrophe
+# in JSX text, for example "Gibt's".
+STRING_START_AFTER = set("=({[,:?+!&|;<>") | {""}
 
 
 @dataclass(frozen=True)
@@ -310,56 +317,48 @@ class _Tag:
     props: dict[str, str | None]  # top-level props; None for a value that is not a literal
 
 
-def _tag_end(source: str, i: int) -> int:
-    """Return the offset after the ">" that ends the opening tag that starts at i."""
+def _scan(text: str, start: int, stop_at_tag_end: bool) -> tuple[int, list[int]]:
+    """Walk the attributes of a JSX tag from start.
+
+    Return the offset after the ">" that ends the tag (or len(text)) and the depth of {…} at each
+    offset. Strings are skipped; a quote after a letter is an apostrophe, not a string.
+    """
+    depths: list[int] = []
     depth = 0
     quote: str | None = None
-    n = len(source)
+    prev = ""  # the last character that is not a space, outside strings
+    i, n = start, len(text)
     while i < n:
-        c = source[i]
+        c = text[i]
+        depths.append(depth)
         if quote:
             if c == "\\":
+                depths.append(depth)
                 i += 2
                 continue
             if c == quote:
                 quote = None
-        elif c in "'\"`":
+                prev = c
+        elif c in "'\"`" and (depth == 0 or prev in STRING_START_AFTER):
             quote = c
         elif c == "{":
             depth += 1
         elif c == "}":
             depth = max(0, depth - 1)
-        elif c == ">" and depth == 0:
-            return i + 1
+        elif c == ">" and depth == 0 and stop_at_tag_end:
+            return i + 1, depths
+        if not quote and not c.isspace():
+            prev = c
         i += 1
-    return n
-
-
-def _depths(attrs: str) -> list[int]:
-    """Return the depth of {…} at each offset of the attributes of a tag; strings are skipped."""
-    depths: list[int] = []
-    depth = 0
-    quote: str | None = None
-    for c in attrs:
-        depths.append(depth)
-        if quote:
-            if c == quote:
-                quote = None
-        elif c in "'\"`":
-            quote = c
-        elif c == "{":
-            depth += 1
-        elif c == "}":
-            depth = max(0, depth - 1)
-    return depths
+    return n, depths
 
 
 def _parse_tags(source: str) -> list[_Tag]:
     tags = []
     for m in JSX_TAG.finditer(source):
-        end = _tag_end(source, m.end())
+        end, _ = _scan(source, m.end(), True)
         attrs = source[m.end():end - 1]
-        depths = _depths(attrs)
+        _, depths = _scan(attrs, 0, False)
         props: dict[str, str | None] = {}
         # Keep a prop only when it is at the top level of this tag, not in a nested element.
         for pm in SIZE_PROP.finditer(attrs):
@@ -368,19 +367,20 @@ def _parse_tags(source: str) -> list[_Tag]:
         for pm in PROP_NAME.finditer(attrs):
             if depths[pm.start()] == 0:
                 props.setdefault(pm.group(1), None)  # set, but not to a literal
+        if any(depths[pm.start()] == 0 for pm in SPREAD.finditer(attrs)):
+            props.setdefault("size", None)  # a spread can set each prop
+            props.setdefault("titleSize", None)
         tags.append(_Tag(m.group(1), m.start(), end, attrs.rstrip().endswith("/"), props))
     return tags
 
 
-def _small_flyouts(source: str, tags: list[_Tag]) -> list[tuple[int, int]]:
-    """Return the ranges of the flyouts with size="s", from the opening to the closing tag."""
-    flyouts = [t for t in tags if t.name == "EuiFlyout" and not t.self_closing]
+def _flyouts(source: str, tags: list[_Tag]) -> list[tuple[int, int, str | None]]:
+    """Return each flyout as (start, end, size), from the opening to the closing tag."""
+    flyouts = [t for t in tags if t.name.startswith("EuiFlyout") and not t.self_closing]
     events = sorted([(t.start, 1) for t in flyouts]
                     + [(m.start(), -1) for m in FLYOUT_CLOSE.finditer(source)])
     ranges = []
     for tag in flyouts:
-        if tag.props.get("size") != "s":
-            continue
         # The matching closing tag: count the nested flyouts. Without one, the file ends it.
         depth, end = 0, len(source)
         for offset, kind in events:
@@ -390,19 +390,23 @@ def _small_flyouts(source: str, tags: list[_Tag]) -> list[tuple[int, int]]:
             if depth == 0:
                 end = offset
                 break
-        ranges.append((tag.start, end))
+        ranges.append((tag.start, end, tag.props.get("size", "m")))
     return ranges
 
 
 def _heading_hits(source: str) -> list[tuple[int, int, str, str, str]]:
     """Findings of PG-16 and PG-17 as (start, end, rule, message, repair) with offsets."""
+    # JSX in a template string is an example text, not an element of the page.
+    source = TEMPLATE_STRING.sub(lambda m: re.sub(r"[^\n]", " ", m.group(0)), source)
     tags = _parse_tags(source)
-    small = _small_flyouts(source, tags)
+    flyouts = _flyouts(source, tags)
     hits = []
     for tag in tags:
-        in_small = any(a < tag.start < b for a, b in small)
+        around = [f for f in flyouts if f[0] < tag.start < f[1]]
+        # The innermost flyout decides.
+        in_small = bool(around) and max(around, key=lambda f: f[0])[2] == "s"
         if tag.name == "EuiTitle":
-            size = tag.props.get("size")
+            size = tag.props.get("size", "m")  # the default size of EuiTitle is m
             if size == "l":
                 hits.append((tag.start, tag.end, "PG-16", 'EuiTitle size="l".',
                              "The page header sets the page title (pageTitle). Use `m` for a "
@@ -420,6 +424,21 @@ def _heading_hits(source: str) -> list[tuple[int, int, str, str, str]]:
                          'Use titleSize="xs" in a section, a panel, a grid or a tab. An empty '
                          "page uses EuiPageTemplate.EmptyPrompt."))
     return hits
+
+
+def _heading_findings(rel: str, code: str, raw_lines: list[str]) -> list[Finding]:
+    findings = []
+    for start, end, rule, message, repair in _heading_hits(code):
+        first = code.count("\n", 0, start) + 1
+        last = code.count("\n", 0, end) + 1
+        # An ignore comment on any line of the element counts.
+        ignored = {r for raw in raw_lines[first - 1:last] for r in IGNORE.findall(raw)}
+        if rule in ignored:
+            continue
+        # The baseline key uses the whole opening tag, so that two elements differ.
+        tag = " ".join(code[start:end].split())
+        findings.append(Finding(rel, first, rule, message, repair, tag))
+    return findings
 
 
 def check_file(path: Path, rel: str) -> list[Finding]:
@@ -447,24 +466,11 @@ def check_file(path: Path, rel: str) -> list[Finding]:
     else:
         return []
 
-    heading_hits: dict[int, list[tuple[str, str, str]]] = {}
-    heading_ignored: dict[int, set[str]] = {}
-    if suffix in {".ts", ".tsx", ".js", ".jsx", ".mjs"}:
-        code = "\n".join(code_lines)
-        for start, end, rule, message, repair in _heading_hits(code):
-            first = code.count("\n", 0, start) + 1
-            last = code.count("\n", 0, end) + 1
-            heading_hits.setdefault(first, []).append((rule, message, repair))
-            # An ignore comment on any line of a tag over several lines counts.
-            ignored = heading_ignored.setdefault(first, set())
-            for raw in raw_lines[first - 1:last]:
-                ignored.update(IGNORE.findall(raw))
-
     for lineno in range(1, len(raw_lines) + 1):
         raw = raw_lines[lineno - 1]
         code = code_lines[lineno - 1] if lineno - 1 < len(code_lines) else ""
-        ignored = set(IGNORE.findall(raw)) | heading_ignored.get(lineno, set())
-        hits: list[tuple[str, str, str]] = list(heading_hits.get(lineno, []))
+        ignored = set(IGNORE.findall(raw))
+        hits: list[tuple[str, str, str]] = []
         for text in texts_by_line.get(lineno, []):
             hits += _check_text(text)
         for rule, pattern, message, repair in CODE_RULES:
@@ -480,6 +486,9 @@ def check_file(path: Path, rel: str) -> list[Finding]:
                 continue
             seen.add((rule, message))
             findings.append(Finding(rel, lineno, rule, message, repair, raw.strip()))
+    if suffix in {".ts", ".tsx", ".js", ".jsx", ".mjs"}:
+        findings += _heading_findings(rel, "\n".join(code_lines), raw_lines)
+        findings.sort(key=lambda f: f.line)
     return findings
 
 
@@ -532,7 +541,8 @@ def main(argv: list[str] | None = None) -> int:
 
     if args.write_baseline:
         keys = sorted({f.key() for f in findings})
-        header = ("# Known findings of tools/check_ui_standard.py. Format: path|rule|hash of line.\n"
+        header = ("# Known findings of tools/check_ui_standard.py. Format: path|rule|hash of line\n"
+                  "# (of the opening tag for PG-16 and PG-17).\n"
                   "# New and changed lines must have no findings. Remove an entry when you repair it.\n")
         args.baseline.write_text(header + "".join(k + "\n" for k in keys), encoding="utf-8")
         print(f"Wrote {len(keys)} entries to {_rel(args.baseline)}.")

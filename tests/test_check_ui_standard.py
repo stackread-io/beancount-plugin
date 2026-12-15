@@ -177,6 +177,13 @@ HEADING_FINDINGS = [
      '  title={<h3>Keine Buchungen</h3>}\n'
      '  body={<p>Wähle einen anderen Zeitraum.</p>}\n'
      '/>\n', ["PG-17"]),
+    ("title without size in a small flyout is m",
+     '<EuiFlyout size="s" onClose={close}>\n  <EuiTitle><h2>Details</h2></EuiTitle>\n</EuiFlyout>\n',
+     ["PG-16"]),
+    ("apostrophe in JSX text of a prop does not hide the flyout size",
+     '<EuiFlyout aria-label={<span>Gibt\'s</span>} size="m" onClose={close}>\n'
+     '  <EuiTitle size="s"><h2>Details</h2></EuiTitle>\n'
+     '</EuiFlyout>\n', ["PG-16"]),
     ("titleSize in a nested element is not the titleSize of the prompt",
      '<EuiEmptyPrompt title={<Heading titleSize="xs" />} />\n', ["PG-17"]),
 ]
@@ -212,6 +219,22 @@ NO_HEADING_FINDINGS = [
      '</EuiFlyout>\n'),
     ("a size that is not a literal",
      '<EuiTitle size={compact ? "xs" : "m"}><h2>Ausgaben</h2></EuiTitle>\n'),
+    ("apostrophe in JSX text of a prop does not hide titleSize",
+     '<EuiEmptyPrompt\n  title={<h3>Gibt\'s nicht</h3>}\n  titleSize="xs"\n/>\n'),
+    ("medium flyout inside a small flyout",
+     '<EuiFlyout size="s" onClose={close}>\n'
+     '  <EuiFlyout size="m" onClose={close}>\n'
+     '    <EuiTitle size="m"><h2>Details</h2></EuiTitle>\n'
+     '  </EuiFlyout>\n'
+     '</EuiFlyout>\n'),
+    ("resizable small flyout",
+     '<EuiFlyoutResizable size="s" onClose={close}>\n'
+     '  <EuiTitle size="s"><h2>Details</h2></EuiTitle>\n'
+     '</EuiFlyoutResizable>\n'),
+    ("props from a spread",
+     '<EuiEmptyPrompt {...promptProps} />\n'),
+    ("JSX in a template string",
+     'const sample = `\n<EuiTitle size="s"><h2>Beispiel</h2></EuiTitle>\n`;\n'),
     ("a heading tag in a comment",
      '// <EuiTitle size="s"> was the old size\n/* <EuiEmptyPrompt /> */\n'),
 ]
@@ -242,3 +265,18 @@ def test_heading_ignore_on_a_line_of_the_element(tmp_path: Path) -> None:
               '/>\n')
     assert _rules(tmp_path, source) == []
     assert _rules(tmp_path, '<EuiTitle size="l"> {/* ui-standard-ignore: PG-16 demo */}\n') == []
+
+
+def test_heading_baseline_key_uses_the_whole_tag(tmp_path: Path) -> None:
+    path = tmp_path / "x.tsx"
+    path.write_text('<EuiEmptyPrompt\n  title={<h3>A</h3>}\n/>\n<EuiEmptyPrompt\n  title={<h3>B</h3>}\n/>\n',
+                    encoding="utf-8")
+    keys = {f.key() for f in checker.check_file(path, "x.tsx")}
+    assert len(keys) == 2
+
+
+def test_heading_ignore_does_not_hide_other_rules(tmp_path: Path) -> None:
+    source = ('<EuiEmptyPrompt title="Fertig!"\n'
+              '  body={<p>x</p>} // ui-standard-ignore: L-9 not here\n'
+              '  titleSize="xs"\n/>\n')
+    assert _rules(tmp_path, source) == ["L-9"]

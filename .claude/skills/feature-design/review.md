@@ -11,9 +11,10 @@ python3 tools/check_ui_standard.py <files>
 ```
 
 Each finding gives the file, the line, the rule identifier and the repair. Repair each finding and
-run the checker again until it reports nothing. The checker finds only text patterns (forbidden
-words, "OK" on a button, "Januar", the `de-AT` currency format, fixed colors). It does not replace
-parts 2 and 3.
+run the checker again until it reports nothing. The checker finds text patterns (forbidden
+words, "OK" on a button, "Januar", the `de-AT` currency format, fixed colors) and wrong heading
+sizes (`EuiTitle` size outside the scale, PG-16; `EuiEmptyPrompt` without `titleSize`, PG-17). It
+does not check the order of heading levels. It does not replace parts 2 and 3.
 
 ## 2. Checklist
 
