@@ -152,3 +152,131 @@ def test_usage_error_without_files() -> None:
 def test_repository_has_no_new_findings() -> None:
     """The UI files in this branch must have no findings beyond the baseline."""
     assert checker.main(["--all"]) == 0
+
+
+# --------------------------------------------------------------------------- headings (PG-16, PG-17)
+
+HEADING_FINDINGS = [
+    ("section title s outside a flyout",
+     '<EuiTitle size="s">\n  <h2>Ausgaben</h2>\n</EuiTitle>\n', ["PG-16"]),
+    ("page title l",
+     '<EuiTitle size="l"><h1>Berichte</h1></EuiTitle>\n', ["PG-16"]),
+    ("title m in a small flyout",
+     '<EuiFlyout size="s" onClose={() => close()}>\n'
+     '  <EuiFlyoutHeader>\n'
+     '    <EuiTitle size="m"><h2>Details</h2></EuiTitle>\n'
+     '  </EuiFlyoutHeader>\n'
+     '</EuiFlyout>\n', ["PG-16"]),
+    ("title s on the page next to a small flyout",
+     '<EuiFlyout size="s" onClose={close}>\n'
+     '  <EuiTitle size="s"><h2>Details</h2></EuiTitle>\n'
+     '</EuiFlyout>\n'
+     '<EuiTitle size="s"><h2>Ausgaben</h2></EuiTitle>\n', ["PG-16"]),
+    ("empty prompt over several lines without titleSize",
+     '<EuiEmptyPrompt\n'
+     '  title={<h3>Keine Buchungen</h3>}\n'
+     '  body={<p>Wähle einen anderen Zeitraum.</p>}\n'
+     '/>\n', ["PG-17"]),
+    ("title without size in a small flyout is m",
+     '<EuiFlyout size="s" onClose={close}>\n  <EuiTitle><h2>Details</h2></EuiTitle>\n</EuiFlyout>\n',
+     ["PG-16"]),
+    ("apostrophe in JSX text of a prop does not hide the flyout size",
+     '<EuiFlyout aria-label={<span>Gibt\'s</span>} size="m" onClose={close}>\n'
+     '  <EuiTitle size="s"><h2>Details</h2></EuiTitle>\n'
+     '</EuiFlyout>\n', ["PG-16"]),
+    ("titleSize in a nested element is not the titleSize of the prompt",
+     '<EuiEmptyPrompt title={<Heading titleSize="xs" />} />\n', ["PG-17"]),
+]
+
+NO_HEADING_FINDINGS = [
+    ("section title m outside a flyout",
+     '<EuiTitle size="m"><h2>Ausgaben</h2></EuiTitle>\n'),
+    ("panel title xs and sub-heading xxs",
+     '<EuiTitle size="xs"><h3>Saldo</h3></EuiTitle>\n<EuiTitle size="xxs"><h4>Konto</h4></EuiTitle>\n'),
+    ("title s in a small flyout",
+     '<EuiFlyout\n'
+     '  type="push"\n'
+     '  size="s"\n'
+     '  onClose={close}\n'
+     '>\n'
+     '  <EuiFlyoutHeader>\n'
+     '    <EuiTitle size="s"><h2>Details</h2></EuiTitle>\n'
+     '  </EuiFlyoutHeader>\n'
+     '</EuiFlyout>\n'),
+    ("title m in a medium flyout",
+     '<EuiFlyout size="m" onClose={close}>\n'
+     '  <EuiFlyoutHeader>\n'
+     '    <EuiTitle size="m"><h2>Details</h2></EuiTitle>\n'
+     '  </EuiFlyoutHeader>\n'
+     '</EuiFlyout>\n'),
+    ("empty prompt of a full page",
+     '<EuiPageTemplate.EmptyPrompt\n  title={<h2>Keine Buchungen</h2>}\n/>\n'),
+    ("empty prompt with titleSize xs",
+     '<EuiEmptyPrompt\n  titleSize="xs"\n  title={<h3>Keine Buchungen</h3>}\n/>\n'),
+    ("size in a nested element is not the size of the flyout",
+     '<EuiFlyout banner={<EuiCallOut size="s" title="Hinweis" />} size="m" onClose={close}>\n'
+     '  <EuiTitle size="m"><h2>Details</h2></EuiTitle>\n'
+     '</EuiFlyout>\n'),
+    ("a size that is not a literal",
+     '<EuiTitle size={compact ? "xs" : "m"}><h2>Ausgaben</h2></EuiTitle>\n'),
+    ("apostrophe in JSX text of a prop does not hide titleSize",
+     '<EuiEmptyPrompt\n  title={<h3>Gibt\'s nicht</h3>}\n  titleSize="xs"\n/>\n'),
+    ("medium flyout inside a small flyout",
+     '<EuiFlyout size="s" onClose={close}>\n'
+     '  <EuiFlyout size="m" onClose={close}>\n'
+     '    <EuiTitle size="m"><h2>Details</h2></EuiTitle>\n'
+     '  </EuiFlyout>\n'
+     '</EuiFlyout>\n'),
+    ("resizable small flyout",
+     '<EuiFlyoutResizable size="s" onClose={close}>\n'
+     '  <EuiTitle size="s"><h2>Details</h2></EuiTitle>\n'
+     '</EuiFlyoutResizable>\n'),
+    ("props from a spread",
+     '<EuiEmptyPrompt {...promptProps} />\n'),
+    ("JSX in a template string",
+     'const sample = `\n<EuiTitle size="s"><h2>Beispiel</h2></EuiTitle>\n`;\n'),
+    ("a heading tag in a comment",
+     '// <EuiTitle size="s"> was the old size\n/* <EuiEmptyPrompt /> */\n'),
+]
+
+
+@pytest.mark.parametrize("name,source,rules", HEADING_FINDINGS, ids=[c[0] for c in HEADING_FINDINGS])
+def test_heading_rule_fires(tmp_path: Path, name: str, source: str, rules: list[str]) -> None:
+    assert _rules(tmp_path, source) == rules, f"{rules} must fire: {name}"
+
+
+@pytest.mark.parametrize("name,source", NO_HEADING_FINDINGS, ids=[c[0] for c in NO_HEADING_FINDINGS])
+def test_heading_rule_does_not_fire(tmp_path: Path, name: str, source: str) -> None:
+    assert _rules(tmp_path, source) == [], f"no rule may fire: {name}"
+
+
+def test_heading_finding_names_line_rule_and_repair(tmp_path: Path) -> None:
+    path = tmp_path / "x.tsx"
+    path.write_text('const a = 1;\n<EuiTitle size="s">\n  <h2>Ausgaben</h2>\n</EuiTitle>\n',
+                    encoding="utf-8")
+    (finding,) = checker.check_file(path, "x.tsx")
+    assert str(finding).startswith("x.tsx:2: PG-16 ")
+    assert "Use `m` for a section heading or `xs` for a panel title" in finding.repair
+
+
+def test_heading_ignore_on_a_line_of_the_element(tmp_path: Path) -> None:
+    source = ('<EuiEmptyPrompt\n'
+              '  title={<h2>Seite nicht gefunden</h2>} // ui-standard-ignore: PG-17 full page\n'
+              '/>\n')
+    assert _rules(tmp_path, source) == []
+    assert _rules(tmp_path, '<EuiTitle size="l"> {/* ui-standard-ignore: PG-16 demo */}\n') == []
+
+
+def test_heading_baseline_key_uses_the_whole_tag(tmp_path: Path) -> None:
+    path = tmp_path / "x.tsx"
+    path.write_text('<EuiEmptyPrompt\n  title={<h3>A</h3>}\n/>\n<EuiEmptyPrompt\n  title={<h3>B</h3>}\n/>\n',
+                    encoding="utf-8")
+    keys = {f.key() for f in checker.check_file(path, "x.tsx")}
+    assert len(keys) == 2
+
+
+def test_heading_ignore_does_not_hide_other_rules(tmp_path: Path) -> None:
+    source = ('<EuiEmptyPrompt title="Fertig!"\n'
+              '  body={<p>x</p>} // ui-standard-ignore: L-9 not here\n'
+              '  titleSize="xs"\n/>\n')
+    assert _rules(tmp_path, source) == ["L-9"]
