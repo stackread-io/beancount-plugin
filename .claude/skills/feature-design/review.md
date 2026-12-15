@@ -12,8 +12,8 @@ python3 tools/check_ui_standard.py <files>
 
 Each finding gives the file, the line, the rule identifier and the repair. Repair each finding and
 run the checker again until it reports nothing. The checker finds only text patterns (forbidden
-words, "OK" on a button, "Januar", the `de-AT` currency format, fixed colors). It does not replace
-parts 2 and 3.
+words, "OK" on a button, "Januar", the `de-AT` currency format, fixed colors, custom CSS without
+the marker of IM-2). It does not replace parts 2 and 3.
 
 ## 2. Checklist
 
@@ -35,10 +35,12 @@ list into `review.md` of the run.
 **Structure**
 
 - [ ] Is the view within the budget (BU-1 to BU-11)?
-- [ ] Is no anti-pattern AP-1 to AP-15 present?
+- [ ] Is no anti-pattern AP-1 to AP-16 present?
 - [ ] Does each area that can be empty have an empty state (ST-1)?
 - [ ] Is there one primary action for each group (S-9, PG-1)?
 - [ ] Does the code use each EUI component as its page shows (CR-15)?
+- [ ] Does the code use EUI props and utility classes instead of custom CSS? Does each exception
+  have the marker with its kind and its reason (CR-16, IM-2)?
 
 **Charts and tables (if present)**
 
