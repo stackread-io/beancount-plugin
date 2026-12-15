@@ -1,12 +1,14 @@
 """Adversarial tests for tools/ui_look.mjs (render and look).
 
-The tests need Node and Playwright with Chromium. Without them they are skipped; the workflow then
-writes "automatisch geprüft, nicht visuell geprüft" into the review.
+The tests need Node, and Playwright with its Chromium in plugin/ui (dev/README.md, section "Tests").
+Without them they are skipped; the workflow then writes "automatisch geprüft, nicht visuell geprüft"
+into the review.
 """
 
 from __future__ import annotations
 
 import json
+import os
 import re
 import shutil
 import subprocess
@@ -18,11 +20,34 @@ ROOT = Path(__file__).resolve().parent.parent
 SCRIPT = ROOT / "tools" / "ui_look.mjs"
 
 
+def _browsers_path() -> str:
+    """The folder of the Playwright browsers under the real HOME (default places of Playwright)."""
+    if os.environ.get("PLAYWRIGHT_BROWSERS_PATH"):
+        return os.environ["PLAYWRIGHT_BROWSERS_PATH"]
+    home = Path.home()
+    if os.name == "nt":
+        return str(Path(os.environ.get("LOCALAPPDATA", home / "AppData" / "Local")) / "ms-playwright")
+    if os.uname().sysname == "Darwin":
+        return str(home / "Library" / "Caches" / "ms-playwright")
+    return str(Path(os.environ.get("XDG_CACHE_HOME", home / ".cache")) / "ms-playwright")
+
+
+# Read at import, before conftest.py gives each test its own HOME.
+BROWSERS = _browsers_path()
+
+
+@pytest.fixture(autouse=True)
+def _real_browsers(monkeypatch):
+    monkeypatch.setenv("PLAYWRIGHT_BROWSERS_PATH", BROWSERS)
+
+
 def _playwright_available() -> bool:
     if not shutil.which("node"):
         return False
+    # tools/ui_look.mjs resolves Playwright from plugin/ui. The probe also needs its Chromium.
     probe = subprocess.run(
-        ["node", "-e", "require('playwright')"], cwd=ROOT, capture_output=True, timeout=30)
+        ["node", "-e", "require('fs').accessSync(require('playwright').chromium.executablePath())"],
+        cwd=ROOT / "plugin" / "ui", capture_output=True, timeout=30)
     return probe.returncode == 0
 
 

@@ -184,6 +184,30 @@ tools/check.sh
 
 GitHub Actions runs `tools/check.sh` on Linux and macOS for each push.
 
+`tools/check.sh --look <url>` also renders a page and looks for defects with `tools/ui_look.mjs`.
+The script needs Playwright and its Chromium. Playwright is a dev dependency of `plugin/ui`, with
+an exact version. To run the look step:
+
+1. Install Playwright and Chromium in `plugin/ui`. Do this once on each computer, and again after
+   a change of the version of Playwright:
+
+   ```bash
+   npm ci
+   npx playwright install chromium
+   ```
+
+2. Start the page with `npm run dev` in `plugin/ui`.
+3. Run the check with the URL of the page, for example:
+
+   ```bash
+   tools/check.sh --look "http://localhost:5173/"
+   ```
+
+4. Open the screenshot. `tools/check.sh` prints its path.
+
+GitHub Actions does not run the look step,
+because it needs a running page ([ADR 0003](adr/0003-develop-workflow-afk.md)).
+
 `tools/check.sh --page` also checks that the shipped page in `plugin/mcp/beancount_mcp/webui/` is
 not older than its sources in `plugin/ui/`. GitHub Actions uses `--page` for a pull request to
 `main`. A ticket session does not use it: the coordinator builds the page. The rules and the
