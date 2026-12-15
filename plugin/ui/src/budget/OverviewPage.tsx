@@ -62,11 +62,27 @@
 // components/display/callout/ (EuiCallOut with `title`, `iconType` and the default color primary
 // for information; the short text in `text`) and components/display/text/ (EuiText `size="xs"` and
 // `color="subdued"` for the text line).
-import { useMemo, useRef, useState } from 'react';
+// The forecast (ticket #207): V10 and V11 (one view in two modes: `OverviewView` and
+// `ForecastView` share `BudgetLayout`, the hooks of the hash and of the search, the period control,
+// the chart and the tables), Q1a, ST-1 to ST-3 and CR-10 (without an active plan, "Forecast" shows
+// only the empty state with the filled action "Plan erstellen"; no page header), V26, V-7 and A-4
+// (the block "Grundlage: dein aktiver Plan" directly below the page header: a panel with a title,
+// a description list and a link), V21 (the ranges of src/budget/forecast.ts; the month fields stop
+// at the end of the plan), V20 and V23 (the callouts "Kein Plan aktiv" and "Dein Plan gilt ab
+// (Monat)" of "Übersicht" when its period has no budget). The page reads the active plan as the
+// page "Aktiver Plan" does (src/plan/PlanPages.tsx: `ACTIVE_PLAN_KEY`, `loadActivePlan`): one
+// load for both. EUI pages (read December 2026, CR-15): components/display/description-list/
+// (EuiDescriptionList with `listItems`, `type="column"`, `compressed`),
+// components/containers/panel/ (EuiPanel `color="subdued"`), components/display/title/ (EuiTitle
+// with a heading), components/navigation/link/ (EuiLink with `href`),
+// components/display/empty-prompt/ and components/templates/page-template/
+// (EuiPageTemplate.EmptyPrompt for a fully empty page).
+import { useMemo, useRef, useState, type ReactNode } from 'react';
 import {
   EuiButton,
   EuiCallOut,
   EuiContext,
+  EuiDescriptionList,
   EuiEmptyPrompt,
   EuiFieldSearch,
   EuiFilterButton,
@@ -74,6 +90,7 @@ import {
   EuiFlexGroup,
   EuiFlexItem,
   EuiFormRow,
+  EuiLink,
   EuiPageTemplate,
   EuiPanel,
   EuiPopover,
@@ -82,18 +99,30 @@ import {
   EuiSkeletonRectangle,
   EuiSpacer,
   EuiText,
+  EuiTitle,
 } from '@elastic/eui';
 import { hasNoData, PageState } from '../app/PageState';
-import { TimeChart } from '../chart/TimeChart';
-import { useBookData } from '../data/BookData';
+import { TimeChart, type TimeChartProps } from '../chart/TimeChart';
+import { useBookData, useWorkingData } from '../data/BookData';
+import type { ActivePlan } from '../data/DataSource';
 import { formatDate } from '../format';
-import { TermsPopover } from '../grid/MonthGrid';
+import { TermsPopover, type MonthGridTerm } from '../grid/MonthGrid';
+import { SyntaxHelp, SyntaxHelpButton, syntaxExamples } from '../list/SyntaxHelp';
+import { LAST_VALID_NOTE, useLastValidQuery, useQuerySearch } from '../list/useQuerySearch';
+import { ACTIVE_PLAN_HASH, ACTIVE_PLAN_KEY, loadActivePlan, NEW_PLAN_HASH } from '../plan/PlanPages';
 import { LoadErrorBanner } from '../report/LoadErrorBanner';
 import { loadReportData, REPORT_KEY } from '../report/loadBook';
 import { SKELETON_MAPPING } from '../report/ReportPage';
 import type { ReportData } from '../report/types';
-import { SyntaxHelp, SyntaxHelpButton, syntaxExamples } from '../list/SyntaxHelp';
-import { LAST_VALID_NOTE, useLastValidQuery, useQuerySearch } from '../list/useQuerySearch';
+import {
+  defaultForecastPeriod,
+  forecastBudgetMonths,
+  forecastLast,
+  forecastRanges,
+  forecastRows,
+  forecastStart,
+  planPeriod,
+} from './forecast';
 import { GroupedPeriodTable } from './GroupedPeriodTable';
 import {
   budgetMonths,
@@ -106,25 +135,40 @@ import {
   runningYearPeriod,
   type Period,
 } from './model';
-import { actualRanges, parsePeriod, samePeriod } from './period';
+import { actualRanges, parsePeriod, samePeriod, type PeriodRange } from './period';
 import { PeriodControl } from './PeriodControl';
-import { overviewChartConfig } from './overviewChart';
+import { forecastChartConfig, overviewChartConfig } from './overviewChart';
 import {
   budgetMonthsText,
   countText,
+  CREATE_PLAN_LABEL,
+  FORECAST_HASH,
+  FORECAST_TITLE,
+  forecastTables,
+  forecastTerms,
+  NO_PLAN_FORECAST_TEXT,
+  NO_PLAN_OVERVIEW_TEXT,
+  NO_PLAN_TITLE,
   OVERVIEW_HASH,
   OVERVIEW_TITLE,
   overviewTables,
   overviewTerms,
+  PLAN_BASIS_TITLE,
+  planBasisFacts,
+  planLaterText,
+  planLaterTitle,
   periodText,
   STALE_DATA_TEXT,
   staleDataTitle,
   TERMS_LABEL,
+  VIEW_ACTIVE_PLAN,
+  type OverviewTables,
 } from './overview';
 import {
-  CATEGORY_FIELDS,
   categoryItems,
   categorySearch,
+  forecastItems,
+  forecastSearch,
   matchingAccounts,
   parseViewState,
   periodViewQuery,
@@ -137,14 +181,13 @@ import {
   toggleStatus,
   viewQuery,
   withoutStatus,
+  type BudgetSearch,
+  type FilterItem,
   type ViewState,
 } from './search';
 
-/**
- * The page "Übersicht" with the books of the data layer. It needs a `BookDataProvider`. The page
- * uses the data of the page "Jahresbericht" (`REPORT_KEY`), so the two pages load the book once.
- */
-export interface OverviewPageProps {
+/** The props of both pages. Each page needs a `BookDataProvider`. */
+export interface BudgetPageProps {
   /** The query of the hash: "?von=2026-01&bis=2026-12&q=…&zu=…" (PG-3). */
   subPath?: string;
   /** Called with the new hash when the user selects a period. Default: it sets `location.hash`. */
@@ -166,22 +209,32 @@ function replaceLocationHash(hash: string): void {
   window.history.replaceState(window.history.state, '', `${window.location.pathname}${window.location.search}${hash}`);
 }
 
-export function OverviewPage({ subPath, onNavigate, onReplace, today }: OverviewPageProps) {
-  const report = useBookData(REPORT_KEY, loadReportData);
+/** The page header and a skeleton for the first load (ST-4). */
+function LoadingPage({ title }: { title: string }) {
+  return (
+    <>
+      <EuiPageTemplate.Header pageTitle={title} />
+      <EuiPageTemplate.Section>
+        {/* "Übersicht wird geladen": the singular form of the skeleton label (ST-4). */}
+        <EuiContext i18n={{ mapping: SKELETON_MAPPING }}>
+          <EuiSkeletonRectangle isLoading contentAriaLabel={title} width="100%" height={320} borderRadius="m" />
+        </EuiContext>
+      </EuiPageTemplate.Section>
+    </>
+  );
+}
 
-  if (report.status === 'loading') {
-    return (
-      <>
-        <EuiPageTemplate.Header pageTitle={OVERVIEW_TITLE} />
-        <EuiPageTemplate.Section>
-          {/* "Übersicht wird geladen": the singular form of the skeleton label (ST-4). */}
-          <EuiContext i18n={{ mapping: SKELETON_MAPPING }}>
-            <EuiSkeletonRectangle isLoading contentAriaLabel={OVERVIEW_TITLE} width="100%" height={320} borderRadius="m" />
-          </EuiContext>
-        </EuiPageTemplate.Section>
-      </>
-    );
-  }
+/**
+ * The page "Übersicht" with the books of the data layer. The page uses the data of the page
+ * "Jahresbericht" (`REPORT_KEY`), so the two pages load the book once. It reads the active plan
+ * for its callouts (V20, V23); until the plan loads, or when it cannot load, the page shows no
+ * callout of the plan.
+ */
+export function OverviewPage({ subPath, onNavigate, onReplace, today }: BudgetPageProps) {
+  const report = useBookData(REPORT_KEY, loadReportData);
+  const plan = useWorkingData(ACTIVE_PLAN_KEY, loadActivePlan);
+
+  if (report.status === 'loading') return <LoadingPage title={OVERVIEW_TITLE} />;
   if (hasNoData(report)) {
     return (
       <>
@@ -190,12 +243,69 @@ export function OverviewPage({ subPath, onNavigate, onReplace, today }: Overview
       </>
     );
   }
-  return <OverviewView data={report.data} subPath={subPath} onNavigate={onNavigate} onReplace={onReplace} today={today} />;
+  return (
+    <OverviewView
+      data={report.data}
+      plan={plan.status === 'ready' ? plan.data : undefined}
+      subPath={subPath}
+      onNavigate={onNavigate}
+      onReplace={onReplace}
+      today={today}
+    />
+  );
+}
+
+/** The empty state of "Forecast" without an active plan (Q1a, V23). No page header (ST-3). */
+function NoPlanForecast() {
+  return (
+    <EuiPageTemplate.EmptyPrompt
+      title={<h2>{NO_PLAN_TITLE}</h2>}
+      body={<p>{NO_PLAN_FORECAST_TEXT}</p>}
+      actions={
+        <EuiButton fill href={NEW_PLAN_HASH}>
+          {CREATE_PLAN_LABEL}
+        </EuiButton>
+      }
+    />
+  );
+}
+
+/** The page "Forecast" with the books and the active plan of the data layer. */
+export function ForecastPage({ subPath, onNavigate, onReplace, today }: BudgetPageProps) {
+  const report = useBookData(REPORT_KEY, loadReportData);
+  const plan = useWorkingData(ACTIVE_PLAN_KEY, loadActivePlan);
+
+  const failed = hasNoData(report) ? report : hasNoData(plan) ? plan : null;
+  if (failed) {
+    return (
+      <>
+        <EuiPageTemplate.Header pageTitle={FORECAST_TITLE} />
+        <PageState state={failed} />
+      </>
+    );
+  }
+  if (report.status !== 'ready' || plan.status !== 'ready') return <LoadingPage title={FORECAST_TITLE} />;
+  if (!plan.data) return <NoPlanForecast />;
+  return (
+    <ForecastView
+      data={report.data}
+      plan={plan.data}
+      subPath={subPath}
+      onNavigate={onNavigate}
+      onReplace={onReplace}
+      today={today}
+    />
+  );
 }
 
 export interface OverviewViewProps {
   /** The books of the report and the source of the data. */
   data: ReportData;
+  /**
+   * The active plan (V20, V23): `null` without a plan; `undefined` when the page does not know it
+   * yet. It only sets the callouts of a period without budget.
+   */
+  plan?: ActivePlan | null;
   /**
    * The query of the hash: the period "?von=2026-01&bis=2026-12" (without it: the running year),
    * the search "q" and the collapsed groups "zu".
@@ -209,81 +319,116 @@ export interface OverviewViewProps {
   today?: string;
 }
 
-/** The page "Übersicht" for loaded data. `OverviewPage` shows it. */
-export function OverviewView({
-  data,
-  subPath,
-  onNavigate = setLocationHash,
-  onReplace = replaceLocationHash,
-  today,
-}: OverviewViewProps) {
-  const thisYear = useMemo(() => runningYearPeriod(data.books), [data]);
-  const bookedUntil = useMemo(() => lastBookedDay(data.books), [data]);
-  // Q11: the running month is the month of the last booked day. The fields start in Jänner of the
-  // oldest book.
-  const running = thisYear?.to ?? null;
-  const first = useMemo(
-    () => (data.books.length === 0 ? null : `${Math.min(...data.books.map((book) => book.year))}-01`),
-    [data],
-  );
-  const period = useMemo(
-    () => (thisYear && running ? parsePeriod(subPath, thisYear, running) : null),
-    [subPath, thisYear, running],
-  );
-  const ranges = useMemo(() => (running ? actualRanges(running) : []), [running]);
+export interface ForecastViewProps extends Omit<OverviewViewProps, 'plan'> {
+  /** The active plan: the source of the forecast. */
+  plan: ActivePlan;
+}
 
-  // The search text and the collapsed groups (PG-3). The page keeps them as a state and writes
-  // them into the hash without a "hashchange". A new hash from outside (a link, the back button, a
-  // new period) sets them again: the state follows `subPath`.
+/** The search text and the collapsed groups of the hash, and the changes of them (PG-3). */
+function useViewState(
+  base: string,
+  subPath: string | undefined,
+  onNavigate: (hash: string) => void,
+  onReplace: (hash: string) => void,
+) {
+  // The page keeps them as a state and writes them into the hash without a "hashchange". A new
+  // hash from outside (a link, the back button, a new period) sets them again: the state follows
+  // `subPath`.
   const [view, setView] = useState<ViewState & { subPath?: string }>(() => ({ subPath, ...parseViewState(subPath) }));
   if (view.subPath !== subPath) setView({ subPath, ...parseViewState(subPath) });
   const { query, collapsed } = view;
   const changeView = (next: ViewState) => {
     setView({ subPath, ...next });
-    onReplace(`${OVERVIEW_HASH}${viewQuery(next, subPath)}`);
+    onReplace(`${base}${viewQuery(next, subPath)}`);
   };
-  const changeQuery = (next: string) => changeView({ query: next, collapsed });
-  // The two tables share the collapsed groups. A group is expanded at the start.
-  const toggleGroup = (id: string) => {
-    const next = new Set(collapsed);
-    if (!next.delete(id)) next.add(id);
-    changeView({ query, collapsed: next });
+  return {
+    query,
+    collapsed,
+    changeQuery: (next: string) => changeView({ query: next, collapsed }),
+    // The two tables share the collapsed groups. A group is expanded at the start.
+    toggleGroup: (id: string) => {
+      const next = new Set(collapsed);
+      if (!next.delete(id)) next.add(id);
+      changeView({ query, collapsed: next });
+    },
+    // A new period keeps the search and the collapsed groups.
+    selectPeriod: (next: Period) => onNavigate(`${base}${periodViewQuery(next, view, subPath)}`),
   };
-  // A new period keeps the search and the collapsed groups.
-  const selectPeriod = (next: Period) => onNavigate(`${OVERVIEW_HASH}${periodViewQuery(next, view, subPath)}`);
+}
 
-  const allRows = useMemo(() => (period ? periodRows(data.books, period) : []), [data, period]);
-  const items = useMemo(() => categoryItems(allRows), [allRows]);
-  // V5, V20: the months with budget entries. Without one, the page shows only the booked amounts.
-  const withBudgetMonths = useMemo(() => (period ? budgetMonths(data.books, period) : []), [data, period]);
-  const withBudget = withBudgetMonths.length > 0;
-  const budgetNote = period ? budgetMonthsText(withBudgetMonths, monthsOf(period).length) : null;
-  const search = categorySearch(withBudget);
-  // Q16: the days from the last booked day to today.
-  const staleDays = daysSinceLastBooking(bookedUntil, today ?? isoDay(new Date()));
+/** The result of the search on the items of a page, and the state of its filters. */
+function useCategoryFilter<I extends FilterItem>(query: string, items: I[], search: BudgetSearch<I>) {
   // The tables show the result of the last search without an error (H-32, H-33).
   const { validQuery, queryError } = useQuerySearch(query, search.fields);
   const found = useMemo(() => matchingAccounts(validQuery, items, search.fields), [validQuery, items, search.fields]);
-  const rows = useMemo(() => allRows.filter((row) => found.has(row.account)), [allRows, found]);
-  const tables = useMemo(() => (period ? overviewTables(rows, period, withBudget) : null), [rows, period, withBudget]);
-  // V7 to V9: with a search or a filter, the chart shows categories, else groups. It follows the
-  // last valid search, as the tables do (H-33).
-  const chart = useMemo(
-    () => (period ? overviewChartConfig(rows, period, (validQuery?.ast.clauses.length ?? 0) > 0, bookedUntil) : null),
-    [rows, period, validQuery, bookedUntil],
-  );
   // T3: the count of a toggle is the number of rows that the toggle would show.
-  const { validQuery: baseQuery } = useLastValidQuery(withoutStatus(query), CATEGORY_FIELDS);
-  const counts = useMemo(() => toggleCounts(baseQuery, items), [baseQuery, items]);
-  const pressed = pressedStatuses(query);
-  const groupNames = useMemo(() => GROUP_ORDER.filter((group) => allRows.some((row) => row.group === group)), [allRows]);
-  const activeGroups = selectedGroups(query, groupNames);
+  const { validQuery: baseQuery } = useLastValidQuery(withoutStatus(query, search.filterFields), search.filterFields);
+  const counts = useMemo(() => toggleCounts(baseQuery, items, search.filterFields), [baseQuery, items, search.filterFields]);
+  const examples = useMemo(() => syntaxExamples(search.config, search.fields, items), [search, items]);
+  return { validQuery, queryError, found, counts, examples };
+}
+
+interface BudgetLayoutProps<I extends FilterItem> {
+  data: ReportData;
+  title: string;
+  bookedUntil: string | null;
+  /** The period control, or `null` without a book. */
+  periodControl: { period: Period; ranges: PeriodRange[]; first: string; last: string } | null;
+  /** The parts between the page header and the callout of old data: the block of the plan (V26). */
+  basis?: ReactNode;
+  /** The callouts after the callout of old data: the callouts of the plan (V20). */
+  callouts?: ReactNode;
+  staleDays: number;
+  period: Period | null;
+  /** The period of the action "Dieses Jahr anzeigen" of the empty state. */
+  home: Period | null;
+  /** The number of rows of the period without the search. */
+  allRowCount: number;
+  view: ReturnType<typeof useViewState>;
+  search: BudgetSearch<I>;
+  filter: ReturnType<typeof useCategoryFilter<I>>;
+  withBudget: boolean;
+  groupNames: string[];
+  chart: Omit<TimeChartProps, 'height'> | null;
+  tables: OverviewTables | null;
+  rowCount: number;
+  terms: MonthGridTerm[];
+  budgetNote: string | null;
+}
+
+/** The parts of both pages (V10, V11). The page computes the content; this component shows it. */
+function BudgetLayout<I extends FilterItem>({
+  data,
+  title,
+  bookedUntil,
+  periodControl,
+  basis,
+  callouts,
+  staleDays,
+  period,
+  home,
+  allRowCount,
+  view,
+  search,
+  filter,
+  withBudget,
+  groupNames,
+  chart,
+  tables,
+  rowCount,
+  terms,
+  budgetNote,
+}: BudgetLayoutProps<I>) {
+  const { query, collapsed, changeQuery, toggleGroup, selectPeriod } = view;
+  const { queryError, counts, examples } = filter;
+  const pressed = pressedStatuses(query, search.filterFields);
+  const activeGroups = selectedGroups(query, groupNames, search.filterFields);
   const [isGroupMenuOpen, setIsGroupMenuOpen] = useState(false);
   // The reference of the search syntax (V31). Its first example is the placeholder (H-20b).
   const [isHelpOpen, setIsHelpOpen] = useState(false);
   const helpButtonRef = useRef<HTMLButtonElement>(null);
-  const examples = useMemo(() => syntaxExamples(search.config, search.fields, items), [search, items]);
   const resetFilters = () => changeQuery('');
+  const isHome = !period || !home || samePeriod(period, home);
 
   const toolbar = (
     <EuiFlexGroup gutterSize="m" alignItems="flexStart" wrap>
@@ -305,24 +450,25 @@ export function OverviewView({
       <EuiFlexItem grow={false}>
         <EuiFilterGroup>
           {/* V5: without budget months, no row has a status, so the toggles do not show. */}
-          {withBudget && STATUS_TOGGLES.map((status) => {
-            const isPressed = pressed.includes(status);
-            return (
-              <EuiFilterButton
-                key={status}
-                isToggle
-                isSelected={isPressed}
-                hasActiveFilters={isPressed}
-                withNext
-                // CR-4: a check icon marks the pressed state, not only the color.
-                iconType={isPressed ? 'check' : undefined}
-                iconSide="left"
-                onClick={() => changeQuery(toggleStatus(query, status))}
-              >
-                {toggleLabel(status, counts[status])}
-              </EuiFilterButton>
-            );
-          })}
+          {withBudget &&
+            STATUS_TOGGLES.map((status) => {
+              const isPressed = pressed.includes(status);
+              return (
+                <EuiFilterButton
+                  key={status}
+                  isToggle
+                  isSelected={isPressed}
+                  hasActiveFilters={isPressed}
+                  withNext
+                  // CR-4: a check icon marks the pressed state, not only the color.
+                  iconType={isPressed ? 'check' : undefined}
+                  iconSide="left"
+                  onClick={() => changeQuery(toggleStatus(query, status, search.filterFields))}
+                >
+                  {toggleLabel(status, counts[status])}
+                </EuiFilterButton>
+              );
+            })}
           <EuiPopover
             isOpen={isGroupMenuOpen}
             closePopover={() => setIsGroupMenuOpen(false)}
@@ -351,7 +497,7 @@ export function OverviewView({
               }))}
               onChange={(next) => {
                 const selected = next.filter((option) => option.checked === 'on').map((option) => option.label);
-                changeQuery(setGroups(query, selected, groupNames));
+                changeQuery(setGroups(query, selected, groupNames, search.filterFields));
               }}
             >
               {(list) => <div style={{ minWidth: '14em' }}>{list}</div>}
@@ -365,14 +511,28 @@ export function OverviewView({
   return (
     <>
       <EuiPageTemplate.Header
-        pageTitle={OVERVIEW_TITLE}
+        pageTitle={title}
         description={bookedUntil ? `Gebucht bis ${formatDate(bookedUntil)}.` : undefined}
         rightSideItems={
-          period && first && running
-            ? [<PeriodControl key="period" period={period} ranges={ranges} first={first} last={running} onChange={selectPeriod} />]
+          periodControl
+            ? [
+                <PeriodControl
+                  key="period"
+                  period={periodControl.period}
+                  ranges={periodControl.ranges}
+                  first={periodControl.first}
+                  last={periodControl.last}
+                  onChange={selectPeriod}
+                />,
+              ]
             : undefined
         }
       />
+      {basis && (
+        <EuiPageTemplate.Section paddingSize="l" style={{ paddingBlockEnd: 0 }}>
+          {basis}
+        </EuiPageTemplate.Section>
+      )}
       {staleDays > 0 && (
         // Q16, ST-2: an information callout below the page header. The import is in the chat: no button.
         <EuiPageTemplate.Section paddingSize="l" style={{ paddingBlockEnd: 0 }}>
@@ -384,7 +544,12 @@ export function OverviewView({
           />
         </EuiPageTemplate.Section>
       )}
-      {!period || !tables || allRows.length === 0 ? (
+      {callouts && (
+        <EuiPageTemplate.Section paddingSize="l" style={{ paddingBlockEnd: 0 }}>
+          {callouts}
+        </EuiPageTemplate.Section>
+      )}
+      {!period || !tables || allRowCount === 0 ? (
         // ST-1, ST-2: a different period can have data, so the action selects the running year.
         // In the running year, only the chat can add a booking or a budget: no button.
         <EuiPageTemplate.EmptyPrompt
@@ -394,12 +559,12 @@ export function OverviewView({
               {period
                 ? `Das Haushaltsbuch hat für ${periodText(period)} keine Buchung und kein Budget.`
                 : 'Das Haushaltsbuch hat keine Buchung und kein Budget.'}
-              {period && thisYear && !samePeriod(period, thisYear) ? '' : ' Importiere im Chat einen Kontoauszug.'}
+              {isHome ? ' Importiere im Chat einen Kontoauszug.' : ''}
             </p>
           }
           actions={
-            period && thisYear && !samePeriod(period, thisYear) ? (
-              <EuiButton fill onClick={() => selectPeriod(thisYear)}>
+            !isHome && home ? (
+              <EuiButton fill onClick={() => selectPeriod(home)}>
                 Dieses Jahr anzeigen
               </EuiButton>
             ) : undefined
@@ -411,7 +576,7 @@ export function OverviewView({
           {/* V19: the search controls the chart and the tables, so it is above them. */}
           {toolbar}
           <EuiSpacer size="m" />
-          {rows.length === 0 ? (
+          {rowCount === 0 ? (
             // ST-2: the search and the filters remove each category. The action removes them.
             <EuiEmptyPrompt
               title={<h2>{search.config.texts.noResults.title}</h2>}
@@ -432,12 +597,12 @@ export function OverviewView({
                 <EuiFlexGroup gutterSize="m" alignItems="center" justifyContent="spaceBetween" responsive={false} wrap>
                   <EuiFlexItem grow={false}>
                     <EuiText size="xs" data-test-subj="overviewCount">
-                      {countText(rows.length, tables.groupCount)}
+                      {countText(rowCount, tables.groupCount)}
                       {queryError ? `, ${LAST_VALID_NOTE}` : ''}
                     </EuiText>
                   </EuiFlexItem>
                   <EuiFlexItem grow={false}>
-                    <TermsPopover label={TERMS_LABEL} items={overviewTerms(withBudget)} />
+                    <TermsPopover label={TERMS_LABEL} items={terms} />
                   </EuiFlexItem>
                 </EuiFlexGroup>
                 <EuiSpacer size="s" />
@@ -475,5 +640,183 @@ export function OverviewView({
         />
       )}
     </>
+  );
+}
+
+/** The first month of the month fields: Jänner of the oldest book. */
+function firstMonthOf(data: ReportData): string | null {
+  return data.books.length === 0 ? null : `${Math.min(...data.books.map((book) => book.year))}-01`;
+}
+
+/** The page "Übersicht" for loaded data. `OverviewPage` shows it. */
+export function OverviewView({
+  data,
+  plan,
+  subPath,
+  onNavigate = setLocationHash,
+  onReplace = replaceLocationHash,
+  today,
+}: OverviewViewProps) {
+  const thisYear = useMemo(() => runningYearPeriod(data.books), [data]);
+  const bookedUntil = useMemo(() => lastBookedDay(data.books), [data]);
+  // Q11: the running month is the month of the last booked day. The fields start in Jänner of the
+  // oldest book.
+  const running = thisYear?.to ?? null;
+  const first = useMemo(() => firstMonthOf(data), [data]);
+  const period = useMemo(
+    () => (thisYear && running ? parsePeriod(subPath, thisYear, running) : null),
+    [subPath, thisYear, running],
+  );
+  const ranges = useMemo(() => (running ? actualRanges(running) : []), [running]);
+  const view = useViewState(OVERVIEW_HASH, subPath, onNavigate, onReplace);
+
+  const allRows = useMemo(() => (period ? periodRows(data.books, period) : []), [data, period]);
+  const items = useMemo(() => categoryItems(allRows), [allRows]);
+  // V5, V20: the months with budget entries. Without one, the page shows only the booked amounts.
+  const withBudgetMonths = useMemo(() => (period ? budgetMonths(data.books, period) : []), [data, period]);
+  const withBudget = withBudgetMonths.length > 0;
+  const search = categorySearch(withBudget);
+  const filter = useCategoryFilter(view.query, items, search);
+  const rows = useMemo(() => allRows.filter((row) => filter.found.has(row.account)), [allRows, filter.found]);
+  const tables = useMemo(() => (period ? overviewTables(rows, period, withBudget) : null), [rows, period, withBudget]);
+  // V7 to V9: with a search or a filter, the chart shows categories, else groups. It follows the
+  // last valid search, as the tables do (H-33).
+  const hasClauses = (filter.validQuery?.ast.clauses.length ?? 0) > 0;
+  const chart = useMemo(
+    () => (period ? overviewChartConfig(rows, period, hasClauses, bookedUntil) : null),
+    [rows, period, hasClauses, bookedUntil],
+  );
+  const groupNames = useMemo(() => GROUP_ORDER.filter((group) => allRows.some((row) => row.group === group)), [allRows]);
+
+  // V20, V23: a period without budget tells why. The plan is unknown until it loads: no callout.
+  let callouts: ReactNode = null;
+  if (period && !withBudget && plan === null) {
+    callouts = (
+      <EuiCallOut title={NO_PLAN_TITLE} iconType="flag" data-test-subj="overviewNoPlan">
+        <p>
+          {NO_PLAN_OVERVIEW_TEXT} <EuiLink href={NEW_PLAN_HASH}>{CREATE_PLAN_LABEL}</EuiLink>
+        </p>
+      </EuiCallOut>
+    );
+  } else if (period && !withBudget && plan && plan.first_month > period.to) {
+    callouts = (
+      <EuiCallOut title={planLaterTitle(plan)} iconType="flag" text={planLaterText(period)} data-test-subj="overviewPlanLater" />
+    );
+  }
+
+  return (
+    <BudgetLayout
+      data={data}
+      title={OVERVIEW_TITLE}
+      bookedUntil={bookedUntil}
+      periodControl={period && first && running ? { period, ranges, first, last: running } : null}
+      callouts={callouts}
+      staleDays={daysSinceLastBooking(bookedUntil, today ?? isoDay(new Date()))}
+      period={period}
+      home={thisYear}
+      allRowCount={allRows.length}
+      view={view}
+      search={search}
+      filter={filter}
+      withBudget={withBudget}
+      groupNames={groupNames}
+      chart={chart}
+      tables={tables}
+      rowCount={rows.length}
+      terms={overviewTerms(withBudget)}
+      budgetNote={period ? budgetMonthsText(withBudgetMonths, monthsOf(period).length) : null}
+    />
+  );
+}
+
+/** The block "Grundlage: dein aktiver Plan" directly below the page header (V26). */
+function PlanBasis({ plan, start, bookedUntil }: { plan: ActivePlan; start: string | null; bookedUntil: string | null }) {
+  return (
+    <EuiPanel color="subdued" paddingSize="m" data-test-subj="forecastPlanBasis">
+      <EuiFlexGroup gutterSize="m" alignItems="baseline" justifyContent="spaceBetween" responsive={false} wrap>
+        <EuiFlexItem grow={false}>
+          <EuiTitle size="xxs">
+            <h2>{PLAN_BASIS_TITLE}</h2>
+          </EuiTitle>
+        </EuiFlexItem>
+        <EuiFlexItem grow={false}>
+          <EuiLink href={ACTIVE_PLAN_HASH}>{VIEW_ACTIVE_PLAN}</EuiLink>
+        </EuiFlexItem>
+      </EuiFlexGroup>
+      <EuiSpacer size="s" />
+      <EuiDescriptionList
+        type="column"
+        compressed
+        columnWidths={[1, 4]}
+        listItems={planBasisFacts(plan, start, bookedUntil)}
+      />
+    </EuiPanel>
+  );
+}
+
+/** The page "Forecast" for loaded data and an active plan. `ForecastPage` shows it. */
+export function ForecastView({
+  data,
+  plan,
+  subPath,
+  onNavigate = setLocationHash,
+  onReplace = replaceLocationHash,
+  today,
+}: ForecastViewProps) {
+  const thisYear = useMemo(() => runningYearPeriod(data.books), [data]);
+  const bookedUntil = useMemo(() => lastBookedDay(data.books), [data]);
+  const running = thisYear?.to ?? null;
+  const first = useMemo(() => firstMonthOf(data), [data]);
+  // V21: the ranges and the month fields end at the last month of the plan.
+  const last = running ? forecastLast(plan, running) : null;
+  const ranges = useMemo(() => (running ? forecastRanges(plan, running) : []), [plan, running]);
+  const period = useMemo(
+    () => (running && last ? parsePeriod(subPath, defaultForecastPeriod(plan, running), last) : null),
+    [subPath, plan, running, last],
+  );
+  const start = running ? forecastStart(plan, running) : null;
+  const view = useViewState(FORECAST_HASH, subPath, onNavigate, onReplace);
+
+  const allRows = useMemo(
+    () => (period && running ? forecastRows(data.books, plan, period, running) : []),
+    [data, plan, period, running],
+  );
+  const items = useMemo(() => forecastItems(allRows), [allRows]);
+  const withBudgetMonths = useMemo(() => (period ? forecastBudgetMonths(data.books, plan, period) : []), [data, plan, period]);
+  const withBudget = withBudgetMonths.length > 0;
+  const search = forecastSearch(withBudget);
+  const filter = useCategoryFilter(view.query, items, search);
+  const rows = useMemo(() => allRows.filter((row) => filter.found.has(row.account)), [allRows, filter.found]);
+  const tables = useMemo(() => (period ? forecastTables(rows, period, withBudget) : null), [rows, period, withBudget]);
+  const hasClauses = (filter.validQuery?.ast.clauses.length ?? 0) > 0;
+  const chart = useMemo(
+    () => (period ? forecastChartConfig(rows, period, hasClauses, bookedUntil, start, planPeriod(plan)) : null),
+    [rows, period, hasClauses, bookedUntil, start, plan],
+  );
+  const groupNames = useMemo(() => GROUP_ORDER.filter((group) => allRows.some((row) => row.group === group)), [allRows]);
+
+  return (
+    <BudgetLayout
+      data={data}
+      title={FORECAST_TITLE}
+      bookedUntil={bookedUntil}
+      periodControl={period && first && last ? { period, ranges, first, last } : null}
+      basis={<PlanBasis plan={plan} start={start} bookedUntil={bookedUntil} />}
+      staleDays={daysSinceLastBooking(bookedUntil, today ?? isoDay(new Date()))}
+      period={period}
+      // The default period: the empty state of another period selects it.
+      home={running ? defaultForecastPeriod(plan, running) : null}
+      allRowCount={allRows.length}
+      view={view}
+      search={search}
+      filter={filter}
+      withBudget={withBudget}
+      groupNames={groupNames}
+      chart={chart}
+      tables={tables}
+      rowCount={rows.length}
+      terms={forecastTerms(withBudget)}
+      budgetNote={period ? budgetMonthsText(withBudgetMonths, monthsOf(period).length) : null}
+    />
   );
 }

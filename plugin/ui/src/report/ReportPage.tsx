@@ -33,7 +33,7 @@
 // "#bericht/unterschiede/<id>". "#bericht/unterschiede/<id>/verlauf" shows the event page of the
 // difference (PT-9) in place of the report. Panel 1 of the tab shows the chart of the last selected
 // tab "Ausgaben" or "Einnahmen". The count of the tab label is text in brackets (PG-3).
-// The tab "Prognose" (src/report/ForecastTab.tsx) keeps its view and its horizon in the hash:
+// The tab "Forecast" (src/report/ForecastTab.tsx) keeps its view and its horizon in the hash:
 // "#bericht/prognose/<view>/<months>". Panel 1 of the tab shows the balance chart with the control
 // of the horizon.
 import { useCallback, useEffect, useMemo, useState } from 'react';
@@ -79,13 +79,13 @@ export const REPORT_TITLE = 'Jahresbericht';
 
 /**
  * The tabs of the page, in their order. A tab with a `kind` shows the chart of its kind. The tab
- * "Prognose" shows the balance chart.
+ * "Forecast" shows the balance chart.
  */
 const TABS = [
   { id: 'ausgaben', label: 'Ausgaben', kind: 'expense' },
   { id: 'einnahmen', label: 'Einnahmen', kind: 'income' },
   { id: 'unterschiede', label: 'Unterschiede', kind: undefined },
-  { id: 'prognose', label: 'Prognose', kind: undefined },
+  { id: 'prognose', label: 'Forecast', kind: undefined },
 ] as const satisfies ReadonlyArray<{ id: string; label: string; kind?: CategoryKind }>;
 
 export type ReportTabId = (typeof TABS)[number]['id'];
@@ -93,7 +93,7 @@ export type ReportTabId = (typeof TABS)[number]['id'];
 /** The tab of the balance forecast. */
 export const FORECAST_TAB: ReportTabId = 'prognose';
 
-/** The view and the horizon of the tab "Prognose" (PG-3). */
+/** The view and the horizon of the tab "Forecast" (PG-3). */
 export interface ForecastState {
   view: ForecastViewId;
   months: Horizon;
@@ -183,7 +183,7 @@ export function parseForecastState(subPath?: string): ForecastState {
   };
 }
 
-/** The hash of the tab "Prognose" with its view and its horizon: "#bericht/prognose/zahlungen/6" (PG-3). */
+/** The hash of the tab "Forecast" with its view and its horizon: "#bericht/prognose/zahlungen/6" (PG-3). */
 export function forecastHash({ view, months }: ForecastState, year?: number): string {
   return reportHash(FORECAST_TAB, year, `${view}/${months}`);
 }
@@ -304,7 +304,7 @@ export function ReportView({ data, subPath, onNavigate = setLocationHash }: Repo
   }
 
   // An unknown view of the hash does not stay in the hash after a change of the year. The tab
-  // "Prognose" keeps its view and its horizon.
+  // "Forecast" keeps its view and its horizon.
   const forecastState = parseForecastState(subPath);
   const viewPath = tabKind
     ? gridViewPath(tabKind, parseGridView(view))
@@ -385,13 +385,13 @@ function ReportContent({
   openDifferenceId?: string;
   onOpenDifference: (id?: string) => void;
   differenceHistoryHref: (id: string) => string;
-  /** The view and the horizon of the hash. They apply only on the tab "Prognose". */
+  /** The view and the horizon of the hash. They apply only on the tab "Forecast". */
   forecast: ForecastState;
   forecastHref: (state: ForecastState) => string;
   onNavigate: (hash: string) => void;
 }) {
   const isForecast = tab === FORECAST_TAB;
-  // The other tabs keep the last view and horizon of the tab "Prognose": the warning and the link
+  // The other tabs keep the last view and horizon of the tab "Forecast": the warning and the link
   // of the tab use them.
   const [remembered, setRemembered] = useState(selected);
   useEffect(() => {

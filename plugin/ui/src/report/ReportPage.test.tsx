@@ -71,9 +71,9 @@ describe('ReportView', () => {
       'Ausgaben',
       'Einnahmen',
       'Unterschiede (10)',
-      'Prognose',
+      'Forecast',
     ]);
-    expect(screen.getByRole('tab', { name: 'Prognose' })).toHaveAttribute('href', '#bericht/prognose/zahlungen/6');
+    expect(screen.getByRole('tab', { name: 'Forecast' })).toHaveAttribute('href', '#bericht/prognose/zahlungen/6');
     expect(screen.getByRole('tab', { name: 'Ausgaben' })).toHaveAttribute('aria-selected', 'true');
     expect(screen.getByRole('tab', { name: 'Einnahmen' })).toHaveAttribute('href', '#bericht/einnahmen');
     // One book: no year select. With a budget: no callout.
@@ -214,7 +214,7 @@ describe('parseReportPath and reportHash', () => {
     ]);
   });
 
-  it('reads the view and the horizon of the tab "Prognose" (PG-3)', () => {
+  it('reads the view and the horizon of the tab "Forecast" (PG-3)', () => {
     expect(parseReportPath('prognose/zahlungen/6')).toMatchObject({ tab: 'prognose', year: undefined });
     expect(parseForecastState('prognose/zahlungen/6')).toEqual({ view: 'zahlungen', months: 6 });
     expect(parseForecastState('prognose/variabel/12?jahr=2025')).toEqual({ view: 'variabel', months: 12 });
@@ -226,7 +226,7 @@ describe('parseReportPath and reportHash', () => {
     expect(parseForecastState(undefined)).toEqual({ view: 'zahlungen', months: 6 });
   });
 
-  it('writes the view and the horizon of the tab "Prognose"', () => {
+  it('writes the view and the horizon of the tab "Forecast"', () => {
     expect(forecastHash({ view: 'zahlungen', months: 6 })).toBe('#bericht/prognose/zahlungen/6');
     expect(forecastHash({ view: 'variabel', months: 3 }, 2025)).toBe('#bericht/prognose/variabel/3?jahr=2025');
   });
@@ -411,7 +411,7 @@ describe('ReportPage with the book of the data layer (spec #71)', () => {
       'Ausgaben',
       'Einnahmen',
       'Unterschiede (10)',
-      'Prognose',
+      'Forecast',
     ]);
     expect(skeleton()).not.toBeInTheDocument();
     // A book of the server is not the demo household: no badge and no banner for local.json.

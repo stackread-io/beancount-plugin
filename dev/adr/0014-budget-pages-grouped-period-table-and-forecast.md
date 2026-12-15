@@ -92,7 +92,8 @@ The period, the query and the collapsed groups are in the URL hash:
   the amount of the plan, and its part of a line is dashed with its own name in the legend
   (D-37). If the running month has no budget entries, the expected part starts at the first plan
   month (V22).
-- Columns: "Budget", "Gebucht", "Erwartet", "Status". "Erwartet" is the booked amount plus the
+- Columns: "Budget", "Gebucht", "Forecast", "Status" (V32: the developer replaced "Erwartet").
+  "Forecast" is the booked amount plus the
   plan for the remaining months. The status compares only the months that have budget entries.
 - The page has no accounts. The filter for the kind of account and the forecast of the balances
   go to spec #133 (V17, V18).

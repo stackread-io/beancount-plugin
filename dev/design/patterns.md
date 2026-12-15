@@ -35,9 +35,9 @@ PT-5 and PT-6 use PT-10. PT-14 is built in parts: spec #134 builds it
 ([ADR 0013](../adr/0013-plan-from-a-chat-with-claude.md)). Its chat component, the read part of
 its pages, the input of the chat (the goal, an answer, a message and the hand-over to Claude) and
 the results below the chat are built.
-The table, the page and the period control of PT-16 are built. The tickets #204 to #207 of spec
-#132 build its search, its chart and its forecast mode
-([ADR 0014](../adr/0014-budget-pages-grouped-period-table-and-forecast.md)).
+PT-16 is complete: the table, the page, the period control, the search, the chart, the states and
+the forecast mode (spec #132,
+[ADR 0014](../adr/0014-budget-pages-grouped-period-table-and-forecast.md)).
 The reference IDs are in [`references.md`](references.md). They show where an earlier run saw the
 pattern. They are examples, not a model to copy.
 
@@ -437,15 +437,15 @@ state up to the last booked day, and a forecast that adds the amounts of the act
     [`plugin/ui/README.md`](../../plugin/ui/README.md#use-groupedperiodtable) tells.
   - `model.ts`: the rows and the sums of a period of whole months across the books (PT-0).
   - `overview.ts`: the UI texts and the two table configurations of the page.
-  - `OverviewPage.tsx`: the page "Budget > Übersicht" with the page header, the count line, the
-    link "Begriffe anzeigen", the two tables and the empty state. It reads its period from the
-    hash (`von`, `bis`). The default period is the running year up to the running month.
+  - `OverviewPage.tsx`: the pages "Budget > Übersicht" and "Budget > Forecast", one view in two
+    modes (`BudgetLayout`), with the page header, the search, the chart, the count line, the link
+    "Begriffe anzeigen", the two tables and the empty states. It reads its period from the hash
+    (`von`, `bis`). The default period of "Übersicht" is the running year up to the running month.
+  - `forecast.ts`: the model of the forecast against the active plan (V21, V22).
   - `PeriodControl.tsx` and `period.ts`: the period control of the page header and the ranges,
     the hash and the month fields of a period (FL-8). Use it as
     [`plugin/ui/README.md`](../../plugin/ui/README.md#use-periodcontrol) tells.
   - Demo: `#zeitraumtabelle` on the catalog page.
-  - Not built: the search with the filter group (ticket #204 of spec #132), the chart (#205), the callouts and the state without a budget (#206), the forecast
-    mode (#207).
 - **Rules:** `pages` (PG-1, PG-3 to PG-9, PG-11 to PG-14, TB-2), `flows` (FL-8, FL-9, ST-1, ST-2,
   ST-4), `charts` (D-7, D-37), the budget BU-1, `numbers` (F-1 to F-5, F-9 to F-11, F-13),
   `messages` (E-17, E-20), `help` (H-4, H-21, H-25 to H-34), `text` (A-10 to A-12), `status`
