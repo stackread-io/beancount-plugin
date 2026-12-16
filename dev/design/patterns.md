@@ -28,6 +28,7 @@ The workflow that uses this catalog: `.claude/skills/feature-design/SKILL.md`.
 | PT-14 | Chat with Claude in a page | A task that the end user gives Claude in own words, with the result in the page: a plan for a goal | `plugin/ui/src/chat/Chat.tsx`, `plugin/ui/src/plan/PlanPages.tsx` | REF-E10, REF-U1 to REF-U5 |
 | PT-15 | Facts of one object | Facts of the book that the end user cannot change in the app: name, location, content, user | none yet: spec #136 builds the first page | REF-FV1, REF-A10, REF-E11 |
 | PT-16 | Grouped table for a period | An overview page of a period of whole months: the categories by group with the budget, the booked amount and the remaining amount, with a chart and a search | `plugin/ui/src/budget/GroupedPeriodTable.tsx` | REF-A9, REF-Y8, REF-E12 |
+| PT-17 | Metric grid | Rows of key figures below the chart of an overview page: one value for each card, with a trend or a progress bar, and a click to the page that explains the value | none yet: ticket #279 of spec #135 builds `plugin/ui/src/kennzahlen/MetricGrid.tsx` | REF-E13, REF-A11, REF-FD1, REF-LM1 |
 
 PT-7 to PT-13 are reusable components in the package [`plugin/ui/`](../../plugin/ui/README.md)
 (spec #41, [ADR 0005](../adr/0005-eui-component-library.md); PT-12 and PT-13: spec #73,
@@ -39,6 +40,8 @@ the results below the chat are built.
 PT-16 is complete: the table, the page, the period control, the search, the chart, the states and
 the forecast mode (spec #132,
 [ADR 0014](../adr/0014-budget-pages-grouped-period-table-and-forecast.md)).
+PT-17 is not built yet: spec #135 builds it for the page "Berichte › Kennzahlen"
+([ADR 0018](../adr/0018-key-figures-page.md)).
 The reference IDs are in [`references.md`](references.md). They show where an earlier run saw the
 pattern. They are examples, not a model to copy.
 
@@ -505,6 +508,50 @@ state up to the last booked day, and a forecast that adds the amounts of the act
   end? How does the running month count? Which columns does each mode show? Which status filters
   does the filter group offer? What does the page show without a budget or without an active
   plan? Does the page tell that the data are older than today?
+
+## PT-17: Metric grid
+
+Rows of metric cards below the chart of an overview page (PT-1). Each card shows one key figure
+of the book. A click on a card opens the page that explains the number
+([ADR 0018](../adr/0018-key-figures-page.md)).
+
+- **Structure:** below the chart that answers the primary goal (AP-1, B-3), one block for each
+  row, from top to bottom:
+  1. The heading of the row, as `EuiTitle` with `size="m"`, an `EuiSpacer` of size `xxl` above
+     and `m` below. The heading names the period of the row: "Jänner–Dezember 2026". Follow the
+     heading sizes of spec #236 when it is merged.
+  2. The cards of the row in one `EuiFlexGrid` with `gutterSize="m"`: 4 columns from the
+     breakpoint `xl`, 2 below, 1 below `m` (C-28, C-29, BU-5: 4 cards in a row at maximum). No
+     panel around a row: each card is its own panel (B-6). No raw CSS grid (IM-2).
+  3. Each card: one `EuiPanel` (`hasBorder`, `paddingSize="none"`) with its own metric chart of
+     140 px (C-29). Title, subtitle, extra and value as C-21a. A plain background. A gray trend
+     (C-24a, REF-E13) or a progress bar (C-24), not both.
+- **Values:** the value is a number with `valueFormatter` from `plugin/ui/src/format.ts`, so that
+  the unit "€" is smaller than the number (F-1, F-13, C-21a). A value that cannot be calculated is
+  "k. A." (C-30). A negative value has an arrow as second signal (C-26). A change against a
+  different period is neutral (C-26a). Only the comparison with a budget has a status (HS-3). A
+  value of a period with the running month names the last booked day; an average counts only
+  complete months (C-31a).
+- **Click:** a card with a target page has an arrow icon in the upper-right corner. Its chart has
+  `onElementClick`, which sets the hash (PG-12, A-13). The library then makes the title a button.
+  A card without a target has no `onElementClick` and is not a button. So each card has its own
+  chart.
+- **Not:** no row of metric tiles as the first element of the page (AP-1). No status color for a
+  change against a different period (C-26a). No tooltip on the trend (C-27a). No outer panel
+  around the cards (B-6).
+- **Known limits:** the library renders the title of each card as an `h2` (C-27a, D-32). The arrow
+  icon of a card has no text; the title is a button with a name (spec #135, Q24).
+- **Base:** none in `plugin/ui` yet. Ticket #279 of spec #135 builds
+  `plugin/ui/src/kennzahlen/MetricGrid.tsx`. Use `plugin/ui/src/kennzahlen/MetricGrid.tsx` on the
+  branch `proto/2026-12-13-reports-key-figures` as a reference only. Do not copy it. The
+  components and props are in the row "Metric card" of the
+  [table of IM-1](../design-standard/components.md#21-components-for-the-patterns-of-this-standard).
+- **Rules:** core (AP-1, B-3, B-6, BU-5, CR-4), `charts` (C-21 to C-31a, D-31 to D-33), `pages`
+  (PG-12), `numbers` (F-1, F-4, F-7, F-13), `status` (HS-3), `text` (A-13), `implementation`
+  (CR-15, IM-1, IM-2).
+- **Typical decisions:** Which key figures answer a question of B-1? Which rows, and which period
+  does each row use? Which card has a trend, which a progress bar? Which page does a click on each
+  card open? What does a card show when the value cannot be calculated?
 
 ## Examples: from a request to patterns
 
