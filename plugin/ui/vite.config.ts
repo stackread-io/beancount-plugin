@@ -2,6 +2,7 @@
 import { defineConfig, loadEnv } from 'vite';
 import react from '@vitejs/plugin-react';
 import { pageLicenses } from './scripts/pageLicenses.mjs';
+import { testWorkerArgs } from './scripts/testWorkerArgs.mjs';
 
 // The directory of the shipped page: package data of beancount_mcp (spec #71, Q10).
 const PAGE_DIR = '../mcp/beancount_mcp/webui';
@@ -30,12 +31,8 @@ const pageBuild = {
   },
 };
 
-// Node 25 and later turn on Web Storage by default. Its global `localStorage` breaks `window.localStorage`
-// of jsdom in the unit tests. So the test workers start without Web Storage.
-// A Node version without the flag does not start a worker with it, so the flag is added only when
-// Node knows it.
-const WEBSTORAGE_OFF = '--no-experimental-webstorage';
-const workerArgs = process.allowedNodeEnvironmentFlags.has(WEBSTORAGE_OFF) ? [WEBSTORAGE_OFF] : [];
+// The test workers start without Web Storage on Node 25 and later (scripts/testWorkerArgs.mjs).
+const workerArgs = testWorkerArgs();
 
 export default defineConfig(({ mode }) => ({
   plugins: [react(), ...(mode === 'page' ? [pageLicenses()] : [])],
