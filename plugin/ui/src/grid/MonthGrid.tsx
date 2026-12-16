@@ -124,6 +124,11 @@ export interface MonthGridProps {
   config: MonthGridConfig;
   /** Controls at the upper left of the grid, for example a button group that selects the values. */
   controls?: ReactNode;
+  /**
+   * The heading level of the title of the empty state, one level under the heading above the grid
+   * (PG-18, PG-21). Default: 2, the first heading in a tab (PG-20). Under a panel title: 3.
+   */
+  emptyTitleLevel?: 2 | 3 | 4;
 }
 
 const MONTHS = Array.from({ length: 12 }, (_, index) => index + 1);
@@ -190,8 +195,9 @@ function TermsPopover({ label, items }: { label: string; items: MonthGridTerm[] 
   );
 }
 
-export function MonthGrid({ config, controls }: MonthGridProps) {
+export function MonthGrid({ config, controls, emptyTitleLevel = 2 }: MonthGridProps) {
   const { euiTheme } = useEuiTheme();
+  const EmptyHeading = `h${emptyTitleLevel}` as const;
   const { texts, yearColumns, runningMonth = null } = config;
   const rows = config.groups.flatMap((group) => group.rows);
   const monthName = (month: number): string => formatShortMonth(`${config.year}-${String(month).padStart(2, '0')}`);
@@ -281,7 +287,13 @@ export function MonthGrid({ config, controls }: MonthGridProps) {
         </>
       )}
       {rows.length === 0 ? (
-        <EuiEmptyPrompt hasBorder={false} title={<h3>{texts.empty.title}</h3>} body={<p>{texts.empty.body}</p>} />
+        // PG-17: the empty state in a grid is not larger than the panel title (16 px).
+        <EuiEmptyPrompt
+          hasBorder={false}
+          titleSize="xs"
+          title={<EmptyHeading>{texts.empty.title}</EmptyHeading>}
+          body={<p>{texts.empty.body}</p>}
+        />
       ) : (
         <>
           {/* TB-2, PG-13: only the count, above the grid on the left. */}

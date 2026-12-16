@@ -34,6 +34,9 @@ The changes of the plugin that you can see, for each release. The newest release
 
 ### Changed
 
+- The page "Haushaltsbuch" shows its headings in fewer, clearly different sizes. The title of a
+  message such as "Noch keine Einnahmen" or "Keine Buchungen gefunden" is now as large as the
+  title of a chart, not larger.
 - [`/beancount:init`](reference/commands/init.md) recommends `/beancount:report` to see the book in
   the browser, in place of Fava. The guide
   [Examine the book in Fava](guides/examine-the-book-in-fava.md) stays.

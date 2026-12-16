@@ -5,6 +5,7 @@ import { Catalog } from './Catalog';
 import { catalogMenu } from '../demo/menu';
 import { menuLinks } from '../frame/menu';
 import { NotAvailablePage } from './NotAvailablePage';
+import { expectNoSkippedLevel } from '../test/headings';
 
 function renderCatalog(hash: string) {
   window.location.hash = hash;
@@ -95,6 +96,8 @@ describe('Catalog', () => {
     renderCatalog('#trend');
     expect(screen.getByRole('link', { name: 'Verlauf nach Gruppe' })).toHaveAttribute('aria-current', 'page');
     expect(screen.getByRole('heading', { name: 'Ausgaben nach Empfänger', level: 1 })).toBeInTheDocument();
+    // PG-18: the section "Zustand im Katalog" under the table is h2.
+    expectNoSkippedLevel();
   });
 
   it('ignores the part of the hash after "?": the page and the sub path stay (spec #81 Q7)', () => {
