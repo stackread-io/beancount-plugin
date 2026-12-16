@@ -38,18 +38,6 @@ export const plannedPages: Readonly<Record<string, PlannedPageConfig>> = {
       ['Bis dahin fragst du im Chat nach den Ereignissen.'],
     ],
   },
-  '#einstellungen/allgemein': {
-    sentences: [
-      ['Diese Seite zeigt Name und Ort des Haushaltsbuchs.'],
-      ['Bis dahin zeigst du den Ort im Chat mit ', { command: '/beancount:location' }, ' an.'],
-    ],
-  },
-  '#einstellungen/dauerauftraege': {
-    sentences: [
-      ['Diese Seite zeigt die Daueraufträge des Haushaltsbuchs.'],
-      ['Bis dahin fragst du im Chat nach den Daueraufträgen.'],
-    ],
-  },
 };
 
 /** The text of a sentence without its format, for example for a test or an accessible name. */
