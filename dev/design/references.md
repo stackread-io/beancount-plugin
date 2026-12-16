@@ -266,6 +266,49 @@ The run folder is not on `main`.
   panels inside panels. `EuiCopy` takes `textToCopy` and a render prop. `EuiTextTruncate` cuts a
   long text in the middle and gives the full text to a tooltip and a screen reader.
 
+## Key figures and report dashboards
+
+Read 2026-12-13 for spec #135 (run `2026-12-13-reports-key-figures` on the branch
+`proto/2026-12-13-reports-key-figures`). `docs.firefly-iii.org` and `help.monarchmoney.com`
+returned HTTP 403; the Firefly III facts come from its source repository. The run used other IDs
+for these entries; ticket #277 gave them the free IDs below.
+
+- **REF-E13 Metric chart** (`eui.elastic.co/docs/dataviz/types/metric-chart/`, source
+  `packages/website/docs/dataviz/types/metric-chart.mdx` in `github.com/elastic/eui`; API of
+  `@elastic/charts` 74.1.0 at tag `v74.1.0` of `github.com/elastic/elastic-charts`). One `Chart`
+  with one `Metric` holds a grid of tiles (`data` is rows of tiles). A tile has `title`,
+  `subtitle`, `value` with `valueFormatter`, `extra`, `icon`, and a trend or a progress bar, not
+  both. `Settings onElementClick` makes the title a button; a tile has no `href`. A metric reads
+  `ariaLabelledBy` and `ariaDescribedBy` of `Settings`, not `ariaLabel` and `ariaDescription`.
+  The page has no "Do" and "Don't" blocks. The types have the tag `@alpha`.
+- **REF-A11 Reports dashboard of Actual Budget** (`packages/docs/docs/reports/index.md`,
+  `packages/loot-core/src/shared/dashboard.ts`, `…/reports/spreadsheets/summary-spreadsheet.ts` in
+  `github.com/actualbudget/actual`). The user edits the dashboard: add, move and remove widgets.
+  The default set: total income and total expenses of the year to date, average per month,
+  average per transaction, net worth, cash flow, this month against the last month, budget
+  overview, average of 3 months. The summary card counts the running month as a fraction of a
+  month. "This Month" compares the sum up to the same day of the last month.
+- **REF-FV2 Reports of Fava** (`frontend/src/reports/routes.ts`, `src/fava/help/filters.md` in
+  `github.com/beancount/fava`). Fixed reports: income statement (the default page), balance
+  sheet, trial balance, holdings, journal, events. One time filter and one interval for all
+  reports.
+- **REF-FD1 fava-dashboards** (`README.md`, `example/dashboards.tsx` in
+  `github.com/andreasgerstmayr/fava-dashboards`). The example has the panels average income,
+  average expenses and average savings per month (amount and percent), net worth, income against
+  expenses. Savings rate: 1 minus average expenses divided by average income. A panel can have a
+  link to a report.
+- **REF-FF1 Summary boxes of Firefly III** (`resources/lang/en_US/firefly.php`,
+  `app/Api/V1/Controllers/Summary/BasicController.php` in `github.com/firefly-iii/firefly-iii`).
+  Fixed boxes: balance, spent, earned, subscriptions paid and unpaid, left to spend with "left to
+  spend per day", net worth.
+- **REF-Y13 Reflect tab of YNAB** (`support.ynab.com/en_us/reflect-in-ynab-B1GJsrWkj`,
+  `…/spending-breakdown-H1H7YxmD0`, `…/income-v-expense-Byu1BYWRq`). Fixed reports: net worth
+  (balances on the last day of each month), spending breakdown, spending trends, income against
+  expense with an average column. A preset range includes the running month.
+- **REF-LM1 Overview of Lunch Money** (`support.lunchmoney.app/home/overview`). A period control
+  (default: this month) and a summary card with net income and the savings rate: income minus
+  expenses, divided by income.
+
 ## Goals, debts and the route to Claude
 
 Read 2026-12-13 for spec #134 (run `dev/design/runs/2026-12-13-plan-with-claude/`).
