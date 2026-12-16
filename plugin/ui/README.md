@@ -47,7 +47,8 @@ of `src/**/*.ts` and `src/**/*.tsx`.
 | `src/list/columns.tsx` | The EUI column for each column type: alignment, width in `em`, tabular numerals, format function, status (one mapping of the status colors: `SEVERITY_TOKEN` for the dot, `SEVERITY_BADGE_COLOR` for the badge; `StatusCell` shows the optional `icon` of a `StatusValue` in a badge, and a badge with a tooltip gets the keyboard focus), sparkline, change, the link of a row that opens its details. |
 | `src/list/querySyntax.ts` | The search syntax `feld:wert` of `ListTable` ([ADR 0009](../../dev/adr/0009-list-query-syntax.md)): the fields from the columns, the parse with `EuiSearchBar.Query`, the German error messages, the evaluation, and the clause of a filter button. |
 | `src/list/SyntaxHelp.tsx` | `SyntaxHelp`: the reference of the search syntax of one list in a push flyout that the user can resize (H-21, H-22, V31 of spec #132), and `syntaxExamples()`. `SyntaxHelpButton`: the button "Suchsyntax anzeigen" under a search field that opens it. |
-| `src/list/useQuerySearch.ts` | `useQuerySearch()`: the parsed search text, the query of the last text without an error, and the error after a pause of 700 ms. `ListTable` and `OverviewView` use it. |
+| `src/list/TableToolbar.tsx` | The search toolbar of each table (TB-13): `useTableSearch()` (the search text, the query, the error, the matching rows), `TableToolbar` (search field, "Suchsyntax anzeigen", filters, "Filter zurücksetzen", optional "Spalten auswählen") and `TableCount` ("5 von 14 Kategorien"). `ListTable` uses them. See [Search on a page without ListTable](#search-on-a-page-without-listtable). |
+| `src/list/useQuerySearch.ts` | `useQuerySearch()`: the parsed search text, the query of the last text without an error, and the error after a pause of 700 ms. `useTableSearch()` and `OverviewView` use it. |
 | `src/list/hashQuery.ts` | The search text in the URL hash: `splitHashQuery()`, `joinHashQuery()`, `readHashQuery()`, `writeHashQuery()`, `keepHashQuery()`. |
 | `src/list/pageSize.ts` | 25 rows, the options 10, 25, 50, 100 and the number of rows in `localStorage` (TB-7 to TB-10). |
 | `src/list/useResultToast.tsx` | The toast after an action, with "Rückgängig machen" (ST-6, FL-1). |
@@ -553,11 +554,33 @@ search text itself.
 
 ## Search on a page without ListTable
 
-A page with its own table, for example "Budget > Übersicht", uses the parts of `ListTable` one by
-one (`src/budget/search.ts` and `src/budget/OverviewPage.tsx`):
+Each table of a page or a tab has the search toolbar (TB-13). A table that cannot use `ListTable`,
+for example a grid with group rows, uses the toolbar of `ListTable` (`src/list/TableToolbar.tsx`):
 
-- A `ListConfig` with only the columns, `searchFields`, `status` and `texts`. `queryFields()`
-  gives the fields of the search from it, and `SyntaxHelp` reads it. Give a field the name of its
+1. Write a `SearchSchema<T>`: `texts` (`singular`, `plural`, `pluralDative`,
+   `searchPlaceholder`), `columns`, `searchFields`, and the optional `filters` and `status`. A `ListConfig<T>` is a
+   `SearchSchema<T>`. Give a column with a long title a short field name in `searchName`, for
+   example `erwartet` for "Erwartet bis Jahresende" (H-28).
+2. Call `useTableSearch({ schema, items, query, onQueryChange, onChange })`. Give `query` and
+   `onQueryChange` to keep the search text in the URL hash (PG-3). `onChange` runs after each
+   change of the text by the user, for example to go to page 1.
+3. Render `<TableToolbar search={…} />` above the table. Give `columns` for "Spalten auswählen",
+   `controls` for a control at the left of the field, `extra` for an element at the right end,
+   and `openItemId` with `onCloseItem` when a row opens its details in a flyout (PT-8).
+4. Show the rows of `search.matches`: the result of the last valid search (FL-9).
+5. Render `<TableCount search={…} />` above a table without pages: "5 von 14 Kategorien", with
+   "Ergebnis der letzten gültigen Suche" during an error.
+6. Render `<EuiScreenReaderLive>{search.queryError ?? ''}</EuiScreenReaderLive>` once, outside
+   of each conditional wrapper, so that a screen reader reads the error.
+
+`tools/check_ui_standard.py` checks TB-13. The markers for a sub-table and for a table that an
+open issue changes are in [TB-13](../../dev/design-standard/pages.md#toolbar-of-each-table).
+
+The page "Budget > Übersicht" has its own toolbar from before TB-13. It uses the parts of
+`ListTable` one by one (`src/budget/search.ts` and `src/budget/OverviewPage.tsx`):
+
+- A `ListConfig`, used as a `SearchSchema`: only the columns, `searchFields`, `status` and
+  `texts`. `queryFields()` gives the fields of the search from it, and `SyntaxHelp` reads it. Give a field the name of its
   column (H-28), also for a value that is a group row and not a column, for example `gruppe`.
 - `useQuerySearch(text, fields)` gives `validQuery` and `queryError`. Filter the rows with
   `executeQuery(validQuery, …)`, so that the table keeps the last valid result.

@@ -108,6 +108,26 @@ data grids can have different needs.
 - **TB-12** Do not use infinite scrolling in basic tables. It causes problems of performance and
   use.
 
+### Toolbar of each table
+
+- **TB-13** Give each table of a page or of a tab the toolbar of
+  [PT-10](../design/patterns.md#pt-10-list-page). The toolbar has these parts:
+  - the search field with the search syntax (H-28 to H-34),
+  - the button "Suchsyntax anzeigen" under the field (H-21),
+  - the filters of the data of the table,
+  - the reset of the filters: "Filter zurücksetzen", or the clear button of the field (FL-9),
+  - the count line (TB-2),
+  - "Spalten auswählen", when the user can hide a column.
+
+  Use `ListTable`. For a table without `ListTable`, use `TableToolbar` with `useTableSearch`.
+  Exception: a sub-table in a flyout or in an expanded row, for example the postings of one
+  transaction. `tools/check_ui_standard.py` reports a file that renders `EuiTable` or
+  `EuiBasicTable` and imports neither `ListTable` nor `TableToolbar`. Write the marker in a
+  comment on the line of the table:
+  - a sub-table: `ui-standard-ignore: TB-13 sub-table: <reason>`,
+  - a table that an open issue changes: `ui-standard-ignore: TB-13 pending: #<issue> <reason>`.
+    That issue removes the marker.
+
 ## 20. Pages, navigation and table layout
 
 Sources: EUI component guidelines for page template, page header, breadcrumbs, tabs, basic table,

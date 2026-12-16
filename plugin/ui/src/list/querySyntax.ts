@@ -26,7 +26,7 @@
 // (dateValue). The date values of EuiSearchBar have a granularity: ":" finds each day of the
 // month or the year, "<" and ">=" compare with its first day, ">" and "<=" with its last day.
 import { EuiSearchBar } from '@elastic/eui';
-import type { ListConfig } from './types';
+import type { SearchSchema } from './types';
 
 const { Query } = EuiSearchBar;
 
@@ -114,11 +114,12 @@ function fieldName(title: string): string {
 }
 
 /**
- * The fields of the search syntax of a list. Each column with text, a status, tags, a number, an
- * amount (also a whole or a signed amount), a date or a month is a field. A filter without a
- * column is a field with the name of its label. A list needs no other configuration (spec #81).
+ * The fields of the search syntax of a table. Each column with text, a status, tags, a number, an
+ * amount (also a whole or a signed amount), a date or a month is a field. Its name is the
+ * `searchName` of the column, else the column title (H-28). A filter without a column is a field
+ * with the name of its label. A table needs no other configuration (spec #81, spec #247 Q11).
  */
-export function queryFields<T>(config: ListConfig<T>): Array<QueryField<T>> {
+export function queryFields<T>(config: SearchSchema<T>): Array<QueryField<T>> {
   const fields: Array<QueryField<T>> = [];
   const names = new Set<string>();
   const add = (title: string, field: keyof T & string, kind: FieldKind) => {
@@ -136,21 +137,22 @@ export function queryFields<T>(config: ListConfig<T>): Array<QueryField<T>> {
     });
   };
   config.columns.forEach((column) => {
+    const title = column.searchName ?? column.name;
     switch (column.type) {
       case 'text':
       case 'status':
       case 'tags':
-        add(column.name, column.field, 'string');
+        add(title, column.field, 'string');
         break;
       case 'amount':
       case 'wholeAmount':
       case 'signedAmount':
       case 'number':
-        add(column.name, column.field, 'number');
+        add(title, column.field, 'number');
         break;
       case 'date':
       case 'month': // The value "2026-11" is the ISO form of a month.
-        add(column.name, column.field, 'date');
+        add(title, column.field, 'date');
         break;
       default:
         break; // A sparkline and a change are no values that the end user types.

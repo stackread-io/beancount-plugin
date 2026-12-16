@@ -209,6 +209,13 @@ filters, statuses and actions.
   5. Empty state in place of the table (ST-1, ST-2).
 
   A tab of a page uses `ListTable` without the page header.
+
+  The toolbar and the count line are one shared part: `TableToolbar`, `useTableSearch` and
+  `TableCount` in `plugin/ui/src/list/TableToolbar.tsx`. `ListTable` uses them. A table without
+  `ListTable`, for example a grid with group rows, uses them with its own `SearchSchema`. Each
+  table of a page or a tab has this toolbar (TB-13,
+  [ADR 0017](../adr/0017-table-toolbar.md)). The steps are in
+  [`plugin/ui/README.md`](../../plugin/ui/README.md#search-on-a-page-without-listtable).
 - **Optional parts:** each list can add a trend column (the column type `sparkline`), a change
   column (the column type `change`) and an expanded row (`expandedRow`) in its `ListConfig`. A
   list does not need a second table component for a trend. PT-7 is a list with these three parts.
@@ -216,7 +223,7 @@ filters, statuses and actions.
   (`ListConfig`) for each data type. The steps are in
   [`plugin/ui/README.md`](../../plugin/ui/README.md#add-a-list-for-a-new-data-type). Model: the
   structure of REF-E6 and REF-E7, not their code.
-- **Rules:** `pages` (TB-1 to TB-12, PG-4 to PG-11, S-9), `flows` (FL-1 to FL-3, FL-9, ST-1 to
+- **Rules:** `pages` (TB-1 to TB-13, PG-4 to PG-11, S-9), `flows` (FL-1 to FL-3, FL-9, ST-1 to
   ST-6), `status` (HS-0 to HS-5), `numbers` (F-13), `help` (H-11, H-16, H-20b, H-21, H-22, H-24, H-28 to H-34), `messages` (E-12 to
   E-14, E-17), `prevention` (P-2, P-6).
 - **Typical decisions:** Which columns and which filters? Which bulk actions? Does the data type

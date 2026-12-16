@@ -46,8 +46,8 @@ export type ColumnType =
   | 'sparkline'
   | 'change';
 
-/** One column of the table. */
-export interface ListColumn<T> {
+/** The part of a column that the search syntax and its reference read (`SearchSchema`). */
+export interface SearchColumn<T> {
   /**
    * The field of the item. An `amount`, `wholeAmount`, `signedAmount` or `number` column needs a
    * number, a `date` column an ISO date, a `month` column an ISO month.
@@ -59,6 +59,16 @@ export interface ListColumn<T> {
    */
   name: string;
   type: ColumnType;
+  /**
+   * The name of the field in the search syntax when the column title is long, for example
+   * `erwartet` for "Erwartet bis Jahresende" (H-28). Use a word of the title. Without it, the
+   * title in lowercase is the name. The syntax reference shows the name and the title.
+   */
+  searchName?: string;
+}
+
+/** One column of the table. */
+export interface ListColumn<T> extends SearchColumn<T> {
   /**
    * Only for `text`, `tags` and `status`: the width in `em`. The default is 12, for `status` 10.
    * Give a `status` column more width when a value without a status entry shows as a long text.
@@ -211,11 +221,12 @@ export interface ListMetric {
   value: string;
 }
 
-/** The UI text of the list. All text is German (Austria) (CR-1). */
-export interface ListTexts {
+/** The UI text of the search toolbar and of the count line of a table (TB-13). German (Austria) (CR-1). */
+export interface SearchTexts {
   /**
    * Singular and plural for the count line: "1–25 von 1.234 Buchungen" (TB-2). The plural also
-   * names the skeleton: "Buchungen werden geladen" (ST-4, `src/i18n.ts`).
+   * names the skeleton: "Buchungen werden geladen" (ST-4, `src/i18n.ts`), and the title of the
+   * syntax reference: "Suchsyntax der Buchungen".
    */
   singular: string;
   plural: string;
@@ -230,10 +241,29 @@ export interface ListTexts {
    * is also the placeholder.
    */
   searchPlaceholder: string;
+}
+
+/** The UI text of the list. All text is German (Austria) (CR-1). */
+export interface ListTexts extends SearchTexts {
   /** Empty state when the data type has no items yet (ST-1, ST-2). */
   firstUse: { title: string; body: string; action?: HeaderAction };
   /** Empty state when search or filter remove all items (ST-2). Its action is "Filter zurücksetzen". */
   noResults: { title: string; body: string };
+}
+
+/**
+ * What the search toolbar of a table reads (PT-10, TB-13): the texts, the columns, the search
+ * fields, the filters and the status. `queryFields`, `SyntaxHelp`, `useTableSearch` and
+ * `TableToolbar` read it. A `ListConfig` is a `SearchSchema`; a table without `ListTable` builds
+ * its own.
+ */
+export interface SearchSchema<T> {
+  texts: SearchTexts;
+  columns: Array<SearchColumn<T>>;
+  /** The text fields that a word without a field searches (P-2). */
+  searchFields: Array<keyof T & string>;
+  filters?: Array<ListFilter<T>>;
+  status?: StatusConfig<T>;
 }
 
 /** The configuration of a list for one data type (PT-10). */

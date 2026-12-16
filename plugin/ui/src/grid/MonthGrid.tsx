@@ -293,7 +293,7 @@ export function MonthGrid({ config, controls }: MonthGridProps) {
             {count}
           </EuiText>
           <EuiSpacer size="s" />
-          <EuiTable tableLayout="auto" scrollableInline compressed responsiveBreakpoint={false}>
+          <EuiTable tableLayout="auto" scrollableInline compressed responsiveBreakpoint={false} /* ui-standard-ignore: TB-13 pending: #250 adds the toolbar */>
             <EuiScreenReaderOnly>
               <caption>{config.title}</caption>
             </EuiScreenReaderOnly>

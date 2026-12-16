@@ -243,7 +243,7 @@ function HistoryPanel({ history }: { history: EventHistory }) {
           hasBorder={false}
         />
       ) : (
-        <EuiBasicTable tableCaption={history.title} items={history.items} columns={columns} />
+        <EuiBasicTable tableCaption={history.title} items={history.items} columns={columns} /* ui-standard-ignore: TB-13 pending: #251 adds the toolbar */ />
       )}
     </EuiPanel>
   );

@@ -42,7 +42,7 @@ function PostingsTable({ postings }: { postings: PostingRow[] }) {
         value === null ? '' : <Amount value={value} currency={posting.currency} />,
     },
   ];
-  return <EuiBasicTable tableCaption="Konten der Buchung" items={postings} columns={columns} compressed />;
+  return <EuiBasicTable tableCaption="Konten der Buchung" items={postings} columns={columns} compressed />; // ui-standard-ignore: TB-13 sub-table: the postings of one transaction in the detail flyout
 }
 
 export interface BuchungDetailsProps {
