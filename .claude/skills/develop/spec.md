@@ -69,12 +69,22 @@ After you created the tickets, write the list into the section "Tickets" of the 
 2. Ask: "Gibst du die Tickets #a bis #z frei?" The answer of the developer is the release.
 3. Add the label `ready-for-agent` to each released ticket.
 4. Create the spec branch from `origin/main` and push it (table of commands).
-5. Become the coordinator: follow "Start of the coordinator" in [`coordinate.md`](coordinate.md).
-   It starts one cloud session for each released ticket without an open blocker, on the spec
-   branch, with the tool `create_session`. The developer selects a permission mode without
-   prompts for these sessions. The container of the cloud session is the sandbox.
-6. If no tool can start a session, give the developer the start prompts in a list, one code block
-   for each ticket, with the spec branch filled in. Then the developer starts the sessions and
-   archives them after the merge.
-7. Tell the developer which tickets wait for a blocker. The coordinator starts their sessions
+5. Tell the developer which tickets wait for a blocker. The coordinator starts their sessions
    after the merge of the blocker (step 11).
+6. In the same turn, become the coordinator: follow "Start of the coordinator" in
+   [`coordinate.md`](coordinate.md#start-of-the-coordinator-end-of-step-5). Do not end the turn
+   between the release and the start of the ticket sessions (gate of step 5 in
+   [`SKILL.md`](SKILL.md#5-release-the-tickets)). The coordinator starts one session for each
+   released ticket without an open blocker, on the spec branch. It uses the first way that works
+   ([commands](coordinate.md#start-a-ticket-session)):
+   1. A cloud session. The container of the cloud session is the sandbox.
+   2. A local session in its own worktree, when no cloud session starts. Example:
+      `mcp__ccd_session__list_start_targets` shows `cloud.available: false`, with any reason, for
+      example `not_on_screen`.
+   3. The start prompts for the developer, only when ways 1 and 2 fail: a list with one code block
+      for each ticket, with the spec branch filled in. Then the developer starts the sessions and
+      archives them after the merge.
+
+   On way 2 or 3, the coordinator tells the developer in the same turn which way it used and why
+   (item 5 of "Start of the coordinator"). The developer selects a permission mode without prompts
+   for these sessions.
