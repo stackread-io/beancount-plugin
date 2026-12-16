@@ -20,8 +20,8 @@ The standard has two parts:
 
 - Read this file before you design or change a view.
 - Before you design, plan, build or review with an EUI component, read its page on
-  `eui.elastic.co/docs` (CR-15). The page of each component is in section 16 of
-  [`implementation.md`](design-standard/implementation.md) (IM-1).
+  `eui.elastic.co/docs` (CR-15). The page of each component is in section 21 of
+  [`components.md`](design-standard/components.md) (IM-1).
 - Load the modules that the [load matrix](#load-matrix) names for the task. In the plan, list the
   modules that you loaded.
 - Apply each rule that is applicable to the element.
@@ -69,12 +69,13 @@ load no module. The core rules for text (CR-1, CR-2, CR-3, CR-5, CR-6, CR-12) ar
 | **CR-4** | Do not use color as the only signal. Add text, an icon or a sign. | A-10, PG-11 |
 | **CR-7** | A chart uses the theme of the chart library. Its title tells the measure, the unit, the period and the split. | D-2, D-7 |
 | **CR-8** | One primary button for each group of buttons, at the right end. The save button is "(Objekt) speichern", filled, in the primary color, without an icon. | S-2 to S-9 |
-| **CR-9** | A table shows the count, 25 rows by default, and right-aligned amounts. A grid of categories × periods shows all rows (PG-13). | TB-2, TB-7, PG-4, PG-13 |
+| **CR-9** | A table shows the count, 25 rows by default, and right-aligned amounts. A grid of categories × periods shows all rows (PG-13). Each table of a page or a tab has the search toolbar. | TB-2, TB-7, TB-13, PG-4, PG-13 |
 | **CR-10** | Each area that can be empty has an empty state with an action. If only the chat can do the action, the description tells what to do in the chat. Content that loads shows a skeleton or a progress bar. | ST-1, ST-2, ST-4, ST-5, HS-10 |
 | **CR-11** | A flow that writes to the book shows a preview first. Before an action that the user cannot undo, ask for a confirmation. | FL-1, FL-6 |
 | **CR-13** | Status colors come from the theme. Text in a status color uses the text tokens. | HS-7, HS-8, HS-9 |
 | **CR-14** | Each chart has an accessible name and a description. Text has a contrast of 4.5:1 in each display mode. The keyboard reaches each control. | D-31, D-33, PG-12, PG-14 |
 | **CR-15** | Read the EUI page of each component before you design, plan, build or review with it. Use the props of its examples. | IM-1 |
+| **CR-16** | Use EUI and Elastic Charts components, props and utility classes for layout, spacing, font and color. Write custom CSS only for a recorded exception. | IM-2 |
 
 ## Anti-patterns
 
@@ -94,6 +95,7 @@ anti-patterns for text (AP-5, AP-6, AP-7, AP-9, AP-11) are in the
 | **AP-13** | A pulled-out or three-dimensional pie slice. | A flat chart in the order of C-14. | C-15 |
 | **AP-14** | An empty page with only a sentence. | An empty state with title, description and action. | ST-1 |
 | **AP-15** | Colors, fonts or spacing written as fixed values in a component. | Tokens of the theme. | D-2, B-7, HS-7 |
+| **AP-16** | An inline `style`, an emotion `css` prop or a CSS grid for layout, spacing, font or color, without a marker. | The EUI component and its prop, or an EUI utility class. A recorded exception (IM-2). | IM-2, CR-16 |
 
 ## Budget
 
@@ -126,12 +128,13 @@ from its own load matrix.
 | [`prevention.md`](design-standard/prevention.md) | 7 | P | Input, import, forms, checks |
 | [`status.md`](design-standard/status.md) | 14, 15 | HS, N | Status, health, severity, checks, data that changes outside the page, trees |
 | [`implementation.md`](design-standard/implementation.md) | 16 | IM | Each prototype and each code change in the UI |
+| [`components.md`](design-standard/components.md) | 21 | none | Each prototype and each code change in the UI |
 
 Typical combinations (modules of the language standard in brackets):
 
 | Task | Modules |
 | --- | --- |
 | A message of a command or an MCP tool (K1) | none (`text`, `numbers`, `messages`) |
-| A new import flow | `prevention`, `flows`, `pages`, `implementation` (`text`, `numbers`, `messages`, `help`) |
-| A result list of data checks | `prevention`, `flows`, `pages`, `status`, `implementation` (`text`, `numbers`, `messages`) |
-| An overview page of an account | `charts`, `pages`, `flows`, `implementation` (`text`, `numbers`) |
+| A new import flow | `prevention`, `flows`, `pages`, `implementation`, `components` (`text`, `numbers`, `messages`, `help`) |
+| A result list of data checks | `prevention`, `flows`, `pages`, `status`, `implementation`, `components` (`text`, `numbers`, `messages`) |
+| An overview page of an account | `charts`, `pages`, `flows`, `implementation`, `components` (`text`, `numbers`) |

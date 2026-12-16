@@ -26,7 +26,7 @@
 // (dateValue). The date values of EuiSearchBar have a granularity: ":" finds each day of the
 // month or the year, "<" and ">=" compare with its first day, ">" and "<=" with its last day.
 import { EuiSearchBar } from '@elastic/eui';
-import type { ListConfig } from './types';
+import type { SearchSchema } from './types';
 
 const { Query } = EuiSearchBar;
 
@@ -114,11 +114,12 @@ function fieldName(title: string): string {
 }
 
 /**
- * The fields of the search syntax of a list. Each column with text, a status, tags, a number, an
- * amount (also a whole or a signed amount), a date or a month is a field. A filter without a
- * column is a field with the name of its label. A list needs no other configuration (spec #81).
+ * The fields of the search syntax of a table. Each column with text, a status, tags, a number, an
+ * amount (also a whole or a signed amount), a date or a month is a field. Its name is the
+ * `searchName` of the column, else the column title (H-28). A filter without a column is a field
+ * with the name of its label. A table needs no other configuration (spec #81, spec #247 Q11).
  */
-export function queryFields<T>(config: ListConfig<T>): Array<QueryField<T>> {
+export function queryFields<T>(config: SearchSchema<T>): Array<QueryField<T>> {
   const fields: Array<QueryField<T>> = [];
   const names = new Set<string>();
   const add = (title: string, field: keyof T & string, kind: FieldKind) => {
@@ -136,21 +137,22 @@ export function queryFields<T>(config: ListConfig<T>): Array<QueryField<T>> {
     });
   };
   config.columns.forEach((column) => {
+    const title = column.searchName ?? column.name;
     switch (column.type) {
       case 'text':
       case 'status':
       case 'tags':
-        add(column.name, column.field, 'string');
+        add(title, column.field, 'string');
         break;
       case 'amount':
       case 'wholeAmount':
       case 'signedAmount':
       case 'number':
-        add(column.name, column.field, 'number');
+        add(title, column.field, 'number');
         break;
       case 'date':
       case 'month': // The value "2026-11" is the ISO form of a month.
-        add(column.name, column.field, 'date');
+        add(title, column.field, 'date');
         break;
       default:
         break; // A sparkline and a change are no values that the end user types.
@@ -533,9 +535,31 @@ function filterClauses<T>(tokens: Array<QueryToken<T>>, field: QueryField<T>) {
  */
 export function fieldMatches<T>(text: string, fields: Array<QueryField<T>>, field: QueryField<T>, option: string): boolean {
   const { tokens } = scanQuery(text, fields);
-  const wanted = lower(option);
-  return filterClauses(tokens, field).some((clause) =>
-    clause.values.some((value) => (clause.operator === '=' ? wanted === lower(value) : wanted.includes(lower(value)))),
+  return filterClauses(tokens, field).some((clause) => clause.values.some((value) => valueFinds(clause.operator, value, option)));
+}
+
+/** True if a value of a filter clause finds the text of the option: ":" contains, "=" is exactly. */
+function valueFinds(operator: QueryOperator, value: string, option: string): boolean {
+  return operator === '=' ? lower(option) === lower(value) : lower(option).includes(lower(value));
+}
+
+/**
+ * The options that the clauses of a filter button select alone: a value of a clause finds the
+ * option and no other option of `options`. A toggle button is pressed only for such an option, so
+ * that a pressed toggle means the filter of the toggle: `status:budget` finds "Im Budget" and
+ * "Über Budget" and presses no toggle (spec #132, review T6).
+ */
+export function selectedOptions<T>(text: string, fields: Array<QueryField<T>>, field: QueryField<T>, options: string[]): string[] {
+  const { tokens } = scanQuery(text, fields);
+  const clauses = filterClauses(tokens, field);
+  return options.filter((option) =>
+    clauses.some((clause) =>
+      clause.values.some(
+        (value) =>
+          valueFinds(clause.operator, value, option) &&
+          options.every((other) => other === option || !valueFinds(clause.operator, value, other)),
+      ),
+    ),
   );
 }
 

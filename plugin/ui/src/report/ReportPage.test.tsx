@@ -73,9 +73,9 @@ describe('ReportView', () => {
       'Ausgaben',
       'Einnahmen',
       'Unterschiede (10)',
-      'Prognose',
+      'Forecast',
     ]);
-    expect(screen.getByRole('tab', { name: 'Prognose' })).toHaveAttribute('href', '#bericht/prognose/zahlungen/6');
+    expect(screen.getByRole('tab', { name: 'Forecast' })).toHaveAttribute('href', '#bericht/prognose/zahlungen/6');
     expect(screen.getByRole('tab', { name: 'Ausgaben' })).toHaveAttribute('aria-selected', 'true');
     expect(screen.getByRole('tab', { name: 'Einnahmen' })).toHaveAttribute('href', '#bericht/einnahmen');
     // One book: no year select. With a budget: no callout.
@@ -216,7 +216,7 @@ describe('parseReportPath and reportHash', () => {
     ]);
   });
 
-  it('reads the view and the horizon of the tab "Prognose" (PG-3)', () => {
+  it('reads the view and the horizon of the tab "Forecast" (PG-3)', () => {
     expect(parseReportPath('prognose/zahlungen/6')).toMatchObject({ tab: 'prognose', year: undefined });
     expect(parseForecastState('prognose/zahlungen/6')).toEqual({ view: 'zahlungen', months: 6 });
     expect(parseForecastState('prognose/variabel/12?jahr=2025')).toEqual({ view: 'variabel', months: 12 });
@@ -228,7 +228,7 @@ describe('parseReportPath and reportHash', () => {
     expect(parseForecastState(undefined)).toEqual({ view: 'zahlungen', months: 6 });
   });
 
-  it('writes the view and the horizon of the tab "Prognose"', () => {
+  it('writes the view and the horizon of the tab "Forecast"', () => {
     expect(forecastHash({ view: 'zahlungen', months: 6 })).toBe('#bericht/prognose/zahlungen/6');
     expect(forecastHash({ view: 'variabel', months: 3 }, 2025)).toBe('#bericht/prognose/variabel/3?jahr=2025');
   });
@@ -430,7 +430,7 @@ describe('ReportPage with the book of the data layer (spec #71)', () => {
       'Ausgaben',
       'Einnahmen',
       'Unterschiede (10)',
-      'Prognose',
+      'Forecast',
     ]);
     expect(skeleton()).not.toBeInTheDocument();
     // A book of the server is not the demo household: no badge and no banner for local.json.
@@ -601,23 +601,23 @@ describe('ReportView: the search text of a tab in the hash (PG-3, spec #247 Q4)'
     // The tab of the page keeps the text in its link, the other tabs drop it.
     expect(screen.getByRole('tab', { name: /Unterschiede/ })).toHaveAttribute('href', '#bericht/unterschiede?q=auto');
     expect(screen.getByRole('tab', { name: 'Ausgaben' })).toHaveAttribute('href', '#bericht/ausgaben');
-    expect(screen.getByRole('tab', { name: 'Prognose' })).toHaveAttribute('href', '#bericht/prognose/zahlungen/6');
+    expect(screen.getByRole('tab', { name: 'Forecast' })).toHaveAttribute('href', '#bericht/prognose/zahlungen/6');
     await userEvent.selectOptions(screen.getByLabelText('Jahr'), '2025');
     expect(window.location.hash).toBe('#bericht/unterschiede?jahr=2025&q=auto');
     expect(screen.getByRole('searchbox', { name: 'Unterschiede durchsuchen' })).toHaveValue('auto');
   });
 
-  it('keeps the search text of "Prognose" for the horizon and drops it for the other view', async () => {
+  it('keeps the search text of "Forecast" for the horizon and drops it for the other view', async () => {
     await renderRouted(demo(), 'prognose/zahlungen/6');
     await userEvent.type(screen.getByRole('searchbox', { name: 'Zahlungen durchsuchen' }), 'miete');
     expect(window.location.hash).toBe('#bericht/prognose/zahlungen/6?q=miete');
     await userEvent.click(
-      within(screen.getByRole('group', { name: 'Zeitraum der Prognose' })).getByRole('button', { name: `Nächste 3${NBSP}Monate` }),
+      within(screen.getByRole('group', { name: 'Zeitraum des Forecasts' })).getByRole('button', { name: `Nächste 3${NBSP}Monate` }),
     );
     expect(window.location.hash).toBe('#bericht/prognose/zahlungen/3?q=miete');
     expect(screen.getByRole('searchbox', { name: 'Zahlungen durchsuchen' })).toHaveValue('miete');
     await userEvent.click(
-      within(screen.getByRole('group', { name: 'Ansicht der Prognose' })).getByRole('button', {
+      within(screen.getByRole('group', { name: 'Ansicht des Forecasts' })).getByRole('button', {
         name: 'Variable Ausgaben laut Budget',
       }),
     );

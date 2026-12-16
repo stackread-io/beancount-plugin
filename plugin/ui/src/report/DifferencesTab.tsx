@@ -4,7 +4,8 @@
 // EuiBasicTable with tableCaption, compressed), components/containers/flyout/,
 // components/display/badge/, components/display/tooltip/ and components/navigation/link/ through
 // ListTable.tsx, columns.tsx and DetailFlyout.tsx (see the comments at the top of these files),
-// components/display/text/.
+// components/display/text/, getting-started/theming/utilities/typography/ (eui-textNumber and
+// eui-textNoWrap for dates and amounts, IM-2).
 // Rules: CR-9, TB-2 and TB-7 (count line and 25 rows through ListTable), PG-4 and PG-7 (amounts
 // right-aligned with digits of equal width), PG-9 (the transactions by date, the newest first; the
 // differences by size, the largest first), PG-10 and BU-7 (1 row action), CR-2 and A-4 ("Details
@@ -24,8 +25,6 @@ import type { ListConfig } from '../list/types';
 import { lastCompleteMonth, monthTransactions, NOTE_MISSING, type Difference } from './differences';
 import { detailTitle, differenceSentence, noteSentence, NOTE_MISSING_STATUS, statusOf } from './differenceText';
 import type { Book, Transaction } from './types';
-
-const tabularNums = { fontVariantNumeric: 'tabular-nums', whiteSpace: 'nowrap' } as const;
 
 /** The text of the empty state: the months that the list covers. */
 function emptyBody(book: Book): string {
@@ -74,7 +73,7 @@ function TransactionsTable({ items, caption }: { items: Transaction[]; caption: 
       field: 'date',
       name: 'Datum',
       width: '7em',
-      render: (value: string) => <span style={tabularNums}>{formatDate(value)}</span>,
+      render: (value: string) => <span className="eui-textNumber eui-textNoWrap">{formatDate(value)}</span>,
     },
     { field: 'payee', name: 'Empfänger' },
     {
@@ -82,10 +81,10 @@ function TransactionsTable({ items, caption }: { items: Transaction[]; caption: 
       name: 'Betrag',
       align: 'right',
       width: '9em',
-      render: (value: number) => <span style={tabularNums}>{formatAmount(value)}</span>,
+      render: (value: number) => <span className="eui-textNumber eui-textNoWrap">{formatAmount(value)}</span>,
     },
   ];
-  return <EuiBasicTable tableCaption={caption} items={items} columns={columns} compressed />;
+  return <EuiBasicTable tableCaption={caption} items={items} columns={columns} compressed />; // ui-standard-ignore: TB-13 sub-table: the transactions of one difference in the detail flyout
 }
 
 export interface DifferenceDetailsProps {
@@ -105,7 +104,7 @@ export function DifferenceDetails({ book, difference, historyHref, onClose }: Di
     [book, difference],
   );
   const sectionTitle = `Buchungen im ${month}`;
-  const amount = (text: string) => <span style={tabularNums}>{text}</span>;
+  const amount = (text: string) => <span className="eui-textNumber eui-textNoWrap">{text}</span>;
 
   return (
     <DetailFlyout

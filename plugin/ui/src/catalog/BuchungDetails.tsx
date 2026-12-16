@@ -1,7 +1,9 @@
 // Details of one demo transaction in DetailFlyout (PT-8) for the catalog page.
 // EUI pages (read December 2026, CR-15, IM-1): see DetailFlyout.tsx;
 // components/tabular-content/tables/basic-table/ (the related transactions),
-// components/display/description-list/ (the tab "Verlauf"), components/navigation/link/.
+// components/display/description-list/ (the tab "Verlauf"), components/navigation/link/,
+// getting-started/theming/utilities/typography/ (eui-textNumber and eui-textNoWrap for dates and
+// amounts, IM-2).
 // Rules: CR-2 ("Buchung bearbeiten", "Regeln anzeigen"), glossary ("Kategorie" for the target
 // group "Private", the same word as in the list), CR-6, F-1, F-8 and F-13 (all values
 // through format.ts), F-12 (short name of the account), PG-4 and PG-7 (amounts right-aligned with
@@ -17,8 +19,6 @@ import type { Regel } from '../demo/regeln';
 /** The count of related transactions in the section. */
 const RELATED_LIMIT = 5;
 
-const tabularNums = { fontVariantNumeric: 'tabular-nums', whiteSpace: 'nowrap' } as const;
-
 /** The demo rule that set the account: its text is in the payee. */
 export function ruleOf(buchung: Buchung, regeln: Regel[]): Regel | undefined {
   return regeln.find((regel) => buchung.payee.includes(regel.pattern) && regel.category === buchung.category);
@@ -30,7 +30,7 @@ function RelatedTable({ items }: { items: Buchung[] }) {
       field: 'date',
       name: 'Datum',
       width: '7em',
-      render: (value: string) => <span style={tabularNums}>{formatDate(value)}</span>,
+      render: (value: string) => <span className="eui-textNumber eui-textNoWrap">{formatDate(value)}</span>,
     },
     { field: 'category', name: 'Kategorie' },
     {
@@ -38,10 +38,10 @@ function RelatedTable({ items }: { items: Buchung[] }) {
       name: 'Betrag',
       align: 'right',
       width: '9em',
-      render: (value: number) => <span style={tabularNums}>{formatAmount(value)}</span>,
+      render: (value: number) => <span className="eui-textNumber eui-textNoWrap">{formatAmount(value)}</span>,
     },
   ];
-  return <EuiBasicTable tableCaption="Weitere Buchungen" items={items} columns={columns} compressed />;
+  return <EuiBasicTable tableCaption="Weitere Buchungen" items={items} columns={columns} compressed />; // ui-standard-ignore: TB-13 sub-table: other transactions of the payee in the detail flyout
 }
 
 export interface BuchungDetailsProps {
@@ -105,7 +105,7 @@ export function BuchungDetails({
       overview={{
         status,
         keyFacts: [
-          { title: 'Betrag', description: <span style={tabularNums}>{formatAmount(buchung.amount)}</span> },
+          { title: 'Betrag', description: <span className="eui-textNumber eui-textNoWrap">{formatAmount(buchung.amount)}</span> },
           { title: 'Kategorie', description: buchung.category },
           { title: 'Regel', description: regel ? regel.pattern : 'Keine' },
         ],
@@ -116,7 +116,7 @@ export function BuchungDetails({
             { title: 'Datum', description: formatDate(buchung.date) },
             { title: 'Empfänger', description: buchung.payee },
             { title: 'Kategorie', description: buchung.category },
-            { title: 'Betrag', description: <span style={tabularNums}>{formatAmount(buchung.amount)}</span> },
+            { title: 'Betrag', description: <span className="eui-textNumber eui-textNoWrap">{formatAmount(buchung.amount)}</span> },
             { title: 'Notiz', description: buchung.memo || 'Keine' },
             { title: 'Schlagwörter', description: buchung.tags.length > 0 ? buchung.tags.join(', ') : 'Keine' },
           ],

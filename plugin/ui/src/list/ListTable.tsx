@@ -6,55 +6,41 @@
 //   components/tables/layout-guidelines/ (scrollableInline, tableLayout="auto",
 //     responsiveBreakpoint={false}, widths in em, sticky actions column as the last column)
 //   patterns/tables/table-pagination/ and patterns/tables/table-selection/
-//   components/forms/search-and-filter/search-bar/ (the query syntax of EuiSearchBar.Query; the
-//     EuiSearchBar component is not used, ADR 0009; with an own error display, connect the error
-//     with aria-describedby)
-//   components/forms/search-and-filter/search/ (EuiFieldSearch inside EuiFormRow, fullWidth,
-//     isInvalid, isClearable)
-//   components/forms/layouts/row/ (EuiFormRow: without a label, the control has an aria-label;
-//     fullWidth for a search field), components/forms/layouts/validation/ (isInvalid and error:
-//     tell what happened and how to fix it)
+//   The pages of the search toolbar are at the top of TableToolbar.tsx (TB-13): ListTable uses
+//     useTableSearch and TableToolbar.
 //   utilities/accessibility/ (EuiScreenReaderLive: present from the first render, not in a
 //     conditional wrapper)
-//   components/navigation/buttons/filter-group/ (EuiFilterButton with numFilters,
-//     hasActiveFilters and numActiveFilters)
 //   components/navigation/link/ (EuiLink with onClick is a button; color), components/display/icons/
 //     (EuiIcon with type and color; aria-hidden for an icon next to its text)
 //   components/display/empty-prompt/, components/display/skeleton/, components/display/toast/,
 //   containers/modal/ (EuiConfirmModal), components/navigation/context-menu/,
 //   components/tables/basic/ "Expanding rows" (itemIdToExpandedRowMap, isExpander column with a
 //   hidden column name and an icon button), components/display/tooltip/
-// Rules: CR-9, TB-1 to TB-10, PG-4 to PG-10, BU-7, FL-1 to FL-3, FL-9, ST-1, ST-2, ST-4, ST-6,
+// Rules: CR-9, TB-1 to TB-10, TB-13, PG-4 to PG-10, BU-7, FL-1 to FL-3, FL-9, ST-1, ST-2, ST-4, ST-6,
 // BU-8, F-13. Search syntax (ADR 0009, spec #81): CR-1, CR-5, E-12 to E-17, P-2, P-6, AP-8, AP-15,
-// H-28 to H-34. Syntax reference: H-16, H-20b, H-21, A-4 (the link under the field; SyntaxHelp.tsx).
+// H-28 to H-34. Syntax reference: H-16, H-20b, H-21, A-4 (the button under the field, with a
+// space of size `s`, spec #132 V31; SyntaxHelp.tsx).
 // Search in the URL: PG-3 (`query` and `onQueryChange`; ListPage keeps the text in the hash).
 //
 // EuiBasicTable, not EuiInMemoryTable: the selection of all rows of all pages (TB-5, TB-6) and the
 // count line need the state of the selection outside the table. EuiBasicTable keeps only the
 // selection of the current page, so ListTable keeps the ids of all selected rows. EuiBasicTable
 // clears the selection on a change of the page, of the page size and of the sort order.
-import { useEffect, useMemo, useRef, useState, type MouseEvent, type ReactNode } from 'react';
+import { useEffect, useMemo, useState, type MouseEvent, type ReactNode } from 'react';
 import {
   EuiBasicTable,
   EuiButton,
-  EuiButtonEmpty,
   EuiButtonIcon,
   EuiConfirmModal,
   EuiContextMenuItem,
   EuiContextMenuPanel,
   EuiEmptyPrompt,
-  EuiFieldSearch,
-  EuiFilterButton,
-  EuiFilterGroup,
   EuiFlexGroup,
   EuiFlexItem,
-  EuiFormRow,
-  EuiIcon,
   EuiLink,
   EuiPopover,
   EuiScreenReaderLive,
   EuiScreenReaderOnly,
-  EuiSelectable,
   EuiSkeletonLoading,
   EuiSkeletonText,
   EuiSpacer,
@@ -63,24 +49,24 @@ import {
   useEuiTheme,
   type Criteria,
   type EuiBasicTableColumn,
-  type EuiSelectableOption,
   type EuiTableSortingType,
 } from '@elastic/eui';
 import { formatCount, formatCountRange } from '../format';
 import { toEuiColumn, type ItemLink } from './columns';
 import { PAGE_SIZE_OPTIONS, loadPageSize, savePageSize } from './pageSize';
-import { executeQuery, fieldMatches, parseQuery, queryFields, setFieldValues, type ParsedQuery } from './querySyntax';
-import type { ActionResult, Confirmation, ListConfig, ListFilter } from './types';
-import { SyntaxHelp, syntaxExamples } from './SyntaxHelp';
+import { TableToolbar, countNoun, useTableSearch } from './TableToolbar';
+import type { ActionResult, Confirmation, ListConfig } from './types';
+import { LAST_VALID_NOTE } from './useQuerySearch';
 import { useResultToast } from './useResultToast';
 import type { EuiIconType } from '@elastic/eui/src/components/icon/icon';
 
 // Icons, checked by the type of the EUI icon names. EUI 124 has no "arrowDown".
 const ICON_MENU: EuiIconType = 'chevronSingleDown';
-const ICON_COLUMNS: EuiIconType = 'eye';
 const ICON_EXPAND: EuiIconType = 'chevronSingleRight';
 const ICON_COLLAPSE: EuiIconType = 'chevronSingleDown';
-const ICON_SYNTAX_HELP: EuiIconType = 'documentation';
+
+export { QUERY_ERROR_DELAY_MS } from './useQuerySearch';
+export { SYNTAX_HELP_BUTTON } from './SyntaxHelp';
 
 export interface ListTableProps<T extends object> {
   config: ListConfig<T>;
@@ -120,13 +106,6 @@ export interface ListTableProps<T extends object> {
 
 type SortState<T> = { field: keyof T & string; direction: 'asc' | 'desc' };
 
-/** The pause after the last key before an error of the search shows, in milliseconds. */
-export const QUERY_ERROR_DELAY_MS = 700;
-/** The note in the count line while the search has an error (FL-9). */
-const LAST_VALID_NOTE = 'Ergebnis der letzten gültigen Suche';
-/** The text of the link under the search field that opens the syntax reference (H-21, CR-2, A-4). */
-export const SYNTAX_HELP_LINK = 'Suchsyntax anzeigen';
-
 /** Width of the actions column: 2.5em for each icon button in the row. */
 function actionsWidthEm(count: number): number {
   const buttons = count > 2 ? 3 : count;
@@ -136,21 +115,6 @@ function actionsWidthEm(count: number): number {
 function compareValues(a: unknown, b: unknown): number {
   if (typeof a === 'number' && typeof b === 'number') return a - b;
   return String(a ?? '').localeCompare(String(b ?? ''), 'de');
-}
-
-/**
- * The options of a filter: the status values in their order, or the distinct values of the field.
- * The label is also the value of the option in the search text, in lowercase.
- */
-function filterValues<T>(config: ListConfig<T>, filter: ListFilter<T>, items: T[]): Array<{ value: string; label: string }> {
-  if (config.status && config.status.field === filter.field) {
-    return Object.entries(config.status.values).map(([value, entry]) => ({ value, label: entry.label }));
-  }
-  const values = new Set(items.map((item) => String(item[filter.field] ?? '')));
-  return [...values]
-    .filter((value) => value !== '')
-    .sort((a, b) => a.localeCompare(b, 'de'))
-    .map((value) => ({ value, label: value }));
 }
 
 export function ListTable<T extends object>({
@@ -169,19 +133,21 @@ export function ListTable<T extends object>({
   const { texts } = config;
   const idOf = (item: T) => String(item[config.itemId]);
 
-  // The search text is the one state of the search field and of the filter buttons (FL-9).
-  const fields = useMemo(() => queryFields(config), [config]);
-  const [ownSearch, setOwnSearch] = useState('');
-  const search = query ?? ownSearch;
-  const parsed = useMemo(() => parseQuery(search, fields), [search, fields]);
-  // The table shows the result of the last search without an error. A ref, not a state: the
-  // value follows `parsed` in the same render.
-  const lastValid = useRef<ParsedQuery | null>(null);
-  if (parsed.ok) lastValid.current = parsed.query;
-  const validQuery = lastValid.current;
-  // The error shows after a pause, so that it does not show while the user types a clause.
-  const [queryError, setQueryError] = useState<string | null>(null);
-  const [openFilter, setOpenFilter] = useState<string | null>(null);
+  // The search text is the one state of the search field and of the filter buttons (FL-9). The
+  // table shows the result of the last search without an error (TableToolbar.tsx). A change of
+  // search or filter starts at page 1 and clears the selection, so that a bulk action never
+  // changes a row that the user does not see.
+  const tableSearch = useTableSearch({
+    schema: config,
+    items,
+    query,
+    onQueryChange,
+    onChange: () => {
+      setPageIndex(0);
+      clearSelection();
+    },
+  });
+  const { queryError, resetFilters } = tableSearch;
   const [pageIndex, setPageIndex] = useState(0);
   const [pageSize, setPageSize] = useState(loadPageSize);
   const [sort, setSort] = useState<SortState<T> | undefined>(config.defaultSort);
@@ -191,60 +157,19 @@ export function ListTable<T extends object>({
   );
   const hasSelection = selectedIds.size > 0;
   const [expandedIds, setExpandedIds] = useState<Set<string>>(() => new Set());
-  const [isColumnsOpen, setIsColumnsOpen] = useState(false);
   const [isBulkOpen, setIsBulkOpen] = useState(false);
   const [ownShowResult, ownToastList] = useResultToast();
   const showResult = onResult ?? ownShowResult;
   const [pending, setPending] = useState<{ confirmation: Confirmation; run: () => ActionResult | void } | null>(null);
-  // The syntax reference of the list (H-21). Its first example is the placeholder (H-20b).
-  const [isHelpOpen, setIsHelpOpen] = useState(false);
-  const helpLinkRef = useRef<HTMLButtonElement>(null);
-  const examples = useMemo(() => syntaxExamples(config, fields, items), [config, fields, items]);
-  // The details of a row open in the same place (PT-8). One flyout shows next to the list: the
-  // reference closes when the details open, and the details close before the reference opens.
-  const [isHelpPending, setIsHelpPending] = useState(false);
-  useEffect(() => {
-    if (openItemId !== undefined) {
-      setIsHelpOpen(false);
-    } else if (isHelpPending) {
-      setIsHelpPending(false);
-      setIsHelpOpen(true);
-    }
-  }, [openItemId, isHelpPending]);
-  const toggleHelp = () => {
-    if (isHelpOpen) {
-      setIsHelpOpen(false);
-    } else if (openItemId !== undefined && onCloseItem) {
-      setIsHelpPending(true);
-      onCloseItem();
-    } else {
-      setIsHelpOpen(true);
-    }
-  };
-
-  const hasFilter = search.trim() !== '';
-
-  const parseError = parsed.ok ? null : parsed.message;
-  useEffect(() => {
-    if (parseError === null) {
-      setQueryError(null);
-      return undefined;
-    }
-    // A message that shows already follows the text at once, so that it names no old text (E-8).
-    setQueryError((shown) => (shown === null ? shown : parseError));
-    const timer = window.setTimeout(() => setQueryError(parseError), QUERY_ERROR_DELAY_MS);
-    return () => window.clearTimeout(timer);
-  }, [parseError]);
-
   // Search and sort in memory.
   const visibleItems = useMemo(() => {
-    const result = validQuery ? executeQuery(validQuery, items, fields, config.searchFields) : [...items];
+    const result = [...tableSearch.matches];
     if (sort) {
       const sign = sort.direction === 'asc' ? 1 : -1;
       result.sort((a, b) => sign * compareValues(a[sort.field], b[sort.field]));
     }
     return result;
-  }, [items, validQuery, fields, sort, config.searchFields]);
+  }, [tableSearch.matches, sort]);
 
   const total = visibleItems.length;
   const pageCount = Math.max(1, Math.ceil(total / pageSize));
@@ -274,20 +199,11 @@ export function ListTable<T extends object>({
     if (pageIndex !== safePageIndex) setPageIndex(safePageIndex);
   }, [pageIndex, safePageIndex]);
 
-  // A change of search or filter starts at page 1 and clears the selection, so that a bulk
-  // action never changes a row that the user does not see.
-  const changeSearch = (value: string) => {
-    if (query === undefined) setOwnSearch(value);
-    onQueryChange?.(value);
-    setPageIndex(0);
-    clearSelection();
-  };
   // The page can also change the search text, for example after a change of the URL hash.
   useEffect(() => {
     setPageIndex(0);
     clearSelection();
   }, [query]);
-  const resetFilters = () => changeSearch('');
 
   const runAction = (confirmation: Confirmation | undefined, run: () => ActionResult | void) => {
     if (confirmation) {
@@ -437,146 +353,28 @@ export function ListTable<T extends object>({
         }
       : undefined;
 
-  // ---- Toolbar: search, filters, "Filter zurücksetzen", "Spalten auswählen" (FL-9, TB-2) ----
-  // The empty buttons are as high as the search field, so that they stay in line with it when the
-  // error line opens under the field (AP-15: a token of the theme).
-  // EuiFlexItem is a column: justifyContent centers the button in the height of the field.
-  const besideField = { minHeight: euiTheme.size.xxl, justifyContent: 'center' } as const;
+  // ---- Toolbar: search, filters, "Filter zurücksetzen", "Spalten auswählen" (FL-9, TB-2, TB-13) ----
   const toolbar = (
-    <EuiFlexGroup gutterSize="s" alignItems="flexStart" wrap>
-      <EuiFlexItem grow style={{ minWidth: '16em' }}>
-        {/* The error shows at the field, not in a tooltip or a toast (E-17, AP-8). EuiFormRow
-            connects it with aria-describedby. */}
-        <EuiFormRow
-          fullWidth
-          isInvalid={queryError !== null}
-          error={queryError ?? undefined}
-          helpText={
-            // The link to the syntax reference is under the field, with a documentation icon in
-            // the primary color (H-21). A click opens and closes the reference.
-            <EuiLink
-              ref={helpLinkRef}
-              color="primary"
-              onClick={toggleHelp}
-              aria-expanded={isHelpOpen}
-            >
-              <EuiIcon type={ICON_SYNTAX_HELP} color="primary" size="s" aria-hidden /> {SYNTAX_HELP_LINK}
-            </EuiLink>
-          }
-        >
-          <EuiFieldSearch
-            fullWidth
-            value={search}
-            // An example of the syntax (H-20b). The accessible name tells what the field searches.
-            placeholder={examples[0]?.query ?? texts.searchPlaceholder}
-            aria-label={texts.searchPlaceholder}
-            onChange={(event) => changeSearch(event.target.value)}
-            isInvalid={queryError !== null}
-            isClearable
-          />
-        </EuiFormRow>
-      </EuiFlexItem>
-      {(config.filters ?? []).length > 0 && (
-        <EuiFlexItem grow={false}>
-          <EuiFilterGroup>
-            {(config.filters ?? []).map((filter) => {
-              const values = filterValues(config, filter, items);
-              // A typed clause marks the button; a click writes the clause (FL-9).
-              const field = fields.find((candidate) => candidate.field === filter.field);
-              const active = field ? values.filter(({ label }) => fieldMatches(search, fields, field, label)) : [];
-              const options: EuiSelectableOption[] = values.map(({ value, label }) => ({
-                key: value,
-                label,
-                checked: active.some((option) => option.value === value) ? 'on' : undefined,
-              }));
-              return (
-                <EuiPopover
-                  key={filter.field}
-                  isOpen={openFilter === filter.field}
-                  closePopover={() => setOpenFilter(null)}
-                  panelPaddingSize="none"
-                  button={
-                    <EuiFilterButton
-                      iconType={ICON_MENU}
-                      iconSide="right"
-                      onClick={() => setOpenFilter(openFilter === filter.field ? null : filter.field)}
-                      isSelected={openFilter === filter.field}
-                      numFilters={values.length}
-                      hasActiveFilters={active.length > 0}
-                      numActiveFilters={active.length}
-                    >
-                      {filter.label}
-                    </EuiFilterButton>
-                  }
-                >
-                  <EuiSelectable
-                    aria-label={filter.label}
-                    listProps={{ isVirtualized: false }}
-                    searchable
-                    searchProps={{ placeholder: `${filter.label} durchsuchen`, compressed: true }}
-                    options={options}
-                    onChange={(next) => {
-                      if (!field) return;
-                      const checked = next.filter((option) => option.checked === 'on').map((option) => option.label);
-                      const labels = values.map((option) => option.label);
-                      changeSearch(setFieldValues(search, fields, field, checked, labels));
-                    }}
-                  >
-                    {(list, search) => (
-                      <div style={{ minWidth: '14em' }}>
-                        {search}
-                        {list}
-                      </div>
-                    )}
-                  </EuiSelectable>
-                </EuiPopover>
-              );
-            })}
-          </EuiFilterGroup>
-        </EuiFlexItem>
-      )}
-      {hasFilter && (
-        <EuiFlexItem grow={false} style={besideField}>
-          <EuiButtonEmpty size="s" onClick={resetFilters}>
-            Filter zurücksetzen
-          </EuiButtonEmpty>
-        </EuiFlexItem>
-      )}
-      <EuiFlexItem grow={false} style={besideField}>
-        <EuiPopover
-          isOpen={isColumnsOpen}
-          closePopover={() => setIsColumnsOpen(false)}
-          panelPaddingSize="none"
-          anchorPosition="downRight"
-          button={
-            <EuiButtonEmpty size="s" iconType={ICON_COLUMNS} onClick={() => setIsColumnsOpen((open) => !open)}>
-              Spalten auswählen
-            </EuiButtonEmpty>
-          }
-        >
-          <EuiSelectable
-            aria-label="Spalten auswählen"
-            listProps={{ isVirtualized: false }}
-            options={config.columns.map((column) => ({
-              key: column.field,
-              label: column.name,
-              checked: hiddenColumns.has(column.field) ? undefined : 'on',
-            }))}
-            onChange={(next) => {
-              const hidden = new Set(next.filter((option) => option.checked !== 'on').map((option) => String(option.key)));
-              // At least one column stays visible.
-              if (hidden.size < config.columns.length) setHiddenColumns(hidden);
-            }}
-          >
-            {(list) => <div style={{ minWidth: '14em' }}>{list}</div>}
-          </EuiSelectable>
-        </EuiPopover>
-      </EuiFlexItem>
-    </EuiFlexGroup>
+    <TableToolbar
+      search={tableSearch}
+      openItemId={openItemId}
+      onCloseItem={onCloseItem}
+      columns={{
+        options: config.columns.map((column) => ({
+          key: column.field,
+          label: column.name,
+          visible: !hiddenColumns.has(column.field),
+        })),
+        // At least one column stays visible.
+        onChange: (hidden) => {
+          if (hidden.size < config.columns.length) setHiddenColumns(hidden);
+        },
+      }}
+    />
   );
 
   // ---- Count line: only the count, or the selection with the bulk actions (TB-2 to TB-6) ----
-  const noun = total === 1 ? texts.singular : texts.pluralDative ?? texts.plural;
+  const noun = countNoun(texts, total);
   const first = safePageIndex * pageSize + 1;
   const last = first + pageItems.length - 1;
   const countText =
@@ -737,15 +535,6 @@ export function ListTable<T extends object>({
         >
           <p>{pending.confirmation.body}</p>
         </EuiConfirmModal>
-      )}
-      {isHelpOpen && (
-        <SyntaxHelp
-          config={config}
-          fields={fields}
-          examples={examples}
-          onClose={() => setIsHelpOpen(false)}
-          triggerRef={helpLinkRef}
-        />
       )}
       {!onResult && ownToastList}
     </>

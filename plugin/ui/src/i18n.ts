@@ -87,6 +87,8 @@ export const euiI18nMapping: Mapping = {
     'Du bist in einem Dialog. Escape oder ein Klick auf den abgedunkelten Bereich schließt ihn.',
   'euiFlyout.screenReaderNoOverlayMaskDialog': 'Du bist in einem Dialog. Escape schließt ihn.',
   'euiFlyout.screenReaderFocusTrapShards': 'Mit der Tabulatortaste erreichst du auch die anderen Bereiche der Seite.',
+  // The resize handle of a flyout (SyntaxHelp, spec #132 V31)
+  'euiResizableButton.horizontalResizerAriaLabel': 'Mit den Pfeiltasten nach links und rechts änderst du die Breite',
   // Collapsible sections (DetailFlyout)
   'euiAccordionChildrenLoading.message': 'Wird geladen',
   // Metric row (ListPage)

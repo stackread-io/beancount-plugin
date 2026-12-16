@@ -33,14 +33,14 @@
 // "#bericht/unterschiede/<id>". "#bericht/unterschiede/<id>/verlauf" shows the event page of the
 // difference (PT-9) in place of the report. Panel 1 of the tab shows the chart of the last selected
 // tab "Ausgaben" or "Einnahmen". The count of the tab label is text in brackets (PG-3).
-// The tab "Prognose" (src/report/ForecastTab.tsx) keeps its view and its horizon in the hash:
+// The tab "Forecast" (src/report/ForecastTab.tsx) keeps its view and its horizon in the hash:
 // "#bericht/prognose/<view>/<months>". Panel 1 of the tab shows the balance chart with the control
 // of the horizon.
 // The search text of the table of a tab is in the hash after "q=", next to "jahr=" (PG-3, spec #247
 // Q4): "#bericht/unterschiede?jahr=2025&q=kategorie%3Aauto". A key replaces the hash
 // (list/hashQuery.ts). The text stays for a change of the year, of the view of the button group, of
-// the horizon and of the open row. It drops for a change of the tab and of the view of "Prognose":
-// the two lists of "Prognose" have other fields.
+// the horizon and of the open row. It drops for a change of the tab and of the view of "Forecast":
+// the two lists of "Forecast" have other fields.
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import {
   EuiBadge,
@@ -78,18 +78,20 @@ import type { Book, CategoryKind, ReportData } from './types';
 import { YearGridTab } from './YearGridTab';
 
 export const REPORT_HASH = '#bericht';
+/** The address of the first tab of the page: the link of the side menu opens it. */
+export const REPORT_HOME = `${REPORT_HASH}/ausgaben`;
 /** The title of the page. It is also the label of its link in the side menu (V-11). */
 export const REPORT_TITLE = 'Jahresbericht';
 
 /**
  * The tabs of the page, in their order. A tab with a `kind` shows the chart of its kind. The tab
- * "Prognose" shows the balance chart.
+ * "Forecast" shows the balance chart.
  */
 const TABS = [
   { id: 'ausgaben', label: 'Ausgaben', kind: 'expense' },
   { id: 'einnahmen', label: 'Einnahmen', kind: 'income' },
   { id: 'unterschiede', label: 'Unterschiede', kind: undefined },
-  { id: 'prognose', label: 'Prognose', kind: undefined },
+  { id: 'prognose', label: 'Forecast', kind: undefined },
 ] as const satisfies ReadonlyArray<{ id: string; label: string; kind?: CategoryKind }>;
 
 export type ReportTabId = (typeof TABS)[number]['id'];
@@ -97,7 +99,7 @@ export type ReportTabId = (typeof TABS)[number]['id'];
 /** The tab of the balance forecast. */
 export const FORECAST_TAB: ReportTabId = 'prognose';
 
-/** The view and the horizon of the tab "Prognose" (PG-3). */
+/** The view and the horizon of the tab "Forecast" (PG-3). */
 export interface ForecastState {
   view: ForecastViewId;
   months: Horizon;
@@ -120,7 +122,7 @@ const NO_BOOKED = {
 
 // "Jahresbericht wird geladen": the skeleton label of src/i18n.ts is for a plural ("Buchungen werden
 // geladen"), so the page sets the singular form for its skeleton.
-const SKELETON_MAPPING = {
+export const SKELETON_MAPPING = {
   ...euiI18nMapping,
   'euiSkeletonLoading.loadingAriaText': '{contentAriaLabel} wird geladen',
   'euiSkeletonLoading.loadedAriaText': '{contentAriaLabel} geladen',
@@ -200,7 +202,7 @@ export function parseForecastState(subPath?: string): ForecastState {
 }
 
 /**
- * The hash of the tab "Prognose" with its view, its horizon and the search text of its list:
+ * The hash of the tab "Forecast" with its view, its horizon and the search text of its list:
  * "#bericht/prognose/zahlungen/6" (PG-3).
  */
 export function forecastHash({ view, months }: ForecastState, year?: number, q = ''): string {
@@ -343,7 +345,7 @@ export function ReportView({ data, subPath, onNavigate = setLocationHash, onRepl
   }
 
   // An unknown view of the hash does not stay in the hash after a change of the year. The tab
-  // "Prognose" keeps its view and its horizon.
+  // "Forecast" keeps its view and its horizon.
   const forecastState = parseForecastState(subPath);
   const viewPath = tabKind
     ? gridViewPath(tabKind, parseGridView(view))
@@ -426,7 +428,7 @@ function ReportContent({
   onSelectGridView: (kind: CategoryKind, view: GridView) => void;
   /**
    * The search text of the table of the tab and its change (PG-3). The text is in the hash after
-   * "q=". The tabs "Unterschiede" and "Prognose" give it to ListTable.
+   * "q=". The tabs "Unterschiede" and "Forecast" give it to ListTable.
    */
   search: string;
   onSearch: (text: string) => void;
@@ -434,14 +436,14 @@ function ReportContent({
   openDifferenceId?: string;
   onOpenDifference: (id?: string) => void;
   differenceHistoryHref: (id: string) => string;
-  /** The view and the horizon of the hash. They apply only on the tab "Prognose". */
+  /** The view and the horizon of the hash. They apply only on the tab "Forecast". */
   forecast: ForecastState;
-  /** The hash of the tab "Prognose". With `keepSearch`, the hash keeps the search text. */
+  /** The hash of the tab "Forecast". With `keepSearch`, the hash keeps the search text. */
   forecastHref: (state: ForecastState, keepSearch?: boolean) => string;
   onNavigate: (hash: string) => void;
 }) {
   const isForecast = tab === FORECAST_TAB;
-  // The other tabs keep the last view and horizon of the tab "Prognose": the warning and the link
+  // The other tabs keep the last view and horizon of the tab "Forecast": the warning and the link
   // of the tab use them.
   const [remembered, setRemembered] = useState(selected);
   useEffect(() => {

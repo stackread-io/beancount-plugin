@@ -26,8 +26,10 @@
 // (each value through src/format.ts), H-4 and H-5 (the tooltip of "Änderung"), ST-4 (a skeleton
 // while the numbers of today load), E-2 and E-16 (the numbers of today do not load: an error
 // banner in the tab, and the chart and the facts stay), HS-10 (the numbers load again after a
-// change of the book), AP-15 (only tokens of the theme), V-11 and the glossary.
-import { useId, type CSSProperties, type ReactNode } from 'react';
+// change of the book), AP-15 (only tokens of the theme), IM-2 (EUI utility classes
+// eui-textNumber and eui-textNoWrap, getting-started/theming/utilities/typography/), V-11 and the
+// glossary.
+import { useId, type ReactNode } from 'react';
 import {
   EuiBasicTable,
   EuiButtonGroup,
@@ -91,9 +93,6 @@ export type PlanNoun = 'Vorschlag' | 'Plan';
 const changeTooltip = (noun: PlanNoun) =>
   `Änderung: der ${noun} minus der Durchschnitt. Ein Pluszeichen bedeutet: Der ${noun} ist höher.`;
 const COLUMNS = { category: 'Kategorie', average: 'Durchschnitt', budget: 'Budget', change: 'Änderung' } as const;
-// PG-5 and PG-7: an amount stays on one line, with digits of equal width.
-const AMOUNT: CSSProperties = { fontVariantNumeric: 'tabular-nums', whiteSpace: 'nowrap' };
-const BOLD: CSSProperties = { fontWeight: 600 };
 // Widths in em (PG-6): the name of a category, and an amount ("−12.345 €").
 const NAME_MIN_WIDTH = '14em';
 const AMOUNT_MIN_WIDTH = '8em';
@@ -102,7 +101,10 @@ const loadDebts = (source: DataSource) => source.debts();
 const loadBalances = (source: DataSource) => source.accountBalances();
 
 function Amount({ value, signed = false, bold = false }: { value: number; signed?: boolean; bold?: boolean }) {
-  return <span style={bold ? { ...AMOUNT, ...BOLD } : AMOUNT}>{signed ? formatSignedAmount(value) : formatWholeAmount(value)}</span>;
+  // PG-5 and PG-7: an amount stays on one line, with digits of equal width (EUI utility classes,
+  // IM-2). A sum is bold: <strong> has the bold weight of the EUI theme.
+  const Element = bold ? 'strong' : 'span';
+  return <Element className="eui-textNumber eui-textNoWrap">{signed ? formatSignedAmount(value) : formatWholeAmount(value)}</Element>;
 }
 
 /** "1 Kategorie", "15 Kategorien" (TB-2). */
@@ -168,7 +170,7 @@ interface OverviewTableProps {
 function OverviewTable({ noun, caption, groups, sums }: OverviewTableProps) {
   const { euiTheme } = useEuiTheme();
   return (
-    <EuiTable tableLayout="auto" scrollableInline compressed responsiveBreakpoint={false}>
+    <EuiTable tableLayout="auto" scrollableInline compressed responsiveBreakpoint={false} /* ui-standard-ignore: TB-13 pending: #247 a table of a draft from spec #134, before TB-13; a follow-up ticket of spec #247 adds the toolbar */>
       <EuiScreenReaderOnly>
         <caption>{caption}</caption>
       </EuiScreenReaderOnly>
@@ -196,7 +198,7 @@ function OverviewTable({ noun, caption, groups, sums }: OverviewTableProps) {
           group.name !== undefined && (
             <EuiTableRow key={`group-${group.name}`} data-test-subj="overviewGroupRow">
               <EuiTableRowCell setScopeRow mobileOptions={{ header: COLUMNS.category }}>
-                <span style={BOLD}>{group.name}</span>
+                <strong>{group.name}</strong>
               </EuiTableRowCell>
               {overviewCells(group, EuiTableRowCell, true, noun)}
             </EuiTableRow>
@@ -205,7 +207,7 @@ function OverviewTable({ noun, caption, groups, sums }: OverviewTableProps) {
             <EuiTableRow key={row.account}>
               <EuiTableRowCell setScopeRow mobileOptions={{ header: COLUMNS.category }}>
                 {/* A row of a group with a name is indented under its group row. F-12: the full account is the tooltip. */}
-                <span title={row.account} style={group.name !== undefined ? { paddingInlineStart: euiTheme.size.m } : undefined}>
+                <span title={row.account} style={group.name !== undefined ? { paddingInlineStart: euiTheme.size.m } : undefined} /* ui-standard-ignore: IM-2 e: PT-13 indents a member row, EuiTableRowCell has no indent prop */>
                   {row.label}
                 </span>
               </EuiTableRowCell>
@@ -216,7 +218,7 @@ function OverviewTable({ noun, caption, groups, sums }: OverviewTableProps) {
       </EuiTableBody>
       <EuiTableFooter>
         <EuiTableFooterCell>
-          <span style={BOLD}>Summe</span>
+          <strong>Summe</strong>
         </EuiTableFooterCell>
         {overviewCells(sums, EuiTableFooterCell, true, noun)}
       </EuiTableFooter>
@@ -317,7 +319,7 @@ function AccountsTab({ proposal, source }: { proposal: PlanProposal; source: Tod
       <Section title="Konten" subtitle={`Stand ${formatLongDate(source.balances.as_of)}.`}>
         <Count count={accounts.length} one="Konto" other="Konten" />
         <EuiSpacer size="s" />
-        <EuiBasicTable<AccountRow>
+        <EuiBasicTable<AccountRow> /* ui-standard-ignore: TB-13 pending: #247 a table of a draft from spec #134, before TB-13; a follow-up ticket of spec #247 adds the toolbar */
           tableCaption="Konten mit Saldo in €, Zinssatz und Mindestrate"
           items={accounts}
           itemId="account"
@@ -329,8 +331,8 @@ function AccountsTab({ proposal, source }: { proposal: PlanProposal; source: Tod
             { name: 'Konto', minWidth: NAME_MIN_WIDTH, render: (row: AccountRow) => <span title={row.account}>{row.name}</span> },
             // F-3: a view with assets and debts shows a debt with "−".
             { name: 'Saldo', align: 'right', minWidth: AMOUNT_MIN_WIDTH, render: (row: AccountRow) => <Amount value={row.balance} /> },
-            { name: 'Zinssatz', align: 'right', minWidth: AMOUNT_MIN_WIDTH, render: (row: AccountRow) => <span style={AMOUNT}>{row.rate}</span> },
-            { name: 'Mindestrate', align: 'right', minWidth: AMOUNT_MIN_WIDTH, render: (row: AccountRow) => <span style={AMOUNT}>{row.minimum}</span> },
+            { name: 'Zinssatz', align: 'right', minWidth: AMOUNT_MIN_WIDTH, render: (row: AccountRow) => <span className="eui-textNumber eui-textNoWrap">{row.rate}</span> },
+            { name: 'Mindestrate', align: 'right', minWidth: AMOUNT_MIN_WIDTH, render: (row: AccountRow) => <span className="eui-textNumber eui-textNoWrap">{row.minimum}</span> },
           ]}
         />
       </Section>
@@ -340,7 +342,7 @@ function AccountsTab({ proposal, source }: { proposal: PlanProposal; source: Tod
           <Section title="Schulden im Plan">
             <Count count={debts.length} one="Schuld" other="Schulden" />
             <EuiSpacer size="s" />
-            <EuiBasicTable<DebtPlanRow>
+            <EuiBasicTable<DebtPlanRow> /* ui-standard-ignore: TB-13 pending: #247 a table of a draft from spec #134, before TB-13; a follow-up ticket of spec #247 adds the toolbar */
               tableCaption="Schulden im Plan: Schuld heute, Zinssatz, Zinsen im Plan und Monat der letzten Zahlung"
               items={debts}
               itemId="account"
@@ -352,7 +354,7 @@ function AccountsTab({ proposal, source }: { proposal: PlanProposal; source: Tod
                   name: 'Konto',
                   minWidth: NAME_MIN_WIDTH,
                   render: (row: DebtPlanRow) => <span title={row.account}>{row.name}</span>,
-                  footer: <span style={BOLD}>Summe</span>,
+                  footer: <strong>Summe</strong>,
                 },
                 {
                   name: 'Schuld heute',
@@ -361,7 +363,7 @@ function AccountsTab({ proposal, source }: { proposal: PlanProposal; source: Tod
                   render: (row: DebtPlanRow) => <Amount value={row.balance} />,
                   footer: <Amount value={total((row) => row.balance)} bold />,
                 },
-                { name: 'Zinssatz', align: 'right', minWidth: AMOUNT_MIN_WIDTH, render: (row: DebtPlanRow) => <span style={AMOUNT}>{row.rate}</span> },
+                { name: 'Zinssatz', align: 'right', minWidth: AMOUNT_MIN_WIDTH, render: (row: DebtPlanRow) => <span className="eui-textNumber eui-textNoWrap">{row.rate}</span> },
                 {
                   name: 'Zinsen im Plan',
                   align: 'right',
