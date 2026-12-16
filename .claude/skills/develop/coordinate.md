@@ -27,6 +27,10 @@ into `main` after the approval of the developer. The decisions are in
    - `source_revision`: `<spec branch>`
    - `prompt`: the filled-in start prompt
    - `title`: `Ticket #<n>: <title of the ticket>`
+   If only `start_session` is available (local session in the desktop app), call it with
+   `initiation: "user_asked"`, `use_worktree: true`, `source_branch: <spec branch>` and
+   `permission_mode: "auto"`. The mode `auto` lets the session work without prompts. The allow
+   rules in `.claude/settings.json` cover the dev server and the merges.
 3. Comment the ID of the new session on the ticket.
 
 ## Coordinate (step 11)
