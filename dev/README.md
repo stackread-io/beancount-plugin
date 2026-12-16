@@ -215,7 +215,9 @@ docs site), use:
 tools/check.sh
 ```
 
-GitHub Actions runs `tools/check.sh` on Linux and macOS for each push.
+GitHub Actions runs `tools/check.sh` on Linux for each pull request and each push to `main` or
+`spec/**`. It also runs on macOS for a push to `main` and a pull request to `main`
+([ADR 0016](adr/0016-ci-macos-only-for-main.md)).
 
 `tools/check.sh --look <url>` also renders a page and looks for defects with `tools/ui_look.mjs`.
 The script needs Playwright and its Chromium. Playwright is a dev dependency of `plugin/ui`, with
