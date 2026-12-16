@@ -1,5 +1,15 @@
 import { describe, expect, it } from 'vitest';
-import { dateValue, executeQuery, fieldMatches, findField, numberValue, parseQuery, queryFields, setFieldValues } from './querySyntax';
+import {
+  dateValue,
+  executeQuery,
+  fieldMatches,
+  findField,
+  numberValue,
+  parseQuery,
+  queryFields,
+  selectedOptions,
+  setFieldValues,
+} from './querySyntax';
 import type { ListConfig } from './types';
 
 interface Item {
@@ -570,5 +580,39 @@ describe('filter buttons read and write their clause (FL-9, P2)', () => {
     expect(find(text)).toEqual(['3', '5']);
     expect(fieldMatches(text, fields, category, 'Haus und Garten')).toBe(true);
     expect(fieldMatches(text, fields, category, 'Gehalt')).toBe(false);
+  });
+});
+
+describe('selectedOptions (spec #132, review T6)', () => {
+  interface Row {
+    status: string;
+  }
+  const config: ListConfig<Row> = {
+    title: 'Liste',
+    itemId: 'status',
+    texts: {
+      singular: 'Zeile',
+      plural: 'Zeilen',
+      searchPlaceholder: 'Zeilen durchsuchen',
+      firstUse: { title: 'Leer', body: 'Leer.' },
+      noResults: { title: 'Nichts', body: 'Nichts.' },
+    },
+    columns: [{ field: 'status', name: 'Status', type: 'text' }],
+    searchFields: [],
+  };
+  const rowFields = queryFields(config);
+  const status = rowFields[0];
+  const options = ['Im Budget', 'Über Budget', 'Ohne Budget'];
+
+  it('gives the options that a value of a clause finds alone', () => {
+    expect(selectedOptions('status:über', rowFields, status, options)).toEqual(['Über Budget']);
+    expect(selectedOptions('status:(über ODER ohne)', rowFields, status, options)).toEqual(['Über Budget', 'Ohne Budget']);
+    expect(selectedOptions('status:budget', rowFields, status, options)).toEqual([]);
+    expect(selectedOptions('status="im budget"', rowFields, status, options)).toEqual(['Im Budget']);
+  });
+
+  it('ignores a clause with a minus and a clause in parentheses', () => {
+    expect(selectedOptions('-status:über', rowFields, status, options)).toEqual([]);
+    expect(selectedOptions('(status:über ODER status:ohne)', rowFields, status, options)).toEqual([]);
   });
 });

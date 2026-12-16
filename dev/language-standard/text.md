@@ -100,6 +100,12 @@ The tone changes with the situation. Select one of the four tones for each text.
 
 - **L-1** Use one language and one regional variant for all UI text of a product. Do not mix
   them. This repository: German (Austria). Example: "Jänner", not "Januar".
+  - Exception: the term "Forecast" of the [glossary](glossary.md#terms-of-the-target-groups) is
+    English in the German UI. Use it for the page, the menu label, each tab and each UI text that
+    names a forecast, and for the address `#budget/forecast`. Do not use a German word for it
+    (V-11). The developer decided this in spec #132 (V25, V27 of
+    [ADR 0014](../adr/0014-budget-pages-grouped-period-table-and-forecast.md)). A review does not
+    report this word as a finding for CR-1, L-1 or AP-9. No other English word has this exception.
 - **L-2** For English UI text, use American English: "organize", "analyze", "color", "behavior",
   "license", "catalog", "dialog".
 
@@ -247,5 +253,8 @@ The tone changes with the situation. Select one of the four tones for each text.
 - **A-12** If the label of a toggle names the action, do not set `aria-pressed`. The label changes
   with the state: "Dunkle Ansicht einschalten", then "Helle Ansicht einschalten". With
   `aria-pressed`, a screen reader reads the action and a state, and the two do not agree.
+  - A button that collapses and expands a part of the page, for example a group row of a table,
+    has `aria-expanded`, also when its label names the action: "Gruppe Fixkosten einklappen", then
+    "Gruppe Fixkosten ausklappen". `aria-expanded` tells the state of the part, not of the button.
 - **A-13** A link that leaves the app opens a new tab and has `rel="noreferrer"`. A link inside
   the app opens in the same tab.

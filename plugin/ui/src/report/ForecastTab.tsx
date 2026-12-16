@@ -1,4 +1,4 @@
-// Tab "Prognose" of the page "Bericht": the control of the horizon for the balance chart, and the
+// Tab "Forecast" of the page "Bericht": the control of the horizon for the balance chart, and the
 // lists "Kommende Zahlungen" (PT-4) and "Variable Ausgaben laut Budget" through ListTable (PT-10).
 // EUI pages (read December 2026, CR-15, IM-1): components/navigation/buttons/group/ (options API
 // for a single selection; `legend` is required and visibly hidden; each option has a unique id;
@@ -11,7 +11,7 @@
 // payments by date, the soonest first), F-3 (a list of both directions: outflows with "−"), F-5
 // (2 decimal places for a payment and "Kontostand danach", whole euros for the sums of a month),
 // F-8 (date "07.12.2026"), F-10 (month with its year), CR-13 and HS-1 to HS-5 with HS-9 (statuses
-// through StatusConfig as badges; HS-3: a tooltip on "Fällig" and "Überfällig"), H-4 to H-6 (help of "In der Prognose"), ST-1 and ST-2 (empty
+// through StatusConfig as badges; HS-3: a tooltip on "Fällig" and "Überfällig"), H-4 to H-6 (help of "Im Forecast"), ST-1 and ST-2 (empty
 // states without a button: the schedules change only in the chat), V-11 and the glossary
 // (Empfänger, Kategorie, Budget).
 import { useMemo } from 'react';
@@ -41,7 +41,7 @@ export const horizonLabel = (months: Horizon): string => `Nächste ${months}${NB
 export function HorizonControl({ months, onChange }: { months: Horizon; onChange: (months: Horizon) => void }) {
   return (
     <EuiButtonGroup
-      legend="Zeitraum der Prognose"
+      legend="Zeitraum des Forecasts"
       options={HORIZONS.map((value) => ({ id: `horizon-${value}`, label: horizonLabel(value) }))}
       idSelected={`horizon-${months}`}
       onChange={(id) => onChange(Number(id.replace('horizon-', '')) as Horizon)}
@@ -116,7 +116,7 @@ const VARIABLE_CONFIG: ListConfig<VariableRow> = {
     searchPlaceholder: 'Monate durchsuchen',
     firstUse: {
       title: 'Keine variablen Ausgaben',
-      body: 'Die Prognose hat keinen Monat für variable Ausgaben.',
+      body: 'Der Forecast hat keinen Monat für variable Ausgaben.',
     },
     noResults: { title: 'Keine Monate gefunden', body: 'Kein Monat passt zur Suche.' },
   },
@@ -126,10 +126,10 @@ const VARIABLE_CONFIG: ListConfig<VariableRow> = {
     { field: 'spent', name: 'Schon ausgegeben', type: 'wholeAmount', sortable: false },
     {
       field: 'inForecast',
-      name: 'In der Prognose',
+      name: 'Im Forecast',
       type: 'wholeAmount',
       sortable: false,
-      help: 'In der Prognose: das Budget minus die schon gebuchten Ausgaben des Monats. Die Prognose verteilt den Betrag gleichmäßig auf die restlichen Tage.',
+      help: 'Im Forecast: das Budget minus die schon gebuchten Ausgaben des Monats. Der Forecast verteilt den Betrag gleichmäßig auf die restlichen Tage.',
     },
   ],
   searchFields: ['label'],
@@ -158,8 +158,8 @@ export function ForecastTab({ book, view, months, payments, variable, onViewChan
   if (!hasForecast(book)) {
     return (
       <EuiEmptyPrompt
-        title={<h2>Keine Prognose für {book.year}</h2>}
-        body={<p>Die Prognose gibt es nur für das laufende Jahr.</p>}
+        title={<h2>Kein Forecast für {book.year}</h2>}
+        body={<p>Den Forecast gibt es nur für das laufende Jahr.</p>}
       />
     );
   }
@@ -167,7 +167,7 @@ export function ForecastTab({ book, view, months, payments, variable, onViewChan
   return (
     <>
       <EuiButtonGroup
-        legend="Ansicht der Prognose"
+        legend="Ansicht des Forecasts"
         options={FORECAST_VIEWS.map((item) => ({ id: item.id, label: item.label }))}
         idSelected={view}
         onChange={(id) => onViewChange(id as ForecastViewId)}
