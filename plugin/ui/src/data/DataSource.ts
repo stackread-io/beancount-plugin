@@ -7,6 +7,7 @@
 import type {
   AccountBalances,
   ActivePlanResult,
+  BookInfo,
   BookVersion,
   ClaudeTask,
   ClaudeTasks,
@@ -16,6 +17,7 @@ import type {
   PlanDrafts,
   Reverted,
   RuleList,
+  ScheduleList,
   TransactionList,
   UsualMonth,
   WorkingStateVersion,
@@ -27,6 +29,7 @@ export type {
   AccountBalances,
   ActivePlan,
   ActivePlanResult,
+  BookInfo,
   BookVersion,
   ClaudeTask,
   ClaudeTasks,
@@ -47,6 +50,8 @@ export type {
   Reverted,
   RuleEntry,
   RuleList,
+  ScheduleEntry,
+  ScheduleList,
   SkippedRule,
   TransactionEntry,
   TransactionList,
@@ -67,6 +72,8 @@ export interface ReportBookAnswer {
 }
 
 export interface DataSource {
+  /** The facts of the book and the name of the user (page "Allgemein" and the header). */
+  bookInfo(): Promise<BookInfo>;
   /** The version of the book and of the built page. The provider calls it each 5 seconds. */
   bookVersion(): Promise<BookVersion>;
   /**
@@ -117,6 +124,11 @@ export interface DataSource {
   accountBalances(): Promise<AccountBalances>;
   /** The rules of the book: the rules that the book uses and the rules that it skips. */
   rules(): Promise<RuleList>;
+  /**
+   * The schedules of the book, with the last booked day and the transactions of their accounts
+   * (page "Daueraufträge").
+   */
+  schedules(): Promise<ScheduleList>;
   /** All transactions of the book, with the operating currency of the book. */
   transactions(): Promise<TransactionList>;
   /** The book of the report: the newest year of the bank account with the most transactions. */

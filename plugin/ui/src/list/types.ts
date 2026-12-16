@@ -21,8 +21,8 @@ export type Severity = 'unknown' | 'good' | 'neutral' | 'warning' | 'risk' | 'da
  *   (F-5).
  * - `signedAmount`: right, `formatSignedAmount` in whole euros, tabular numerals: a difference
  *   (F-4, F-5).
- * - `number`: right, `formatCount`, tabular numerals.
- * - `date`: left, `formatDate`, tabular numerals.
+ * - `number`: right, `formatCount`, tabular numerals. A cell without a value (`null`) is empty.
+ * - `date`: left, `formatDate`, tabular numerals. A cell without a value (`null`) is empty.
  * - `month`: left, `formatMonth`: "Oktober 2026" (F-9, F-10). The field holds an ISO month
  *   ("2026-10"), so the column sorts by time.
  * - `status`: `EuiHealth` or `EuiBadge` with the text and the severity color (PG-11, HS-7).
@@ -255,7 +255,11 @@ export interface ListConfig<T> {
    * uses it only together with `onOpenItem`.
    */
   linkField?: keyof T & string;
-  /** The sort order when the list opens (PG-9): transactions by date, the newest first. */
+  /**
+   * The sort order when the list opens (PG-9): transactions by date, the newest first. In each
+   * sort, also after a click on a column title, an item without a value in the sort field (`null`)
+   * stands at the end in each direction. An empty text (`''`) is a value.
+   */
   defaultSort?: { field: keyof T & string; direction: 'asc' | 'desc' };
   rowActions?: Array<ItemAction<T>>;
   /** Without bulk actions, the table has no check boxes. */

@@ -337,9 +337,17 @@ function useData<T>(key: string, load: (source: DataSource) => Promise<T>, { fol
  *
  * After a change of the book, the hook gives the old data until the new data is there: the page
  * shows no skeleton and keeps its search, its sort and its open row (HS-10, ST-7).
+ *
+ * `inFrame`: the hook belongs to the frame, not to a page, for example the name of the book in
+ * the header. Its data does not count as "the page shows data", so the error banner and the error
+ * state of a page never show together (HS-10, E-16).
  */
-export function useBookData<T>(key: string, load: (source: DataSource) => Promise<T>): BookData<T> {
-  return useData(key, load, { follows: 'book', inFrame: false });
+export function useBookData<T>(
+  key: string,
+  load: (source: DataSource) => Promise<T>,
+  { inFrame = false }: { inFrame?: boolean } = {},
+): BookData<T> {
+  return useData(key, load, { follows: 'book', inFrame });
 }
 
 /**
