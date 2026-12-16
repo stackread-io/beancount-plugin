@@ -1119,7 +1119,7 @@ Concept: [The book](../learn.md#the-book)
 
 Gives the data of the report "Jahresbericht" for one bank account and one year: the transactions of the
 bank account with their categories, the budget, the payments that come back and the notes. The
-page "Haushaltsbuch" calls this tool for its report "Jahresbericht". For a sum or a balance,
+page "Haushaltsbuch" calls this tool for its pages "Übersicht" and "Jahresbericht". For a sum or a balance,
 [`run_query`](#run_query) and [`balances`](#balances) give a shorter answer.
 
 | Parameter | Meaning | Default |

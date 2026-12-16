@@ -1237,7 +1237,7 @@ def report_book(year: int = 0, account: str = "") -> reportbook.ReportBook:
     The tool does not convert currencies: it leaves out a posting that is not
     in the currency of the bank account.
 
-    The browser page "Jahresbericht" calls this tool. To answer a question of the
+    The browser pages "Übersicht" and "Jahresbericht" call this tool. To answer a question of the
     user about a sum or a balance, `run_query` and `balances` are shorter.
     """
     if year and not 1900 <= year <= 9999:
