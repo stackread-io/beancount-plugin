@@ -32,6 +32,8 @@ is set, Claude tells you.
 - Claude shows the new folder and tells you whether a book exists there.
 - A next command, for example [`/beancount:status`](status.md), shows the book in the new
   folder.
+- The page "Einstellungen > Allgemein" of [`/beancount:report`](report.md) shows the folder, with
+  the button "Pfad kopieren" and the source of the setting.
 
 ## Where it fits
 

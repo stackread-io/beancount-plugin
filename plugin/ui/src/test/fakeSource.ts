@@ -1,11 +1,13 @@
 // A fake DataSource for the unit tests: each answer is a field that a test can change.
 import { demoHousehold } from '../demo/haushalt';
+import { DEMO_ENDED_SCHEDULE, demoBookInfo, demoSchedules } from '../data/demoSource';
 import { demoBalances, demoDebts, demoUsualMonth } from '../demo/plan';
 import {
   ToolError,
   type AccountBalances,
   type ActivePlan,
   type ActivePlanResult,
+  type BookInfo,
   type BookVersion,
   type ClaudeTask,
   type ClaudeTasks,
@@ -19,6 +21,7 @@ import {
   type ReportBookAnswer,
   type Reverted,
   type RuleList,
+  type ScheduleList,
   type ToolErrorKind,
   type TransactionEntry,
   type TransactionList,
@@ -68,6 +71,12 @@ export function transactionList(transactions: TransactionEntry[], operating_curr
   return { operating_currency, transactions };
 }
 
+/** The schedules of the demo household, without the single payment that is over. */
+export function householdSchedules(): ScheduleList {
+  const list = demoSchedules();
+  return { ...list, schedules: list.schedules.filter((schedule) => schedule !== DEMO_ENDED_SCHEDULE) };
+}
+
 let nextMessage = 0;
 
 /** One draft of a plan with one message of the end user, with the given changes. */
@@ -86,10 +95,14 @@ export function planDraft(changes: Partial<PlanDraft> = {}): PlanDraft {
 }
 
 export class FakeSource implements DataSource {
+  /** The answer of `bookInfo`, or the kind of its error. The default is the demo book. */
+  bookInfoAnswer: BookInfo | ToolErrorKind = demoBookInfo();
   /** The answer of `bookVersion`, or the kind of its error. */
   version: BookVersion | ToolErrorKind = { has_book: true, version: 'v1', build: 'b1' };
   /** The answer of `rules`, or the kind of its error. */
   rulesAnswer: RuleList | ToolErrorKind = ruleList(['BILLA', 'HOFER']);
+  /** The answer of `schedules`, or the kind of its error. The default is the 12 schedules of the demo household. */
+  schedulesAnswer: ScheduleList | ToolErrorKind = householdSchedules();
   /** The answer of `transactions`, or the kind of its error. */
   transactionsAnswer: TransactionList | ToolErrorKind = transactionList([]);
   /** The answer of `reportBook`, or the kind of its error. The default is the demo household. */
@@ -117,6 +130,7 @@ export class FakeSource implements DataSource {
   /** The saving accounts of the last call of `usualMonth`. */
   savingAccounts: string[] = [];
   calls = {
+    bookInfo: 0,
     bookVersion: 0,
     workingStateVersion: 0,
     planDrafts: 0,
@@ -125,6 +139,7 @@ export class FakeSource implements DataSource {
     debts: 0,
     accountBalances: 0,
     rules: 0,
+    schedules: 0,
     transactions: 0,
     reportBook: 0,
   };
@@ -133,6 +148,11 @@ export class FakeSource implements DataSource {
     return typeof value === 'string'
       ? Promise.reject(new ToolError(value, `The fake source gives the error ${value}.`))
       : Promise.resolve(value);
+  }
+
+  bookInfo(): Promise<BookInfo> {
+    this.calls.bookInfo++;
+    return FakeSource.answer(this.bookInfoAnswer);
   }
 
   bookVersion(): Promise<BookVersion> {
@@ -262,6 +282,11 @@ export class FakeSource implements DataSource {
   rules(): Promise<RuleList> {
     this.calls.rules++;
     return FakeSource.answer(this.rulesAnswer);
+  }
+
+  schedules(): Promise<ScheduleList> {
+    this.calls.schedules++;
+    return FakeSource.answer(this.schedulesAnswer);
   }
 
   transactions(): Promise<TransactionList> {
