@@ -1,14 +1,17 @@
-// ListPage: page header, optional metric row and ListTable (pattern PT-10).
+// ListPage: page header, optional callout, optional metric row and ListTable (pattern PT-10).
 // Put it into AppFrame (PT-11) as a child.
 // EUI pages (read December 2026, CR-15, IM-1): components/layout/page-header/,
 // components/templates/page-template/, components/navigation/buttons/button/,
-// components/display/stat/, components/containers/panel/.
+// components/display/stat/, components/containers/panel/, components/display/empty-prompt/.
 // Rules: PG-1 (title, description of one sentence, actions on the right), CR-8, S-9 and BU-4
 // (empty buttons, then secondary buttons, then one primary button at the right end), B-1, B-6 and
 // BU-5 (optional metric row, each metric in its own panel, 4 at maximum), AP-1 (accepted
 // conflict, ADR 0005), PG-3 (the search text is in the URL hash: "#buchungen?q=betrag%3E100"),
-// ST-3 (the empty state of a list without rows is in the center of the page: the guidelines tab
-// of the page template, "When to center content", `alignment="center"` on the page section).
+// ST-3 and PG-1 (a list without rows is a fully empty page: it shows only
+// `EuiPageTemplate.EmptyPrompt`, without the page header; the guidelines tab of the page
+// template, "When to center content"; spec #136, finding R9), spec #136 Q9 and finding F4 (a
+// callout between the page header and the list, for example "Aus den Buchungen erkannt" of the
+// page "Daueraufträge"; components/display/callout/).
 //
 // EuiPageHeader renders `rightSideItems` from right to left. ListPage gives it one flex group in
 // the order of S-9, so the order on the screen and the order of the keyboard are the same.
@@ -47,6 +50,11 @@ export interface ListPageProps<T extends object> {
    * that shows a result in the toast of the page (ST-6).
    */
   renderDetails?: (onResult: (result: ActionResult | void) => void) => ReactNode;
+  /**
+   * A callout between the page header and the list, for example an `EuiCallOut` with `size="s"`
+   * and a title (spec #136 Q9). A page without rows does not show it.
+   */
+  callout?: ReactNode;
 }
 
 /** The buttons of the page header in the order of S-9. Throws for more than one primary action. */
@@ -115,6 +123,7 @@ export function ListPage<T extends object>({
   openItemId,
   onCloseItem,
   renderDetails,
+  callout,
 }: ListPageProps<T>) {
   const metrics = config.metrics && !isLoading ? config.metrics(items) : [];
   const isEmpty = !isLoading && items.length === 0;
@@ -133,6 +142,29 @@ export function ListPage<T extends object>({
     setQuery(text);
     writeHashQuery(text);
   }, []);
+  // ST-3 and PG-1: a list without rows is a fully empty page. It shows only the empty state of the
+  // first use, without the page header. The side menu still shows the place of the page (PG-2).
+  // The action of the empty state is the one primary action of the page (BU-4): the action of the
+  // first use, else the primary action of the page header (ST-1, CR-10).
+  if (isEmpty) {
+    const action = config.texts.firstUse.action ?? config.headerActions?.primary;
+    return (
+      <>
+        <EuiPageTemplate.EmptyPrompt
+          title={<h2>{config.texts.firstUse.title}</h2>}
+          body={<p>{config.texts.firstUse.body}</p>}
+          actions={
+            action ? (
+              <EuiButton fill iconType={action.iconType} onClick={() => showResult(action.onClick())}>
+                {action.label}
+              </EuiButton>
+            ) : undefined
+          }
+        />
+        {toastList}
+      </>
+    );
+  }
   return (
     <>
       <EuiPageTemplate.Header
@@ -140,9 +172,13 @@ export function ListPage<T extends object>({
         description={config.description}
         rightSideItems={config.headerActions ? [<HeaderButtons key="actions" actions={config.headerActions} onResult={showResult} />] : undefined}
       />
-      {/* ST-3, page template guidelines: a list without rows is an empty page. Its empty state is
-          in the center of the page, vertically and horizontally. */}
-      <EuiPageTemplate.Section alignment={isEmpty ? 'center' : 'top'} grow={isEmpty}>
+      <EuiPageTemplate.Section alignment="top" grow={false}>
+        {callout && (
+          <>
+            {callout}
+            <EuiSpacer size="m" />
+          </>
+        )}
         {metrics.length > 0 && (
           <>
             <MetricRow metrics={metrics} />
