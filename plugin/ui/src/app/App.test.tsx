@@ -4,11 +4,11 @@ import userEvent from '@testing-library/user-event';
 import { iconTypes } from '../test/iconTypes';
 import { stubChartSize } from '../test/chartSize';
 import { renderWithEui } from '../test/renderWithEui';
-import { App, BOOK_NAME, resolveHash, splitHash } from './App';
+import { App, resolveHash, splitHash } from './App';
 import { appMenu } from './menu';
 import { menuWithDrafts } from '../plan/PlanPages';
 import { PlannedPage } from './PlannedPage';
-import { plannedPages, sentenceText } from './planned';
+import { plannedPages, sentenceText, type PlannedPageConfig } from './planned';
 
 stubChartSize();
 
@@ -54,7 +54,8 @@ describe('App "Haushaltsbuch": frame', () => {
     const header = within(banner());
     // The logo link opens the start page.
     expect(header.getByRole('link', { name: 'Beancount' })).toHaveAttribute('href', '#budget/uebersicht');
-    expect(header.getByRole('button', { name: `${BOOK_NAME}, Haushaltsbuch wechseln` })).toBeInTheDocument();
+    // The book button shows the title of the book (spec #136, R11).
+    expect(await header.findByRole('button', { name: 'Haushaltsbuch Muster, Haushaltsbuch wechseln' })).toBeInTheDocument();
     expect(header.getByRole('link', { name: 'Änderungen ansehen' })).toBeInTheDocument();
     expect(header.getByRole('link', { name: 'Dokumentation öffnen' })).toBeInTheDocument();
   });
@@ -331,10 +332,17 @@ describe('App "Haushaltsbuch": pages', () => {
     expect(resolveHash('#budget/forecast').planned).toBeUndefined();
     expect(resolveHash('#budget/forecast/2027')).toMatchObject({ link: undefined, hasPage: false });
     expect(resolveHash('#budget/prognose')).toMatchObject({ link: undefined, hasPage: false });
+    // Spec #136: "Allgemein" and "Daueraufträge" are pages under the section "Einstellungen".
     expect(resolveHash('#einstellungen/allgemein')).toMatchObject({
       link: { label: 'Allgemein' },
-      hasPage: false,
-      planned: plannedPages['#einstellungen/allgemein'],
+      page: '#einstellungen/allgemein',
+      hasPage: true,
+    });
+    expect(resolveHash('#einstellungen/allgemein').planned).toBeUndefined();
+    expect(resolveHash('#einstellungen/dauerauftraege?q=miete')).toMatchObject({
+      link: { label: 'Daueraufträge' },
+      subPath: '?q=miete',
+      hasPage: true,
     });
     expect(resolveHash('#plan/aktiv?ansicht=monate')).toMatchObject({
       link: { label: 'Aktiver Plan' },
@@ -343,10 +351,8 @@ describe('App "Haushaltsbuch": pages', () => {
       hasPage: true,
     });
     expect(resolveHash('#plan/aktiv').planned).toBeUndefined();
-    // A planned page has no page below it (PG-15).
+    // A page under a section has no page below it (PG-15), also not with a slash at the end.
     expect(resolveHash('#einstellungen/allgemein/2027')).toMatchObject({ link: undefined, hasPage: false });
-    expect(resolveHash('#einstellungen/allgemein/2027').planned).toBeUndefined();
-    // Only the exact hash of the link is the planned page: not with a slash at the end.
     expect(resolveHash('#einstellungen/allgemein/')).toMatchObject({ link: undefined, hasPage: false });
     expect(resolveHash('#regeln').planned).toBeUndefined();
     expect(resolveHash('#budget/xyz')).toMatchObject({ link: undefined, hasPage: false });
@@ -428,7 +434,7 @@ describe('App "Haushaltsbuch": page not found (PG-15)', () => {
     expect(currentLinks()).toEqual([]);
   });
 
-  it('shows it for an address below the page "Übersicht" and below a page that a later spec builds', () => {
+  it('shows it for an address below the page "Übersicht" and below the page "Allgemein"', () => {
     renderApp('#budget/uebersicht/2027');
     expectNotFound();
     expect(currentLinks()).toEqual([]);
@@ -447,58 +453,41 @@ describe('App "Haushaltsbuch": page not found (PG-15)', () => {
   });
 });
 
-// The 2 pages that a later spec builds (spec #131, R9): the label of the menu link, the hash, the
-// 2 sentences and the slash command of sentence 2.
-const PLANNED: Array<[label: string, hash: string, shows: string, untilThen: string, command?: string]> = [
-  [
-    'Allgemein',
-    '#einstellungen/allgemein',
-    'Diese Seite zeigt Name und Ort des Haushaltsbuchs.',
-    'Bis dahin zeigst du den Ort im Chat mit /beancount:location an.',
-    '/beancount:location',
+// Specs #133 and #136 built the last pages of the menu (spec #131, R9): no link waits for its page.
+// PlannedPage stays for a link of a later spec. The tests render it with this test entry.
+const TEST_PLANNED: PlannedPageConfig = {
+  sentences: [
+    ['Diese Seite zeigt die Testwerte des Haushaltsbuchs.'],
+    ['Bis dahin zeigst du die Testwerte im Chat mit ', { command: '/beancount:status' }, ' an.'],
   ],
-  [
-    'Daueraufträge',
-    '#einstellungen/dauerauftraege',
-    'Diese Seite zeigt die Daueraufträge des Haushaltsbuchs.',
-    'Bis dahin fragst du im Chat nach den Daueraufträgen.',
-  ],
-];
+};
 
 describe('App "Haushaltsbuch": pages that a later spec builds (ST-1, CR-10)', () => {
-  const main = () => within(screen.getByRole('main'));
-
-  it('has one entry for each link of the menu without a page, and for no other hash', () => {
+  it('has a page for each link of the menu, and no planned page', () => {
     const withoutPage = LINKS.map(([, hash]) => hash).filter((hash) => !resolveHash(hash).hasPage);
-    expect(withoutPage).toHaveLength(2);
-    expect(Object.keys(plannedPages).sort()).toEqual([...withoutPage].sort());
-    expect(PLANNED.map(([, hash]) => hash).sort()).toEqual([...withoutPage].sort());
+    expect(withoutPage).toEqual([]);
+    expect(Object.keys(plannedPages)).toEqual([]);
   });
 
-  it.each(PLANNED)('shows the title and the 2 sentences of "%s" at %s, and marks its link', (label, hash, shows, untilThen, command) => {
-    renderApp(hash);
-    expect(screen.getByRole('heading', { name: `${label} ist noch nicht verfügbar`, level: 2 })).toBeInTheDocument();
-    expect(main().getByRole('paragraph')).toHaveTextContent(`${shows} ${untilThen}`, { normalizeWhitespace: false });
-    expect(currentLinks()).toEqual([label]);
-    expect(screen.queryByText('Seite nicht gefunden')).toBeNull();
-    // L-22: the slash command is inside the sentence, in code format.
-    const code = main().queryAllByText((_, element) => element?.tagName === 'CODE');
-    expect(code.map((element) => element.textContent)).toEqual(command ? [command] : []);
+  it('shows the title and the 2 sentences of a planned page, the slash command in code format (L-22)', () => {
+    renderWithEui(<PlannedPage name="Test" page={TEST_PLANNED} />);
+    expect(screen.getByRole('heading', { name: 'Test ist noch nicht verfügbar', level: 2 })).toBeInTheDocument();
+    expect(screen.getByRole('paragraph')).toHaveTextContent(
+      'Diese Seite zeigt die Testwerte des Haushaltsbuchs. Bis dahin zeigst du die Testwerte im Chat mit /beancount:status an.',
+      { normalizeWhitespace: false },
+    );
+    const code = screen.queryAllByText((_, element) => element?.tagName === 'CODE');
+    expect(code.map((element) => element.textContent)).toEqual(['/beancount:status']);
   });
 
-  it.each(PLANNED)('has one heading at "%s", so a screen reader user knows the page (ST-3)', (label, hash) => {
-    renderApp(hash);
+  it('has one heading and no action when only the chat has the values (ST-2, ST-3)', () => {
+    renderWithEui(<PlannedPage name="Test" page={TEST_PLANNED} />);
     // The whole page is empty: no page header, and the title of the empty state is the only heading.
-    const headings = screen.getAllByRole('heading');
-    expect(headings.map((heading) => [heading.tagName, heading.textContent])).toEqual([
-      ['H2', `${label} ist noch nicht verfügbar`],
+    expect(screen.getAllByRole('heading').map((heading) => [heading.tagName, heading.textContent])).toEqual([
+      ['H2', 'Test ist noch nicht verfügbar'],
     ]);
-  });
-
-  it.each(PLANNED)('has no action at "%s": only the chat has the values (ST-2)', (_, hash) => {
-    renderApp(hash);
-    expect(main().queryAllByRole('button')).toEqual([]);
-    expect(main().queryAllByRole('link')).toEqual([]);
+    expect(screen.queryAllByRole('button')).toEqual([]);
+    expect(screen.queryAllByRole('link')).toEqual([]);
   });
 
   it('has the action "Jahresbericht öffnen" when the report has the values (ST-2)', () => {
@@ -511,14 +500,8 @@ describe('App "Haushaltsbuch": pages that a later spec builds (ST-1, CR-10)', ()
     expect(links[0].className).toMatch(/euiButton/);
   });
 
-  it('keeps the page when the hash has a query', () => {
-    renderApp('#einstellungen/allgemein?jahr=2026');
-    expect(screen.getByRole('heading', { name: 'Allgemein ist noch nicht verfügbar', level: 2 })).toBeInTheDocument();
-    expect(currentLinks()).toEqual(['Allgemein']);
-  });
-
   it('follows the rules of the language standard in each text (CR-3, L-9, L-11, L-22, V-1)', () => {
-    for (const [hash, page] of Object.entries(plannedPages)) {
+    for (const [hash, page] of [...Object.entries(plannedPages), ['test entry', TEST_PLANNED] as const]) {
       expect(page.sentences, hash).toHaveLength(2);
       for (const sentence of page.sentences) {
         const text = sentenceText(sentence);
@@ -540,13 +523,6 @@ describe('App "Haushaltsbuch": pages that a later spec builds (ST-1, CR-10)', ()
       expect(page.sentences[1].join(''), hash).toMatch(/^Bis dahin /);
     }
   });
-
-  it('names only slash commands that the plugin has', () => {
-    const commands = Object.values(plannedPages).flatMap((page) =>
-      page.sentences.flatMap((sentence) => sentence.flatMap((part) => (typeof part === 'string' ? [] : [part.command]))),
-    );
-    expect(commands.sort()).toEqual(['/beancount:location']);
-  });
 });
 
 describe('App "Haushaltsbuch": user menu (spec #131, Q6)', () => {
@@ -555,7 +531,8 @@ describe('App "Haushaltsbuch": user menu (spec #131, Q6)', () => {
     const user = userEvent.setup();
     await user.click(within(banner()).getByRole('button', { name: 'Benutzermenü öffnen' }));
     const popover = await screen.findByRole('dialog', { name: 'Benutzermenü' });
-    expect(within(popover).getByText('Benutzer')).toBeInTheDocument();
+    // The name of the user of the demo book (spec #136, R3).
+    expect(await within(popover).findByText('Alex')).toBeInTheDocument();
     const settings = within(popover).getByRole('menuitem', { name: 'Einstellungen öffnen' });
     expect(settings).toHaveAttribute('href', '#einstellungen/allgemein');
     await user.click(settings);
@@ -563,6 +540,6 @@ describe('App "Haushaltsbuch": user menu (spec #131, Q6)', () => {
     // jsdom does not follow the link of a click. The test goes to the address of the link.
     goTo(settings.getAttribute('href')!);
     expect(currentLinks()).toEqual(['Allgemein']);
-    expect(screen.getByRole('heading', { name: 'Allgemein ist noch nicht verfügbar' })).toBeInTheDocument();
+    expect(screen.getByRole('heading', { name: 'Allgemein', level: 1 })).toBeInTheDocument();
   });
 });

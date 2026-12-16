@@ -65,6 +65,17 @@ as `actualbudget.org/docs`. Read 2026-12-07, REF-A7 read 2026-12-09.
   Reports select whole months by default, with presets such as "Last 6 months" and "Year to
   date". The experimental budget analysis report compares budgeted and spent over a start month
   and an end month. An account has no kind: only on-budget or off-budget.
+- **REF-A10 Settings, rules list, schedules list** (`github.com/actualbudget/actual`, branch
+  `master`: `packages/docs/docs/settings/index.md`, `packages/docs/docs/schedules.md`,
+  `packages/desktop-client/src/components/settings/`, `.../rules/`, `.../schedules/`,
+  `packages/loot-core/src/shared/schedules.ts`, read 2026-12-13; the repository
+  `actualbudget/docs` is old). Settings: editable groups, a read-only block "About", and the
+  read-only "Budget ID" under "Advanced". The sidebar shows Schedules; Rules are in the Settings
+  navigation by default. Rules list: columns "Stage" and "Rule" (conditions, an arrow icon,
+  actions), the text "Rules are always run in the order that you see them.", an automatic order.
+  Schedules list: Name, Payee, Account, Next date, Status, Amount, Recurring. 6 statuses:
+  `completed`, `paid`, `due` (today), `upcoming` (inside the upcoming length, default 7 days),
+  `missed`, `scheduled`.
 - **REF-A11 Accounts** (`actualbudget.org/docs/tour/user-interface/`, `/docs/accounts/`,
   `/docs/tour/accounts/`, read 2026-12-13). The sidebar lists the accounts with their balances
   under "On budget", "Off budget" and "Closed Accounts". The account page has the balance under
@@ -135,8 +146,10 @@ Read 2026-12-07.
   assigned amounts with the spending over many months. Each account has a type: cash (checking,
   savings, cash), credit (credit card, line of credit), loans (mortgage, auto loan, student loan
   and more) and tracking (asset, liability). No type for a pension account.
-
-- **REF-Y8 Accounts and register** (`support.ynab.com/en_us/account-types-an-overview-BkmGM0qCq`,
+- **REF-Y12 Plan settings** (`support.ynab.com/en_us/how-to-adjust-your-plan-settings-SyFt35cAq`,
+  read 2026-12-13). Plan name, currency, number format, currency placement and date format. All
+  fields are editable.
+- **REF-Y13 Accounts and register** (`support.ynab.com/en_us/account-types-an-overview-BkmGM0qCq`,
   `support.ynab.com/en_us/searching-transactions-a-guide-r1gxyQryj`, read 2026-12-13 through the
   summaries of a search). Sidebar groups Cash, Credit, Loans, Tracking and Closed, each
   collapsible. The register has a search field and an option for a running balance.
@@ -156,6 +169,29 @@ Source: `codeberg.org/firefly-iii/data-generator`, read through a mirror on 2026
   year). The product does not prorate an amount to a different period. An account has a type
   (asset, loan, debt, mortgage and more) and an asset account has a role (default, shared,
   savings, credit card, cash wallet).
+- **REF-F3 Navigation, rules, subscriptions** (`github.com/firefly-iii/firefly-iii`, branch
+  `main`, `resources/views/`; `github.com/firefly-iii/docs`; read 2026-12-13;
+  `docs.firefly-iii.org` gave HTTP 403). The sidebar has "Automation" with Rules and Recurring
+  transactions, outside the preferences. Rules: groups, a manual order with a drag handle,
+  columns name, triggers, actions, "See matching transactions". Subscriptions: Name, Amount,
+  "Paid this period", "Next expected match" or "Not expected this period", Repeats; no status
+  badge. A recurring transaction creates transactions; a subscription only expects them.
+
+## Fava
+
+Source: `github.com/beancount/fava`, branch `main`, read 2026-12-13.
+
+- **REF-FV1 Options page** (`frontend/src/reports/options/`, `src/fava/help/options.md`). Two
+  read-only tables with the columns "Key" and "Value": the Fava options and the Beancount
+  options. The only control is the color scheme. The user changes an option in the ledger file.
+
+## Beancount tools for schedules
+
+- **REF-B1 beanahead and the forecast plugin** (`github.com/maread99/beanahead`, `README.md`;
+  `beancount/plugins/forecast.py` on branch `v2` of `github.com/beancount/beancount`; read
+  2026-12-13). beanahead: definitions as transactions in `rx_def.beancount` with the metadata
+  `freq`, `roll` and `final`; generated transactions in `rx.beancount`. The forecast plugin: the
+  flag `#` and a tag in the narration, "[MONTHLY UNTIL 2019-12-31]".
 
 ## GnuCash
 
@@ -230,6 +266,13 @@ The run folder is not on `main`.
   has performed". A push flyout has no focus trap and does not close on Escape. A flyout takes
   `resizable` with `minWidth` and `maxWidth`. Icons: `sparkles`, `return`, `send`; `returnKey`
   does not exist. Color tokens: `textAssistance`, `backgroundBaseAssistance`.
+- **REF-E11 Facts of one object** (docs source `github.com/elastic/eui`, `packages/website/docs/`,
+  commit `9524f197`, read 2026-12-13: `components/display/description-list`,
+  `components/forms/layouts/described-groups`, `utilities/copy`, `utilities/text-truncation`).
+  `EuiDescriptionList` with `type="responsiveColumn"` and `columnWidths` shows keys and values.
+  `EuiDescribedFormGroup` has a title, a description of 3 sentences at maximum and the fields; no
+  panels inside panels. `EuiCopy` takes `textToCopy` and a render prop. `EuiTextTruncate` cuts a
+  long text in the middle and gives the full text to a tooltip and a screen reader.
 - **REF-E13 Timeline, flyout sizes, tree view** (`eui.elastic.co/docs/components/display/timeline/`,
   `/docs/components/containers/flyout/`, `/docs/components/navigation/tree-view/`, read
   2026-12-13). `EuiTimeline` has no pagination and no virtualisation. Its page points to
@@ -243,17 +286,17 @@ The run folder is not on `main`.
 Source: `github.com/beancount/fava` at commit `9370388` and
 `beancount.github.io/docs/beancount_language_syntax/`, read 2026-12-13.
 
-- **REF-B1 Journal** (`frontend/src/reports/journal/`, `src/fava/templates/_journal_table.html`).
+- **REF-B2 Journal** (`frontend/src/reports/journal/`, `src/fava/templates/_journal_table.html`).
   One row for each entry, newest first. The journal does not show `commodity`, `event` and
   `price`. A toggle button for each type; `open`, `close`, `pad`, postings and metadata are
   hidden at first. The server sends pages of 1000 entries.
-- **REF-B2 Events** (`frontend/src/reports/events/`). One scatter plot, then one table for each
+- **REF-B3 Events** (`frontend/src/reports/events/`). One scatter plot, then one table for each
   event type with the columns date and description. Beancount: `event` tracks the value of a
   variable over time, with one value per type and day.
-- **REF-B3 Account page** (`frontend/src/reports/accounts/AccountReport.svelte`). The journal of
+- **REF-B4 Account page** (`frontend/src/reports/accounts/AccountReport.svelte`). The journal of
   the account with the columns "Change" and "Balance", sub-accounts included. Two more views with
   changes and balances per interval.
-- **REF-B4 Tree table** (`frontend/src/tree-table/`, `src/fava/help/options.md`). A toggle for
+- **REF-B5 Tree table** (`frontend/src/tree-table/`, `src/fava/help/options.md`). A toggle for
   each parent. A collapsed node shows the sum with its children, an open node its own balance.
   One column for each operating currency and one column "Other". Closed accounts are hidden by
   default; an account with a balance always shows. A switch "At Cost", "At Market Value",

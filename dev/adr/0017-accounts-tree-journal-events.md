@@ -64,7 +64,7 @@ the balance at `today` and the units.
 - **`EuiTimeline` for the entries** (variant B, the request): not selected. No pagination, no
   search, no filters.
 - **The 5 Beancount types as groups**, or only assets and liabilities: not selected. Two products
-  group the accounts by their use (REF-A11, REF-Y8).
+  group the accounts by their use (REF-A11, REF-Y13).
 - **One neutral color for each token** (HS-7): not selected. The developer keeps the colors.
 - **New read tools of the MCP server for the accounts:** not selected. Spec #132 owns the account
   data.
@@ -94,4 +94,7 @@ the balance at `today` and the units.
 - Prototype and run folder: branch `proto/2026-12-13-accounts`, folder
   `dev/design/runs/2026-12-13-accounts/` (`plan.md`, `research.md`, `review.md`, `screenshots/`).
   Prototype code: `plugin/ui/src/proto/`.
-- References: REF-B1 to REF-B4, REF-A11, REF-Y8, REF-E13.
+- References: REF-B2 to REF-B5, REF-A11, REF-Y13, REF-E13.
+- Note of 2026-12-16: the merge of `main` renumbered the items of this spec. The pattern
+  "Timeline of events" is PT-18 (PT-15 is "Facts of one object" of spec #136). The references
+  REF-B1 to REF-B4 of this spec are REF-B2 to REF-B5, REF-Y8 "Accounts and register" is REF-Y13.

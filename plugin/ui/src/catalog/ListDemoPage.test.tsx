@@ -62,10 +62,12 @@ describe('Catalog page #regeln', () => {
     openCatalog('#regeln');
     fireEvent.click(screen.getByRole('button', { name: 'Ohne Daten' }));
     expect(screen.getByRole('heading', { name: 'Noch keine Regeln' })).toBeInTheDocument();
+    // A fully empty page has no page header (PG-1, ST-3): the action of the empty state is the
+    // one primary button of the page.
     const create = screen.getAllByRole('button', { name: 'Regel anlegen' });
-    expect(create).toHaveLength(2);
-    expect(create.filter((button) => /fill/.test(button.className))).toHaveLength(1);
-    fireEvent.click(create[create.length - 1]);
+    expect(create).toHaveLength(1);
+    expect(create[0].className).toMatch(/fill/);
+    fireEvent.click(create[0]);
     expect(await screen.findByText('Regel angelegt')).toBeInTheDocument();
     expect(screen.getByText('1 von 1 Regel')).toBeInTheDocument();
   });

@@ -1,5 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { act, cleanup, fireEvent, screen, waitFor, within } from '@testing-library/react';
+import { demoRules } from '../data/demoSource';
 import { FakeSource, ruleList, setTabVisible } from '../test/fakeSource';
 import { renderWithEui } from '../test/renderWithEui';
 import { stubChartSize } from '../test/chartSize';
@@ -36,7 +37,12 @@ const patterns = () =>
   screen
     .getAllByRole('row')
     .slice(1)
-    .map((row) => within(row).getAllByRole('cell')[0].textContent?.replace(/^Muster|[↦↵]/g, ''));
+    .map((row) => within(row).getAllByRole('cell')[1].textContent?.replace(/^Muster|[↦↵]/g, ''));
+const places = () =>
+  screen
+    .getAllByRole('row')
+    .slice(1)
+    .map((row) => within(row).getAllByRole('cell')[0].textContent?.replace(/^Reihenfolge|[↦↵]/g, ''));
 const search = () => screen.getByRole('searchbox', { name: 'Regeln durchsuchen' });
 
 beforeEach(() => {
@@ -68,6 +74,33 @@ describe('page "Regeln" with the rules of the book (spec #71)', () => {
     expect(await screen.findByText('Die Kategorie gibt es im Buch nicht. Ändere die Regel im Chat.')).toBeInTheDocument();
     // A skipped rule is a row, not a callout (review R6).
     expect(screen.queryByText(/Regel hat einen Fehler/)).not.toBeInTheDocument();
+  });
+
+  it('opens in the order of the book; the skipped rules stand at the end in each direction (spec #136 R4, F1)', async () => {
+    const source = new FakeSource();
+    source.rulesAnswer = demoRules();
+    renderApp(source);
+    expect(await screen.findByText('1–13 von 13 Regeln')).toBeInTheDocument();
+    const ordered = ['1', '2', '3', '4', '5', '6', '7', '8', '9', '10', '11'];
+    expect(places()).toEqual([...ordered, '', '']);
+    expect(patterns().slice(0, 2)).toEqual(['ONLINEKAUF.*BUCHHANDLUNG', 'ONLINEKAUF.*KINO']);
+    expect(patterns().slice(11)).toEqual(['PARKGARAGE', 'FITNESS(']);
+    // The second click on the sorted column sorts in the other direction.
+    fireEvent.click(screen.getByRole('button', { name: /Reihenfolge/ }));
+    await waitFor(() => expect(places()).toEqual([...ordered.reverse(), '', '']));
+    // The help text of the column (H-4).
+    fireEvent.mouseOver(screen.getByRole('button', { name: /Reihenfolge/ }));
+    expect(await screen.findByText(/Die erste Regel, die passt, gilt\./)).toBeInTheDocument();
+  });
+
+  it('finds a rule with the search muster:supermarkt', async () => {
+    const source = new FakeSource();
+    source.rulesAnswer = demoRules();
+    renderApp(source);
+    await screen.findByText('1–13 von 13 Regeln');
+    fireEvent.change(search(), { target: { value: 'muster:supermarkt' } });
+    await waitFor(() => expect(patterns()).toEqual(['SUPERMARKT|BÄCKEREI']));
+    expect(places()).toEqual(['6']);
   });
 
   it('shows the short name of the account and the full account in a tooltip (F-12)', async () => {
@@ -144,8 +177,10 @@ describe('page "Regeln" with the rules of the book (spec #71)', () => {
     const source = new FakeSource();
     renderApp(source);
     await screen.findByText('1–2 von 2 Regeln');
-    // Sort by "Muster", Z first: the list opens with A first.
-    fireEvent.click(screen.getByRole('button', { name: /Muster/ }));
+    // Sort by "Muster", Z first: the first click sorts A first, the second Z first.
+    fireEvent.click(within(screen.getByRole('main')).getByRole('button', { name: /Muster/ }));
+    await waitFor(() => expect(patterns()).toEqual(['BILLA', 'HOFER']));
+    fireEvent.click(within(screen.getByRole('main')).getByRole('button', { name: /Muster/ }));
     await waitFor(() => expect(patterns()).toEqual(['HOFER', 'BILLA']));
     fireEvent.change(search(), { target: { value: 'bi' } });
     await waitFor(() => expect(patterns()).toEqual(['BILLA']));
@@ -233,7 +268,7 @@ describe('page "Regeln" with the rules of the book (spec #71)', () => {
     expect(source.calls.rules).toBe(0);
   });
 
-  it('shows the empty state "Noch keine Regeln" in the center of the page, without a button (ST-1 to ST-3)', async () => {
+  it('shows only the empty state "Noch keine Regeln" in the center of the page, without the page header and without a button (ST-1 to ST-3, spec #136 R9)', async () => {
     const source = new FakeSource();
     source.rulesAnswer = ruleList([]);
     renderApp(source);
@@ -241,8 +276,9 @@ describe('page "Regeln" with the rules of the book (spec #71)', () => {
     const prompt = title.closest('.euiEmptyPrompt') as HTMLElement;
     expect(within(prompt).getByText('Lege eine Regel im Chat an, zum Beispiel: „Buche Supermarkt immer auf Lebensmittel.“')).toBeInTheDocument();
     expect(within(prompt).queryByRole('button')).toBeNull();
-    // The body does not repeat the description of the page header.
-    expect(screen.getAllByText(/Regeln ordnen neue Buchungen/)).toHaveLength(1);
+    // A fully empty page has no page header (PG-1, ST-3).
+    expect(pageHeader()).toBeNull();
+    expect(screen.queryByText(/Regeln ordnen neue Buchungen/)).toBeNull();
     // The section of the page centers its content vertically and horizontally.
     expect(prompt.closest('section')?.className).toMatch(/euiPageSection-grow.*center/);
   });
