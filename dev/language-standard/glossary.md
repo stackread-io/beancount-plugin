@@ -12,7 +12,8 @@ This module gives the German term for each target group.
   [table of target groups](../language-standard.md#target-groups).
 - When UI text names a thing of this glossary, use the term in the column of that target group.
 - Use the same term in all UI text for one target group (V-11).
-- Write the terms in German (Austria), in sentence case (CR-1, L-1).
+- Write the terms in German (Austria), in sentence case (CR-1, L-1). The term "Forecast" is the
+  one exception ([L-1](text.md#language-and-spelling)).
 
 "Plan for a period" and "Way to a goal" are two things. For "Private" and "Projektmanager", the
 first is "Budget" and the second is "Plan". Do not use "Plan" for the amounts of a period in
@@ -38,12 +39,18 @@ Its heading is the German name of the target group.
 | Actual amount of `Income` in a period | Eingenommen | Ist-Einnahmen | Ist-Erlöse |
 | Projected amount at the end of the month | Erwartet bis Monatsende | Hochrechnung Monat | Hochrechnung Monat |
 | Projected amount at the end of the year | Erwartet bis Jahresende | Hochrechnung Jahr | Hochrechnung Jahr |
-| Forecast of a balance | Prognose | Prognose | Prognose |
+| Forecast of a balance or of the amounts of a period | Forecast | Forecast | Forecast |
+| Amount of a category in a period: booked up to the last booked day plus the plan for the remaining months of the period | Forecast | Forecast | Forecast |
 | Actual amount minus the budget | Unterschied zum Budget | Abweichung | Plan-Abweichung |
+| Budget of `Expenses` minus the actual amount: the remaining amount (no "+", F-4) | Übrig | Restbudget | Plan-Rest |
+| Category that has booked amounts and no budget entries in the period | Ohne Budget | Ohne Budget | Ohne Plan |
 | Balance of the booked transactions | Gebucht | Gebucht | Gebucht |
 | Note on a transaction or a difference (`narration`, metadata) | Notiz | Kommentar | Anmerkung |
 | Kinds of a rule: the rule matches the IBAN, the payee or the note (`narration`) | IBAN, Empfänger, Notiz | IBAN, Lieferant, Kommentar | IBAN, Lieferant, Anmerkung |
 | Way to a goal: steps and amounts over more than one period | Plan | Plan | Zielplan |
+| Way to a goal that is not approved yet. It is in the working state, not in the book | Entwurf | Entwurf | Entwurf |
+| Message of the end user on a draft that Claude has not answered yet (a task for Claude) | Aufgabe | Aufgabe | Aufgabe |
+| Approval of a draft: the way to a goal becomes the budget of the book | Freigabe | Freigabe | Freigabe |
 | List of all transactions in the order of their dates | Journal | Journal | Journal |
 | List of all accounts of the book (`open`) | Kontenplan | Kontenplan | Kontenplan |
 | Dated events of the book that are not transactions (`event`) | Ereignisse | Ereignisse | Ereignisse |

@@ -37,12 +37,12 @@ const pressed = (legend: string) =>
 const rows = () => screen.getAllByRole('row').slice(1);
 const cellsOf = (row: HTMLElement) => within(row).getAllByRole('cell').map((cell) => cell.textContent?.replace(/[↦↵]/g, ''));
 
-describe('tab "Prognose": hash, horizon and chart', () => {
+describe('tab "Forecast": hash, horizon and chart', () => {
   it('selects the horizon and the view of the hash, and names the period in the chart title (PG-3, D-7)', async () => {
     await renderReport('prognose/zahlungen/6');
-    expect(screen.getByRole('tab', { name: 'Prognose' })).toHaveAttribute('aria-selected', 'true');
-    expect(pressed('Zeitraum der Prognose')).toEqual([`Nächste 6${NBSP}Monate`]);
-    expect(pressed('Ansicht der Prognose')).toEqual(['Kommende Zahlungen']);
+    expect(screen.getByRole('tab', { name: 'Forecast' })).toHaveAttribute('aria-selected', 'true');
+    expect(pressed('Zeitraum des Forecasts')).toEqual([`Nächste 6${NBSP}Monate`]);
+    expect(pressed('Ansicht des Forecasts')).toEqual(['Kommende Zahlungen']);
     expect(
       screen.getByRole('heading', {
         level: 2,
@@ -54,12 +54,12 @@ describe('tab "Prognose": hash, horizon and chart', () => {
 
   it('offers the ranges of a forecast with a no-break space and the two views (FL-8, F-7)', async () => {
     await renderReport('prognose');
-    expect(within(group('Zeitraum der Prognose')).getAllByRole('button').map((button) => button.textContent)).toEqual([
+    expect(within(group('Zeitraum des Forecasts')).getAllByRole('button').map((button) => button.textContent)).toEqual([
       `Nächste 3${NBSP}Monate`,
       `Nächste 6${NBSP}Monate`,
       `Nächste 12${NBSP}Monate`,
     ]);
-    expect(within(group('Ansicht der Prognose')).getAllByRole('button').map((button) => button.textContent)).toEqual([
+    expect(within(group('Ansicht des Forecasts')).getAllByRole('button').map((button) => button.textContent)).toEqual([
       'Kommende Zahlungen',
       'Variable Ausgaben laut Budget',
     ]);
@@ -67,17 +67,17 @@ describe('tab "Prognose": hash, horizon and chart', () => {
 
   it('follows another hash: 3 months and the variable budget', async () => {
     await renderReport('prognose/variabel/3');
-    expect(pressed('Zeitraum der Prognose')).toEqual([`Nächste 3${NBSP}Monate`]);
-    expect(pressed('Ansicht der Prognose')).toEqual(['Variable Ausgaben laut Budget']);
+    expect(pressed('Zeitraum des Forecasts')).toEqual([`Nächste 3${NBSP}Monate`]);
+    expect(pressed('Ansicht des Forecasts')).toEqual(['Variable Ausgaben laut Budget']);
     expect(screen.getByRole('heading', { level: 2 })).toHaveTextContent('Jänner 2026–März 2027');
   });
 
   it('writes a new horizon and a new view into the hash', async () => {
     const onNavigate = vi.fn();
     await renderReport('prognose/variabel/6', demoHousehold(), onNavigate);
-    await userEvent.click(within(group('Zeitraum der Prognose')).getByRole('button', { name: `Nächste 3${NBSP}Monate` }));
+    await userEvent.click(within(group('Zeitraum des Forecasts')).getByRole('button', { name: `Nächste 3${NBSP}Monate` }));
     expect(onNavigate).toHaveBeenLastCalledWith('#bericht/prognose/variabel/3');
-    await userEvent.click(within(group('Ansicht der Prognose')).getByRole('button', { name: 'Kommende Zahlungen' }));
+    await userEvent.click(within(group('Ansicht des Forecasts')).getByRole('button', { name: 'Kommende Zahlungen' }));
     expect(onNavigate).toHaveBeenLastCalledWith('#bericht/prognose/zahlungen/6');
   });
 
@@ -108,7 +108,7 @@ describe('tab "Prognose": hash, horizon and chart', () => {
   });
 });
 
-describe('tab "Prognose": lists', () => {
+describe('tab "Forecast": lists', () => {
   it('shows the upcoming payments by date, the soonest first, with the count (PG-9, TB-2)', async () => {
     await renderReport('prognose/zahlungen/6');
     expect(screen.getAllByRole('columnheader').map((header) => header.textContent?.replace(/[↦↵]/g, ''))).toEqual([
@@ -162,13 +162,13 @@ describe('tab "Prognose": lists', () => {
     expect(screen.getByText('1–25 von 121 Zahlungen')).toBeInTheDocument();
   });
 
-  it('shows the variable budget of each month in whole euros, with the help of "In der Prognose"', async () => {
+  it('shows the variable budget of each month in whole euros, with the help of "Im Forecast"', async () => {
     await renderReport('prognose/variabel/6');
     expect(screen.getAllByRole('columnheader').map((header) => header.textContent?.replace(/[↦↵]/g, ''))).toEqual([
       'Monat',
       'Budget',
       'Schon ausgegeben',
-      'In der Prognose',
+      'Im Forecast',
     ]);
     expect(screen.getByText('1–7 von 7 Monaten')).toBeInTheDocument();
     expect(cellsOf(rows()[0])).toEqual(['Dezember 2026', `1.520${NBSP}€`, `252${NBSP}€`, `1.268${NBSP}€`]);
@@ -177,7 +177,7 @@ describe('tab "Prognose": lists', () => {
     await userEvent.hover(screen.getByRole('button', { name: 'Erklärung' }));
     expect(
       await screen.findByText(
-        'In der Prognose: das Budget minus die schon gebuchten Ausgaben des Monats. Die Prognose verteilt den Betrag gleichmäßig auf die restlichen Tage.',
+        'Im Forecast: das Budget minus die schon gebuchten Ausgaben des Monats. Der Forecast verteilt den Betrag gleichmäßig auf die restlichen Tage.',
       ),
     ).toBeInTheDocument();
   });
@@ -188,8 +188,8 @@ describe('tab "Prognose": lists', () => {
     expect(screen.getByText('In den nächsten 3 Monaten ist keine Zahlung geplant.').textContent).toBe(
       `In den nächsten 3${NBSP}Monaten ist keine Zahlung geplant.`,
     );
-    expect(group('Zeitraum der Prognose')).toBeInTheDocument();
-    expect(group('Ansicht der Prognose')).toBeInTheDocument();
+    expect(group('Zeitraum des Forecasts')).toBeInTheDocument();
+    expect(group('Ansicht des Forecasts')).toBeInTheDocument();
   });
 
   it('shows the empty state "Keine Zahlungen gefunden" with "Filter zurücksetzen" (ST-2, FL-9)', async () => {
@@ -204,10 +204,10 @@ describe('tab "Prognose": lists', () => {
     await renderReport('prognose/zahlungen/6', { ...demoHousehold(), today: '2027-02-01' });
     expect(screen.getByRole('heading', { level: 2, name: /Jänner–Dezember 2026: gebucht$/ })).toBeInTheDocument();
     // PG-17, PG-20: the first heading in the tab is h2, at 16 px in the panel of the tabs.
-    expect(titleSize(screen.getByRole('heading', { name: 'Keine Prognose für 2026', level: 2 }))).toBe('xs');
+    expect(titleSize(screen.getByRole('heading', { name: 'Kein Forecast für 2026', level: 2 }))).toBe('xs');
     expectNoSkippedLevel();
-    expect(screen.getByText('Die Prognose gibt es nur für das laufende Jahr.')).toBeInTheDocument();
-    expect(screen.queryByRole('group', { name: 'Zeitraum der Prognose' })).not.toBeInTheDocument();
+    expect(screen.getByText('Den Forecast gibt es nur für das laufende Jahr.')).toBeInTheDocument();
+    expect(screen.queryByRole('group', { name: 'Zeitraum des Forecasts' })).not.toBeInTheDocument();
     expect(screen.queryByText('Heute')).not.toBeInTheDocument();
   });
 });
@@ -235,7 +235,7 @@ describe('warning callout for a low balance (E-20, B-3)', () => {
     expect(title.compareDocumentPosition(chartTitle) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
   });
 
-  it('uses the horizon of the hash on the tab "Prognose"', async () => {
+  it('uses the horizon of the hash on the tab "Forecast"', async () => {
     await renderReport('prognose/variabel/12');
     expect(screen.getByRole('link', { name: 'Kommende Zahlungen ansehen' })).toHaveAttribute(
       'href',
@@ -252,7 +252,7 @@ describe('warning callout for a low balance (E-20, B-3)', () => {
     },
   );
 
-  it('keeps the last horizon of the tab "Prognose" on the other tabs', async () => {
+  it('keeps the last horizon of the tab "Forecast" on the other tabs', async () => {
     const data: ReportData = { books: [demoHousehold()], isDemo: true };
     const page = (subPath: string) => (
       <EuiProvider colorMode="light">
@@ -264,6 +264,6 @@ describe('warning callout for a low balance (E-20, B-3)', () => {
     rerender(page('ausgaben'));
     await waitFor(() => expect(screen.getByRole('tab', { name: 'Ausgaben' })).toHaveAttribute('aria-selected', 'true'));
     expect(screen.getByRole('link', { name: 'Kommende Zahlungen ansehen' })).toHaveAttribute('href', '#bericht/prognose/zahlungen/3');
-    expect(screen.getByRole('tab', { name: 'Prognose' })).toHaveAttribute('href', '#bericht/prognose/variabel/3');
+    expect(screen.getByRole('tab', { name: 'Forecast' })).toHaveAttribute('href', '#bericht/prognose/variabel/3');
   });
 });

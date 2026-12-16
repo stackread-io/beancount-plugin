@@ -1,6 +1,7 @@
 // Columns of ListTable by column type (PT-10).
 // EUI pages (read December 2026, CR-15, IM-1): components/tables/basic/,
-// components/tables/layout-guidelines/, components/display/health/, components/display/badge/,
+// components/tables/layout-guidelines/, getting-started/theming/utilities/typography/
+// (eui-textNumber, eui-textNoWrap), components/display/health/, components/display/badge/,
 // components/display/tooltip/ (EuiToolTip around an element that the keyboard reaches; a screen
 // reader reads the content as the description of the element).
 // Rules: PG-4 (numbers and amounts right, text left), PG-5 (no wrap of amounts, numbers, dates),
@@ -10,7 +11,8 @@
 // and a text), HS-3 (a warning status tells where the user repairs the object: `tooltip`), F-5
 // (whole euros for the sum of a category in a period), F-9 and F-10 (month with its year), PG-5
 // and H-4 (help of a column: a question-mark icon with a tooltip), F-12 (a text cell with a
-// tooltip: the short name of an account in the cell, the full account in the tooltip).
+// tooltip: the short name of an account in the cell, the full account in the tooltip), E-20 and
+// CR-4 (a status badge can have an icon before its text: `StatusValue.icon`).
 import {
   EuiBadge,
   EuiFlexGroup,
@@ -25,9 +27,8 @@ import { ChangeIndicator } from '../trend/ChangeIndicator';
 import { Sparkline } from '../trend/Sparkline';
 import type { ColumnType, ListColumn, Severity, StatusConfig } from './types';
 
-// Digits of equal width, so that the decimal places line up (PG-7).
-// An inline style, because a component imports only React and EUI (spec #41, Q2).
-const tabularNums = { fontVariantNumeric: 'tabular-nums', whiteSpace: 'nowrap' } as const;
+// Digits of equal width, so that the decimal places line up (PG-7), and no wrap (PG-5): the EUI
+// utility classes eui-textNumber and eui-textNoWrap on the span of a value (IM-2).
 
 /**
  * The theme tokens of the status dot for HS-0 to HS-5 (HS-9, PG-12). The text tokens of the
@@ -112,15 +113,27 @@ export function StatusCell<T>({
 }) {
   const entry = status.values[String(value)];
   if (!entry) return <>{String(value ?? '')}</>;
-  const mark =
-    status.display === 'badge' ? (
-      <EuiBadge color={SEVERITY_BADGE_COLOR[entry.severity]}>{entry.label}</EuiBadge>
-    ) : (
-      <EuiHealth color={colors[SEVERITY_TOKEN[entry.severity]]} textSize="s">
-        {entry.label}
-      </EuiHealth>
-    );
   const tooltip = (item !== undefined ? status.tooltip?.(item) : undefined) ?? entry.tooltip;
+  if (status.display === 'badge') {
+    // IM-1 row "Status badge with an icon": the icon is before the text. With a tooltip, the badge
+    // gets the keyboard focus and is the child of the tooltip (tooltip page, PG-12).
+    const badge = (
+      <EuiBadge
+        color={SEVERITY_BADGE_COLOR[entry.severity]}
+        iconType={entry.icon}
+        iconSide="left"
+        tabIndex={tooltip ? 0 : undefined}
+      >
+        {entry.label}
+      </EuiBadge>
+    );
+    return tooltip ? <EuiToolTip content={tooltip}>{badge}</EuiToolTip> : badge;
+  }
+  const mark = (
+    <EuiHealth color={colors[SEVERITY_TOKEN[entry.severity]]} textSize="s">
+      {entry.label}
+    </EuiHealth>
+  );
   if (!tooltip) return mark;
   // The tooltip needs an element that the keyboard reaches (tooltip page, PG-12).
   return (
@@ -165,22 +178,34 @@ export function toEuiColumn<T extends object>(
           value === null || value === undefined ? (
             ''
           ) : (
-            <span style={tabularNums}>
+            <span className="eui-textNumber eui-textNoWrap">
               {currency ? formatCurrencyAmount(value, currency(item)) : formatAmount(value)}
             </span>
           ),
       };
     }
     case 'wholeAmount':
-      return { ...base, render: (value: number) => <span style={tabularNums}>{formatWholeAmount(value)}</span> };
+      return { ...base, render: (value: number) => <span className="eui-textNumber eui-textNoWrap">{formatWholeAmount(value)}</span> };
     case 'signedAmount':
-      return { ...base, render: (value: number) => <span style={tabularNums}>{formatSignedAmount(value)}</span> };
+      return { ...base, render: (value: number) => <span className="eui-textNumber eui-textNoWrap">{formatSignedAmount(value)}</span> };
     case 'month':
-      return { ...base, render: (value: string) => <span style={tabularNums}>{formatMonth(value)}</span> };
+      return { ...base, render: (value: string) => <span className="eui-textNumber eui-textNoWrap">{formatMonth(value)}</span> };
     case 'number':
-      return { ...base, render: (value: number) => <span style={tabularNums}>{formatCount(value)}</span> };
+      // A number without a value gives an empty cell, for example a rule that the book skips has
+      // no place in the order (spec #136, F1): no "0", no "NaN".
+      return {
+        ...base,
+        render: (value: number | null | undefined) =>
+          value === null || value === undefined ? '' : <span className="eui-textNumber eui-textNoWrap">{formatCount(value)}</span>,
+      };
     case 'date':
-      return { ...base, render: (value: string) => <span style={tabularNums}>{formatDate(value)}</span> };
+      // A date without a value gives an empty cell, for example a single payment that is over has
+      // no next date (spec #136, R10).
+      return {
+        ...base,
+        render: (value: string | null | undefined) =>
+          value === null || value === undefined ? '' : <span className="eui-textNumber eui-textNoWrap">{formatDate(value)}</span>,
+      };
     case 'status':
       return {
         ...base,

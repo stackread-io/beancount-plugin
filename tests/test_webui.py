@@ -16,6 +16,7 @@ import json
 import os
 import subprocess
 import sys
+from datetime import date
 from pathlib import Path
 from urllib.parse import urlsplit
 
@@ -33,11 +34,32 @@ MCP_HEADERS = {"Accept": "application/json, text/event-stream", "Content-Type": 
 # The arguments of the call of each tool of HTTP_TOOLS on the Testbuch. A new tool in
 # HTTP_TOOLS needs an entry here: test_each_http_tool_has_arguments fails without it.
 HTTP_TOOL_ARGUMENTS: dict[str, dict] = {
+    "book_info": {},
     "book_version": {},
     "list_rules": {},
+    "list_schedules": {},
     "list_transactions": {},
     "report_book": {},
+    "list_plan_drafts": {},
+    "get_plan_draft": {"draft_id": "<the id of the draft that the test makes>"},
+    "active_plan": {},
+    "working_state_version": {},
+    "list_claude_tasks": {},
+    "request_claude_task": {"kind": "plan", "text": "Ich will in 2 Jahren schuldenfrei sein."},
+    "usual_month": {},
+    "list_debts": {},
+    "account_balances": {},
+    # Only the preview: the call without a preview_id writes nothing.
+    "approve_plan": {"draft_id": "<the id of a draft with a proposal>"},
+    "revert": {"commit": "<the commit of an approval that the test makes>"},
+    "delete_plan_draft": {"draft_id": "<the id of the draft that the test makes>"},
 }
+# The tools of HTTP_TOOLS that write. Each other tool of the list reads only.
+HTTP_WRITE_TOOLS = {"request_claude_task", "approve_plan", "revert", "delete_plan_draft"}
+# The write tools that change or delete data. The page asks the end user before each one: the
+# page of a draft is the preview of the approval, a dialog confirms the delete of a draft, and the
+# undo of an approval is the action of the end user (CR-11, FL-1, FL-6; ticket #192).
+HTTP_DESTRUCTIVE_TOOLS = {"approve_plan", "revert", "delete_plan_draft"}
 
 
 @pytest.fixture
@@ -83,10 +105,19 @@ def serve(tools, page: Path, scenario, clock=None):
 
 
 async def session_cookie(ui: webui.WebUi, client: httpx.AsyncClient) -> dict[str, str]:
-    """Open a URL with a token and give the cookie header for the next requests."""
+    """Open a URL with a token and give the headers of the page for the next requests.
+
+    The headers are the session cookie and the XSRF value, as the script of the page sends them.
+    """
     response = await client.get(ui.new_url())
     assert response.status_code == 303
-    return {"Cookie": f"{ui.cookie_name}={response.cookies[ui.cookie_name]}"}
+    return {"Cookie": f"{ui.cookie_name}={response.cookies[ui.cookie_name]}",
+            webui.XSRF_HEADER: response.cookies[ui.xsrf_cookie_name]}
+
+
+def browser_headers(browser: httpx.Client, port: int) -> dict[str, str]:
+    """The headers of a tool call of the page, for a client that keeps the cookies."""
+    return {**MCP_HEADERS, webui.XSRF_HEADER: browser.cookies[f"beancount_ui_xsrf_{port}"]}
 
 
 # ------------------------------------------------------- token and session cookie ---
@@ -249,12 +280,46 @@ def test_each_http_tool_has_arguments(server):
         "Add the arguments of each tool of HTTP_TOOLS to HTTP_TOOL_ARGUMENTS.")
 
 
+def next_month(today: date) -> str:
+    return f"{today.year + 1}-01" if today.month == 12 else f"{today.year}-{today.month + 1:02d}"
+
+
+def proposal_draft(server) -> str:
+    """A draft with a proposal on the Testbuch: the smallest expense of a usual month, next month."""
+    usual = server.usual_month()
+    category = min((c for c in usual.categories if c.kind == "expense"), key=lambda c: c.amount)
+    month = next_month(date.today())
+    server.save_plan_proposal({
+        "goal_kind": "sparen", "goal_text": "Ich will weniger ausgeben.",
+        "first_month": month, "goal_month": month, "reachable": True,
+        "amounts": {category.account: {month: str(category.amount)}},
+    }, "Der Vorschlag.", name="Weniger ausgeben")
+    (draft,) = server.list_plan_drafts().drafts
+    return draft.id
+
+
+def approved_plan(server) -> str:
+    """Approve a draft with the tools of the chat. Gives the commit of the approval."""
+    draft_id = proposal_draft(server)
+    preview = server.approve_plan(draft_id)
+    return server.approve_plan(draft_id, preview.preview_id).commit
+
+
 @pytest.mark.parametrize("name", sorted(HTTP_TOOL_ARGUMENTS))
 def test_an_http_tool_gives_a_structured_result(server, testbuch, page, name):
+    arguments = dict(HTTP_TOOL_ARGUMENTS[name])
+    if name == "approve_plan":
+        arguments["draft_id"] = proposal_draft(server)
+    elif "draft_id" in arguments:  # the id of a draft is random: the test makes a draft
+        arguments["draft_id"] = server.request_claude_task(
+            "plan", "Ich will in 2 Jahren schuldenfrei sein.").draft_id
+    if "commit" in arguments:
+        arguments["commit"] = approved_plan(server)
+
     async def scenario(ui, client):
         cookie = await session_cookie(ui, client)
         response = await client.post(
-            "/mcp", json=call(name, HTTP_TOOL_ARGUMENTS[name]), headers={**MCP_HEADERS, **cookie})
+            "/mcp", json=call(name, arguments), headers={**MCP_HEADERS, **cookie})
         assert response.status_code == 200
         assert response.headers["content-type"].startswith("application/json")
         return response.json()["result"]
@@ -281,11 +346,151 @@ def test_only_the_tools_of_the_allowlist_are_on_http(server, testbuch, page):
     assert (gitbook.head(testbuch), server.list_rules()) == before
 
 
-def test_each_http_tool_reads_only(server):
-    """The allowlist has only tools that do not change the book (ADR 0011)."""
+def test_each_http_tool_reads_only_or_is_a_known_write_tool(server):
+    """A tool of the allowlist reads only, or it is in HTTP_WRITE_TOOLS (ADR 0011, ADR 0013)."""
     registered = {tool.name: tool for tool in asyncio.run(server.mcp.list_tools())}
-    for tool in server.HTTP_TOOLS:
-        assert registered[tool.__name__].annotations.readOnlyHint, tool.__name__
+    writes = {tool.__name__ for tool in server.HTTP_TOOLS
+              if not registered[tool.__name__].annotations.readOnlyHint}
+    assert writes == HTTP_WRITE_TOOLS == {tool.__name__ for tool in server.HTTP_WRITE_TOOLS}
+    destructive = {name for name in writes if registered[name].annotations.destructiveHint}
+    # A new tool of the page that deletes or overwrites data needs a confirmation in the page.
+    assert destructive == HTTP_DESTRUCTIVE_TOOLS
+
+
+# ------------------------------------------------------------- XSRF and write tools ---
+GOAL = "Ich will in 2 Jahren schuldenfrei sein."
+
+
+def working_state(server) -> tuple:
+    return server.list_plan_drafts().drafts, server.list_claude_tasks().tasks
+
+
+def test_the_redirect_of_a_token_sets_the_xsrf_cookie_for_the_script_of_the_page(page):
+    async def scenario(ui, client):
+        first = await client.get(ui.new_url())
+        cookies = {line.split("=", 1)[0]: line for line in first.headers.get_list("set-cookie")}
+        assert sorted(cookies) == sorted([ui.cookie_name, ui.xsrf_cookie_name])
+        xsrf = cookies[ui.xsrf_cookie_name]
+        assert ui.xsrf_cookie_name == f"beancount_ui_xsrf_{ui.port}"
+        assert "HttpOnly" not in xsrf and "SameSite=strict" in xsrf and "Path=/" in xsrf
+        assert "HttpOnly" in cookies[ui.cookie_name]
+        # The two values are different: the XSRF value does not give the session.
+        assert first.cookies[ui.xsrf_cookie_name] != first.cookies[ui.cookie_name]
+        again = await client.get(ui.new_url())  # a second tab gets the same value
+        assert again.cookies[ui.xsrf_cookie_name] == first.cookies[ui.xsrf_cookie_name]
+    serve([], page, scenario)
+
+
+def test_a_write_without_the_xsrf_value_is_refused_and_stores_no_task(server, testbuch, page):
+    write = call("request_claude_task", {"kind": "plan", "text": GOAL})
+
+    async def scenario(ui, client):
+        headers = {**MCP_HEADERS, **await session_cookie(ui, client)}
+        cookie_only = {k: v for k, v in headers.items() if k != webui.XSRF_HEADER}
+        answers = [
+            await client.post("/mcp", json=write, headers=cookie_only),
+            await client.post("/mcp", json=write, headers={**cookie_only, webui.XSRF_HEADER: ""}),
+            await client.post("/mcp", json=write, headers={**headers, webui.XSRF_HEADER: "wrong"}),
+            # The value of the session cookie is not the XSRF value.
+            await client.post("/mcp", json=write, headers={
+                **headers, webui.XSRF_HEADER: headers["Cookie"].partition("=")[2]}),
+            # A cookie alone is not the header: a foreign site sends the cookies, not the header.
+            await client.post("/mcp", json=write, headers={
+                **cookie_only,
+                "Cookie": f"{headers['Cookie']}; {ui.xsrf_cookie_name}={headers[webui.XSRF_HEADER]}"}),
+        ]
+        for answer in answers:
+            assert answer.status_code == 403
+            assert answer.headers["content-type"].startswith("text/plain")
+            assert "structuredContent" not in answer.text
+        # A read is a POST too: it needs the value. A GET of the page does not.
+        read = await client.post("/mcp", json=call("book_version"), headers=cookie_only)
+        assert read.status_code == 403
+        assert (await client.get("/", headers=cookie_only)).status_code == 200
+    before = working_state(server)
+    serve(server.HTTP_TOOLS, page, scenario)
+    assert working_state(server) == before == ([], [])
+
+
+def test_a_write_with_a_foreign_origin_is_refused_and_stores_no_task(server, testbuch, page):
+    write = call("request_claude_task", {"kind": "plan", "text": GOAL})
+
+    async def scenario(ui, client):
+        headers = {**MCP_HEADERS, **await session_cookie(ui, client)}
+        # The page on a different port of 127.0.0.1 can read the XSRF cookie: browsers share the
+        # cookies of a host between ports. It sends the right value, and its Origin refuses it.
+        for origin in ("http://attacker.example", f"http://127.0.0.1:{ui.port + 1}", "null"):
+            answer = await client.post("/mcp", json=write, headers={**headers, "Origin": origin})
+            assert answer.status_code == 403, origin
+            assert "structuredContent" not in answer.text
+    serve(server.HTTP_TOOLS, page, scenario)
+    assert working_state(server) == ([], [])
+
+
+def test_a_write_of_the_page_stores_a_draft_that_waits_and_its_task(server, testbuch, page):
+    """The first write over HTTP: a goal of the page is a new draft and a task (spec #134)."""
+    async def scenario(ui, client):
+        headers = {**MCP_HEADERS, **await session_cookie(ui, client), "Origin": ui.origin}
+        first = await client.post(
+            "/mcp", json=call("request_claude_task", {"kind": "plan", "text": GOAL}),
+            headers=headers)
+        assert first.status_code == 200
+        task = first.json()["result"]["structuredContent"]
+        answer = await client.post(
+            "/mcp", headers=headers, json=call("request_claude_task", {
+                "kind": "plan", "text": "Nur der Autokredit", "draft_id": task["draft_id"]}))
+        tasks = await client.post("/mcp", json=call("list_claude_tasks"), headers=headers)
+        return task, answer.json()["result"], tasks.json()["result"]["structuredContent"]["tasks"]
+    task, answer, tasks = serve(server.HTTP_TOOLS, page, scenario)
+    assert not answer.get("isError"), answer
+    [draft] = server.list_plan_drafts().drafts
+    assert draft.id == task["draft_id"] and draft.state == "wartet"
+    assert [(m.author, m.text) for m in draft.messages] == [
+        ("du", GOAL), ("du", "Nur der Autokredit")]
+    assert task["state"] == "wartet" and task["text"] == GOAL
+    # The page reads the prompt of the open task of a draft for "Chat öffnen".
+    assert [t["draft_id"] for t in tasks] == [draft.id, draft.id]
+    assert tasks[0]["prompt"] == task["prompt"] and "/beancount:inbox" in task["prompt"]
+
+
+def test_the_page_approves_a_draft_undoes_the_approval_and_deletes_a_draft(server, testbuch, page):
+    """The end of the flow of spec #134 over HTTP (ticket #192)."""
+    draft_id = proposal_draft(server)
+    head = gitbook.head(testbuch)
+
+    async def scenario(ui, client):
+        headers = {**MCP_HEADERS, **await session_cookie(ui, client), "Origin": ui.origin}
+
+        async def tool(name, arguments):
+            answer = await client.post("/mcp", json=call(name, arguments), headers=headers)
+            assert answer.status_code == 200
+            result = answer.json()["result"]
+            assert not result.get("isError"), result
+            return result["structuredContent"]
+
+        preview = await tool("approve_plan", {"draft_id": draft_id})
+        written = await tool("approve_plan", {"draft_id": draft_id, "preview_id": preview["preview_id"]})
+        active = await tool("active_plan", {})
+        drafts = await tool("list_plan_drafts", {})
+        await tool("revert", {"commit": active["plan"]["commit"]})
+        after_undo = await tool("active_plan", {})
+        other = server.request_claude_task("plan", GOAL).draft_id
+        before_delete = gitbook.head(testbuch)
+        await tool("delete_plan_draft", {"draft_id": other})
+        return preview, written, active, drafts, after_undo, before_delete
+
+    preview, written, active, drafts, after_undo, before_delete = serve(
+        server.HTTP_TOOLS, page, scenario)
+    assert preview["written"] is False and written["written"] is True
+    assert active["plan"]["name"] == "Weniger ausgeben"
+    assert active["plan"]["commit"] == written["commit"]
+    assert drafts == {"drafts": []}
+    assert after_undo["plan"] is None
+    # The revert gives back the files of the book before the approval.
+    assert gitbook.is_clean(testbuch) and gitbook.head(testbuch) != head
+    # The delete of a draft changes only the working state: no new commit.
+    assert gitbook.head(testbuch) == before_delete
+    assert server.list_plan_drafts().drafts == []
 
 
 # --------------------------------------------------------------------- book_version ---
@@ -498,17 +703,18 @@ def test_stdio_works_before_and_after_http_and_stdout_has_only_json_rpc(stdio, i
         browser.get(url)
         assert browser.get(origin + "/").status_code == 200
         assert browser.get(origin + "/missing.js").status_code == 404
-        over_http = browser.post(origin + "/mcp", json=call("book_version"), headers=MCP_HEADERS)
+        headers = browser_headers(browser, urlsplit(url).port)
+        over_http = browser.post(origin + "/mcp", json=call("book_version"), headers=headers)
         assert over_http.json()["result"]["structuredContent"] == before
         refused = browser.post(
-            origin + "/mcp", headers=MCP_HEADERS,
+            origin + "/mcp", headers=headers,
             json=call("add_rule", {"kind": "payee", "pattern": "BILLA",
                                    "account": "Expenses:Wareneinkauf"}))
         assert "error" in refused.json() or refused.json()["result"]["isError"]
         # A change over stdio shows in the next call over HTTP.
         stdio.tool("add_rule", {"kind": "payee", "pattern": "Lieferant",
                                 "account": "Expenses:Wareneinkauf"})
-        after_http = browser.post(origin + "/mcp", json=call("book_version"), headers=MCP_HEADERS)
+        after_http = browser.post(origin + "/mcp", json=call("book_version"), headers=headers)
     after = stdio.tool("book_version")["structuredContent"]
     assert after == after_http.json()["result"]["structuredContent"]
     assert after["version"] != before["version"] and after["build"] == before["build"]

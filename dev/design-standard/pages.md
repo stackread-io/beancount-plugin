@@ -137,7 +137,7 @@ table layout, health and badge (eui.elastic.co/docs/components, read December 20
 ### Headings
 
 The scale of headings for EUI 124 with the theme Borealis. Decision:
-[ADR 0016](../adr/0016-heading-scale.md). Core rule: CR-16.
+[ADR 0017](../adr/0017-heading-scale.md). Core rule: CR-17.
 
 | Kind of heading | Level | `EuiTitle` size | Font size |
 | --- | --- | --- | --- |
@@ -157,7 +157,7 @@ Body text stays `EuiText size="s"` (14 px).
 
 - **PG-16** Use the scale of headings of this section for each heading of a view. Use only the
   sizes of `EuiTitle` and the `titleSize` of `EuiEmptyPrompt`. Do not set a font size on a heading
-  (AP-15).
+  (AP-15, AP-16, IM-2).
 - **PG-17** Each level of the scale is visibly larger than the level under it. A heading is never
   larger than the heading of its container. Example: the title of an empty state in a panel is not
   larger than the panel title.

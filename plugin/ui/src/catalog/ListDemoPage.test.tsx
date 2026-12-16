@@ -41,8 +41,12 @@ describe('Catalog page #buchungen', () => {
     expect(titleSize(screen.getByRole('heading', { name: 'Zustand im Katalog', level: 2 }))).toBe('m');
     expectNoSkippedLevel(document.querySelector('main') ?? document.body);
     fireEvent.click(screen.getByRole('button', { name: 'Ohne Daten' }));
-    expect(titleSize(screen.getByRole('heading', { name: 'Noch keine Buchungen', level: 2 }))).toBe('xs');
-    expectNoSkippedLevel(document.querySelector('main') ?? document.body);
+    // ST-3, spec #136: a list without rows is a fully empty page (EuiPageTemplate.EmptyPrompt), so
+    // its title keeps the size of a full-page empty state, m (PG-16).
+    expect(titleSize(screen.getByRole('heading', { name: 'Noch keine Buchungen', level: 2 }))).toBe('m');
+    // The fully empty page has no page header, so its first heading is the h2 of the empty state
+    // (scale of pages.md: "Empty state of a full page", h2).
+    expectNoSkippedLevel(document.querySelector('main') ?? document.body, 2);
   });
 
   it('shows the skeleton "Buchungen werden geladen"', () => {
@@ -72,10 +76,12 @@ describe('Catalog page #regeln', () => {
     openCatalog('#regeln');
     fireEvent.click(screen.getByRole('button', { name: 'Ohne Daten' }));
     expect(screen.getByRole('heading', { name: 'Noch keine Regeln' })).toBeInTheDocument();
+    // A fully empty page has no page header (PG-1, ST-3): the action of the empty state is the
+    // one primary button of the page.
     const create = screen.getAllByRole('button', { name: 'Regel anlegen' });
-    expect(create).toHaveLength(2);
-    expect(create.filter((button) => /fill/.test(button.className))).toHaveLength(1);
-    fireEvent.click(create[create.length - 1]);
+    expect(create).toHaveLength(1);
+    expect(create[0].className).toMatch(/fill/);
+    fireEvent.click(create[0]);
     expect(await screen.findByText('Regel angelegt')).toBeInTheDocument();
     expect(screen.getByText('1 von 1 Regel')).toBeInTheDocument();
   });
