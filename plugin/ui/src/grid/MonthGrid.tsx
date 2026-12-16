@@ -9,7 +9,9 @@
 //     the accessible name of the icon; `repositionOnScroll` in a container that scrolls),
 //   components/containers/popover/ (opened by a click on a focusable element, EuiPopoverTitle),
 //   components/display/description-list/ (`listItems` with title and description),
-//   components/display/empty-prompt/, components/navigation/buttons/button/ (EuiButtonEmpty).
+//   components/display/empty-prompt/, components/navigation/buttons/button/ (EuiButtonEmpty),
+//   utilities/css-utility-classes/ and getting-started/theming/utilities/typography/
+//     (eui-textNumber: tabular numerals, eui-textNoWrap: no line break).
 // Rules: PG-13 and CR-9 (all rows on one page, a count line, group rows with sums, a footer row,
 // a first column that stays visible on horizontal scroll), PG-4 to PG-8 (amounts right, not cut,
 // widths in em, tabular numerals, footer "Summe"), TB-2 (the count above the table on the left),
@@ -131,12 +133,9 @@ const MONTHS = Array.from({ length: 12 }, (_, index) => index + 1);
 const NAME_WIDTH = '14em';
 const MONTH_WIDTH = '6.5em';
 const YEAR_MIN_WIDTH = '8em';
-// PG-5 and PG-7: an amount stays on one line, with digits of equal width.
-const AMOUNT_STYLE = { fontVariantNumeric: 'tabular-nums', whiteSpace: 'nowrap' } as const;
-const BOLD = { fontWeight: 600 } as const;
 // The first column stays visible on horizontal scroll. An icon of EUI makes its own stacking
 // context, so the sticky cells need a level above the icons that scroll under them.
-const ABOVE_ICONS = { zIndex: 1 } as const;
+const ABOVE_ICONS = { zIndex: 1 } as const; // ui-standard-ignore: IM-2 b: EUI 124 icons make their own stacking context and show above the sticky cells
 
 /** The sums of some rows: one value for each month and for each year column. */
 export interface MonthGridSums {
@@ -165,8 +164,11 @@ function formatValue(value: number | null, format: GridValueFormat): string {
   return format === 'signed' ? formatSignedAmount(value) : formatWholeAmount(value);
 }
 
-/** The link "Begriffe" with its popover: one definition list for all terms of the grid (H-27). */
-function TermsPopover({ label, items }: { label: string; items: MonthGridTerm[] }) {
+/**
+ * The link "Begriffe" with its popover: one definition list for all terms of a grid or a table
+ * (H-25 to H-27). The popover title is the text of the link (H-26).
+ */
+export function TermsPopover({ label, items }: { label: string; items: MonthGridTerm[] }) {
   const [isOpen, setIsOpen] = useState(false);
   return (
     <EuiPopover
@@ -180,7 +182,7 @@ function TermsPopover({ label, items }: { label: string; items: MonthGridTerm[] 
       }
     >
       <EuiPopoverTitle>{label}</EuiPopoverTitle>
-      <div style={{ maxWidth: '28em' }}>
+      <div style={{ maxWidth: '28em' }} /* ui-standard-ignore: IM-2 c: the definitions of the terms wrap at 28em */>
         <EuiDescriptionList
           compressed
           listItems={items.map((item) => ({ title: item.term, description: item.definition }))}
@@ -195,7 +197,7 @@ export function MonthGrid({ config, controls }: MonthGridProps) {
   const { texts, yearColumns, runningMonth = null } = config;
   const rows = config.groups.flatMap((group) => group.rows);
   const monthName = (month: number): string => formatShortMonth(`${config.year}-${String(month).padStart(2, '0')}`);
-  const runningStyle = { backgroundColor: euiTheme.colors.backgroundBaseSubdued };
+  const runningStyle = { backgroundColor: euiTheme.colors.backgroundBaseSubdued }; // ui-standard-ignore: IM-2 e: PG-13 marks the current month, EuiTable marks only a row
   const styleOfMonth = (month: number) => (month === runningMonth ? runningStyle : undefined);
 
   /** The cells of a row after its name: 12 months, then the year columns. */
@@ -205,7 +207,9 @@ export function MonthGrid({ config, controls }: MonthGridProps) {
     Cell: typeof EuiTableRowCell | typeof EuiTableFooterCell,
     bold: boolean,
   ) => {
-    const textStyle = bold ? { ...AMOUNT_STYLE, ...BOLD } : AMOUNT_STYLE;
+    // PG-5 and PG-7: an amount stays on one line, with digits of equal width (EUI utility classes).
+    // A sum is bold: <strong> has the bold weight of the EUI theme.
+    const Amount = bold ? 'strong' : 'span';
     // EuiTableFooterCell has no mobile header: the grid never collapses to cards.
     const mobile = (header: string) => (Cell === EuiTableRowCell ? { mobileOptions: { header } } : {});
     return (
@@ -217,10 +221,10 @@ export function MonthGrid({ config, controls }: MonthGridProps) {
               key={month}
               align="right"
               // The footer row has its own background, so only the body marks the running month.
-              style={Cell === EuiTableRowCell ? styleOfMonth(month) : undefined}
+              style={Cell === EuiTableRowCell ? styleOfMonth(month) : undefined} // ui-standard-ignore: IM-2 e: PG-13 marks the current month, EuiTable marks only a row
               {...mobile(monthName(month))}
             >
-              <span style={textStyle}>
+              <Amount className="eui-textNumber eui-textNoWrap">
                 {cell.note !== undefined && (
                   <>
                     <EuiIconTip type="comment" size="s" color="subdued" aria-label={texts.withNote} content={cell.note} repositionOnScroll />{' '}
@@ -241,13 +245,13 @@ export function MonthGrid({ config, controls }: MonthGridProps) {
                   </>
                 )}
                 {formatValue(cell.value, config.monthFormat)}
-              </span>
+              </Amount>
             </Cell>
           );
         })}
         {yearColumns.map((column, index) => (
           <Cell key={column.id} align="right" {...mobile(column.name)}>
-            <span style={textStyle}>{formatValue(years[index] ?? 0, column.format)}</span>
+            <Amount className="eui-textNumber eui-textNoWrap">{formatValue(years[index] ?? 0, column.format)}</Amount>
           </Cell>
         ))}
       </>
@@ -289,7 +293,7 @@ export function MonthGrid({ config, controls }: MonthGridProps) {
             {count}
           </EuiText>
           <EuiSpacer size="s" />
-          <EuiTable tableLayout="auto" scrollableInline compressed responsiveBreakpoint={false}>
+          <EuiTable tableLayout="auto" scrollableInline compressed responsiveBreakpoint={false} /* ui-standard-ignore: TB-13 pending: #250 adds the toolbar */>
             <EuiScreenReaderOnly>
               <caption>{config.title}</caption>
             </EuiScreenReaderOnly>
@@ -299,7 +303,9 @@ export function MonthGrid({ config, controls }: MonthGridProps) {
                 width={NAME_WIDTH}
                 minWidth={NAME_WIDTH}
                 maxWidth={NAME_WIDTH}
-                sticky={{ side: 'start' }} style={ABOVE_ICONS}>
+                sticky={{ side: 'start' }}
+                style={ABOVE_ICONS} // ui-standard-ignore: IM-2 b: EUI 124 icons make their own stacking context and show above the sticky cells
+              >
                 {config.rowColumnName}
               </EuiTableHeaderCell>
               {MONTHS.map((month) => (
@@ -308,7 +314,7 @@ export function MonthGrid({ config, controls }: MonthGridProps) {
                   scope="col"
                   align="right"
                   minWidth={MONTH_WIDTH}
-                  style={styleOfMonth(month)}
+                  style={styleOfMonth(month)} // ui-standard-ignore: IM-2 e: PG-13 marks the current month, EuiTable marks only a row
                   append={
                     month === runningMonth ? (
                       <EuiScreenReaderOnly>
@@ -333,10 +339,10 @@ export function MonthGrid({ config, controls }: MonthGridProps) {
                     <EuiTableRowCell
                       setScopeRow
                       sticky={{ side: 'start' }}
-                      style={ABOVE_ICONS}
+                      style={ABOVE_ICONS} // ui-standard-ignore: IM-2 b: EUI 124 icons make their own stacking context and show above the sticky cells
                       mobileOptions={{ header: config.rowColumnName }}
                     >
-                      <span style={BOLD}>{group.name}</span>
+                      <strong>{group.name}</strong>
                     </EuiTableRowCell>
                     {sumCells(sumRows(group.rows, yearColumns.length), EuiTableRowCell)}
                   </EuiTableRow>
@@ -346,11 +352,11 @@ export function MonthGrid({ config, controls }: MonthGridProps) {
                     <EuiTableRowCell
                       setScopeRow
                       sticky={{ side: 'start' }}
-                      style={ABOVE_ICONS}
+                      style={ABOVE_ICONS} // ui-standard-ignore: IM-2 b: EUI 124 icons make their own stacking context and show above the sticky cells
                       mobileOptions={{ header: config.rowColumnName }}
                     >
                       {/* A row of a group with a name is indented under its group row. */}
-                      <span style={group.name !== undefined ? { paddingInlineStart: euiTheme.size.m } : undefined}>
+                      <span style={group.name !== undefined ? { paddingInlineStart: euiTheme.size.m } : undefined} /* ui-standard-ignore: IM-2 e: PT-13 indents a member row, EuiTableRowCell has no indent prop */>
                         {row.name}
                       </span>
                     </EuiTableRowCell>
@@ -363,14 +369,14 @@ export function MonthGrid({ config, controls }: MonthGridProps) {
               {/* The sticky cell gets the background of the footer row (custom tables page). */}
               <EuiTableFooterCell
                 sticky={{ side: 'start' }}
-                style={
+                style={ // ui-standard-ignore: IM-2 d: --euiTableCellStickyBackgroundColor of the sticky prop, components/tables/custom/
                   {
-                    ...ABOVE_ICONS,
+                    ...ABOVE_ICONS, // ui-standard-ignore: IM-2 b: EUI 124 icons make their own stacking context and show above the sticky cells
                     '--euiTableCellStickyBackgroundColor': euiTheme.components.tableFooterBackground,
                   } as CSSProperties
                 }
               >
-                <span style={BOLD}>{texts.sum}</span>
+                <strong>{texts.sum}</strong>
               </EuiTableFooterCell>
               {sumCells(sumRows(rows, yearColumns.length), EuiTableFooterCell)}
             </EuiTableFooter>

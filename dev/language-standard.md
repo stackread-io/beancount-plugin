@@ -93,7 +93,7 @@ load no module.
 
 | ID | Core rule | Full text |
 | --- | --- | --- |
-| **CR-1** | All UI text is German (Austria), in sentence case: "Jänner", "Konto anlegen". Do not mix languages. | L-1, L-3 |
+| **CR-1** | All UI text is German (Austria), in sentence case: "Jänner", "Konto anlegen". Do not mix languages. One exception: the term "Forecast" (L-1). | L-1, L-3 |
 | **CR-2** | A button or an action has a verb and a noun: "Regel speichern". Do not use "OK", a verb alone or "Neu anlegen". | V-10, W-3, W-34 |
 | **CR-3** | Do not use the words of W-22 to W-34, Latin abbreviations or exclamation marks. Do not write "erfolgreich", "bitte", "einfach". | W-22 to W-34, L-9, L-20 |
 | **CR-5** | An error message tells the problem, the cause if it helps, and what the user can do. Select the error pattern by the type of error. | E-1 to E-4, E-12 to E-14 |
@@ -109,7 +109,7 @@ These patterns show that the standard was not applied. Each one is a finding in 
 | **AP-5** | "OK", "Absenden", "Erfolgreich gespeichert!" | "Regel speichern"; toast "Regel gespeichert". | W-33, W-34, L-9 |
 | **AP-6** | The account path as label: "Expenses:Food:Groceries". | The short name: "Lebensmittel". | F-12 |
 | **AP-7** | Two formats of amounts on one page: "€ 1.234" and "1.234 €". | One shared format function. | F-1, F-13, V-11 |
-| **AP-9** | English text or title case in the German UI: "Total Balance", "Neue Buchung Anlegen". | "Saldo", "Buchung anlegen". | L-1, L-3 |
+| **AP-9** | English text or title case in the German UI: "Total Balance", "Neue Buchung Anlegen". | "Saldo", "Buchung anlegen". The term "Forecast" is no finding (L-1). | L-1, L-3 |
 | **AP-11** | A definition in the panel header. | A short title and a question-mark icon with a tooltip. | H-6a |
 
 ## Budget

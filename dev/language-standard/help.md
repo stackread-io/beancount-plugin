@@ -64,7 +64,8 @@ Help content is text in the product that helps the user understand a concept or 
   format keywords, code and examples. You can add images. Use sentence case and full punctuation.
   Write for all levels of users.
 - **H-15** The flyout footer has a "Close" button. If necessary, add a second button that opens
-  the full documentation.
+  the full documentation. A help flyout without other actions can have no footer: then its close
+  button is only at the upper right, and Escape closes it.
 - **H-15a** Give help in the product. Do not only send the user to external documentation. A
   flyout next to the work area keeps the help and the task on the same screen. The flyout body can
   have subheadings, short paragraphs and code examples.
@@ -102,7 +103,7 @@ All mechanisms in this section are optional.
   reference: a search field and a list of sections on the left side, the content on the right
   side. Open it from an icon button directly at the field.
 - **H-24** A popover closes when the user clicks outside it. A flyout has a "Close" button in the
-  footer.
+  footer, or only the close button at the upper right (H-15).
 
 ### Legend of definitions for a chart or a table
 
@@ -124,7 +125,12 @@ These rules apply to a search field that reads conditions in the form `feld:wert
 
 - **H-28** Take the name of each field from the title of its column, in lowercase, without spaces:
   "Empfänger" gives `empfänger`. Do not invent a second name for a column (V-11). Accept any case
-  and the form without umlauts: `Empfänger`, `empfaenger` (P-6).
+  and the form without umlauts: `Empfänger`, `empfaenger` (P-6). Two cases have a different name:
+  - A long column title gets a short field name: one word of the title, for example `erwartet`
+    for "Erwartet bis Jahresende" and `unterschied` for "Unterschied zum Budget" (`searchName` of
+    the column). The syntax reference shows the field name and the full column title.
+  - A field of a filter without a column takes its name from the label of the filter, for
+    example `gruppe` for the filter "Gruppe" and `status` for the filter "Status".
 - **H-29** Use German keywords. Show `ODER`, and also accept `OR` (CR-1). The operators are signs:
   `:` contains, `=` is exactly, `>`, `>=`, `<`, `<=`, `-` before a condition for "not", `( )` for
   a group.
@@ -142,6 +148,6 @@ These rules apply to a search field that reads conditions in the form `feld:wert
   count line: "1–3 von 3 Buchungen, Ergebnis der letzten gültigen Suche" (FL-9, TB-2).
 - **H-34** Keep the text as the user typed it. A control that changes the search, for example a
   filter button, changes only the condition of its field: `status:offen`,
-  `status:(offen ODER neu)`. A typed condition marks the control (FL-9). Give the link
+  `status:(offen ODER neu)`. A typed condition marks the control (FL-9). Give the button
   "Suchsyntax anzeigen" under the field (H-21). Its reference lists the fields of this list with
   type and format, the operators and examples from the data of the list (H-22).
