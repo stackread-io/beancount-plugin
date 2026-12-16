@@ -26,20 +26,6 @@ export interface PlannedPageConfig {
 
 /** The empty state of each hash of the side menu whose page a later spec builds. */
 export const plannedPages: Readonly<Record<string, PlannedPageConfig>> = {
-  '#budget/uebersicht': {
-    sentences: [
-      ['Diese Seite zeigt Budget, Ausgegeben und Unterschied zum Budget je Kategorie.'],
-      ['Bis dahin zeigt der Jahresbericht diese Werte.'],
-    ],
-    reportHash: '#bericht/unterschiede',
-  },
-  '#budget/prognose': {
-    sentences: [
-      ['Diese Seite zeigt, wie sich die Konten entwickeln.'],
-      ['Bis dahin zeigt der Jahresbericht die Prognose.'],
-    ],
-    reportHash: '#bericht/prognose',
-  },
   '#konten/kontenplan': {
     sentences: [
       ['Diese Seite zeigt alle Konten mit ihrem Saldo.'],
@@ -50,30 +36,6 @@ export const plannedPages: Readonly<Record<string, PlannedPageConfig>> = {
     sentences: [
       ['Diese Seite zeigt die Ereignisse des Haushaltsbuchs.'],
       ['Bis dahin fragst du im Chat nach den Ereignissen.'],
-    ],
-  },
-  '#plan/neu': {
-    sentences: [
-      ['Auf dieser Seite legst du einen Plan für ein Ziel an.'],
-      ['Bis dahin beschreibst du das Ziel im Chat.'],
-    ],
-  },
-  '#plan/aktiv': {
-    sentences: [
-      ['Diese Seite zeigt den aktiven Plan.'],
-      ['Bis dahin fragst du im Chat nach dem Plan.'],
-    ],
-  },
-  '#einstellungen/allgemein': {
-    sentences: [
-      ['Diese Seite zeigt Name und Ort des Haushaltsbuchs.'],
-      ['Bis dahin zeigst du den Ort im Chat mit ', { command: '/beancount:location' }, ' an.'],
-    ],
-  },
-  '#einstellungen/dauerauftraege': {
-    sentences: [
-      ['Diese Seite zeigt die Daueraufträge des Haushaltsbuchs.'],
-      ['Bis dahin fragst du im Chat nach den Daueraufträgen.'],
     ],
   },
 };

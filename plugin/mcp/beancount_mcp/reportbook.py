@@ -1,6 +1,7 @@
 """The book of the report: the result of the tool `report_book`.
 
-The page "Jahresbericht" of the browser page (plugin/ui) reads this result (ADR 0011, layer L2).
+The pages "Übersicht" and "Jahresbericht" of the browser page (plugin/ui) read this result (ADR 0011,
+layer L2).
 The command tools/export_report_ui.py calls the same function and writes the result as a file.
 The Pydantic models are the contract with the page: tools/gen_ui_types.py writes the
 TypeScript types from them. Add a field for a new need. Do not change a field.
@@ -167,6 +168,8 @@ class Export:
 
     book: ReportBook
     notes: list[str] = field(default_factory=list)
+    # True: the book has no `custom "schedule"` entry, and `find_schedules()` found the schedules.
+    found_schedules: bool = False
 
     def file_content(self) -> dict:
         """The content of the file local.json: the book without the bank account.
@@ -480,6 +483,7 @@ def build(path: str | Path, bank: str = "", *, year: int | None = None, today: d
         notes.append(f"{len(late_opening)} opening entry(s) after 1 January {year} count into the opening balance.")
 
     budget, schedules, book_notes = read_custom(entries, year, depth, notes)
+    found_schedules = not schedules
     if not budget:
         budget = average_budget(flows, year)
         notes.append(
@@ -546,4 +550,4 @@ def build(path: str | Path, bank: str = "", *, year: int | None = None, today: d
         schedules=[ReportSchedule(**{"year": None, **schedule}) for schedule in schedules],
         notes=[ReportNote(**note) for note in book_notes],
     )
-    return Export(book, notes)
+    return Export(book, notes, found_schedules)

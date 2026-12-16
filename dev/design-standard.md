@@ -20,8 +20,8 @@ The standard has two parts:
 
 - Read this file before you design or change a view.
 - Before you design, plan, build or review with an EUI component, read its page on
-  `eui.elastic.co/docs` (CR-15). The page of each component is in section 16 of
-  [`implementation.md`](design-standard/implementation.md) (IM-1).
+  `eui.elastic.co/docs` (CR-15). The page of each component is in section 21 of
+  [`components.md`](design-standard/components.md) (IM-1).
 - Load the modules that the [load matrix](#load-matrix) names for the task. In the plan, list the
   modules that you loaded.
 - Apply each rule that is applicable to the element.
@@ -75,7 +75,8 @@ load no module. The core rules for text (CR-1, CR-2, CR-3, CR-5, CR-6, CR-12) ar
 | **CR-13** | Status colors come from the theme. Text in a status color uses the text tokens. | HS-7, HS-8, HS-9 |
 | **CR-14** | Each chart has an accessible name and a description. Text has a contrast of 4.5:1 in each display mode. The keyboard reaches each control. | D-31, D-33, PG-12, PG-14 |
 | **CR-15** | Read the EUI page of each component before you design, plan, build or review with it. Use the props of its examples. | IM-1 |
-| **CR-16** | Headings use one scale: page 30 px, section 24 px, panel 16 px, sub-heading 14 px. A heading is never larger than the heading of its container. | PG-16 to PG-22 |
+| **CR-16** | Use EUI and Elastic Charts components, props and utility classes for layout, spacing, font and color. Write custom CSS only for a recorded exception. | IM-2 |
+| **CR-17** | Headings use one scale: page 30 px, section 24 px, panel 16 px, sub-heading 14 px. A heading is never larger than the heading of its container. | PG-16 to PG-22 |
 
 ## Anti-patterns
 
@@ -95,6 +96,7 @@ anti-patterns for text (AP-5, AP-6, AP-7, AP-9, AP-11) are in the
 | **AP-13** | A pulled-out or three-dimensional pie slice. | A flat chart in the order of C-14. | C-15 |
 | **AP-14** | An empty page with only a sentence. | An empty state with title, description and action. | ST-1 |
 | **AP-15** | Colors, fonts or spacing written as fixed values in a component. | Tokens of the theme. | D-2, B-7, HS-7 |
+| **AP-16** | An inline `style`, an emotion `css` prop or a CSS grid for layout, spacing, font or color, without a marker. | The EUI component and its prop, or an EUI utility class. A recorded exception (IM-2). | IM-2, CR-16 |
 
 ## Budget
 
@@ -127,12 +129,13 @@ from its own load matrix.
 | [`prevention.md`](design-standard/prevention.md) | 7 | P | Input, import, forms, checks |
 | [`status.md`](design-standard/status.md) | 14, 15 | HS, N | Status, health, severity, checks, data that changes outside the page, trees |
 | [`implementation.md`](design-standard/implementation.md) | 16 | IM | Each prototype and each code change in the UI |
+| [`components.md`](design-standard/components.md) | 21 | none | Each prototype and each code change in the UI |
 
 Typical combinations (modules of the language standard in brackets):
 
 | Task | Modules |
 | --- | --- |
 | A message of a command or an MCP tool (K1) | none (`text`, `numbers`, `messages`) |
-| A new import flow | `prevention`, `flows`, `pages`, `implementation` (`text`, `numbers`, `messages`, `help`) |
-| A result list of data checks | `prevention`, `flows`, `pages`, `status`, `implementation` (`text`, `numbers`, `messages`) |
-| An overview page of an account | `charts`, `pages`, `flows`, `implementation` (`text`, `numbers`) |
+| A new import flow | `prevention`, `flows`, `pages`, `implementation`, `components` (`text`, `numbers`, `messages`, `help`) |
+| A result list of data checks | `prevention`, `flows`, `pages`, `status`, `implementation`, `components` (`text`, `numbers`, `messages`) |
+| An overview page of an account | `charts`, `pages`, `flows`, `implementation`, `components` (`text`, `numbers`) |

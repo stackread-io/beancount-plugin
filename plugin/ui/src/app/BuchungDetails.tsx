@@ -8,15 +8,14 @@
 // primary action), CR-6, F-1, F-8 and F-13 (all values through format.ts), F-6 (a posting in a
 // different currency shows the ISO code after the number), F-12 (the short name of the account
 // in the key facts, the full account in the table of the postings), PG-4 and PG-7 (amounts
-// right-aligned with tabular numerals), BU-5 (3 key facts with the status), glossary ("Empfänger",
-// "Kategorie", "Notiz").
+// right-aligned with tabular numerals: the EUI utility classes eui-textNumber and eui-textNoWrap,
+// getting-started/theming/utilities/typography/, IM-2), BU-5 (3 key facts with the status),
+// glossary ("Empfänger", "Kategorie", "Notiz").
 import { EuiBasicTable, type EuiBasicTableColumn } from '@elastic/eui';
 import { DetailFlyout, type DetailFlyoutProps } from '../detail/DetailFlyout';
 import { formatCount, formatCurrencyAmount, formatDate } from '../format';
 import type { StatusValue } from '../list/types';
 import type { BuchungRow, PostingRow } from './buchungen';
-
-const tabularNums = { fontVariantNumeric: 'tabular-nums', whiteSpace: 'nowrap' } as const;
 
 const NONE = 'Keine';
 /** The field "Empfänger" of a transaction without a payee. */
@@ -28,7 +27,7 @@ export function noAmountText(currency: string): string {
 }
 
 function Amount({ value, currency }: { value: number; currency: string }) {
-  return <span style={tabularNums}>{formatCurrencyAmount(value, currency)}</span>;
+  return <span className="eui-textNumber eui-textNoWrap">{formatCurrencyAmount(value, currency)}</span>;
 }
 
 function PostingsTable({ postings }: { postings: PostingRow[] }) {

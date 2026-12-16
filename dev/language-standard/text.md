@@ -63,6 +63,26 @@ The voice is the character of the UI text. It is the same in all products.
   > 2. Private
   > 3. Projektmanager
 
+- **V-17** When a page shows a question of Claude (V-16,
+  [PT-14](../design/patterns.md#pt-14-chat-with-claude-in-a-page)), show the numbered list and
+  give one text button for each option. The label has the noun, the number of the option and
+  the verb (CR-2): "Antwort 1 senden", "Antwort 2 senden". Do not repeat the text of the option
+  in the label. Keep a field for an own answer, with the button "Antwort senden". No button
+  "Antwort (Nummer) senden" is a primary button: the user decides (V-14).
+- **V-18** Content that Claude writes for the user, for example a plan or a proposal, follows
+  these rules (REF-U1 to REF-U5 in [`references.md`](../design/references.md)):
+  - Name the author. A message of Claude has the name "Claude". A page or a panel with a
+    result of Claude tells that it is a proposal.
+  - Tell the limit of the content as hint text of the field where the user gives the task
+    (H-16). The limit names the data that the content uses, what the content is not, and what
+    the user must check. Example: "Der Plan rechnet mit den Zahlen deines Haushaltsbuchs. Er ist keine
+    Finanzberatung. Prüf die Beträge vor der Freigabe."
+  - Amounts come from a tool of the plugin that calculates and checks them. Do not let Claude
+    write an amount in free text.
+  - Keep the messages of the user and of Claude as the history of the content.
+  - Content of Claude changes the book only after the page shows the content and the user
+    applies it (FL-6). The user corrects the content with a new message, or does not apply it.
+
 ## 2. Tone
 
 The tone changes with the situation. Select one of the four tones for each text.
@@ -80,6 +100,12 @@ The tone changes with the situation. Select one of the four tones for each text.
 
 - **L-1** Use one language and one regional variant for all UI text of a product. Do not mix
   them. This repository: German (Austria). Example: "Jänner", not "Januar".
+  - Exception: the term "Forecast" of the [glossary](glossary.md#terms-of-the-target-groups) is
+    English in the German UI. Use it for the page, the menu label, each tab and each UI text that
+    names a forecast, and for the address `#budget/forecast`. Do not use a German word for it
+    (V-11). The developer decided this in spec #132 (V25, V27 of
+    [ADR 0014](../adr/0014-budget-pages-grouped-period-table-and-forecast.md)). A review does not
+    report this word as a finding for CR-1, L-1 or AP-9. No other English word has this exception.
 - **L-2** For English UI text, use American English: "organize", "analyze", "color", "behavior",
   "license", "catalog", "dialog".
 
@@ -227,5 +253,8 @@ The tone changes with the situation. Select one of the four tones for each text.
 - **A-12** If the label of a toggle names the action, do not set `aria-pressed`. The label changes
   with the state: "Dunkle Ansicht einschalten", then "Helle Ansicht einschalten". With
   `aria-pressed`, a screen reader reads the action and a state, and the two do not agree.
+  - A button that collapses and expands a part of the page, for example a group row of a table,
+    has `aria-expanded`, also when its label names the action: "Gruppe Fixkosten einklappen", then
+    "Gruppe Fixkosten ausklappen". `aria-expanded` tells the state of the part, not of the button.
 - **A-13** A link that leaves the app opens a new tab and has `rel="noreferrer"`. A link inside
   the app opens in the same tab.

@@ -24,6 +24,7 @@ One task in each guide:
 - [Import a Bank Austria export](guides/import-a-bank-austria-export.md)
 - [Import a receipt](guides/import-a-receipt.md)
 - [Record a payment in your own words](guides/record-a-payment-in-your-own-words.md)
+- [Create a plan to pay off debts](guides/create-a-plan-to-pay-off-debts.md)
 - [Undo a change](guides/undo-a-change.md)
 - [Use a different folder for the book](guides/use-a-different-directory.md)
 - [Use the plugin from your phone](guides/use-the-plugin-from-your-phone.md) (not tested)
@@ -40,6 +41,7 @@ One entry for each command that you type in the chat:
 - [`/beancount:status`](reference/commands/status.md): show the net worth and the recent changes.
 - [`/beancount:assess`](reference/commands/assess.md): examine the book for trends and gaps.
 - [`/beancount:undo`](reference/commands/undo.md): revert a change.
+- [`/beancount:inbox`](reference/commands/inbox.md): let Claude run the messages that you wrote on a draft of a plan.
 
 ## Advanced (needs a terminal)
 
@@ -51,7 +53,7 @@ These guides need a terminal on your computer:
 
 These pages are for the curious. You do not need them to keep your book.
 
-- [MCP tools](reference/mcp-tools.md): the 28 tools that Claude calls for you.
+- [MCP tools](reference/mcp-tools.md): the 46 tools that Claude calls for you.
 - [Environment variables](reference/environment.md): `BEANCOUNT_BOOK`,
   `BEANCOUNT_UI_NO_BROWSER` and `BEANCOUNT_DISABLE_LOAD_CACHE`.
 

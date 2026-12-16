@@ -1,5 +1,7 @@
 // ChangeIndicator: the change of a group in percent, with an arrow icon and a text (pattern PT-7).
-// EUI pages (read December 2026, CR-15, IM-1): components/display/icons/, components/display/text/.
+// EUI pages (read December 2026, CR-15, IM-1): components/display/icons/, components/display/text/,
+// getting-started/theming/utilities/typography/ (eui-textNumber and eui-textNoWrap for the
+// percentage, IM-2).
 // Rules: F-2 (minus sign), F-4 (sign of a change), F-7 (no-break space before "%"), L-3 ("Neu"),
 // CR-4 and AP-2 (the change is text and an icon, never color alone), F-13 (formatChangeOrNew).
 // The change indicator has no rule of its own yet (spec #41, Q10). It has no color: the icon and
@@ -29,7 +31,7 @@ export function ChangeIndicator({ percent }: ChangeIndicatorProps) {
       </EuiFlexItem>
       <EuiFlexItem grow={false}>
         <EuiText size="s">
-          <span style={{ fontVariantNumeric: 'tabular-nums', whiteSpace: 'nowrap' }}>{formatChangeOrNew(percent)}</span>
+          <span className="eui-textNumber eui-textNoWrap">{formatChangeOrNew(percent)}</span>
         </EuiText>
       </EuiFlexItem>
     </EuiFlexGroup>

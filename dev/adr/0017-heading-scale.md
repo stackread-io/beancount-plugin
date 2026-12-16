@@ -1,4 +1,4 @@
-# ADR 0016: One scale of heading sizes and levels for the app
+# ADR 0017: One scale of heading sizes and levels for the app
 
 Status: accepted, 2026-12-14. Changed to variant B on 2026-12-15. Spec #236, ticket #237.
 
@@ -27,9 +27,9 @@ Variant B of the prototype. One scale of `EuiTitle` sizes for the whole app (EUI
 | Tab label | not a heading | `EuiTabs size="m"` |
 
 The steps 30 → 24 → 16 → 14 px follow the font scale. The section heading has the size of each
-`h2` of the EUI docs (REF-E12). The body text of the app is 14 px (`EuiText size="s"`). New
-rules PG-16 to PG-22 in `dev/design-standard/pages.md`, core rule CR-16, a row in the IM table and
-a check in `tools/check_ui_standard.py`.
+`h2` of the EUI docs (REF-E14). The body text of the app is 14 px (`EuiText size="s"`). New
+rules PG-16 to PG-22 in `dev/design-standard/pages.md`, core rule CR-17, a row in the table of
+[`components.md`](../design-standard/components.md) and a check in `tools/check_ui_standard.py`.
 
 ## Alternatives
 
@@ -51,7 +51,7 @@ a check in `tools/check_ui_standard.py`.
 
 - Prototype and run folder: branch `proto/2026-12-14-heading-sizes`, folder
   `dev/design/runs/2026-12-14-heading-sizes/`, catalog page `#ueberschriften`.
-- References: REF-E12 to REF-E14 in
+- References: REF-E14 to REF-E16 in
   [`dev/design/references.md`](../design/references.md#elastic-ui-eui).
 - Rules: PG-16 to PG-22 in [`dev/design-standard/pages.md`](../design-standard/pages.md#headings),
-  core rule CR-16 in [`dev/design-standard.md`](../design-standard.md#core-rules).
+  core rule CR-17 in [`dev/design-standard.md`](../design-standard.md#core-rules).

@@ -5,6 +5,10 @@
 import { describe, expect, it } from 'vitest';
 import { render } from '@testing-library/react';
 import { EuiPageTemplate, EuiProvider, useEuiTheme, type EuiThemeComputed, type UseEuiTheme } from '@elastic/eui';
+import { GroupedPeriodTable } from '../budget/GroupedPeriodTable';
+import { demoHousehold } from '../demo/haushalt';
+import { periodRows } from '../budget/model';
+import { BUDGET_STATUS, overviewTables } from '../budget/overview';
 import { contrastRatio, toRgb } from '../test/contrast';
 import { EventDetailPage, type EventDetailPageProps } from '../event/EventDetailPage';
 import { SEVERITY_BADGE_COLOR, SEVERITY_TOKEN, StatusCell } from './columns';
@@ -97,6 +101,42 @@ describe.each(MODES)('status colors in the $name mode (PG-12, PG-14)', (mode) =>
     expect(badges).toHaveLength(SEVERITIES.length);
     badges.forEach((badge, index) => {
       expect(badgeContrast(badge), `${SEVERITIES[index]} badge`).toBeGreaterThanOrEqual(4.5);
+    });
+  });
+
+  it('gives each status badge of the page "Budget > Übersicht" a contrast of 4.5:1, also with an icon (CR-14, spec #132)', () => {
+    // The badges of the rows and of the group rows in the expense table of the demo household.
+    const period = { from: '2026-01', to: '2026-12' };
+    const config = overviewTables(periodRows([demoHousehold()], period), period).expenses!;
+    const { container } = renderInMode(mode, () => (
+      <GroupedPeriodTable config={config} collapsed={new Set()} onToggleGroup={() => undefined} />
+    ));
+    const badges = [...container.querySelectorAll('.euiBadge')];
+    const texts = new Set(badges.map((badge) => badge.textContent));
+    expect(texts).toContain(BUDGET_STATUS.in.label);
+    expect(texts).toContain(BUDGET_STATUS.over.label);
+    expect(texts).toContain('2 über Budget');
+    // The warning badges have an icon. It has the text color of the badge (`currentColor`).
+    expect(badges.filter((badge) => badge.querySelector('svg')).length).toBeGreaterThan(0);
+    for (const badge of badges) {
+      expect(badgeContrast(badge), `${badge.textContent} badge`).toBeGreaterThanOrEqual(4.5);
+    }
+    // Each status of the page has a badge color of the one mapping (HS-9).
+    const { container: cells } = renderInMode(mode, (euiTheme) =>
+      Object.keys(BUDGET_STATUS).map((value) => (
+        <StatusCell
+          key={value}
+          value={value}
+          status={{ field: 'status', display: 'badge', values: BUDGET_STATUS }}
+          colors={euiTheme.colors}
+          item={{ status: value }}
+        />
+      )),
+    );
+    const statusBadges = cells.querySelectorAll('.euiBadge');
+    expect(statusBadges).toHaveLength(3);
+    statusBadges.forEach((badge) => {
+      expect(badgeContrast(badge), `${badge.textContent} badge`).toBeGreaterThanOrEqual(4.5);
     });
   });
 

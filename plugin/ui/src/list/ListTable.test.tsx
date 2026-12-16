@@ -553,9 +553,27 @@ describe('ListTable search syntax feld:wert (spec #81, ADR 0009)', () => {
     type('status:offen');
     const toolbar = searchBox().closest('.euiFlexGroup')!;
     expect(toolbar.className).toMatch(/flexStart-flexStart/);
-    const height = screen.getByRole('button', { name: 'Spalten auswählen' }).closest<HTMLElement>('.euiFlexItem')!.style.minHeight;
-    expect(height).not.toBe('');
-    expect(screen.getByRole('button', { name: 'Filter zurücksetzen' }).closest<HTMLElement>('.euiFlexItem')!.style.minHeight).toBe(height);
+    // Each button sits in an EuiFormRow with display="center": the row is as high as the field.
+    for (const name of ['Spalten auswählen', 'Filter zurücksetzen']) {
+      const row = screen.getByRole('button', { name }).closest<HTMLElement>('.euiFormRow')!;
+      expect(row.className).toMatch(/euiFormRow-center/);
+      expect(row.closest('.euiFlexGroup')).toBe(toolbar);
+    }
+  });
+
+  it('keeps the buttons in line with the field when the error line opens (E-17)', () => {
+    vi.useFakeTimers();
+    renderWithEui(<ListTable config={makeConfig()} items={items} />);
+    type('betrag>12x');
+    act(() => {
+      vi.advanceTimersByTime(QUERY_ERROR_DELAY_MS);
+    });
+    expect(screen.getByText(numberError, { selector: '.euiFormErrorText' })).toBeInTheDocument();
+    for (const name of ['Spalten auswählen', 'Filter zurücksetzen']) {
+      const row = screen.getByRole('button', { name }).closest<HTMLElement>('.euiFormRow')!;
+      expect(row.className).toMatch(/euiFormRow-center/);
+      expect(row.querySelector('.euiFormErrorText')).toBeNull();
+    }
   });
 });
 
