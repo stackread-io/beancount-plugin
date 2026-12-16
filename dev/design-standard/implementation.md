@@ -22,6 +22,8 @@ Elastic Charts.
   If the page and a rule of this standard do not agree, obey the rule of this standard. Record the
   difference in the plan. If a component is not in the table, find its page in the menu of
   `eui.elastic.co/docs` and add a row. If the host is blocked, tell the developer the host name.
+  Elastic Charts components have rows in the same table, for example "Metric card" for the metric
+  chart (`Chart`, `Settings`, `Metric`, page `dataviz/types/metric-chart/`).
 
 - **IM-2** Use no custom CSS where EUI or Elastic Charts gives a component, a prop or a utility
   class for it. Custom CSS is: the `style` prop, the emotion `css` prop, `css` from `@emotion/css`

@@ -232,18 +232,36 @@ same way. The section numbers and rule identifiers are the same as in the origin
 - **C-25** A progress bar always starts at zero. If you need a different reference, show the
   difference from the reference. Example: the change from the last year. The user must see
   immediately what the bar means, because it has no scale.
-- **C-26** If the value can be negative, add a visual signal, for example an icon.
+- **C-26** If the value can be negative, add a visual signal, for example an icon. A sign alone
+  ("−320 €") is not this signal: a negative value also has an arrow that points down (CR-4). Put
+  the arrow in the extra, before its text (`extra.icon`).
+- **C-26a** A change against a different period is neutral: show a sign, an arrow and a text, for
+  example "+120 € zum 1.–7. November". Do not give it a status color: more or less is not good or
+  bad by itself (CR-4, A-10, AP-2). Only a comparison with a budget or a target has a status color
+  and a status text, for example the badge "Über Budget" (HS-3).
 - **C-27** A trend line uses 50 % of the metric height at maximum. The highest value touches the
   vertical center. A trend line gives context, not exact information. For an exact trend, use a
   line chart.
+- **C-27a** The trend of a metric has no tooltip, as a sparkline (C-20). The text of the metric
+  gives the context. Known limit of Elastic Charts: the library renders the title of each metric
+  as an `h2` and has no prop for the level (D-32). Do not change the level with custom CSS or DOM
+  code. Give the heading of a row of metrics the level above the metrics.
 - **C-28** Metrics can be in a row, in a column or in a grid. In a row, you can align the progress
   bars vertically for comparison. In a column, align them horizontally.
 - **C-29** Make the metric large enough. When it is small, it hides the subtitle and other
-  secondary elements first. The title and the value always stay.
+  secondary elements first. The title and the value always stay. A metric card in a grid is
+  140 px high (`Chart` with `size={{ height: 140 }}`, PT-17).
 - **C-30** If the value cannot be calculated, show "N/A" (German: "k. A."). If the filter removes
   the metric completely, show an empty area.
 - **C-31** If the value uses a different period or filter than the page, tell this in the subtitle
   or the unit text.
+- **C-31a** A period that holds the running month is not complete. Apply C-22 and C-31 to it:
+  1. A value of such a period names the last booked day in the subtitle: "Gebucht bis
+     7. Dezember 2026" (F-8).
+  2. An average counts only complete months. The subtitle names them: "Durchschnitt
+     September–November 2026". Without a complete month, the value is "k. A." (C-30).
+  3. A comparison of the running month with a different month compares the same days: "zum
+     1.–7. November".
 - **C-32** Alternatives: use a bar chart when many values have the same scale (for example
   percentages). Use a table to sort values and show detail. Use a text panel for a long
   explanation.

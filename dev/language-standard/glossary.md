@@ -55,6 +55,12 @@ Its heading is the German name of the target group.
 | List of all accounts of the book (`open`) | Kontenplan | Kontenplan | Kontenplan |
 | Dated events of the book that are not transactions (`event`) | Ereignisse | Ereignisse | Ereignisse |
 | Payment that repeats at a fixed interval | Dauerauftrag | Dauerauftrag | Dauerauftrag |
+| `Income` minus `Expenses` of a period, with a sign (F-4) | Überschuss | Ergebnis | Ergebnis |
+| `Income` minus `Expenses`, divided by `Income`: a share, negative when `Expenses` exceed `Income`, without "+" (F-4) | Sparquote | Marge | Umsatzrendite |
+| `Assets` minus `Liabilities` on one day | Nettovermögen | Nettovermögen | Eigenkapital |
+| Share of the expense group "Fixkosten" in `Expenses` | Fixkosten | Fixkosten | Fixkosten |
+| Months until the balances of `Liabilities` are paid, with the minimum payments and the usual surplus of a month | Schuldenfrei in | Schuldenfrei in | Schuldenfrei in |
+| Status of a period or a category whose actual amount of `Expenses` is not over the budget | Im Budget | Im Budget | Im Plan |
 
 ## Add a term
 
