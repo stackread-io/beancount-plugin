@@ -30,6 +30,13 @@ const pageBuild = {
   },
 };
 
+// Node 25 and later turn on Web Storage by default. Its global `localStorage` breaks `window.localStorage`
+// of jsdom in the unit tests. So the test workers start without Web Storage.
+// A Node version without the flag does not start a worker with it, so the flag is added only when
+// Node knows it.
+const WEBSTORAGE_OFF = '--no-experimental-webstorage';
+const workerArgs = process.allowedNodeEnvironmentFlags.has(WEBSTORAGE_OFF) ? [WEBSTORAGE_OFF] : [];
+
 export default defineConfig(({ mode }) => ({
   plugins: [react(), ...(mode === 'page' ? [pageLicenses()] : [])],
   build: {
@@ -49,5 +56,9 @@ export default defineConfig(({ mode }) => ({
     css: true,
     // EUI pages render slowly in jsdom. On the macOS runner one page test took 5.1 s, so 5 s is too short.
     testTimeout: 20000,
+    poolOptions: {
+      forks: { execArgv: workerArgs },
+      threads: { execArgv: workerArgs },
+    },
   },
 }));

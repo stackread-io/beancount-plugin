@@ -26,7 +26,7 @@ Run these commands in `plugin/ui/`:
 | --- | --- |
 | `npm ci` | Installs the dependencies from `package-lock.json`. |
 | `npm run dev` | Starts both pages. The app is on <http://localhost:5173/>: the page "Übersicht" on `#budget/uebersicht` and without a hash, a period of it on `#budget/uebersicht?von=2026-11&bis=2026-11`, the page "Forecast" on `#budget/forecast` (approve the demo draft "Schuldenfrei in 24 Monaten" first: the demo starts without an active plan), the page "Jahresbericht" on `#bericht/ausgaben`, `#bericht/einnahmen` and `#bericht/unterschiede`, a view of its year grid on `#bericht/ausgaben/unterschied`, the page "Journal" on `#buchungen`, the page "Regeln" on `#regeln`. `src/app/menu.ts` has the hash of each other link of the side menu: each one shows an empty state, for example `#konten/kontenplan`. A hash without a page shows "Seite nicht gefunden", for example `#budget/xyz`. The catalog page is on <http://localhost:5173/katalog.html#rahmen>: the lists on `#buchungen` and `#regeln`, the grouped table with trend on `#trend`, the four time charts on `#zeitverlauf`, the two year grids on `#monatsraster`, the two tables of a period on `#zeitraumtabelle`. `#details` opens the details of the newest transaction. |
-| `npm test` | Runs the unit tests (Vitest, Testing Library). |
+| `npm test` | Runs the unit tests (Vitest, Testing Library). The tests run on Node 22 to 26 without `NODE_OPTIONS`. |
 | `npm run build` | Runs the type check, then builds `index.html` and `katalog.html` into `dist/`. |
 | `npm run build:page` | Runs the type check, then builds the shipped page into `plugin/mcp/beancount_mcp/webui/` ([The shipped page](#the-shipped-page)). |
 
