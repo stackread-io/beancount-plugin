@@ -1,6 +1,6 @@
 ---
 name: develop
-description: Development workflow for every change of this repository, before any code. Three phases after the AFK pattern - with the developer before (classify, design with feature-design or grilling, spec and tickets as GitHub issues, release, spec branch), away from keyboard (each ticket in its own cloud session with checks, docs, automated review and a merge into the spec branch; a coordinator session archives the finished sessions and opens the spec PR), with the developer after (review of the diff, approval, merge to main). Use when a developer of this repository asks to create, build, add, change, fix, refactor, design or document something, in German or English, with any wording, for example "erstelle eine Funktion …", "erstelle eine Übersicht …", "baue eine Seite …", "füge … hinzu", "ändere …", "behebe …", "Fehler", "neue Ansicht", "neuer Bericht", "Dashboard", "Import", "Prüfung", "Abgleich", "Regel", "Meldung", "Refactoring", "create a function", "add a view", "build an overview", "fix a bug", "implement ticket 12", "setze Ticket 12 um".
+description: Development workflow for every change of this repository, before any code. Three phases after the AFK pattern - with the developer before (classify, design with feature-design or grilling, spec and tickets as GitHub issues, release, spec branch), away from keyboard, started in the turn of the release (each ticket in its own session, a cloud session or a local session in its own worktree, with checks, docs, automated review and a merge into the spec branch; a coordinator session archives the finished sessions and opens the spec PR), with the developer after (review of the diff, approval, merge to main). Use when a developer of this repository asks to create, build, add, change, fix, refactor, design or document something, in German or English, with any wording, for example "erstelle eine Funktion …", "erstelle eine Übersicht …", "baue eine Seite …", "füge … hinzu", "ändere …", "behebe …", "Fehler", "neue Ansicht", "neuer Bericht", "Dashboard", "Import", "Prüfung", "Abgleich", "Regel", "Meldung", "Refactoring", "create a function", "add a view", "build an overview", "fix a bug", "implement ticket 12", "setze Ticket 12 um".
 ---
 
 # Develop
@@ -26,7 +26,7 @@ Reply to the developer in the language of the developer's message, in the style 
 | Developer (Entwickler) | The person who writes the request, answers the questions, releases the tickets and merges. |
 | End user (Endnutzer) | The person who uses the plugin: in the chat, in the report, in the workbook. |
 | HITL | Human in the loop: the developer works with the agent in the same session. Phases A and C. |
-| AFK | Away from keyboard: the agent works alone in a cloud session. Phase B. |
+| AFK | Away from keyboard: the agent works alone in its own session, a cloud session or a local session in its own worktree. Phase B. |
 | Spec | A GitHub issue with the label `spec`. It holds the goal, the decisions and the list of tickets of one request. |
 | Ticket | A sub-issue of a spec with the label `ticket`. It holds one vertical slice that fits into one session. |
 | Release | The developer approves the tickets. The agent then adds the label `ready-for-agent`. |
@@ -77,13 +77,17 @@ label `ticket`. Show the developer the list: number, title, "blocked by".
 
 Ask the developer for the release. The release replaces a separate approval of a plan. After the
 release, add the label `ready-for-agent` to each ticket. Create the spec branch from
-`origin/main` and push it. Start one cloud session for each ticket without an open blocker, with
-the start prompt of the ticket (tool `create_session`, if available). From now on, this session is
-the coordinator. The commands are in [`spec.md`](spec.md#release-step-5). If no tool can start a
-session, give the developer the start prompts.
+`origin/main` and push it. In the same turn, start one session for each ticket without an open
+blocker, with the start prompt of the ticket. From now on, this session is the coordinator. Use
+the first way that works: a cloud session, then a local session in its own worktree, then the
+start prompts for the developer. The commands are in [`spec.md`](spec.md#release-step-5).
 
 **Gate:** the developer released the tickets. Each released ticket has the label
-`ready-for-agent`. The spec branch exists on GitHub. The spec lists it.
+`ready-for-agent`. The spec branch exists on GitHub. The spec lists it. In the turn of the
+release, each released ticket without an open blocker has a started session, or the developer
+has its start prompt and the reason why no session started. A brief or a start prompt "phase A
+only" does not stop phase B after the release. Only a message of the developer in this session
+stops it.
 
 ## Phase B: away from keyboard
 
@@ -134,7 +138,9 @@ has the message. Or the ticket has the label `blocked` and the coordinator has t
 
 ### 11. Coordinate the sessions
 
-Read [`coordinate.md`](coordinate.md). For each message of a ticket session and for each check-in:
+Read [`coordinate.md`](coordinate.md). For each message of a ticket session, each session event
+(`<child-session-event>`, `<side-sessions-event>`), each message of the developer and each
+check-in:
 check the merge, archive the finished ticket session, start the sessions of the tickets that are
 now unblocked. Repeat until each ticket of the spec is merged.
 

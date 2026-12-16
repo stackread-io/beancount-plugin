@@ -81,3 +81,4 @@ its `SKILL.md` and follow the steps.
 - Writing an inline `style` or a `css` prop where EUI has a prop (IM-2).
 - Copying a prototype into `main`. Write the code again in phase B of `develop`.
 - Building before the release of the tickets, or asking and waiting during an AFK session.
+- Stopping after the release instead of starting phase B in the same turn.
