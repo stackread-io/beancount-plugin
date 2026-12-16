@@ -9,10 +9,28 @@ import { isAccountOrBelow } from '../report/entries';
 import type { ReportData } from '../report/types';
 import { reportSource } from '../test/fakeSource';
 import { renderWithEui } from '../test/renderWithEui';
-import { accountTree, countRows, findNode, shownTree } from './accountTree';
-import { KONTENPLAN_HASH, KontenplanPage, countText, explanationText, kontenplanHash, selectedIdOf } from './KontenplanPage';
+import { stubChartSize } from '../test/chartSize';
+import { entriesOfPeriod } from '../report/entries';
+import { accountTree, countRows, entriesOfNode, findNode, runningYear, shownTree } from './accountTree';
+import { kontenplanChartConfig } from './kontenplanChart';
+import {
+  KONTENPLAN_HASH,
+  KontenplanPage,
+  NO_ENTRIES_IN_PERIOD,
+  SHOW_THIS_YEAR,
+  countText,
+  explanationText,
+  kontenplanHash,
+  periodOfHash,
+  rowHash,
+  selectedIdOf,
+} from './KontenplanPage';
+
+stubChartSize();
 
 const demo = demoHousehold();
+/** The entries of "Dieses Jahr": the page starts with this period (ticket #173). */
+const ofThisYear = (entries: typeof demo.entries) => entriesOfPeriod(entries, '2026-01', '2026-12');
 const demoData = (): ReportData => ({ books: [demoHousehold()], isDemo: true });
 const demoTree = accountTree({ accounts: demo.accounts, entries: demo.entries, categories: demo.categories, today: demo.today });
 
@@ -83,7 +101,93 @@ describe('KontenplanPage helpers', () => {
   it('writes the count line and the text under the tree (TB-2, F-11)', () => {
     expect(countText(15)).toBe('15 Konten und Kategorien');
     expect(countText(1)).toBe('1 Konto oder Kategorie');
-    expect(explanationText('2026-12-07')).toBe('Ein Konto zeigt den Saldo am 7. Dezember 2026. Eine Kategorie zeigt die Summe vom 1. Jänner bis 7. Dezember 2026.');
+    expect(explanationText('2026-12-07')).toBe('Konten: Saldo am 07.12.2026. Kategorien: Summe für Jänner–Dezember 2026.');
+    expect(explanationText('2026-12-07', { from: '2026-07', to: '2026-12' })).toBe('Konten: Saldo am 07.12.2026. Kategorien: Summe für Juli–Dezember 2026.');
+  });
+
+  it('reads the period from the hash and keeps it in the links of the tree (PG-3, ticket #173)', () => {
+    expect(periodOfHash('Assets:Bank:Giro?von=2026-07&bis=2026-12&q=miete', '2026-12')).toEqual({ from: '2026-07', to: '2026-12' });
+    expect(periodOfHash('?von=2026-07&bis=2027-01', '2026-12')).toBeUndefined();
+    expect(periodOfHash('Assets:Bank:Giro', '2026-12')).toBeUndefined();
+    expect(periodOfHash(undefined, '2026-12')).toBeUndefined();
+    expect(rowHash('Assets:Bank:Giro', { from: '2026-07', to: '2026-12' })).toBe('#konten/kontenplan/Assets:Bank:Giro?von=2026-07&bis=2026-12');
+    expect(rowHash(undefined, { from: '2026-07', to: '2026-12' })).toBe('#konten/kontenplan?von=2026-07&bis=2026-12');
+    expect(rowHash('Assets:Bank:Giro', undefined)).toBe('#konten/kontenplan/Assets:Bank:Giro');
+  });
+});
+
+describe('Page "Kontenplan": period and chart (ticket #173)', { timeout: 30000 }, () => {
+  const periodButton = () => screen.getByRole('button', { name: /^Zeitraum auswählen, / });
+  const chartOf = (title: string) => {
+    const heading = screen.getByRole('heading', { name: title });
+    return document.querySelector(`[aria-labelledby="${heading.id}"]`);
+  };
+
+  it('starts with "Dieses Jahr" and shows the chart of the accounts above the tree', async () => {
+    await renderPage();
+    expect(periodButton()).toHaveAccessibleName('Zeitraum auswählen, Jänner–Dezember 2026');
+    const expected = kontenplanChartConfig({ tree: demoTree, entries: demo.entries, period: runningYear(demo.today), today: demo.today })!;
+    expect(expected.title).toMatch(/^Saldo in € am Monatsende nach Konto, Jänner–Dezember 2026/);
+    const chart = chartOf(expected.title);
+    expect(chart).toHaveAccessibleName(expected.title);
+    expect(chart).toHaveAccessibleDescription(expected.description);
+    expect(Boolean(chart!.compareDocumentPosition(tree()) & Node.DOCUMENT_POSITION_FOLLOWING)).toBe(true);
+  });
+
+  it('applies the period of the hash to the sums of the categories, to the entries and to the chart, not to the balances (F-11)', async () => {
+    const period = { from: '2026-07', to: '2026-12' };
+    await renderPage('#konten/kontenplan/Expenses?von=2026-07&bis=2026-12');
+    expect(await screen.findByRole('heading', { name: 'Ausgaben', level: 2 })).toBeInTheDocument();
+    expect(periodButton()).toHaveAccessibleName('Zeitraum auswählen, Juli–Dezember 2026');
+    const half = accountTree({ accounts: demo.accounts, entries: demo.entries, categories: demo.categories, today: demo.today, period });
+    const expenses = findNode(half, 'Expenses')!;
+    expect(expenses.amount).not.toBe(findNode(demoTree, 'Expenses')!.amount);
+    expect(selectedAmount()).toBe(`Summe: ${formatAmount(expenses.amount!)}`);
+    expect(textOf(treeRow('Giro'))).toContain(formatAmount(findNode(demoTree, 'Assets:Bank:Giro')!.amount!));
+    const shown = entriesOfPeriod(entriesOfNode(demo.entries, expenses), period.from, period.to);
+    expect(screen.getByText(new RegExp(`von ${shown.length.toLocaleString('de-DE')} Einträgen$`))).toBeInTheDocument();
+    // "Ausgaben" has more than 5 categories: the 5 largest, and the title says so (D-7).
+    const title = 'Betrag in € je Monat nach Kategorie, Juli–Dezember 2026: die 5 größten Kategorien';
+    expect(chartOf(title)).not.toBeNull();
+    expect(within(screen.getByRole('list', { name: 'Legende' })).getAllByRole('listitem')).toHaveLength(5);
+    expect(screen.getByText(explanationText(demo.today, period))).toBeInTheDocument();
+    // The links keep the period (PG-3).
+    expect(within(treeRow('Giro')).getByRole('link', { name: 'Giro' })).toHaveAttribute('href', '#konten/kontenplan/Assets:Bank:Giro?von=2026-07&bis=2026-12');
+    expect(screen.getByRole('link', { name: 'Alle Konten anzeigen' })).toHaveAttribute('href', '#konten/kontenplan?von=2026-07&bis=2026-12');
+  });
+
+  it('shows one line for an account, and keeps the selection when the user selects a period', async () => {
+    const user = userEvent.setup();
+    await renderPage('#konten/kontenplan/Assets:Bank:Giro');
+    expect(chartOf('Saldo in € am Monatsende, Giro, Jänner–Dezember 2026')).not.toBeNull();
+    await user.click(periodButton());
+    await user.click(within(screen.getByRole('dialog')).getByRole('button', { name: 'Letzter Monat' }));
+    await waitFor(() => expect(window.location.hash).toBe('#konten/kontenplan/Assets:Bank:Giro?von=2026-11&bis=2026-11'));
+    window.dispatchEvent(new HashChangeEvent('hashchange'));
+    await waitFor(() => expect(periodButton()).toHaveAccessibleName('Zeitraum auswählen, November 2026'));
+    expect(screen.getByRole('heading', { name: 'Giro', level: 2 })).toBeInTheDocument();
+    // A period of 1 month has no chart (C-3).
+    expect(screen.queryByRole('heading', { name: /^Saldo in € am Monatsende/ })).toBeNull();
+  });
+
+  it('shows the empty state with "Dieses Jahr anzeigen" for a period without entries (ST-2, FL-8)', async () => {
+    const user = userEvent.setup();
+    await renderPage('#konten/kontenplan/Assets:Bank:Giro?von=2020-01&bis=2020-12');
+    expect(await screen.findByRole('heading', { name: NO_ENTRIES_IN_PERIOD })).toBeInTheDocument();
+    expect(screen.getByText('Giro hat für Jänner–Dezember 2020 keinen Eintrag.')).toBeInTheDocument();
+    expect(screen.getAllByRole('button', { name: /^Zeitraum auswählen, / })).toHaveLength(1);
+    await user.click(screen.getByRole('button', { name: SHOW_THIS_YEAR }));
+    await waitFor(() => expect(window.location.hash).toBe('#konten/kontenplan/Assets:Bank:Giro?von=2026-01&bis=2026-12'));
+  });
+
+  it('keeps the period when the user searches, and the search when the user selects a period (PG-3)', async () => {
+    const user = userEvent.setup();
+    await renderPage('#konten/kontenplan/Assets:Bank:Giro?von=2026-07&bis=2026-12');
+    await user.type(screen.getByRole('searchbox'), 'miete');
+    await waitFor(() => expect(window.location.hash).toBe('#konten/kontenplan/Assets:Bank:Giro?von=2026-07&bis=2026-12&q=miete'));
+    await user.click(periodButton());
+    await user.click(within(screen.getByRole('dialog')).getByRole('button', { name: 'Letzter Monat' }));
+    await waitFor(() => expect(window.location.hash).toBe('#konten/kontenplan/Assets:Bank:Giro?von=2026-11&bis=2026-11&q=miete'));
   });
 });
 
@@ -117,7 +221,7 @@ describe('Page "Kontenplan" (#konten/kontenplan)', { timeout: 30000 }, () => {
     const giro = demo.accounts.find((account) => account.account === 'Assets:Bank:Giro')!;
     expect(selectedAmount()).toBe(`Saldo: ${formatAmount(giro.balance!)}`);
     expect(screen.getByRole('link', { name: 'Alle Konten anzeigen' })).toHaveAttribute('href', KONTENPLAN_HASH);
-    const own = demo.entries.filter((entry) => entry.type !== 'open' && entry.type !== 'close' && entry.postings.some((posting) => posting.account === 'Assets:Bank:Giro'));
+    const own = ofThisYear(demo.entries.filter((entry) => entry.type !== 'open' && entry.type !== 'close' && entry.postings.some((posting) => posting.account === 'Assets:Bank:Giro')));
     expect(screen.getByText(new RegExp(`von ${own.length.toLocaleString('de-DE')} Einträgen$`))).toBeInTheDocument();
     // F-3: an outflow of the account has "−", an inflow has no sign.
     const amounts = amountsOf().filter((text) => text !== '');
@@ -128,9 +232,9 @@ describe('Page "Kontenplan" (#konten/kontenplan)', { timeout: 30000 }, () => {
   it('shows the entries of each account below a selected parent', async () => {
     await renderPage('#konten/kontenplan/Expenses:Wohnen');
     expect(await screen.findByRole('heading', { name: 'Wohnen', level: 2 })).toBeInTheDocument();
-    const below = demo.entries.filter(
+    const below = ofThisYear(demo.entries.filter(
       (entry) => entry.type !== 'open' && entry.type !== 'close' && entry.postings.some((posting) => isAccountOrBelow(posting.account, 'Expenses:Wohnen')),
-    );
+    ));
     const rent = below.filter((entry) => entry.postings.some((posting) => posting.account === 'Expenses:Wohnen:Miete'));
     expect(below.length).toBeGreaterThan(rent.length);
     expect(screen.getByText(new RegExp(`von ${below.length.toLocaleString('de-DE')} Einträgen$`))).toBeInTheDocument();

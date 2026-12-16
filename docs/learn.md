@@ -338,6 +338,11 @@ last booking, up to the end of the plan. Without an active plan, it leads you to
 Each other link of its menu shows "… ist noch nicht verfügbar": a later version of the plugin adds
 that page.
 
+"Kontenplan" has the same period control. The period applies to the entries and to the sums of
+the categories. An account always shows its balance on the day of your last booking. A line chart
+above the accounts shows the balance of each account at the end of each month, or the amount of
+each category in each month.
+
 Type [`/beancount:report`](reference/commands/report.md) in the chat. The browser opens the page
 with your book. When you change the book in the chat, the page shows the change after some
 seconds.
