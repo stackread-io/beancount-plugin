@@ -3,7 +3,7 @@
 //
 // Rules: F-1 (amount "1.234,56 €"), F-2 (minus sign U+2212), F-4 (sign of a change),
 // F-5 (whole euros, "Tsd." and "Mio." on axes), F-7 (no-break space before the unit),
-// F-8 (date "07.12.2026"), F-9 ("Jänner", "Jän."),
+// F-8 (date "07.12.2026", date and time "07.12.2026, 18:42 Uhr"), F-9 ("Jänner", "Jän."),
 // F-13 (one function for each type of value), F-14 (no de-AT number format),
 // F-15 (percent: "4,0 %"), F-16 (time of day: "14:05"),
 // F-6 (the ISO code after the number for a currency that is not the euro).
