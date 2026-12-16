@@ -152,7 +152,7 @@ The run folder is not on `main`.
 
 Source of REF-E12 to REF-E14: the EUI docs and their source in `github.com/elastic/eui`, read
 2026-12-14 for spec #236. Sources of the scale of headings
-([ADR 0013](../adr/0013-heading-scale.md), PG-16 to PG-22).
+([ADR 0016](../adr/0016-heading-scale.md), PG-16 to PG-22).
 
 - **REF-E12 Headings of the docs pages**
   (`https://eui.elastic.co/docs/components/navigation/pagination/`). The docs pages use `EuiTitle`

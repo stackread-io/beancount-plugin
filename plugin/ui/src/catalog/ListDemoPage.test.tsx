@@ -1,5 +1,6 @@
 import { beforeEach, describe, expect, it } from 'vitest';
 import { act, fireEvent, screen, waitFor, within } from '@testing-library/react';
+import { expectNoSkippedLevel, titleSize } from '../test/headings';
 import { renderWithEui } from '../test/renderWithEui';
 import { Catalog } from './Catalog';
 
@@ -33,6 +34,15 @@ describe('Catalog page #buchungen', () => {
     fireEvent.click(importButtons[importButtons.length - 1]);
     expect(screen.getByText('1–25 von 60 Buchungen')).toBeInTheDocument();
     expect(await screen.findByText('60 Buchungen importiert')).toBeInTheDocument();
+  });
+
+  it('shows the section "Zustand im Katalog" as a section heading and skips no level (PG-16, PG-18)', () => {
+    openCatalog('#buchungen');
+    expect(titleSize(screen.getByRole('heading', { name: 'Zustand im Katalog', level: 2 }))).toBe('m');
+    expectNoSkippedLevel(document.querySelector('main') ?? document.body);
+    fireEvent.click(screen.getByRole('button', { name: 'Ohne Daten' }));
+    expect(titleSize(screen.getByRole('heading', { name: 'Noch keine Buchungen', level: 2 }))).toBe('xs');
+    expectNoSkippedLevel(document.querySelector('main') ?? document.body);
   });
 
   it('shows the skeleton "Buchungen werden geladen"', () => {
