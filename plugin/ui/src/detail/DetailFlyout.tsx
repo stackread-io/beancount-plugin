@@ -19,7 +19,7 @@
 // and a noun), PG-12 (keyboard, Escape, the focus goes back to the row), F-13 (the caller formats
 // each value with format.ts).
 import { useCallback, useEffect, useId, useRef, useState, type ReactNode } from 'react';
-import { css } from '@emotion/css';
+import { css } from '@emotion/css'; // ui-standard-ignore: IM-2 b: EUI 124 EuiAccordion loses its ResizeObserver under React 18 StrictMode
 import {
   EuiAccordion,
   EuiBadge,
@@ -91,7 +91,7 @@ export interface RelatedSection {
 // This rule gives an open section the height of its content without the measurement of EUI. A
 // closed section keeps the block size 0 of EUI. The opacity still changes with a transition; the
 // height changes at once.
-export const relatedSectionClass = css`
+export const relatedSectionClass = /* ui-standard-ignore: IM-2 b: EUI 124 EuiAccordion loses its ResizeObserver under React 18 StrictMode */ css`
   &.euiAccordion-isOpen > .euiAccordion__childWrapper {
     block-size: auto !important;
   }
@@ -202,7 +202,7 @@ function Overview({ overview }: { overview: DetailOverview }) {
         <EuiPanel hasBorder paddingSize="m">
           <EuiFlexGroup gutterSize="m" wrap responsive={false}>
             {facts.map((fact) => (
-              <EuiFlexItem key={fact.title} style={{ minWidth: '8em' }}>
+              <EuiFlexItem key={fact.title} style={{ minWidth: '8em' }} /* ui-standard-ignore: IM-2 c: a key fact with its title needs 8em, EuiFlexGrid has no minimum width */>
                 <EuiDescriptionList compressed listItems={[fact]} />
               </EuiFlexItem>
             ))}
@@ -242,7 +242,7 @@ function Overview({ overview }: { overview: DetailOverview }) {
               <EuiSpacer size="s" />
               <EuiAccordion
                 id={section.id}
-                className={relatedSectionClass}
+                className={relatedSectionClass} // ui-standard-ignore: IM-2 b: EUI 124 EuiAccordion loses its ResizeObserver under React 18 StrictMode
                 buttonContent={section.title}
                 initialIsOpen={section.initialIsOpen}
                 paddingSize="s"

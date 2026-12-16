@@ -1,3 +1,4 @@
+import { StrictMode } from 'react';
 import { describe, expect, it } from 'vitest';
 import { render, screen, within } from '@testing-library/react';
 import { EuiProvider, useEuiTheme, type EuiThemeColorModeStandard, type EuiThemeComputed } from '@elastic/eui';
@@ -143,6 +144,14 @@ describe('TimeChart', () => {
     });
     expect(screen.getByText('Heute').closest('.euiText')).toHaveStyle({ transform: 'translateX(calc(-50% - 4px))' });
     expect(screen.getByText('Jahreswechsel').closest('.euiText')).toHaveStyle({ transform: 'translateX(calc(50% + 4px))' });
+    // The label does not wrap: an EUI utility class, not custom CSS (IM-2).
+    expect(screen.getByText('Heute').closest('.euiText')).toHaveClass('eui-textNoWrap');
+    expect(screen.getByText('Jahreswechsel').closest('.euiText')).toHaveClass('eui-textNoWrap');
+  });
+
+  it('gives the chart its height with the size prop of Chart (D-27, IM-2)', () => {
+    const { container } = renderChart({ height: 320 });
+    expect(container.querySelector('.echChart')).toHaveStyle({ height: '320px', width: '100%' });
   });
 
   it('shows a control of the chart in its header (FL-8)', () => {
@@ -199,6 +208,33 @@ describe('TimeChart', () => {
     unmount();
     const second = renderChart({ panel: false });
     expect(second.container.querySelector('.euiPanel')).toBeNull();
+  });
+
+  it('draws new series after a change of the series, also in StrictMode (ticket #205)', () => {
+    const chartOf = (ids: string[]) => (
+      <StrictMode>
+        <EuiProvider colorMode="light">
+          <TimeChart
+            title={TITLE}
+            description={DESCRIPTION}
+            unit="day"
+            series={ids.map((id) => ({ id, label: id, type: 'line' as const, data: DAYS }))}
+          />
+        </EuiProvider>
+      </StrictMode>
+    );
+    const { container, rerender } = render(chartOf(['Fixkosten', 'Variabel']));
+    // The chart has parsed its specs: it renders the canvas and the summary of the chart type.
+    expect(container.querySelector('.echChart canvas')).not.toBeNull();
+    rerender(chartOf(['Lebensmittel', 'Urlaub', 'Auto']));
+    expect(container.querySelector('.echChart canvas')).not.toBeNull();
+    expect(container.querySelector('.echChart')).toHaveTextContent(/line chart/i);
+    rerender(chartOf(['Lebensmittel']));
+    expect(container.querySelector('.echChart canvas')).not.toBeNull();
+    // The same series with other values keep the chart: it does not mount again.
+    const chart = container.querySelector('.echChart');
+    rerender(chartOf(['Lebensmittel']));
+    expect(container.querySelector('.echChart')).toBe(chart);
   });
 });
 
