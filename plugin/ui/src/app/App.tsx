@@ -14,7 +14,7 @@
 // source in the shipped page (src/main.tsx) and the demo source in `npm run dev` and in the tests.
 import { useEffect, useMemo, useState, type ComponentType } from 'react';
 import { EuiButton, EuiPageTemplate } from '@elastic/eui';
-import { BookDataProvider, useWorkingData } from '../data/BookData';
+import { BookDataProvider, useBookData, useWorkingData } from '../data/BookData';
 import { AppToastProvider } from './AppToast';
 import type { DataSource } from '../data/DataSource';
 import { demoSource } from '../data/demoSource';
@@ -24,18 +24,23 @@ import { AppFrame } from '../frame/AppFrame';
 import { menuLinks, type MenuConfig, type MenuLink } from '../frame/menu';
 import { DRAFTS_KEY, isPlanPath, loadDrafts, menuWithDrafts, PLAN_HASH, PlanPages } from '../plan/PlanPages';
 import { REPORT_HASH, ReportPage } from '../report/ReportPage';
+import { ALLGEMEIN_HASH, AllgemeinPage, BOOK_INFO_KEY, loadBookInfo } from './AllgemeinPage';
 import { BUCHUNGEN_HASH, BuchungenPage } from './BuchungenPage';
 import { ConnectionBanner } from './ConnectionBanner';
+import { DAUERAUFTRAEGE_HASH, DauerauftraegePage } from './DauerauftraegePage';
 import { APP_HOME, appMenu } from './menu';
 import { PlannedPage } from './PlannedPage';
 import { plannedPages, type PlannedPageConfig } from './planned';
 import { RegelnPage } from './RegelnPage';
 
 /**
- * The name of the open book in the book button. The tools that the page reads give no name of the
- * book yet, so the button shows the word of the glossary (spec #131, R6).
+ * The name in the book button while the facts of the book load, on an error, and for a book
+ * without a title: the word of the glossary (spec #131, R6). Else the button shows the title of
+ * the book (spec #136, R11).
  */
 export const BOOK_NAME = 'Haushaltsbuch';
+/** The name in the user menu while the facts load, on an error, and without a name (spec #136, Q5). */
+export const USER_NAME = 'Benutzer';
 
 // The page of each first part of the hash. A page gets the rest of the hash as subPath (PG-3).
 // The pages "Journal" and "Regeln" show the transactions and the rules of the book (spec #71).
@@ -55,6 +60,9 @@ const appPages: Record<string, ComponentType<{ subPath?: string }>> = {
 const sectionPages: Record<string, ComponentType<{ subPath?: string }>> = {
   [OVERVIEW_HASH]: OverviewPage,
   [FORECAST_HASH]: ForecastPage,
+  // "Einstellungen > Allgemein" and "Einstellungen > Daueraufträge" (spec #136).
+  [ALLGEMEIN_HASH]: AllgemeinPage,
+  [DAUERAUFTRAEGE_HASH]: DauerauftraegePage,
 };
 
 /**
@@ -144,15 +152,29 @@ export interface AppProps {
   onNewBuild?: () => void;
 }
 
-/** The frame with the page of the hash. It reads the drafts for the side menu (spec #134, Q18). */
+/**
+ * The frame with the page of the hash. It reads the drafts for the side menu (spec #134, Q18), and
+ * the name of the book and of the user from the facts of the book (spec #136, R3, R11). While the
+ * facts load, and on an error, the header shows the words of the glossary: the page shows the
+ * state of the error (E-15, E-16).
+ */
 function Pages({ hash }: { hash: string }) {
   const drafts = useWorkingData(DRAFTS_KEY, loadDrafts, { inFrame: true });
+  const info = useBookData(BOOK_INFO_KEY, loadBookInfo, { inFrame: true });
   const menu = useMemo(() => menuWithDrafts(appMenu, drafts.status === 'ready' ? drafts.data : []), [drafts]);
   const { link, page, subPath, hasPage, planned } = resolveHash(hash, menu);
   const Page = hasPage ? (sectionPages[page] ?? appPages[page]) : undefined;
+  const facts = info.status === 'ready' ? info.data : null;
 
   return (
-    <AppFrame menu={menu} currentHash={link?.hash ?? ''} homeHash={APP_HOME} bookName={BOOK_NAME} banner={<ConnectionBanner />}>
+    <AppFrame
+      menu={menu}
+      currentHash={link?.hash ?? ''}
+      homeHash={APP_HOME}
+      bookName={facts?.title || BOOK_NAME}
+      userName={facts?.user || USER_NAME}
+      banner={<ConnectionBanner />}
+    >
       {Page ? (
         <Page subPath={subPath} />
       ) : planned && link ? (

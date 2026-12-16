@@ -191,9 +191,21 @@ export function toEuiColumn<T extends object>(
     case 'month':
       return { ...base, render: (value: string) => <span className="eui-textNumber eui-textNoWrap">{formatMonth(value)}</span> };
     case 'number':
-      return { ...base, render: (value: number) => <span className="eui-textNumber eui-textNoWrap">{formatCount(value)}</span> };
+      // A number without a value gives an empty cell, for example a rule that the book skips has
+      // no place in the order (spec #136, F1): no "0", no "NaN".
+      return {
+        ...base,
+        render: (value: number | null | undefined) =>
+          value === null || value === undefined ? '' : <span className="eui-textNumber eui-textNoWrap">{formatCount(value)}</span>,
+      };
     case 'date':
-      return { ...base, render: (value: string) => <span className="eui-textNumber eui-textNoWrap">{formatDate(value)}</span> };
+      // A date without a value gives an empty cell, for example a single payment that is over has
+      // no next date (spec #136, R10).
+      return {
+        ...base,
+        render: (value: string | null | undefined) =>
+          value === null || value === undefined ? '' : <span className="eui-textNumber eui-textNoWrap">{formatDate(value)}</span>,
+      };
     case 'status':
       return {
         ...base,
