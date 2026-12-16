@@ -41,7 +41,7 @@ Step 1 of `develop` sets the UI class with [`classify.md`](../develop/classify.m
    anti-patterns, budget and load matrix.
 2. Load the modules that the two load matrices name for the class and the task.
 3. Read [`dev/design/patterns.md`](../../../dev/design/patterns.md). Select the candidate
-   patterns PT-0 to PT-15.
+   patterns from its overview table.
 
 **Gate:** `brief.md` lists the loaded modules of both standards and the candidate patterns.
 

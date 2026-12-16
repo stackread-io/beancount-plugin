@@ -26,11 +26,14 @@ of the numbers to print or keep. For a short answer in the chat, use
 
 ## The page
 
-The page has the report "Jahresbericht", the accounts with their balances "Kontenplan", the list
-of all entries "Journal", the events "Ereignisse" and the list "Regeln" of your book. See
+The page has the budget overview "Übersicht", the report "Jahresbericht", the accounts with their
+balances "Kontenplan", the list of all entries "Journal", the events "Ereignisse" and the list
+"Regeln" of your book. See
 [The page in the browser](../../learn.md#the-page-in-the-browser).
 
-- The page only reads the book. To change the book, use the chat.
+- The page reads the book. To change the book, use the chat. In the section "Plan", you can
+  write a message for Claude, approve a draft and undo the approval: see
+  [The page in the browser](../../learn.md#the-page-in-the-browser).
 - The page shows a change of the book after some seconds. You do not load it again.
 - The page works while the Claude desktop app runs. After that, it shows the message
   "Die Verbindung zum Buch ist unterbrochen". Then type `/beancount:report` again.

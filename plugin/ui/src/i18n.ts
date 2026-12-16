@@ -9,6 +9,8 @@ import { formatCount } from './format';
 type Mapping = NonNullable<NonNullable<EuiContextProps['i18n']>['mapping']>;
 
 export const euiI18nMapping: Mapping = {
+  // Handle between the messages and the input of a chat (Chat)
+  'euiResizableButton.verticalResizerAriaLabel': 'Höhe der Bereiche mit den Pfeiltasten ändern',
   // Side menu (AppFrame)
   'euiSideNav.mobileToggleAriaLabel': 'Menü öffnen oder schließen',
   // A link of the user menu that opens a new tab (AppFrame, A-13)
@@ -85,6 +87,8 @@ export const euiI18nMapping: Mapping = {
     'Du bist in einem Dialog. Escape oder ein Klick auf den abgedunkelten Bereich schließt ihn.',
   'euiFlyout.screenReaderNoOverlayMaskDialog': 'Du bist in einem Dialog. Escape schließt ihn.',
   'euiFlyout.screenReaderFocusTrapShards': 'Mit der Tabulatortaste erreichst du auch die anderen Bereiche der Seite.',
+  // The resize handle of a flyout (SyntaxHelp, spec #132 V31)
+  'euiResizableButton.horizontalResizerAriaLabel': 'Mit den Pfeiltasten nach links und rechts änderst du die Breite',
   // Collapsible sections (DetailFlyout)
   'euiAccordionChildrenLoading.message': 'Wird geladen',
   // Metric row (ListPage)

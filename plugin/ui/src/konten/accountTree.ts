@@ -1,4 +1,4 @@
-// The chart of accounts of the page "Kontenplan" (PT-14): pure functions from the list `accounts`
+// The chart of accounts of the page "Kontenplan" (PT-17): pure functions from the list `accounts`
 // and the entries of the book to a tree of 2 groups, with the amount of each row and the amounts
 // of the entries of a selected row. No EUI component (IM-1).
 // Rules: spec #133 Q2 and Q19 (the group "Konten" with a sum, the group "Kategorien" without a

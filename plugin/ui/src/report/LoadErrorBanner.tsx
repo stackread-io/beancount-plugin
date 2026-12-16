@@ -5,7 +5,7 @@
 // Only the demo source gives this error (src/data/demoSource.ts): `npm run dev` with a local.json.
 // Rules: CR-5, E-2 (the page can show: it shows the demo household), E-11 and L-15 (active voice),
 // E-12 (the title is the problem), E-13 (the cause: the line or the entry), E-14 (the recommendation), E-16 and
-// implementation.md (danger color with the warning icon), ST-2 (error while loading), E-8 (no
+// components.md (danger color with the warning icon), ST-2 (error while loading), E-8 (no
 // "ungültig"), F-13 (the line number through format.ts). The export is a command outside the app,
 // so the banner has no button.
 import { EuiCallOut, EuiSpacer } from '@elastic/eui';

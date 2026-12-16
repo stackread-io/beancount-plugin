@@ -1,5 +1,5 @@
 // Page "Konten › Kontenplan" (#konten/kontenplan): the tree of the accounts with their balances
-// (PT-14), and next to it the entries of the selected account (PT-10). A row of the entries opens
+// (PT-17), and next to it the entries of the selected account (PT-10). A row of the entries opens
 // the details of its entry in DetailFlyout (PT-8). The hash keeps the selected row and the search
 // text: "#konten/kontenplan/Assets:Bank:Giro?q=art%3Abuchung" (PG-3).
 // EUI pages (read December 2026, CR-15, IM-1): the pages of TreeTable.tsx, ListTable.tsx and
@@ -231,7 +231,7 @@ export function KontenplanPage({ subPath }: KontenplanPageProps) {
         {/* Q15, PG-6: from the breakpoint `l` a column with the tree, then the entries. Below it,
             the tree shows above the entries with the full width. */}
         <EuiFlexGroup direction={isWide ? 'row' : 'column'} responsive={false} gutterSize="l" alignItems={isWide ? 'flexStart' : 'stretch'}>
-          <EuiFlexItem grow={false} style={isWide ? { inlineSize: '26em' } : undefined}>
+          <EuiFlexItem grow={false} style={isWide ? { inlineSize: '26em' } : undefined} /* ui-standard-ignore: IM-2 c: the tree has a width of 26em next to the entries on a wide screen (PG-6) */>
             <EuiPanel hasBorder paddingSize="s">
               <EuiSkeletonText lines={8} isLoading={isLoading} contentAriaLabel="Konten">
                 <>
@@ -251,7 +251,7 @@ export function KontenplanPage({ subPath }: KontenplanPageProps) {
               </EuiSkeletonText>
             </EuiPanel>
           </EuiFlexItem>
-          <EuiFlexItem style={{ minInlineSize: 0 }}>
+          <EuiFlexItem style={{ minInlineSize: 0 }} /* ui-standard-ignore: IM-2 c: a minimum width of 0 lets the table of the entries scroll inside its area, not the page */>
             <EuiFlexGroup gutterSize="m" responsive={false} wrap alignItems="baseline">
               <EuiFlexItem grow={false}>
                 <EuiTitle size="s">
@@ -265,7 +265,7 @@ export function KontenplanPage({ subPath }: KontenplanPageProps) {
               )}
               {selectedAmount && (
                 <EuiFlexItem grow={false}>
-                  <EuiText size="s" style={{ fontVariantNumeric: 'tabular-nums' }} className="eui-textNoWrap" data-test-subj="kontenplanAmount">
+                  <EuiText size="s" className="eui-textNumber eui-textNoWrap" data-test-subj="kontenplanAmount">
                     {selectedAmount}
                   </EuiText>
                 </EuiFlexItem>

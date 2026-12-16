@@ -106,6 +106,11 @@ export interface StatusValue {
    * for example "Schreib die Notiz im Chat." Fewer than 40 words (H-5).
    */
   tooltip?: string;
+  /**
+   * An icon of EUI before the text of a status badge, for example "warning" for a warning status
+   * in a table row (E-20, CR-4). Only the display `badge` shows it.
+   */
+  icon?: string;
 }
 
 /**

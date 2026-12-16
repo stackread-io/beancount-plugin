@@ -22,6 +22,8 @@ export const catalogMenu: MenuConfig = {
         { label: 'Zeitverlauf', hash: '#zeitverlauf' },
         { label: 'Monatsraster', hash: '#monatsraster' },
         { label: 'Baumtabelle', hash: '#baumtabelle' },
+        { label: 'Zeitraumtabelle', hash: '#zeitraumtabelle' },
+        { label: 'Chat', hash: '#chat' },
       ],
     },
   ],

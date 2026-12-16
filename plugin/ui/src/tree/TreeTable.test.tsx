@@ -77,7 +77,7 @@ describe('visibleRows and ancestorIds', () => {
   });
 });
 
-describe('TreeTable (PT-14)', () => {
+describe('TreeTable (PT-17)', () => {
   it('renders a tree grid with a name, the count line, the two columns and the text line', () => {
     renderTree();
     expect(screen.getByRole('treegrid', { name: 'Kontenplan' })).toBeInTheDocument();
@@ -115,8 +115,8 @@ describe('TreeTable (PT-14)', () => {
     expect(amount('Girokonto').textContent).toBe(`4.100,00${NBSP}€`);
     expect(amount('Kreditkarte').textContent).toBe(`${MINUS}312,40${NBSP}€`);
     expect(amount('Girokonto').querySelector('.euiTableCellContent')!.className).toMatch(/right/);
-    const text = amount('Girokonto').querySelector<HTMLElement>('.eui-textNoWrap')!;
-    expect(text.style.fontVariantNumeric).toBe('tabular-nums');
+    // The EUI utility class eui-textNumber gives the tabular numerals (IM-2).
+    expect(amount('Girokonto').querySelector('.eui-textNumber.eui-textNoWrap')).not.toBeNull();
   });
 
   it('shows the second line under the amount, a token and a badge', () => {

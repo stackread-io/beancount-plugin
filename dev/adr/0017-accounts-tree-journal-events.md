@@ -1,4 +1,4 @@
-# ADR 0013: Accounts shows a tree of accounts next to the entries, a journal and the events
+# ADR 0017: Accounts shows a tree of accounts next to the entries, a journal and the events
 
 Status: accepted, 2026-12-13
 
@@ -64,7 +64,7 @@ the balance at `today` and the units.
 - **`EuiTimeline` for the entries** (variant B, the request): not selected. No pagination, no
   search, no filters.
 - **The 5 Beancount types as groups**, or only assets and liabilities: not selected. Two products
-  group the accounts by their use (REF-A8, REF-Y8).
+  group the accounts by their use (REF-A11, REF-Y8).
 - **One neutral color for each token** (HS-7): not selected. The developer keeps the colors.
 - **New read tools of the MCP server for the accounts:** not selected. Spec #132 owns the account
   data.
@@ -94,4 +94,4 @@ the balance at `today` and the units.
 - Prototype and run folder: branch `proto/2026-12-13-accounts`, folder
   `dev/design/runs/2026-12-13-accounts/` (`plan.md`, `research.md`, `review.md`, `screenshots/`).
   Prototype code: `plugin/ui/src/proto/`.
-- References: REF-B1 to REF-B4, REF-A8, REF-Y8, REF-E10.
+- References: REF-B1 to REF-B4, REF-A11, REF-Y8, REF-E13.

@@ -32,7 +32,7 @@ Use the same six levels and colors for both, everywhere in the product.
 
 - **HS-7** Do not use these colors for other meanings near a status. Use the severity colors of the
   theme, not your own values.
-  - Recorded exception ([ADR 0013](../adr/0013-accounts-tree-journal-events.md)): the
+  - Recorded exception ([ADR 0017](../adr/0017-accounts-tree-journal-events.md)): the
     tokens of the account types in the tree of accounts keep their colors of the chart palette
     next to the status badge "Geschlossen". The token of a closed account is gray. The developer
     decided it. The icon and the shape of
@@ -62,6 +62,15 @@ Use the same six levels and colors for both, everywhere in the product.
     error banner (E-16) that tells that the page shows the last data. Show the banner only while
     the page shows data.
   - When the first load fails, show an error page (E-15), not the banner.
+- **HS-11** A workflow state tells where an object is in a process. It is not good and not
+  bad. Show it as a status badge with a text (PG-11), at one of two levels:
+  - HS-0 while the object waits or is in work. Examples: "Wartet auf Claude", "Claude
+    antwortet", "Claude fragt".
+  - HS-2 when a result is ready for the user. Example: "Vorschlag liegt vor".
+
+  Do not use the primary color or the levels HS-1 and HS-3 to HS-5 for a workflow state. A
+  problem of the object is a different status at the level of its severity, or a warning
+  callout (E-20).
 
 ## 15. Trees and nested drag and drop
 
@@ -72,7 +81,7 @@ Use the same six levels and colors for both, everywhere in the product.
   with the arrow keys (roving tab index), as in the usual tree view pattern.
 - **N-5** A tree of rows with amounts is a table, not nested accordions (exception to N-3):
   the amounts need a column (PG-4, PG-7). Pattern:
-  [PT-14](../design/patterns.md#pt-14-tree-table). The tree shows all rows on one page, as the
+  [PT-17](../design/patterns.md#pt-17-tree-table). The tree shows all rows on one page, as the
   grid of PG-13: an exception to TB-7 to TB-9 and CR-9. Give it the roles of the tree grid
   pattern of the WAI-ARIA Authoring Practices. Only a row gets the focus, not a cell. The arrow
   keys work as in the tree view pattern:

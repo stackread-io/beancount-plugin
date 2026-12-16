@@ -51,7 +51,21 @@ as `actualbudget.org/docs`. Read 2026-12-07, REF-A7 read 2026-12-09.
   2026-12-09). The roadmap for new users sends a person who wants to try Actual without work or
   installation to the demo.
 
-- **REF-A8 Accounts** (`actualbudget.org/docs/tour/user-interface/`, `/docs/accounts/`,
+- **REF-A8 Budget automation and goal templates**
+  (`actualbudget.org/docs/experimental/budget-automation`,
+  `actualbudget.org/docs/experimental/goal-templates`, read 2026-12-13). Experimental. A rule of
+  a category (for example `#template 10000 by 2025-12`) is separate from the budgeted amount.
+  "Apply budget template" fills only categories with 0.00. "Overwrite with budget template"
+  replaces amounts. A "save by date" rule computes the monthly amount again after each change.
+- **REF-A9 Budget table and range reports** (`github.com/actualbudget/actual`, folders
+  `packages/docs/docs/` and `packages/desktop-client/src/components/reports/`, read 2026-12-13).
+  The budget table has the columns "Budgeted", "Spent" and "Balance" for each month. The screen
+  width limits the number of months. An arrow at the group name collapses a group. "Add group" is
+  at the end of the table. Only one income group exists. The user edits "Budgeted" in the cell.
+  Reports select whole months by default, with presets such as "Last 6 months" and "Year to
+  date". The experimental budget analysis report compares budgeted and spent over a start month
+  and an end month. An account has no kind: only on-budget or off-budget.
+- **REF-A11 Accounts** (`actualbudget.org/docs/tour/user-interface/`, `/docs/accounts/`,
   `/docs/tour/accounts/`, read 2026-12-13). The sidebar lists the accounts with their balances
   under "On budget", "Off budget" and "Closed Accounts". The account page has the balance under
   the name, a filter, one search over all fields and a running balance toggle.
@@ -91,6 +105,36 @@ Read 2026-12-07.
   (`www.ynab.com/whats-new/effortlessly-import-your-apple-transactions-with-ynab`, 5 March 2024).
   Direct import of Apple Card, Apple Cash and Savings with Apple Card on iOS 17.4 and later. The
   transactions appear almost at once, ready to categorize. A release note; no rules for the UI.
+- **REF-Y8 Targets** (`support.ynab.com/en_us/getting-started-with-targets-ryAEP08xC`, read
+  2026-12-13). A target sets the amount to assign to a category. Cadences: weekly, monthly,
+  yearly, custom. A dated target divides the amount over the months that remain: 600 by next
+  year gives 50 for each month. Status: on track (green), needs attention (yellow).
+- **REF-Y9 Debt targets and loan simulator**
+  (`support.ynab.com/en_us/paired-targets-BJJI8rdC5`,
+  `support.ynab.com/en_us/loan-accounts-a-guide-HkNSkPHJi`, read 2026-12-13). A credit card has
+  "Pay Specific Amount Each Month" or "Pay off Balance by Date". The loan simulator gives the
+  payoff date from a payment and the payment from a payoff date. A loan account needs the
+  balance, the interest rate and the minimum payment.
+- **REF-Y10 Cost to Be Me**
+  (`support.ynab.com/en_us/plan-and-adjust-with-edit-plan-and-cost-to-be-me-ByR7vpqPyx`, read
+  2026-12-13). The total of all targets of the month shows against an expected income that the
+  user enters. It changes with the targets, not with spending.
+- **REF-Y11 Automatic first plan**
+  (`support.ynab.com/en_us/does-ynab-create-targets-automatically-HJ4k1nBWfg`, read 2026-12-13).
+  The mobile onboarding reads 90 days of spending and creates targets, for the first plan only.
+  The user changes them afterwards. Undo on the web stops after a page reload
+  (`support.ynab.com/en_us/how-to-fix-mistakes-with-undo-and-redo-HJzO5CfA9`).
+
+- **REF-Y8 Plan table, range report and account types**
+  (`support.ynab.com/en_us/ynab-glossary-a-guide-BJd80SORq`,
+  `support.ynab.com/en_us/spending-breakdown-H1H7YxmD0`,
+  `support.ynab.com/en_us/account-types-an-overview-BkmGM0qCq`, `api.ynab.com/papi/open_api_spec.yaml`,
+  read 2026-12-13). The plan table has the columns Assigned, Activity and Available for one month.
+  Category groups collapse. The report "Spending Breakdown" selects a month or a range of months,
+  with the presets last 3, 6 and 12 months, year to date and previous year. No view compares the
+  assigned amounts with the spending over many months. Each account has a type: cash (checking,
+  savings, cash), credit (credit card, line of credit), loans (mortgage, auto loan, student loan
+  and more) and tracking (asset, liability). No type for a pension account.
 
 - **REF-Y8 Accounts and register** (`support.ynab.com/en_us/account-types-an-overview-BkmGM0qCq`,
   `support.ynab.com/en_us/searching-transactions-a-guide-r1gxyQryj`, read 2026-12-13 through the
@@ -105,6 +149,14 @@ Source: `codeberg.org/firefly-iii/data-generator`, read through a mirror on 2026
   site and one for the tests. The data sets are files that a person can edit. The generator
   deletes all data of the target database.
 
+- **REF-F2 Budgets and account types** (`github.com/firefly-iii/docs`, files
+  `explanation/financial-concepts/budgets.md`, `how-to/firefly-iii/finances/budgets.md`,
+  `references/firefly-iii/account-types.md`, read 2026-12-13; the host `docs.firefly-iii.org` was
+  blocked). A budget amount belongs to one fixed period (day, week, month, quarter, half year,
+  year). The product does not prorate an amount to a different period. An account has a type
+  (asset, loan, debt, mortgage and more) and an asset account has a role (default, shared,
+  savings, credit card, cash wallet).
+
 ## GnuCash
 
 Source: `code.gnucash.org/docs/C/gnucash-guide`, read 2026-12-09.
@@ -112,13 +164,24 @@ Source: `code.gnucash.org/docs/C/gnucash-guide`, read 2026-12-09.
 - **REF-G1 Sample business and account templates.** The tutorial of the guide builds the account
   hierarchy of a sample business. The assistant for a new book offers account templates by use.
 
+## Fava
+
+Source: `github.com/beancount/fava`, folder `src/fava/`, read 2026-12-13.
+
+- **REF-V1 Budgets for a range of days** (`help/budgets.md`, `core/budgets.py`, `help/filters.md`,
+  `help/conversion.md`). A budget is a `custom "budget"` directive with an interval (daily to
+  yearly). For a range of days, Fava adds for each day the amount divided by the real number of
+  days of its period: 300 EUR per month gives 150 EUR for 1 to 15 June. The time filter takes
+  years, quarters, months, weeks, days and ranges. "At Market Value" shows each position at the
+  last price.
+
 ## Elastic UI (EUI)
 
 Source: `eui.elastic.co/docs`, read 2026-12-07. The design and language standards are based on these pages.
 
 - **REF-E1 Content, patterns, dataviz** (`/docs/content/`, `/docs/patterns/`, `/docs/dataviz/`,
-  31 pages). Sections 1 to 16 of the design and language standards cover them. Small differences: HS-8 (text tokens
-  for status), the note at C-14 (direction of slices), the sparkline settings in section 16.
+  31 pages). Sections 1 to 16 and 21 of the design and language standards cover them. Small differences: HS-8 (text tokens
+  for status), the note at C-14 (direction of slices), the sparkline settings in section 21.
 - **REF-E2 Components** (`/docs/components/`: empty prompt, skeleton, progress, toast, modal,
   steps, super date picker, page template, page header, breadcrumbs, tabs, basic table, table
   layout guidelines, health, badge). Sources of sections 18 to 20 of the design standard.
@@ -160,7 +223,14 @@ The run folder is not on `main`.
   "Complex side nav" of `EuiSideNav` has more than one top-level section and nested items
   (`forceOpen`, `emphasize`, `icon`).
 
-- **REF-E10 Timeline, flyout sizes, tree view** (`eui.elastic.co/docs/components/display/timeline/`,
+- **REF-E10 Comment list, flyout and AI parts** (`eui.elastic.co/docs/components/display/comment-list/`,
+  `/docs/components/containers/flyout/`, `/docs/components/containers/resizable-container/`,
+  icon map of EUI 124.0.0, read 2026-12-13). EUI has no page and no component for a chat or an
+  assistant. The comment list is for "comments or logged actions that either a user or a system
+  has performed". A push flyout has no focus trap and does not close on Escape. A flyout takes
+  `resizable` with `minWidth` and `maxWidth`. Icons: `sparkles`, `return`, `send`; `returnKey`
+  does not exist. Color tokens: `textAssistance`, `backgroundBaseAssistance`.
+- **REF-E13 Timeline, flyout sizes, tree view** (`eui.elastic.co/docs/components/display/timeline/`,
   `/docs/components/containers/flyout/`, `/docs/components/navigation/tree-view/`, read
   2026-12-13). `EuiTimeline` has no pagination and no virtualisation. Its page points to
   `EuiCommentList` for logged actions. `EuiFlyout` has the sizes `s`, `m`, `l`; a push flyout is
@@ -188,6 +258,57 @@ Source: `github.com/beancount/fava` at commit `9370388` and
   One column for each operating currency and one column "Other". Closed accounts are hidden by
   default; an account with a balance always shows. A switch "At Cost", "At Market Value",
   "Units".
+
+## Goals, debts and the route to Claude
+
+Read 2026-12-13 for spec #134 (run `dev/design/runs/2026-12-13-plan-with-claude/`).
+
+- **REF-O1 Monarch goals** (`www.monarch.com/blog/goals`, read 2026-12-13). A save-up goal has a
+  balance, a monthly contribution, a target date and an on-track status. A pay-down goal projects
+  a date for each debt, compares two orders of payment and lets the user save the scenario to
+  the budget.
+- **REF-C1 Orders of debt payment** (`www.consumerfinance.gov/about-us/blog/how-reduce-your-debt/`,
+  CFPB, archived content of 2019, read 2026-12-13). Highest interest rate first: saves money in
+  the long run. Smallest balance first ("snowball"): minimum payments on all debts, extra money
+  to the smallest debt; it can cost more.
+- **REF-M1 MCP sampling** (`modelcontextprotocol.io/specification/2026-07-28/client/sampling`,
+  `claude.com/docs/connectors/building/index`, read 2026-12-13). The specification 2026-07-28
+  deprecates sampling: new implementations should not adopt it. The Claude docs list sampling
+  under the MCP features that Claude does not support.
+- **REF-M2 MCP Apps** (`github.com/modelcontextprotocol/ext-apps`, file
+  `specification/2026-01-26/apps.mdx`; `claude.com/docs/connectors/building/mcp-apps/send-messages`,
+  read 2026-12-13). Stable since 2026-01-26. A tool links a `ui://` resource that the host shows
+  in a sandboxed frame. `ui/message` sends a message to the chat; Claude acts on it only with the
+  agreement of the user. Maximum 8,000 characters. Claude Desktop and Claude on the web support
+  it.
+- **REF-M3 Link that opens the Claude desktop app**
+  (`support.claude.com/en/articles/14729294-open-claude-desktop-with-a-link`, read 2026-12-13).
+  `claude://claude.ai/new?q=<text>` opens a new chat with the text in the prompt field. The user
+  reviews and sends it. The text is cut at about 14,000 characters.
+- **REF-U1 Carbon for AI** (`carbondesignsystem.com/guidelines/carbon-for-ai/`, read 2026-12-13).
+  Each AI component has an AI label with an explanation. A value that the user edits loses the AI
+  style and gets "revert to AI". The AI style is not decoration.
+- **REF-U2 Microsoft guidance for generative AI**
+  (`learn.microsoft.com/en-us/microsoft-cloud/dev/copilot/isv/ux-guidance`, read 2026-12-13).
+  The person is in control. Give prompt suggestions. Keep a history of prompts and outputs. Add
+  friction at save, share and copy. Add a notice to each output that it can be incorrect. Let the
+  user edit an output. Use fixed texts for errors.
+- **REF-U3 Guidelines for human-AI interaction** (`www.microsoft.com/en-us/haxtoolkit/library/`,
+  read 2026-12-13). 18 guidelines. Used here: G1 and G2 (what the system can do and how well), G9
+  (efficient correction), G11 (why), G16 (consequences of an action).
+- **REF-U4 Errors and graceful failure** (`pair.withgoogle.com/chapter/errors-failing/`, read
+  2026-12-13). After a failure, give a path forward and let the user take over.
+- **REF-U5 Wording of the limit of advice** (`www.finanztip.de/nutzungsbedingungen-ki-assistent/`,
+  `www.wealthsimple.com/en-ca/legal/ai-disclosure`, read 2026-12-13). Three parts recur: the
+  answer is information and not advice on law, tax or investment; it can be incorrect or old;
+  the user must check the numbers.
+- **REF-E12 Date pickers and grouped tables** (`/docs/components/forms/date-and-time/date-picker/`,
+  `/date-picker-range/`, `/super-date-picker/`, `/docs/components/tables/basic/`, `/custom/`,
+  `/docs/components/data-grid/`, read 2026-12-13, EUI 124.0.0). `EuiDatePicker` has no calendar of
+  months: the user selects a day. 5 texts of its calendar are English and have no i18n token.
+  `EuiSuperDatePicker` selects times with the tabs "Absolute", "Relative" and "Now"; its texts
+  have about 120 tokens. No table component of EUI has row grouping. A group row that collapses
+  is a row of a custom `EuiTable` with a button that has `aria-expanded`.
 
 ## Local web servers
 
