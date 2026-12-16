@@ -137,7 +137,7 @@ table layout, health and badge (eui.elastic.co/docs/components, read December 20
 ### Headings
 
 The scale of headings for EUI 124 with the theme Borealis. Decision:
-[ADR 0013](../adr/0013-heading-scale.md). Core rule: CR-16.
+[ADR 0016](../adr/0016-heading-scale.md). Core rule: CR-16.
 
 | Kind of heading | Level | `EuiTitle` size | Font size |
 | --- | --- | --- | --- |
