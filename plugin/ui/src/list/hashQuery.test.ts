@@ -76,6 +76,8 @@ describe('hashQuery (spec #81 Q7, PG-3)', () => {
     expect(withHashQuery('#bericht/unterschiede?jahr=2025&q=alt', '')).toBe('#bericht/unterschiede?jahr=2025');
     expect(withHashQuery('#bericht/unterschiede?q=alt', ' ')).toBe('#bericht/unterschiede');
     expect(withHashQuery('#buchungen', 'betrag>100')).toBe('#buchungen?q=betrag%3E100');
+    // A space is "%20", as before spec #247.
+    expect(withHashQuery('#buchungen', 'a b')).toBe('#buchungen?q=a%20b');
   });
 
   it('writes the search text and keeps "jahr="', () => {

@@ -481,7 +481,9 @@ example `jahr=`:
 - The page "Jahresbericht" has more than one table, so it does not use `ListPage`. `ReportView`
   in `src/report/ReportPage.tsx` keeps the search text of the selected tab and gives it to the
   `ListTable` of the tab with `query` and `onQueryChange`. `reportHash(tab, year, view, q)`
-  writes the hash. The search text stays for a change of the year, of the view of the year grid,
+  writes the hash. The prop `onReplace(hash)` of `ReportPage` and `ReportView` writes the hash
+  for each key; the default is `replaceHash()`. The event page of a difference
+  (`#bericht/unterschiede/<id>/verlauf`) does not get the search text of the list. The search text stays for a change of the year, of the view of the year grid,
   of the horizon and of the open row of "Unterschiede". It drops for a change of the tab and of
   the view of "Prognose": the lists "Kommende Zahlungen" and "Variable Ausgaben laut Budget" have
   other search fields.

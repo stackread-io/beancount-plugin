@@ -23,10 +23,10 @@ export function withHashQuery(hash: string, query: string): string {
   const index = hash.indexOf('?');
   const path = index < 0 ? hash : hash.slice(0, index);
   const params = new URLSearchParams(index < 0 ? '' : hash.slice(index + 1));
-  if (query.trim() === '') params.delete('q');
-  else params.set('q', query);
-  const text = params.toString();
-  return text === '' ? path : `${path}?${text}`;
+  params.delete('q');
+  // "q" is last and is encoded with encodeURIComponent: a space is "%20", as before spec #247.
+  const parts = [params.toString(), query.trim() === '' ? '' : `q=${encodeURIComponent(query)}`].filter(Boolean);
+  return parts.length === 0 ? path : `${path}?${parts.join('&')}`;
 }
 
 /** The path with the search text: "#buchungen" and "betrag>100" give "#buchungen?q=betrag%3E100". */
@@ -69,6 +69,8 @@ export function keepHashQuery(path: string): string {
   const pathIndex = path.indexOf('?');
   if (pathIndex >= 0) new URLSearchParams(path.slice(pathIndex + 1)).forEach((value, key) => params.set(key, value));
   const base = pathIndex < 0 ? path : path.slice(0, pathIndex);
+  const query = params.get('q') ?? '';
+  params.delete('q');
   const text = params.toString();
-  return text === '' ? base : `${base}?${text}`;
+  return withHashQuery(text === '' ? base : `${base}?${text}`, query);
 }

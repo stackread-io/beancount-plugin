@@ -70,6 +70,10 @@ The changes of the plugin that you can see, for each release. The newest release
 
 ### Changed
 
+- The page "Jahresbericht" keeps the search of the tabs "Unterschiede" and "Prognose" in its
+  address. A reload or a link shows the same search. The search stays when you select another year
+  and drops when you select another tab. See
+  [The page in the browser](learn.md#the-page-in-the-browser).
 - [`/beancount:init`](reference/commands/init.md) recommends `/beancount:report` to see the book in
   the browser, in place of Fava. The guide
   [Examine the book in Fava](guides/examine-the-book-in-fava.md) stays.

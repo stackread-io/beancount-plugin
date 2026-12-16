@@ -282,9 +282,11 @@ export function ReportView({ data, subPath, onNavigate = setLocationHash, onRepl
   const hashYear = book && book.year !== newestYear ? book.year : undefined;
   // The search text of the table of the tab (PG-3, spec #247 Q4). A key replaces the hash and
   // fires no "hashchange", so the page keeps the text in its state. Each navigation gives a new
-  // sub path with the text that stays, or without a text.
-  const [search, setSearch] = useState(parsed.q ?? '');
-  useEffect(() => setSearch(parseReportPath(subPath).q ?? ''), [subPath]);
+  // sub path with the text that stays, or without a text: the page then takes the text of the
+  // sub path in the same render (no effect, so no render with the old text).
+  const [typed, setTyped] = useState<{ subPath?: string; text: string }>({ subPath, text: parsed.q ?? '' });
+  const search = typed.subPath === subPath ? typed.text : (parsed.q ?? '');
+  const setSearch = useCallback((text: string) => setTyped({ subPath, text }), [subPath]);
   const hashOf = useCallback(
     (tabId: ReportTabId, ofYear: number | undefined = book?.year, ofView?: string) =>
       // The search text stays on the same tab and drops on another tab: each tab has its own fields.
@@ -296,7 +298,7 @@ export function ReportView({ data, subPath, onNavigate = setLocationHash, onRepl
       setSearch(text);
       onReplace(reportHash(parsed.tab, hashYear, parsed.view === undefined ? undefined : reportSegments(subPath).join('/'), text));
     },
-    [onReplace, parsed.tab, parsed.view, hashYear, subPath],
+    [onReplace, setSearch, parsed.tab, parsed.view, hashYear, subPath],
   );
   const openDifference = useCallback(
     (id?: string) => onNavigate(differenceHash(hashYear, id, false, search)),
