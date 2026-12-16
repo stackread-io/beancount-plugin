@@ -144,9 +144,15 @@ export interface ForecastTabProps {
   /** The result of `variableBudget()` for the book and the horizon. */
   variable: VariableMonth[];
   onViewChange: (view: ForecastViewId) => void;
+  /**
+   * The search text of the list of the view (PG-3: the page keeps it in the hash). Give it together
+   * with `onQueryChange`. Without it, ListTable keeps the search text itself.
+   */
+  query?: string;
+  onQueryChange?: (query: string) => void;
 }
 
-export function ForecastTab({ book, view, months, payments, variable, onViewChange }: ForecastTabProps) {
+export function ForecastTab({ book, view, months, payments, variable, onViewChange, query, onQueryChange }: ForecastTabProps) {
   const config = useMemo(() => paymentsConfig(months), [months]);
   const variableRows = useMemo(
     () => variable.map((item): VariableRow => ({ ...item, label: formatMonth(item.month) })),
@@ -174,9 +180,9 @@ export function ForecastTab({ book, view, months, payments, variable, onViewChan
       />
       <EuiSpacer size="m" />
       {view === 'zahlungen' ? (
-        <ListTable key="zahlungen" config={config} items={payments} />
+        <ListTable key="zahlungen" config={config} items={payments} query={query} onQueryChange={onQueryChange} />
       ) : (
-        <ListTable key="variabel" config={VARIABLE_CONFIG} items={variableRows} />
+        <ListTable key="variabel" config={VARIABLE_CONFIG} items={variableRows} query={query} onQueryChange={onQueryChange} />
       )}
     </>
   );

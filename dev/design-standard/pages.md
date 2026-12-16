@@ -151,6 +151,10 @@ table layout, health and badge (eui.elastic.co/docs/components, read December 20
   medium size. Use the small size only in popovers and small panels.
   - Also keep in the URL hash the selected view of a button group that replaces the content of a
     tab, and the period of a panel (FL-8).
+  - Also keep in the URL hash the search text of the table of a page or a tab: the parameter `q`
+    next to the other parameters of the page, for example `?jahr=2025&q=kategorie%3Aauto`. Keep
+    the search text for a change of the year, of the view and of the open row. Remove it for a
+    change of the tab and for a change to a view whose table has other search fields.
   - Show a count in a tab label as text in brackets: "Unterschiede (12)". Use one form of the
     count for the whole product.
 
