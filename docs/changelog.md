@@ -50,6 +50,8 @@ The changes of the plugin that you can see, for each release. The newest release
   them. See [The page in the browser](learn.md#the-page-in-the-browser).
 - A note on the page "Übersicht" when your last booking is older than today: it tells how many
   days ago it was. See [The page in the browser](learn.md#the-page-in-the-browser).
+- A period and a line chart on the page "Kontenplan". See
+  [The page in the browser](learn.md#the-page-in-the-browser).
 - The page "Forecast" in the section "Budget". It shows each category with the booked amount up
   to your last booking. It adds the amounts of your active plan up to the end of the plan. The
   chart shows this part as dashed lines. Without an active plan, the page leads you to "Plan

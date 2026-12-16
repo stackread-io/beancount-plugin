@@ -7,6 +7,10 @@
 // second line), F-3 (the amounts of a category are positive; the amounts of an account have the
 // sign of the money that moves), F-6 (no conversion: only an amount in euro counts), F-12 (short
 // name), PG-8 (a sum only where it has a meaning), PG-16 (`null`: an empty amount cell).
+// Ticket #173: the sums of the categories are the sums of the period of the page (FL-8); the
+// balance of an account stays the balance of the last booked day. `balanceAtMonthEnd()` and
+// `categoryMonthAmount()` give the values of the line chart (PT-12).
+import type { IsoMonth, Period } from '../budget/model';
 import { BOOK_CURRENCY } from '../format';
 import { isAccountOrBelow, shortName } from '../report/entries';
 import type { BookAccount, BookAccountType, Category, Entry, Units } from '../report/types';
@@ -42,7 +46,7 @@ export interface AccountNode {
   tokenType?: AccountType;
   /**
    * An account: its balance in euro and the balances of the accounts below it, with the sign of
-   * the book. A category: the sum of the running year, positive for the usual direction (F-3).
+   * the book. A category: the sum of the period, positive for the usual direction (F-3).
    * `null`: no amount (the group "Kategorien", or a position without a price).
    */
   amount: number | null;
@@ -59,18 +63,36 @@ export interface AccountNode {
 
 const toCents = (value: number): number => Math.round(value * 100) / 100 + 0;
 
-/** The sum of the amounts in euro of the transactions of a year up to `today`, below `account`. */
-function yearSum(entries: readonly Entry[], account: string, year: string, today: string): number {
+/**
+ * The sum of the postings in euro of the transactions below one of the accounts of `scope`, for
+ * the transactions that `inRange` accepts by their date.
+ */
+function postingSum(entries: readonly Entry[], scope: readonly string[], inRange: (date: string) => boolean): number {
   let total = 0;
   for (const entry of entries) {
-    if (entry.type !== 'transaction' || !entry.date.startsWith(year) || entry.date > today) continue;
+    if (entry.type !== 'transaction' || !inRange(entry.date)) continue;
     for (const posting of entry.postings) {
       if ((posting.currency ?? BOOK_CURRENCY) !== BOOK_CURRENCY || posting.amount === undefined) continue;
-      if (isAccountOrBelow(posting.account, account)) total += posting.amount;
+      if (scope.some((account) => isAccountOrBelow(posting.account, account))) total += posting.amount;
     }
   }
   return total;
 }
+
+/** The last day of a month: "2026-02" gives "2026-02-28". */
+export function lastDayOfMonth(month: IsoMonth): string {
+  const day = new Date(Date.UTC(Number(month.slice(0, 4)), Number(month.slice(5, 7)), 0)).getUTCDate();
+  return `${month}-${String(day).padStart(2, '0')}`;
+}
+
+/** The period "Dieses Jahr" of a book: Jänner up to the month of the last booked day (FL-8). */
+export function runningYear(today: string): Period {
+  return { from: `${today.slice(0, 4)}-01`, to: today.slice(0, 7) };
+}
+
+/** True for a date in a month of the period, up to `today`. */
+const inPeriod = (period: Period, today: string) => (date: string) =>
+  date.slice(0, 7) >= period.from && date.slice(0, 7) <= period.to && date <= today;
 
 /** The positions of several rows, one for each currency, without a position of 0. */
 function addUnits(lists: Units[][]): Units[] {
@@ -117,23 +139,25 @@ export interface AccountTreeInput {
   categories?: readonly Category[];
   /** The ISO date of the last booked day: the date of the balances. */
   today: string;
+  /** The period of the sums of the categories. Default: "Dieses Jahr" (`runningYear(today)`). */
+  period?: Period;
 }
 
 /**
  * The 2 groups of the chart of accounts (Q2, Q19). "Konten": the accounts of assets, then of
  * liabilities, below their first level, with the sum of the balances. "Kategorien": "Einnahmen"
- * and "Ausgaben", each with the sum of the running year; the group has no sum. A group without a
+ * and "Ausgaben", each with the sum of the period; the group has no sum. A group without a
  * row is not in the result. The rows of one level are in the order of the account names.
  */
-export function accountTree({ accounts, entries, categories = [], today }: AccountTreeInput): AccountNode[] {
-  const year = today.slice(0, 4);
+export function accountTree({ accounts, entries, categories = [], today, period = runningYear(today) }: AccountTreeInput): AccountNode[] {
+  const inRange = inPeriod(period, today);
   const toNode = (path: PathNode): AccountNode => {
     const children = [...path.children.values()].map(toNode);
     const isCategory = path.type === 'income' || path.type === 'expenses';
     const ownUnits = path.account?.units ?? [];
     let amount: number | null;
     if (isCategory) {
-      const sum = yearSum(entries, path.path, year, today);
+      const sum = postingSum(entries, [path.path], inRange);
       amount = toCents(path.type === 'income' ? -sum : sum);
     } else {
       // An unknown balance makes the sum unknown: a sum without it would be wrong.
@@ -270,5 +294,39 @@ export function amountInNode(entry: Entry, node: AccountNode): number | null | u
   );
   if (postings.length === 0) return null;
   const sum = postings.reduce((total, posting) => total + (posting.amount ?? 0), 0);
+  return toCents(node.tokenType === 'income' ? -sum : sum);
+}
+
+/**
+ * The balance of a row of an account at the end of a month: the balance of the last booked day
+ * (`node.amount`) minus the postings in euro after the end of the month (F-3, F-6). A month that
+ * ends after `today` gives the balance of `today`. `null`: the balance is not known, also for a
+ * row with units or with a later posting in another currency: the price of an earlier month is
+ * not in the data.
+ */
+export function balanceAtMonthEnd(node: AccountNode, entries: readonly Entry[], today: string, month: IsoMonth): number | null {
+  if (node.amount === null) return null;
+  const end = lastDayOfMonth(month);
+  if (end >= today) return node.amount;
+  if (node.units.length > 0) return null;
+  const later = (date: string) => date > end && date <= today;
+  const otherCurrency = entries.some(
+    (entry) =>
+      later(entry.date) &&
+      entry.postings.some(
+        (posting) =>
+          (posting.currency ?? BOOK_CURRENCY) !== BOOK_CURRENCY && node.scope.some((account) => isAccountOrBelow(posting.account, account)),
+      ),
+  );
+  if (otherCurrency) return null;
+  return toCents(node.amount - postingSum(entries, node.scope, later));
+}
+
+/**
+ * The amount of a row of a category in a month: the sum of its postings in euro, positive for the
+ * usual direction (F-3), up to `today`.
+ */
+export function categoryMonthAmount(node: AccountNode, entries: readonly Entry[], today: string, month: IsoMonth): number {
+  const sum = postingSum(entries, node.scope, inPeriod({ from: month, to: month }, today));
   return toCents(node.tokenType === 'income' ? -sum : sum);
 }

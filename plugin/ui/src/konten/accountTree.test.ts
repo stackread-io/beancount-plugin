@@ -5,10 +5,14 @@ import {
   CATEGORIES_GROUP,
   accountTree,
   amountInNode,
+  balanceAtMonthEnd,
+  categoryMonthAmount,
   countRows,
   entriesOfNode,
   findNode,
   hasClosed,
+  lastDayOfMonth,
+  runningYear,
   shownTree,
   type AccountNode,
 } from './accountTree';
@@ -143,5 +147,49 @@ describe('entries of a row', () => {
     expect(amountInNode(rent, node(ACCOUNTS_GROUP))).toBeUndefined();
     // Only units that are not euro: no amount (F-6).
     expect(amountInNode(entries[4], node('Assets:Depot'))).toBeNull();
+  });
+});
+
+describe('period (ticket #173)', () => {
+  it('gives "Dieses Jahr" and the last day of a month', () => {
+    expect(runningYear('2026-12-07')).toEqual({ from: '2026-01', to: '2026-12' });
+    expect(lastDayOfMonth('2026-02')).toBe('2026-02-28');
+    expect(lastDayOfMonth('2028-02')).toBe('2028-02-29');
+    expect(lastDayOfMonth('2026-12')).toBe('2026-12-31');
+  });
+
+  it('gives a category the sum of the period, and an account the balance of the last booked day (F-11)', () => {
+    const spring = accountTree({ accounts, entries, today: '2026-12-07', period: { from: '2026-02', to: '2026-03' } });
+    expect(findNode(spring, 'Expenses:Wohnen:Miete')!.amount).toBe(1150);
+    expect(findNode(spring, 'Income')!.amount).toBe(3200);
+    expect(findNode(spring, 'Assets:Bank:Giro')!.amount).toBe(4100);
+    const last = accountTree({ accounts, entries, today: '2026-12-07', period: { from: '2025-12', to: '2025-12' } });
+    expect(findNode(last, 'Expenses:Wohnen:Miete')!.amount).toBe(1000);
+    expect(findNode(last, 'Income')!.amount).toBe(0);
+  });
+
+  it('gives the balance at the end of a month from the balance of the last booked day', () => {
+    const giro = node('Assets:Bank:Giro');
+    expect(balanceAtMonthEnd(giro, entries, '2026-12-07', '2026-01')).toBe(3500);
+    expect(balanceAtMonthEnd(giro, entries, '2026-12-07', '2026-02')).toBe(2350);
+    expect(balanceAtMonthEnd(giro, entries, '2026-12-07', '2026-03')).toBe(4100);
+    // The running month ends after the last booked day: the balance of that day.
+    expect(balanceAtMonthEnd(giro, entries, '2026-12-07', '2026-12')).toBe(4100);
+    const noPrice = accountTree({ accounts: [account('Assets:Fonds', 'assets', null)], entries: [], today: '2026-12-07' });
+    expect(balanceAtMonthEnd(findNode(noPrice, 'Assets:Fonds')!, [], '2026-12-07', '2026-01')).toBeNull();
+    // Units: the price of an earlier month is not known.
+    expect(balanceAtMonthEnd(node('Assets:Depot'), entries, '2026-12-07', '2026-01')).toBeNull();
+    expect(balanceAtMonthEnd(node('Assets:Depot'), entries, '2026-12-07', '2026-12')).toBe(1482.6);
+    // A later posting in another currency: the balance of an earlier month is not known.
+    const sale = [transaction('2026-05-02', [['Assets:Depot', -1, 'FONDS']])];
+    const sold = accountTree({ accounts: [account('Assets:Depot', 'assets', 100)], entries: sale, today: '2026-12-07' });
+    expect(balanceAtMonthEnd(findNode(sold, 'Assets:Depot')!, sale, '2026-12-07', '2026-04')).toBeNull();
+    expect(balanceAtMonthEnd(findNode(sold, 'Assets:Depot')!, sale, '2026-12-07', '2026-05')).toBe(100);
+  });
+
+  it('gives a category the amount of each month, positive, up to the last booked day (F-3)', () => {
+    expect(categoryMonthAmount(node('Expenses:Wohnen'), entries, '2026-12-07', '2026-01')).toBe(1150);
+    expect(categoryMonthAmount(node('Income'), entries, '2026-12-07', '2026-03')).toBe(3200);
+    expect(categoryMonthAmount(node('Expenses:Wohnen'), entries, '2026-12-07', '2026-12')).toBe(0);
   });
 });
