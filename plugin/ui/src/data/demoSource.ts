@@ -9,12 +9,15 @@ import { parseLocalBook } from '../report/localBook';
 import { ToolError } from './DataSource';
 import type {
   ActivePlan,
+  BookInfo,
   ClaudeTask,
   DataSource,
   PlanDraft,
   ReportBookAnswer,
   RuleEntry,
   RuleList,
+  ScheduleEntry,
+  ScheduleList,
   SkippedRule,
   TransactionEntry,
   TransactionList,
@@ -22,19 +25,22 @@ import type {
 
 const RULES_FILE = 'rules.beancount';
 
-// [kind, pattern, account]. Two accounts have the same last part: "Versicherung".
+// [kind, pattern, account], in the order that `list_rules` gives (spec #136, F2): the most
+// specific kind first (`text` before `iban` before `payee`), in one kind the newer rule first.
+// `demoRules` gives each rule an older date than the rule before it. Two accounts have the same
+// last part: "Versicherung".
 const DEMO_RULES: Array<[RuleEntry['kind'], string, string]> = [
+  ['text', 'ONLINEKAUF.*BUCHHANDLUNG', 'Expenses:Freizeit:Bücher'],
+  ['text', 'ONLINEKAUF.*KINO', 'Expenses:Freizeit:Kino'],
+  ['iban', 'AT611904300234573201', 'Expenses:Telefon'],
+  ['iban', 'AT483200000012345864', 'Expenses:Auto:Versicherung'],
+  ['iban', 'AT021100000123456789', 'Expenses:Wohnen:Versicherung'],
   ['payee', 'SUPERMARKT|BÄCKEREI', 'Expenses:Lebensmittel'],
   ['payee', 'STADTWERKE', 'Expenses:Wohnen:Energie'],
   ['payee', 'HAUSVERWALTUNG', 'Expenses:Wohnen:Miete'],
   ['payee', 'TANKSTELLE', 'Expenses:Auto:Treibstoff'],
   ['payee', 'APOTHEKE', 'Expenses:Gesundheit'],
   ['payee', 'ARBEITGEBER', 'Income:Gehalt'],
-  ['iban', 'AT611904300234573201', 'Expenses:Telefon'],
-  ['iban', 'AT483200000012345864', 'Expenses:Auto:Versicherung'],
-  ['iban', 'AT021100000123456789', 'Expenses:Wohnen:Versicherung'],
-  ['text', 'ONLINEKAUF.*BUCHHANDLUNG', 'Expenses:Freizeit:Bücher'],
-  ['text', 'ONLINEKAUF.*KINO', 'Expenses:Freizeit:Kino'],
 ];
 
 // Rules that the book skips: the account is not open, and the pattern has an error.
@@ -43,13 +49,14 @@ const DEMO_SKIPPED: Array<Omit<SkippedRule, 'where'>> = [
   { kind: 'payee', pattern: 'FITNESS(', account: 'Expenses:Freizeit:Sport', reason: 'bad_pattern' },
 ];
 
-/** The rules of the demo book. */
+/** The rules of the demo book, in the order of `list_rules`. */
 export function demoRules(): RuleList {
   const rules = DEMO_RULES.map(([kind, pattern, account], index) => ({
     kind,
     pattern,
     account,
-    date: '2026-01-01',
+    // The newer rule wins in one kind: each rule is one day older than the rule before it.
+    date: `2026-11-${String(30 - index).padStart(2, '0')}`,
     where: `${RULES_FILE}:${index + 1}`,
   }));
   const skipped = DEMO_SKIPPED.map((rule, index) => ({ ...rule, where: `${RULES_FILE}:${rules.length + index + 1}` }));
@@ -183,6 +190,62 @@ export async function demoReportBook(source: LocalBookSource = readLocalFile): P
 }
 
 /**
+ * The facts of the demo book. No personal data (AGENTS.md): an invented title, path and user name.
+ * The counts and the dates are those of the demo transactions.
+ */
+export function demoBookInfo(): BookInfo {
+  const { transactions } = demoTransactions();
+  const dates = transactions.map((transaction) => transaction.date).sort();
+  const accounts = new Set(transactions.flatMap((transaction) => transaction.postings.map((posting) => posting.account)));
+  return {
+    title: 'Haushaltsbuch Muster',
+    location: '/Users/demo/Dokumente/Haushaltsbuch',
+    locationSource: 'config',
+    currency: 'EUR',
+    accounts: accounts.size,
+    transactions: transactions.length,
+    firstDate: dates[0],
+    lastDate: dates[dates.length - 1],
+    lastChange: '2026-12-07T18:42:00+01:00',
+    user: 'Alex',
+  };
+}
+
+/**
+ * A single payment of the year before the demo household: it is over, so the page
+ * "Daueraufträge" shows it with the status "Beendet". The report does not read it: it has no
+ * date in the year of the demo household.
+ */
+export const DEMO_ENDED_SCHEDULE: ScheduleEntry = {
+  account: 'Expenses:Wohnen:Kueche',
+  payee: 'Elektrohandel',
+  amount: 890,
+  day: 20,
+  months: [9],
+  year: 2025,
+  source: 'book',
+};
+
+/**
+ * The schedules of the demo source: the schedules of the demo household, then one single payment
+ * that is over. The transactions are those of the demo household on the accounts of the
+ * schedules.
+ */
+export function demoSchedules(): ScheduleList {
+  const book = demoHousehold();
+  const schedules: ScheduleEntry[] = [
+    ...book.schedules.map((schedule): ScheduleEntry => ({ ...schedule, year: schedule.year ?? null, source: 'book' })),
+    DEMO_ENDED_SCHEDULE,
+  ];
+  const accounts = new Set(schedules.map((schedule) => schedule.account));
+  return {
+    today: book.today,
+    schedules,
+    transactions: book.transactions.filter((transaction) => accounts.has(transaction.account)),
+  };
+}
+
+/**
  * A demo source with its own working state. The state starts with the demo drafts. A message of
  * the page changes it in the memory of the page: a reload of the page gives the demo drafts
  * again. No Claude answers a message: a new draft stays in the state "wartet".
@@ -220,6 +283,7 @@ export function createDemoSource(): DataSource {
     return draft;
   };
   return {
+    bookInfo: async () => demoBookInfo(),
     bookVersion: async () => ({ has_book: true, version: 'demo', build: 'demo' }),
     workingStateVersion: async () => ({ has_book: true, version: `demo-${version}` }),
     // A copy: a change of the state must not change the data that a page already has.
@@ -302,6 +366,7 @@ export function createDemoSource(): DataSource {
       return { id: draft.id, name: draft.name, result: `Entwurf „${draft.name}“ gelöscht.` };
     },
     rules: async () => demoRules(),
+    schedules: async () => demoSchedules(),
     transactions: async () => demoTransactions(),
     reportBook: () => demoReportBook(),
   };

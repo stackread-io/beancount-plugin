@@ -26,6 +26,7 @@ The workflow that uses this catalog: `.claude/skills/feature-design/SKILL.md`.
 | PT-12 | Time chart | Each chart over time: amounts per month against a budget, a balance with a forecast, a value and its average | `plugin/ui/src/chart/TimeChart.tsx` | REF-E5 |
 | PT-13 | Year grid | A grid of categories × the months of one year: booked amounts, budget and differences, with sums | `plugin/ui/src/grid/MonthGrid.tsx` | — |
 | PT-14 | Chat with Claude in a page | A task that the end user gives Claude in own words, with the result in the page: a plan for a goal | `plugin/ui/src/chat/Chat.tsx`, `plugin/ui/src/plan/PlanPages.tsx` | REF-E10, REF-U1 to REF-U5 |
+| PT-15 | Facts of one object | Facts of the book that the end user cannot change in the app: name, location, content, user | none yet: spec #136 builds the first page | REF-FV1, REF-A10, REF-E11 |
 | PT-16 | Grouped table for a period | An overview page of a period of whole months: the categories by group with the budget, the booked amount and the remaining amount, with a chart and a search | `plugin/ui/src/budget/GroupedPeriodTable.tsx` | REF-A9, REF-Y8, REF-E12 |
 
 PT-7 to PT-13 are reusable components in the package [`plugin/ui/`](../../plugin/ui/README.md)
@@ -192,8 +193,8 @@ The base for all lists. The data type sets the content with one configuration ob
 filters, statuses and actions.
 
 - **Structure:** `ListPage` has the page header (title, optional description of one sentence,
-  actions with one primary button at the right end, CR-8, PG-1), an optional metric row and
-  `ListTable`. `ListTable` has, from top to bottom:
+  actions with one primary button at the right end, CR-8, PG-1), an optional callout, an optional
+  metric row and `ListTable`. `ListTable` has, from top to bottom:
   1. Toolbar: search field, filter buttons with the count of options, "Filter zurücksetzen" when
      the search is not empty (FL-9), "Spalten auswählen". The search field reads the search syntax
      `feld:wert`, for example `empfänger:supermarkt betrag<-50` (H-28 to H-34,
@@ -207,6 +208,11 @@ filters, statuses and actions.
   4. Pagination: "Zeilen pro Seite: 25" and the options 10, 25, 50, 100 (TB-7 to TB-9). The
      number of rows is saved in `localStorage` (TB-10).
   5. Empty state in place of the table (ST-1, ST-2).
+
+  A list without any item is a fully empty page: `ListPage` shows only
+  `EuiPageTemplate.EmptyPrompt` with the empty state of the first use, without the page header
+  and its buttons (ST-3, PG-1, spec #136 R9). An optional callout for the whole list stands
+  between the page header and the list (spec #136 Q9), for example "Aus den Buchungen erkannt".
 
   A tab of a page uses `ListTable` without the page header.
 - **Optional parts:** each list can add a trend column (the column type `sparkline`), a change
@@ -388,6 +394,40 @@ The page has no model. Each message is a task that Claude runs in the Claude des
 - **Typical decisions:** Which task does Claude do, and which tool calculates and checks the
   result (PT-0)? Which examples does the combo box offer? Which results show below the chat?
   Which action applies the result, and how does the end user undo it (FL-1)?
+## PT-15: Facts of one object
+
+A page that shows the facts of one object, for example the open book. The end user cannot change
+the facts in the app. The end user changes a group of facts in the chat, or not at all
+([ADR 0015](../adr/0015-settings-pages-read-only.md)).
+
+- **Structure:** the page header (title and a description of one sentence, no primary action,
+  PG-1, BU-4). Then one `EuiPanel` (`hasBorder`) for each group of facts, from top to bottom.
+  Each panel has, from top to bottom:
+  1. The name of the group as an `h2` in `EuiTitle` (`size="s"`).
+  2. An `EuiDescriptionList` with `type="responsiveColumn"` and `columnWidths={[1, 3]}`: the name of each fact on the left,
+     its value on the right. On a small screen, the list returns to rows.
+  3. Under a value, a hint in subdued small text only when it adds a fact about the value, for
+     example the source of the value: "Du hast diesen Ort im Chat festgelegt." (H-20c; the place
+     under the value as H-16 for a field). No hint that only repeats the name of the fact.
+  4. One sentence in subdued text under the list when the end user changes the group in the chat.
+     The sentence tells the chat action. No button (BU-4; as the row "Action only in the chat" of
+     ST-2): "Einen anderen Ort legst du im
+     Chat mit `/beancount:location` fest." A slash command stands in `EuiCode` inside the
+     sentence (L-22).
+- **Values:** a date in the list has the table format (F-8): "07.12.2026". A date with a time:
+  "07.12.2026, 18:42" in the time zone of the browser (F-8, F-16: no "Uhr" in a list). All dates of one list have the same format. A count and an amount come
+  from `plugin/ui/src/format.ts` (F-1, F-13). A path stands in `EuiCode` with an `EuiCopy` icon
+  button "Pfad kopieren" after it. The icon button has a tooltip with its accessible name (A-11).
+- **Not:** no read-only form fields: they look like inputs that the end user can change (ADR 0015,
+  variant B). No panel inside a panel. No metric row (AP-1).
+- **Base:** none in `plugin/ui` yet. The page "Allgemein" of spec #136 builds the first one. Use
+  `plugin/ui/src/proto/settings/AllgemeinPage.tsx` (variant A) on the branch
+  `proto/2026-12-13-settings` as a reference only. Do not copy it. Model: the read-only tables of
+  REF-FV1, not their code.
+- **Rules:** core (BU-4, AP-1), `pages` (PG-1), `flows` (ST-2), `numbers` (F-1, F-8, F-13),
+  `help` (H-20c, H-16), `text` (A-11, L-22), `implementation` (CR-15, IM-1).
+- **Typical decisions:** Which groups, and which facts in each group? Which facts does the end
+  user change in the chat, and with which sentence? Does a value need a hint with its source?
 ## PT-16: Grouped table for a period
 
 An overview page for a period of whole months. It shows one row for each category, grouped by
