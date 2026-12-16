@@ -215,7 +215,9 @@ docs site), use:
 tools/check.sh
 ```
 
-GitHub Actions runs `tools/check.sh` on Linux and macOS for each push.
+GitHub Actions runs `tools/check.sh` on Linux for each pull request and each push to `main` or
+`spec/**`. It also runs on macOS for a push to `main` and a pull request to `main`
+([ADR 0016](adr/0016-ci-macos-only-for-main.md)).
 
 `tools/check.sh --page` also checks that the shipped page in `plugin/mcp/beancount_mcp/webui/` is
 not older than its sources in `plugin/ui/`. GitHub Actions uses `--page` for a pull request to
