@@ -71,7 +71,7 @@ describe('EreignissePage: functions', () => {
   });
 });
 
-describe('EreignissePage: timeline (PT-15)', () => {
+describe('EreignissePage: timeline (PT-18)', () => {
   it('shows the title and the description that tells the difference to the journal (PG-1, R8)', async () => {
     await renderPage();
     expect(screen.getByRole('heading', { name: 'Ereignisse', level: 1 })).toBeInTheDocument();

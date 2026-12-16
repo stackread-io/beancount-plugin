@@ -291,7 +291,7 @@ You want to know which files the plugin writes, and where, for example for a bac
 | A copy of each approved proposal, for the chart of the page "Aktiver Plan" | `<book>/.plugin/approved/`, one file for each approval. The history does not save these files. |
 | Tasks for Claude: the messages that you wrote on a draft | `<book>/.plugin/tasks/`, one file for each task. The history does not save these files. |
 | A Testbuch | Default: `~/.beancount/demo-<target group>`, for example `~/.beancount/demo-small-business`. See the guide [Try the plugin with a Testbuch](guides/try-the-plugin-with-a-testbuch.md). |
-| The saved folder of the book | `~/.beancount/config.json` |
+| The saved folder of the book and your name | `~/.beancount/config.json` |
 | Receipt photos and PDF files | `~/.beancount/receipts/`. These files are outside the book. Thus, they do not make the history large. |
 
 `~` is your home folder, for example `/Users/<you>` on macOS. A folder with a name that starts
@@ -331,12 +331,12 @@ booking is older than today, a note at the top tells how many days ago it was. T
 statement in the chat.
 
 The page also has the report "Jahresbericht", the accounts with their balances "Kontenplan", the
-list of all entries "Journal", the events "Ereignisse", the list "Regeln" and, in the section "Plan", the page "Neuer Plan", one page for each draft of a plan and
-the page "Aktiver Plan". When you approve a plan, the page
-"Forecast" in the section "Budget" shows your categories with the amounts of this plan after your
-last booking, up to the end of the plan. Without an active plan, it leads you to "Plan erstellen".
-Each other link of its menu shows "… ist noch nicht verfügbar": a later version of the plugin adds
-that page.
+list of all entries "Journal", the events "Ereignisse", the list "Regeln", the page "Allgemein"
+with the facts of the book, the list "Daueraufträge" and, in the section "Plan", the page "Neuer
+Plan", one page for each draft of a plan and the page "Aktiver Plan". When you approve a plan, the
+page "Forecast" in the section "Budget" shows your categories with the amounts of this plan after
+your last booking, up to the end of the plan. Without an active plan, it leads you to "Plan
+erstellen".
 
 "Kontenplan" has the same period control. The period applies to the entries and to the sums of
 the categories. An account always shows its balance on the day of your last booking. A line chart

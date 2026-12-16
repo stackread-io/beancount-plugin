@@ -1,4 +1,4 @@
-// Page "Konten › Ereignisse" (PT-15) of the app "Haushaltsbuch": the `event` directives of the
+// Page "Konten › Ereignisse" (PT-18) of the app "Haushaltsbuch": the `event` directives of the
 // book as a timeline, the newest first. Put it into AppFrame (PT-11) as a child.
 // EUI pages (read December 2026, CR-15, IM-1): components/display/timeline/ (the items are inside
 // EuiTimeline, which has an aria-label; each item has an icon of the same size, 40 × 40 at

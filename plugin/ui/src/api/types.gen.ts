@@ -61,6 +61,30 @@ export interface ActivePlanResult {
   message: string;
 }
 
+/** The result of the tool `book_info`. */
+export interface BookInfo {
+  /** The name of the book: `option "title"` of main.beancount. Null when main.beancount sets no title. */
+  title: string | null;
+  /** The absolute path of the directory of the book. */
+  location: string;
+  /** What chose the location: `env` the environment variable BEANCOUNT_BOOK, `config` the location saved with set_book_location, `default` the default location of the plugin. */
+  locationSource: "env" | "config" | "default";
+  /** The first operating currency of the book, for example EUR. Empty when the book sets none. */
+  currency: string;
+  /** The number of open accounts: opened and not closed. */
+  accounts: number;
+  /** The number of transactions of the book. */
+  transactions: number;
+  /** The ISO date of the first transaction. Null without a transaction. */
+  firstDate: string | null;
+  /** The ISO date of the last transaction. Null without a transaction. */
+  lastDate: string | null;
+  /** The time of the last change of the book: the author time of the last commit, as an ISO time in the time zone of the author, for example 2026-12-07T18:42:05+01:00. Null when the book has no commit. */
+  lastChange: string | null;
+  /** The name of the user: the key `user` of ~/.beancount/config.json. Null when the user gave no name. */
+  user: string | null;
+}
+
 /** The result of the tool `book_version`. */
 export interface BookVersion {
   /** False when the book directory has no book. */
@@ -462,6 +486,34 @@ export interface RulesFile {
   included: boolean;
 }
 
+/** One schedule of the book. */
+export interface ScheduleEntry {
+  /** The account of the category. */
+  account: string;
+  /** The payee. */
+  payee: string;
+  /** A positive amount. */
+  amount: number;
+  /** The day of the month, 1 to 31. */
+  day: number;
+  /** The months of the payment, 1 to 12. */
+  months: Array<number>;
+  /** Only in this year: a single payment. Null for a payment of each year. */
+  year: number | null;
+  /** `book`: a `custom "schedule"` entry of the book. `found`: the book has no such entry, and the tool found the monthly payment in the transactions of the last 4 complete months. */
+  source: "book" | "found";
+}
+
+/** The result of the tool `list_schedules`. */
+export interface ScheduleList {
+  /** The ISO date of the last booked day of the bank account. The transactions are complete up to this day. */
+  today: string;
+  /** The schedules of the book. */
+  schedules: Array<ScheduleEntry>;
+  /** The transactions of the bank account on the accounts of the schedules, from 1 January of the year of `today` to `today`. */
+  transactions: Array<ReportTransaction>;
+}
+
 /** One rule that the book skips, with its values as the book has them. */
 export interface SkippedRule {
   /** The place of the entry: file and line. */
@@ -531,6 +583,7 @@ export interface ToolResults {
   account_balances: AccountBalances;
   active_plan: ActivePlanResult;
   approve_plan: PlanApproval;
+  book_info: BookInfo;
   book_version: BookVersion;
   delete_plan_draft: DeletedDraft;
   get_plan_draft: PlanDraft;
@@ -538,6 +591,7 @@ export interface ToolResults {
   list_debts: DebtList;
   list_plan_drafts: PlanDrafts;
   list_rules: RuleList;
+  list_schedules: ScheduleList;
   list_transactions: TransactionList;
   report_book: ReportBook;
   request_claude_task: ClaudeTask;
@@ -551,6 +605,7 @@ export interface ToolArguments {
   account_balances: Record<string, never>;
   active_plan: Record<string, never>;
   approve_plan: { draft_id: string; preview_id?: string };
+  book_info: Record<string, never>;
   book_version: Record<string, never>;
   delete_plan_draft: { draft_id: string };
   get_plan_draft: { draft_id: string };
@@ -558,6 +613,7 @@ export interface ToolArguments {
   list_debts: Record<string, never>;
   list_plan_drafts: Record<string, never>;
   list_rules: Record<string, never>;
+  list_schedules: Record<string, never>;
   list_transactions: { date_from?: string; date_to?: string };
   report_book: { year?: number; account?: string };
   request_claude_task: { kind: string; text: string; draft_id?: string };

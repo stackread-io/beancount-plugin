@@ -26,9 +26,10 @@ The workflow that uses this catalog: `.claude/skills/feature-design/SKILL.md`.
 | PT-12 | Time chart | Each chart over time: amounts per month against a budget, a balance with a forecast, a value and its average | `plugin/ui/src/chart/TimeChart.tsx` | REF-E5 |
 | PT-13 | Year grid | A grid of categories × the months of one year: booked amounts, budget and differences, with sums | `plugin/ui/src/grid/MonthGrid.tsx` | — |
 | PT-14 | Chat with Claude in a page | A task that the end user gives Claude in own words, with the result in the page: a plan for a goal | `plugin/ui/src/chat/Chat.tsx`, `plugin/ui/src/plan/PlanPages.tsx` | REF-E10, REF-U1 to REF-U5 |
-| PT-15 | Timeline of events | A short list of dated events, the newest first: the `event` directives of the book | `plugin/ui/src/konten/EreignissePage.tsx` (spec #133) | REF-B2, REF-E13 |
+| PT-15 | Facts of one object | Facts of the book that the end user cannot change in the app: name, location, content, user | none yet: spec #136 builds the first page | REF-FV1, REF-A10, REF-E11 |
 | PT-16 | Grouped table for a period | An overview page of a period of whole months: the categories by group with the budget, the booked amount and the remaining amount, with a chart and a search | `plugin/ui/src/budget/GroupedPeriodTable.tsx` | REF-A9, REF-Y8, REF-E12 |
-| PT-17 | Tree table | A hierarchy of rows with an amount for each row: the chart of accounts with balances | `plugin/ui/src/tree/TreeTable.tsx` | REF-B4, REF-A11, REF-Y8 |
+| PT-17 | Tree table | A hierarchy of rows with an amount for each row: the chart of accounts with balances | `plugin/ui/src/tree/TreeTable.tsx` | REF-B5, REF-A11, REF-Y13 |
+| PT-18 | Timeline of events | A short list of dated events, the newest first: the `event` directives of the book | `plugin/ui/src/konten/EreignissePage.tsx` (spec #133) | REF-B3, REF-E13 |
 
 PT-7 to PT-14 are reusable components in the package [`plugin/ui/`](../../plugin/ui/README.md)
 (spec #41, [ADR 0005](../adr/0005-eui-component-library.md); PT-12 and PT-13: spec #73,
@@ -40,7 +41,7 @@ the results below the chat are built.
 PT-16 is complete: the table, the page, the period control, the search, the chart, the states and
 the forecast mode (spec #132,
 [ADR 0014](../adr/0014-budget-pages-grouped-period-table-and-forecast.md)).
-PT-15 and PT-17 come from spec #133
+PT-17 and PT-18 come from spec #133
 ([ADR 0017](../adr/0017-accounts-tree-journal-events.md)). Both are built.
 The reference IDs are in [`references.md`](references.md). They show where an earlier run saw the
 pattern. They are examples, not a model to copy.
@@ -196,8 +197,8 @@ The base for all lists. The data type sets the content with one configuration ob
 filters, statuses and actions.
 
 - **Structure:** `ListPage` has the page header (title, optional description of one sentence,
-  actions with one primary button at the right end, CR-8, PG-1), an optional metric row and
-  `ListTable`. `ListTable` has, from top to bottom:
+  actions with one primary button at the right end, CR-8, PG-1), an optional callout, an optional
+  metric row and `ListTable`. `ListTable` has, from top to bottom:
   1. Toolbar: search field, filter buttons with the count of options, "Filter zurücksetzen" when
      the search is not empty (FL-9), "Spalten auswählen". The search field reads the search syntax
      `feld:wert`, for example `empfänger:supermarkt betrag<-50` (H-28 to H-34,
@@ -211,6 +212,11 @@ filters, statuses and actions.
   4. Pagination: "Zeilen pro Seite: 25" and the options 10, 25, 50, 100 (TB-7 to TB-9). The
      number of rows is saved in `localStorage` (TB-10).
   5. Empty state in place of the table (ST-1, ST-2).
+
+  A list without any item is a fully empty page: `ListPage` shows only
+  `EuiPageTemplate.EmptyPrompt` with the empty state of the first use, without the page header
+  and its buttons (ST-3, PG-1, spec #136 R9). An optional callout for the whole list stands
+  between the page header and the list (spec #136 Q9), for example "Aus den Buchungen erkannt".
 
   A tab of a page uses `ListTable` without the page header.
 - **Optional parts:** each list can add a trend column (the column type `sparkline`), a change
@@ -392,36 +398,40 @@ The page has no model. Each message is a task that Claude runs in the Claude des
 - **Typical decisions:** Which task does Claude do, and which tool calculates and checks the
   result (PT-0)? Which examples does the combo box offer? Which results show below the chat?
   Which action applies the result, and how does the end user undo it (FL-1)?
+## PT-15: Facts of one object
 
-## PT-15: Timeline of events
+A page that shows the facts of one object, for example the open book. The end user cannot change
+the facts in the app. The end user changes a group of facts in the chat, or not at all
+([ADR 0015](../adr/0015-settings-pages-read-only.md)).
 
-A short list of dated events. The timeline shows all items on one page. It has no pagination and
-no search. Its only filter is the filter for the type of the event. A list that can become long,
-or that needs a search or more filters, uses PT-10 (TB-7 to TB-9).
-
-- **Structure:** from top to bottom:
-  1. Page header with the title and a description of one sentence (PG-1).
-  2. Optional: the filter "Art" with the types of the events and "Filter zurücksetzen" (FL-9),
-     when the list has more than one type. The address keeps the filter (PG-3).
-  3. Count line: "12 Ereignisse" (TB-2). With a filter: "2 von 12 Ereignissen".
-  4. `EuiTimeline` with an accessible name. One `EuiTimelineItem` for each event, the newest
-     first (PG-9). An item has an icon on the left side and the event on the right side: the date
-     (F-8), the type and the description.
-  5. Empty state in place of the timeline (ST-1). A list without an event: the empty state
-     replaces the whole page (ST-3).
-- **Icons and content:** the size of an icon and the wrapper of the content are in the row
-  "Timeline of events" of [section 21](../design-standard/components.md#21-components-for-the-patterns-of-this-standard) (IM-1).
-  An icon that carries a meaning has an accessible name, and the text of the item tells the same
-  meaning (CR-4, A-10).
-- **Base:** `EreignissePage` in `plugin/ui/src/konten/EreignissePage.tsx` (spec #133,
-  [ADR 0017](../adr/0017-accounts-tree-journal-events.md)). Model: REF-B2. The EUI page of the
-  timeline points to `EuiCommentList` for logged actions (REF-E13): an event of the book is not
-  a logged action.
-- **Rules:** `pages` (PG-1, PG-3, PG-9, TB-2, TB-7 to TB-9), `numbers` (F-8), `text` (A-10), `flows`
-  (FL-9, ST-1 to ST-3), `implementation` (CR-15, IM-1).
-- **Typical decisions:** Can the list become long? Then use PT-10. Does the icon tell the type of
-  the event, or is it the same for each item? Which text tells the difference to a different
-  list of the same book?
+- **Structure:** the page header (title and a description of one sentence, no primary action,
+  PG-1, BU-4). Then one `EuiPanel` (`hasBorder`) for each group of facts, from top to bottom.
+  Each panel has, from top to bottom:
+  1. The name of the group as an `h2` in `EuiTitle` (`size="s"`).
+  2. An `EuiDescriptionList` with `type="responsiveColumn"` and `columnWidths={[1, 3]}`: the name of each fact on the left,
+     its value on the right. On a small screen, the list returns to rows.
+  3. Under a value, a hint in subdued small text only when it adds a fact about the value, for
+     example the source of the value: "Du hast diesen Ort im Chat festgelegt." (H-20c; the place
+     under the value as H-16 for a field). No hint that only repeats the name of the fact.
+  4. One sentence in subdued text under the list when the end user changes the group in the chat.
+     The sentence tells the chat action. No button (BU-4; as the row "Action only in the chat" of
+     ST-2): "Einen anderen Ort legst du im
+     Chat mit `/beancount:location` fest." A slash command stands in `EuiCode` inside the
+     sentence (L-22).
+- **Values:** a date in the list has the table format (F-8): "07.12.2026". A date with a time:
+  "07.12.2026, 18:42" in the time zone of the browser (F-8, F-16: no "Uhr" in a list). All dates of one list have the same format. A count and an amount come
+  from `plugin/ui/src/format.ts` (F-1, F-13). A path stands in `EuiCode` with an `EuiCopy` icon
+  button "Pfad kopieren" after it. The icon button has a tooltip with its accessible name (A-11).
+- **Not:** no read-only form fields: they look like inputs that the end user can change (ADR 0015,
+  variant B). No panel inside a panel. No metric row (AP-1).
+- **Base:** none in `plugin/ui` yet. The page "Allgemein" of spec #136 builds the first one. Use
+  `plugin/ui/src/proto/settings/AllgemeinPage.tsx` (variant A) on the branch
+  `proto/2026-12-13-settings` as a reference only. Do not copy it. Model: the read-only tables of
+  REF-FV1, not their code.
+- **Rules:** core (BU-4, AP-1), `pages` (PG-1), `flows` (ST-2), `numbers` (F-1, F-8, F-13),
+  `help` (H-20c, H-16), `text` (A-11, L-22), `implementation` (CR-15, IM-1).
+- **Typical decisions:** Which groups, and which facts in each group? Which facts does the end
+  user change in the chat, and with which sentence? Does a value need a hint with its source?
 
 ## PT-16: Grouped table for a period
 
@@ -533,13 +543,43 @@ one page: pagination cuts the groups apart (PG-13).
   it. The first use in the app is the chart of accounts in `plugin/ui/src/konten/` (spec #133,
   [ADR 0017](../adr/0017-accounts-tree-journal-events.md)). Not `EuiTreeView`: a node has one
   label, so the amounts do not align, and a click always toggles the node (REF-E13). Model:
-  REF-B4.
+  REF-B5.
 - **Rules:** `status` (N-5, HS-7), `pages` (PG-3 to PG-8, PG-12 to PG-14, TB-2), `numbers` (F-1 to
   F-6, F-11, F-13), `text` (A-10, A-11), `flows` (ST-1), `implementation` (CR-15, IM-1, AP-15:
   spacing from `euiTheme.size`).
 - **Typical decisions:** Which rows are open at first? Which groups have a sum? Does a parent
   row show its own amount or the sum with the rows below it? Which rows are hidden at first, and
   which filter shows them? What does the selection show next to the tree?
+
+## PT-18: Timeline of events
+
+A short list of dated events. The timeline shows all items on one page. It has no pagination and
+no search. Its only filter is the filter for the type of the event. A list that can become long,
+or that needs a search or more filters, uses PT-10 (TB-7 to TB-9).
+
+- **Structure:** from top to bottom:
+  1. Page header with the title and a description of one sentence (PG-1).
+  2. Optional: the filter "Art" with the types of the events and "Filter zurücksetzen" (FL-9),
+     when the list has more than one type. The address keeps the filter (PG-3).
+  3. Count line: "12 Ereignisse" (TB-2). With a filter: "2 von 12 Ereignissen".
+  4. `EuiTimeline` with an accessible name. One `EuiTimelineItem` for each event, the newest
+     first (PG-9). An item has an icon on the left side and the event on the right side: the date
+     (F-8), the type and the description.
+  5. Empty state in place of the timeline (ST-1). A list without an event: the empty state
+     replaces the whole page (ST-3).
+- **Icons and content:** the size of an icon and the wrapper of the content are in the row
+  "Timeline of events" of [section 21](../design-standard/components.md#21-components-for-the-patterns-of-this-standard) (IM-1).
+  An icon that carries a meaning has an accessible name, and the text of the item tells the same
+  meaning (CR-4, A-10).
+- **Base:** `EreignissePage` in `plugin/ui/src/konten/EreignissePage.tsx` (spec #133,
+  [ADR 0017](../adr/0017-accounts-tree-journal-events.md)). Model: REF-B3. The EUI page of the
+  timeline points to `EuiCommentList` for logged actions (REF-E13): an event of the book is not
+  a logged action.
+- **Rules:** `pages` (PG-1, PG-3, PG-9, TB-2, TB-7 to TB-9), `numbers` (F-8), `text` (A-10), `flows`
+  (FL-9, ST-1 to ST-3), `implementation` (CR-15, IM-1).
+- **Typical decisions:** Can the list become long? Then use PT-10. Does the icon tell the type of
+  the event, or is it the same for each item? Which text tells the difference to a different
+  list of the same book?
 
 ## Examples: from a request to patterns
 
