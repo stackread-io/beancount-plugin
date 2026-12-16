@@ -1,4 +1,4 @@
-// TreeTable: a tree of rows with one amount for each row (pattern PT-14), for example the chart
+// TreeTable: a tree of rows with one amount for each row (pattern PT-17), for example the chart
 // of accounts with balances. It shows all rows on one page (PG-13).
 // EUI pages (read December 2026, CR-15, IM-1):
 //   components/tables/custom/ (EuiTable from the low-level parts; `mobileOptions.header` on each
@@ -14,7 +14,7 @@
 //   components/navigation/tree-view/ (only for the look of a compressed tree: small icons, an
 //     arrow before each parent, a blank slot before a row without children).
 // Not EuiTreeView: a node has one label, so the amounts do not align, and a click always toggles
-// the node (ADR 0013).
+// the node (ADR 0017).
 // Rules: N-5 (roles of a tree grid, one tab stop, arrow keys, only a row gets the focus), PG-4 to
 // PG-7 (amounts right, not cut, tabular numerals), PG-12 (the focus is visible on the row), PG-13
 // and TB-2 (all rows, a count line), PG-16 (an empty amount cell), A-11 (the arrow button has a
@@ -26,6 +26,8 @@ import {
   EuiBadge,
   EuiButtonIcon,
   EuiEmptyPrompt,
+  EuiFlexGroup,
+  EuiFlexItem,
   EuiLink,
   EuiSpacer,
   EuiTable,
@@ -120,7 +122,6 @@ export function ancestorIds(rows: TreeTableRow[], id: string, path: string[] = [
 }
 
 // PG-5 and PG-7: an amount stays on one line, with digits of equal width.
-const AMOUNT_STYLE = { fontVariantNumeric: 'tabular-nums' } as const;
 
 export function TreeTable({ rows, texts, selectedId, rowHref, onSelect }: TreeTableProps) {
   const { euiTheme } = useEuiTheme();
@@ -273,16 +274,16 @@ export function TreeTable({ rows, texts, selectedId, rowHref, onSelect }: TreeTa
                 onKeyDown={(event: KeyboardEvent<HTMLTableRowElement>) => onKeyDown(event, index)}
                 onFocus={(event: FocusEvent<HTMLTableRowElement>) => onRowFocus(event, row.id)}
                 onBlur={() => setFocusRingId(undefined)}
-                style={row.id === focusRingId ? focusStyle : undefined}
+                style={row.id === focusRingId ? focusStyle : undefined} // ui-standard-ignore: IM-2 e: PG-12 shows the focus of the keyboard on the row with the focus tokens of the theme, EuiTableRow has no prop for it
               >
                 <EuiTableRowCell
                   setScopeRow
                   textOnly={false}
                   // The name of the row header: the token, the name and the badge, without the
-                  // arrow button. The row has `aria-expanded` (PT-14).
+                  // arrow button. The row has `aria-expanded` (PT-17).
                   aria-labelledby={`${idPrefix}${row.id}`}
                   mobileOptions={{ header: texts.nameColumn }}
-                  style={{ position: 'relative' }}
+                  style={{ position: 'relative' }} // ui-standard-ignore: IM-2 e: CR-4 and PT-17, the cell holds the line of the selection
                 >
                   {/* CR-4: a line at the start of the selected row, or of the closed row above it. A
                       border also shows when the system forces its colors; a background does not. */}
@@ -290,7 +291,7 @@ export function TreeTable({ rows, texts, selectedId, rowHref, onSelect }: TreeTa
                     <span
                       aria-hidden="true"
                       data-test-subj="treeTableSelectedLine"
-                      style={{
+                      style={{ // ui-standard-ignore: IM-2 e: CR-4 and PT-17, the line of the selection with the border and the primary color of the theme
                         position: 'absolute',
                         insetBlock: 0,
                         insetInlineStart: 0,
@@ -298,26 +299,23 @@ export function TreeTable({ rows, texts, selectedId, rowHref, onSelect }: TreeTa
                       }}
                     />
                   )}
-                  <div
-                    // EuiTableRow passes no ref: the content of the first cell finds its row.
-                    ref={(element) => {
-                      const tr = element?.closest('tr');
-                      if (tr) rowRefs.current.set(row.id, tr);
-                      else rowRefs.current.delete(row.id);
-                    }}
-                    style={{
-                      display: 'flex',
-                      alignItems: 'center',
-                      gap: euiTheme.size.s,
-                      // Each row has the height of the arrow button, with or without the button.
-                      minBlockSize: euiTheme.size.l,
-                    }}
+                  <EuiFlexGroup
+                    gutterSize="s"
+                    alignItems="center"
+                    responsive={false}
+                    style={{ minBlockSize: euiTheme.size.l }} // ui-standard-ignore: IM-2 e: PT-17, each row has the height of the arrow button, with or without the button; EuiFlexGroup has no prop for a height
                   >
                     {/* The indent of the level and a slot of a fixed width for the arrow (AP-15). */}
                     <span
                       data-tree-indent=""
                       aria-hidden={isParent ? undefined : 'true'}
-                      style={{
+                      // EuiTableRow passes no ref: the content of the first cell finds its row.
+                      ref={(element) => {
+                        const tr = element?.closest('tr');
+                        if (tr) rowRefs.current.set(row.id, tr);
+                        else rowRefs.current.delete(row.id);
+                      }}
+                      style={{ // ui-standard-ignore: IM-2 e: PT-17 indents each level by euiTheme.size.base and keeps a slot for the arrow button, EuiTableRowCell has no indent prop
                         flexShrink: 0,
                         display: 'inline-flex',
                         justifyContent: 'flex-end',
@@ -342,9 +340,12 @@ export function TreeTable({ rows, texts, selectedId, rowHref, onSelect }: TreeTa
                         </EuiToolTip>
                       )}
                     </span>
-                    <span id={`${idPrefix}${row.id}`} style={{ display: 'contents' }}>
-                    {row.token !== undefined && <span style={{ flexShrink: 0, display: 'inline-flex' }}>{row.token}</span>}
-                    <span data-tree-name="" style={{ ...bold, minInlineSize: 0, overflowWrap: 'anywhere' }}>
+                    <div
+                      id={`${idPrefix}${row.id}`}
+                      style={{ display: 'contents' }} // ui-standard-ignore: IM-2 e: PT-17, the token, the name and the badge are the accessible name of the row header and stay items of the flex group
+                    >
+                    {row.token !== undefined && <EuiFlexItem grow={false}>{row.token}</EuiFlexItem>}
+                    <span data-tree-name="" className="eui-textBreakWord" style={bold} /* ui-standard-ignore: IM-2 e: PT-17 shows the rows of the first level in bold with the font weight of the theme */>
                       {href !== undefined ? (
                         <EuiLink
                           href={href}
@@ -362,15 +363,15 @@ export function TreeTable({ rows, texts, selectedId, rowHref, onSelect }: TreeTa
                       )}
                     </span>
                     {row.badge !== undefined && (
-                      <span style={{ flexShrink: 0, display: 'inline-flex' }}>
+                      <EuiFlexItem grow={false}>
                         <EuiBadge color="default">{row.badge}</EuiBadge>
-                      </span>
+                      </EuiFlexItem>
                     )}
-                    </span>
-                  </div>
+                    </div>
+                  </EuiFlexGroup>
                 </EuiTableRowCell>
                 <EuiTableRowCell align="right" textOnly={false} mobileOptions={{ header: texts.amountColumn }}>
-                  <span className="eui-textNoWrap" style={{ ...AMOUNT_STYLE, ...bold }}>
+                  <span className="eui-textNumber eui-textNoWrap" style={bold} /* ui-standard-ignore: IM-2 e: PT-17 shows the rows of the first level in bold with the font weight of the theme */>
                     {row.amount !== undefined && row.amount !== null && formatAmount(row.amount)}
                     {row.amountNote !== undefined && (
                       <>

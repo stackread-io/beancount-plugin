@@ -1,4 +1,4 @@
-// Catalog page "Baumtabelle": TreeTable (PT-14) with the demo accounts of src/demo/kontenbaum.tsx.
+// Catalog page "Baumtabelle": TreeTable (PT-17) with the demo accounts of src/demo/kontenbaum.tsx.
 // The hash keeps the selected row: "#baumtabelle/girokonto" (PG-3).
 // EUI pages (read December 2026, CR-15, IM-1): components/templates/page-template/,
 // components/layout/page-header/, components/containers/panel/; see src/tree/TreeTable.tsx for

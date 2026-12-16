@@ -16,8 +16,6 @@ import { shortName } from '../report/entries';
 import type { Category, Posting } from '../report/types';
 import { ENTRY_STATUS, currencyOf, type EntryRow } from './entryList';
 
-const tabularNums = { fontVariantNumeric: 'tabular-nums', whiteSpace: 'nowrap' } as const;
-
 /** One posting of a transaction in the table of the details. */
 export interface PostingRow {
   id: string;
@@ -53,7 +51,7 @@ function PostingTable({ rows }: { rows: PostingRow[] }) {
       name: 'Betrag',
       align: 'right',
       width: '10em',
-      render: (value: string) => <span style={tabularNums}>{value}</span>,
+      render: (value: string) => <span className="eui-textNumber eui-textNoWrap">{value}</span>,
     },
   ];
   return (
@@ -81,7 +79,7 @@ export function EntryDetails({ row, categories = [], onClose, returnFocusTo }: E
   const { entry } = row;
   const isTransaction = entry.type === 'transaction';
   const [first] = entry.postings;
-  const amount = row.amount === null ? null : <span style={tabularNums}>{formatAmount(row.amount)}</span>;
+  const amount = row.amount === null ? null : <span className="eui-textNumber eui-textNoWrap">{formatAmount(row.amount)}</span>;
 
   const fields: DetailFact[] = [
     { title: 'Datum', description: formatDate(entry.date) },
@@ -98,7 +96,7 @@ export function EntryDetails({ row, categories = [], onClose, returnFocusTo }: E
     if (entry.type === 'balance' && first?.amount !== undefined) {
       fields.push({
         title: 'Saldo',
-        description: <span style={tabularNums}>{formatUnits(first.amount, currencyOf(first))}</span>,
+        description: <span className="eui-textNumber eui-textNoWrap">{formatUnits(first.amount, currencyOf(first))}</span>,
       });
     }
     if (entry.type === 'note') fields.push({ title: 'Kontonotiz', description: entry.text || 'Keine' });

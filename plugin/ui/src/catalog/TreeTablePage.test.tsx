@@ -19,7 +19,7 @@ const rowOrNull = (name: string) =>
   [...document.querySelectorAll('[role="treegrid"] [data-tree-name]')].find((element) => element.textContent === name)?.closest('tr') ?? null;
 const row = (name: string) => rowOrNull(name)!;
 
-describe('Catalog page #baumtabelle (PT-14)', () => {
+describe('Catalog page #baumtabelle (PT-17)', () => {
   it('shows the tree of the demo accounts and the link in the menu', () => {
     renderCatalog('#baumtabelle');
     expect(screen.getByRole('link', { name: 'Baumtabelle' })).toHaveAttribute('aria-current', 'page');

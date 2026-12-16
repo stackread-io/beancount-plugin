@@ -1,5 +1,5 @@
 // Demo data of the catalog page "Baumtabelle": a tree of accounts and categories for TreeTable
-// (PT-14). 2 groups, 3 levels and more, one closed account, one account in units and each of the
+// (PT-17). 2 groups, 3 levels and more, one closed account, one account in units and each of the
 // 4 account types. The names and the amounts are invented: no real book data (AGENTS.md).
 import { formatUnits } from '../format';
 import { AccountToken, type AccountType } from '../tree/accountToken';

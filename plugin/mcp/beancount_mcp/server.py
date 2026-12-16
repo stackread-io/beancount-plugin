@@ -25,7 +25,9 @@ from mcp.server.fastmcp import FastMCP
 from mcp.types import ToolAnnotations
 
 from .ledger import Ledger, LedgerError
-from . import assessment, charts, demo_books, instructions, proposals, receipts, reportbook, reporting, rules
+from . import approval, assessment, charts, demo_books, instructions, plans, proposals, receipts, reportbook, reporting, rules
+from . import account_balances as account_balances_book
+from . import debt_plan, debt_plan_book, debts, tasks
 from . import transactions
 from . import webui
 
@@ -606,6 +608,282 @@ def remove_rule(kind: str, pattern: str) -> str:
     return json.dumps(out, indent=1)
 
 
+# ------------------------------------------------------------------ debts ----
+@mcp.tool(**_tool("List debts", 'read', destructive=False, idempotent=True))
+def list_debts() -> debts.DebtList:
+    """List each debt of the book: balance, interest rate and minimum payment.
+
+    A debt is an open `Liabilities` account that owes an amount today. An
+    account with a balance of 0 is not in the list. Returns JSON: for each debt
+    the `account`, the short `name`, the `balance` as a positive amount, the
+    `interest_rate` (percent for a year) and the `minimum_payment` (for a
+    month). A value that the book does not have is `null`, and `missing` names
+    it. `text` has each value in the format for the person, and `message` is a
+    summary in German. Show these texts. Do not format the numbers yourself.
+
+    Ask the person for a missing value, then set it with `set_debt_data`.
+    """
+    return debts.DebtList.model_validate(debts.list_debts(_require(_book())))
+
+
+@mcp.tool(**_tool("Usual month of the book", 'read', destructive=False, idempotent=True))
+def usual_month(saving_accounts: list[str] | None = None) -> debt_plan.UsualMonth:
+    """Give the usual month of the book: the average of each category. Writes nothing.
+
+    The usual month is the average of the last 3 complete months, or of the
+    complete months that the book has: `months`. `categories` has each
+    category with a booked amount in each of these months. `not_each_month`
+    has each category with a booked amount in some of them: it is in no sum.
+    `income` and `expenses` are the sums. A payment to a debt of `list_debts`
+    is a category of the kind "debt".
+
+    saving_accounts: the open `Assets` accounts that the user saves to. Their
+      deposits of a month minus their withdrawals are a category of the kind
+      "saving". Empty: a transfer to an `Assets` account is no category.
+
+    `plan_debt_payoff` uses the same numbers and gives them in its result. The
+    browser page of a plan draft calls this tool to show the numbers of today
+    next to a proposal.
+    """
+    return debt_plan_book.usual(_require(_book()), saving_accounts)
+
+
+@mcp.tool(**_tool("Balances of the accounts", 'read', destructive=False, idempotent=True))
+def account_balances() -> account_balances_book.AccountBalances:
+    """Give the balance of today of each open `Assets` and `Liabilities` account.
+
+    `balance` is in the operating currency of the book (`currency`), with the
+    sign of the book: a debt is below 0. An account that has amounts only in a
+    different currency is not in the list. `as_of` is the date of the balances.
+
+    The browser page of a plan draft calls this tool. To answer a question of
+    the user about a balance, `balances` and `run_query` also give the other
+    accounts and currencies.
+    """
+    return account_balances_book.list_balances(_require(_book()))
+
+
+# Not destructive: a new value replaces the old one, as `add_rule` replaces a
+# rule, and `revert` brings the old value back. Not idempotent: each first call
+# makes a new preview, and a preview is written one time only.
+@mcp.tool(**_tool("Set the data of a debt", 'write', destructive=False, idempotent=False))
+def set_debt_data(
+    account: str = "", interest_rate: str = "", minimum_payment: str = "", proposal_id: str = "",
+) -> str:
+    """Set the interest rate and the minimum payment of one debt, in two calls.
+
+    First call: give `account` (an open `Liabilities` account; `list_debts`
+    names each one that owes an amount) and one or both values. `interest_rate` is the rate of a year in
+    percent, from 0 to 100, for example "4,5". `minimum_payment` is the amount
+    of a month in the currency of the account, 0 or more, for example "150".
+    An empty value does not change. This call writes NOTHING. It returns the
+    change as a preview (`message`, `entry_before`, `entry_after`) and a
+    `proposal_id`.
+
+    Second call: after the person agreed, give only that `proposal_id`. The
+    tool writes the values as metadata `zinssatz:` and `mindestrate:` of the
+    `open` entry of the account, checks the book with bean-check and makes
+    ONE commit. `revert` with that commit removes the values again.
+
+    A value outside its range is refused, and the message names the range.
+    """
+    book = _require(_book())
+    if proposal_id.strip():
+        result = debts.commit(book, proposal_id)
+    else:
+        result = debts.propose(book, account, interest_rate, minimum_payment)
+    return json.dumps(result, indent=1, ensure_ascii=False)
+
+
+@mcp.tool(**_tool("Calculate a debt plan", 'read', destructive=False, idempotent=True))
+def plan_debt_payoff(
+    goal_month: str,
+    first_month: str = "",
+    order: str = "highest_rate",
+    surplus_share: int = 0,
+    saving_share: int = 0,
+    saving_accounts: list[str] | None = None,
+    variable_share: int = 0,
+    variable_accounts: list[str] | None = None,
+) -> debt_plan.DebtPlan:
+    """Calculate a plan that pays all debts of the book by a month. Writes nothing.
+
+    The tool does the arithmetic of the goal "pay off debts by a date". Take
+    each amount of a debt plan from this tool. Do not calculate or estimate an
+    amount yourself.
+
+    goal_month: the month in which the last debt must be paid, "YYYY-MM".
+    first_month: the first month of the plan, "YYYY-MM". Empty: the month
+      after today. Not before that month.
+    order: which debt gets the rest of the payment after each minimum payment.
+      "highest_rate": the highest interest rate first (the default).
+      "smallest_balance": the smallest balance first.
+    surplus_share, saving_share, variable_share: the sources of extra money
+      that the user allowed, each as its largest part in percent, a whole
+      number from 0 to 100. 0: the plan does not use the source. The surplus is
+      the income minus the expenses of a usual month. Ask the user before you
+      give a value above 0.
+    saving_accounts: the open `Assets` accounts that the user saves to. Their
+      deposits of a month are the saving amount.
+    variable_accounts: the `Expenses` accounts that the user can lower.
+
+    The tool reads the debts as `list_debts` does: the balance of today, the
+    interest rate and the minimum payment. It refuses a debt without an
+    interest rate or a minimum payment and names the account. Set the values
+    with `set_debt_data`, then call this tool again.
+
+    The usual month is the average of the last 3 complete months, or of the
+    complete months that the book has. A category with a booked amount in some
+    of these months and not in each one is in `usual_month.not_each_month`,
+    and in no sum. Tell the user these categories.
+
+    Each month of the plan: the interest of a debt is its balance x rate / 12.
+    Each debt gets its minimum payment. The rest of `payment` goes to the first
+    debt of the order. The payment of a paid debt goes to the next debt. The
+    plan does not count a new purchase on a debt account.
+
+    Returns JSON. `reachable` is false if the allowed amounts do not pay the
+    debts by `goal_month` of the call: then `goal_month` of the result is the
+    earliest possible month, and the plan is the plan for that month.
+    `payment` is the sum of the debt payments of a month, `extra` its part
+    above the usual month, `sources` where the extra amount comes from.
+    `debts` has the payment, the interest and the balance of each debt for
+    each month. `amounts` has the amount of each category for each month, in
+    the form that `save_plan_proposal` needs. `message` is a summary in
+    German: show it to the user.
+    """
+    return debt_plan_book.plan_payoff(
+        _require(_book()), goal_month, first_month, order, surplus_share,
+        saving_share, saving_accounts, variable_share, variable_accounts,
+    )
+
+
+# ------------------------------------------------------------ plan drafts ----
+@mcp.tool(**_tool("List plan drafts", 'read', destructive=False, idempotent=True))
+def list_plan_drafts() -> plans.PlanDrafts:
+    """List the drafts of a plan (Entwürfe) of the book, in the order of their names.
+
+    A draft is a plan that the user did not approve yet. It is in the working
+    state of the book (the folder `.plugin/plans/`), not in the book: it changes
+    no report and no budget. Each draft has an `id`, a `name`, a `state`
+    ("wartet", "rechnet", "frage", "vorschlag"), the `messages` of its chat and,
+    after `save_plan_proposal`, a `proposal`. Show the user the name, not the id.
+    """
+    return plans.list_drafts(_require(_book()))
+
+
+@mcp.tool(**_tool("Read a plan draft", 'read', destructive=False, idempotent=True))
+def get_plan_draft(draft_id: str) -> plans.PlanDraft:
+    """Read one draft of a plan: its chat and its proposal.
+
+    draft_id: the `id` of the draft, from `list_plan_drafts`.
+    """
+    return plans.get_draft(_require(_book()), draft_id)
+
+
+@mcp.tool(**_tool("Store a plan proposal", 'write', destructive=False, idempotent=False))
+def save_plan_proposal(proposal: dict, answer: str, draft_id: str = "", name: str = "") -> str:
+    """Check a proposal for a plan and store it on a draft, with your answer text.
+
+    The tool does not change the book and no budget. The user approves a draft
+    in a different step.
+
+    proposal: an object with these fields.
+      goal_kind: the kind of goal, one word, for example "schulden".
+      goal_text: the goal in the words of the user.
+      first_month: the first month of the plan, "YYYY-MM".
+      goal_month: the month in which the plan reaches the goal, "YYYY-MM".
+      reachable: false if the numbers do not reach the goal by the month that
+        the user wanted. Then goal_month is the earliest month.
+      amounts: for each account, the amount of each month:
+        {"Expenses:Wohnen:Miete": {"2027-01": "950.00", "2027-02": "950.00"}}.
+        Use the full account name. Write each amount as a string with a
+        decimal point, in the currency of the book, 0 or more.
+      wanted_month: the month of the goal that the user wanted, "YYYY-MM".
+        A proposal with reachable false needs it: the page names both months.
+      payment, interest_total, debts: only for a debt plan. Copy the three
+        values from the result of `plan_debt_payoff`, without a change. The
+        page shows them: the payment of a month, the interest until the goal
+        and the balance of each debt for each month.
+    answer: a short German text for the user that explains the proposal, in
+      plain sentences without Markdown. The tool stores it as your message in
+      the chat of the draft.
+    draft_id: the `id` of an existing draft. Empty: the tool creates a draft.
+    name: the name of a new draft, German, for example "Schuldenfrei in
+      2 Jahren". With draft_id: the new name of the draft, or empty.
+
+    The tool refuses a proposal with one of these problems, and stores nothing:
+    an account (also of `debts`) that the book does not have; an amount below 0; a month before
+    first_month; a goal_month before first_month; reachable false without
+    wanted_month; a month whose amounts outside `Income` are more than the
+    income of a usual month (the average of the last 3 complete months, or of
+    the complete months that the book has). The
+    message names each problem and its repair. Repair the proposal and call the
+    tool again. Take the amounts from a tool that calculates them. Do not
+    estimate an amount.
+    """
+    return plans.save_proposal(_require(_book()), proposal, answer, draft_id, name)
+
+
+@mcp.tool(**_tool("Delete a plan draft", 'write', destructive=True, idempotent=False))
+def delete_plan_draft(draft_id: str) -> plans.DeletedDraft:
+    """Delete one draft of a plan, with its chat and its proposal.
+
+    draft_id: the `id` of the draft, from `list_plan_drafts`. The book and each
+    other draft do not change. The history of the book does not keep a draft:
+    no tool brings a deleted draft back. Tell the user the name of the draft
+    and wait for a "yes" before you call this tool.
+    """
+    ledger = _require(_book())
+    message = plans.delete_draft(ledger, draft_id)
+    tasks.forget_draft(ledger, draft_id.strip())
+    return message
+
+
+# ------------------------------------------------------------------- plan ----
+@mcp.tool(**_tool("Approve a plan draft", 'write', destructive=True, idempotent=False))
+def approve_plan(draft_id: str, preview_id: str = "") -> approval.PlanApproval:
+    """Approve a draft of a plan (Freigabe): its proposal becomes the budget of the book.
+
+    Call the tool 2 times. First call: give only `draft_id`. This call writes
+    NOTHING. It returns the preview (`message`: the goal, the first month, the
+    count of categories and months, the plan that the approval replaces) and a
+    `preview_id`. Show the user the `message` and wait for a "yes". Second
+    call: give `draft_id` and that `preview_id`. The tool refuses a
+    `preview_id` if the draft or the plan of the book changed after the
+    preview. Then show the new preview.
+
+    The write is one commit of the book. It writes the file `plan.beancount`:
+    one `custom "plan"` entry for each account and month, and one
+    `custom "plan-goal"` entry for the goal. It replaces the entries of the
+    active plan from the first month of the new plan. The months before keep
+    their entries. Then the tool deletes the draft.
+
+    draft_id: the `id` of the draft, from `list_plan_drafts`.
+
+    The tool refuses a draft without a proposal, a proposal whose first month
+    is not after the current month, and a proposal that the checks of
+    `save_plan_proposal` refuse today. The message names the repair: usually a
+    new proposal. The undo of an approval is `revert` with the `commit` of the
+    result. An undo does not bring the draft back.
+    """
+    return approval.approve(_require(_book()), draft_id, preview_id)
+
+
+@mcp.tool(**_tool("Read the active plan", 'read', destructive=False, idempotent=True))
+def active_plan() -> approval.ActivePlanResult:
+    """Read the active plan of the book: the plan that the user approved.
+
+    `plan` has the goal, the name, the date of the approval, the first month,
+    the month of the goal and the budget of each account and month from the
+    first month. `commit` is the commit of the approval: `revert` of it is the
+    undo. A debt plan also has the payment, the interest and the debts of the
+    approved proposal. `plan` is null if the book has no approved plan. `message` is
+    one German line for the user.
+    """
+    return approval.active_plan(_require(_book()))
+
+
 # ---------------------------------------------------------------- reports ----
 @mcp.tool(**_tool("Make the Excel workbook", 'read', destructive=False, idempotent=True))
 def generate_report(format: str = "xlsx", as_of: str = "", period_start: str = "") -> str:
@@ -791,10 +1069,109 @@ def history(limit: int = 20) -> str:
 
 
 @mcp.tool(**_tool("Undo a change", 'write', destructive=True, idempotent=False))
-def revert(commit: str) -> str:
+def revert(commit: str) -> webui.Reverted:
     """Revert a specific commit (undo a change), creating a new commit."""
     res = _require(_book()).revert(commit)
-    return f"Reverted {commit} → {res.commit}"
+    return webui.Reverted(reverted=commit, commit=res.commit,
+                          message=f"Reverted {commit} → {res.commit}")
+
+
+# ------------------------------------------------------- tasks for Claude ----
+# The page in the browser has no model. A message of the user on a draft is a
+# task that Claude runs in the chat (tasks.py, ADR 0013).
+@mcp.tool(**_tool("Store a task for Claude", 'write', destructive=False, idempotent=False))
+def request_claude_task(kind: str, text: str, draft_id: str = "") -> tasks.ClaudeTask:
+    """Store a message of the user as a task for Claude. The browser page calls
+    this tool. In the chat you do not need it: the user talks to you directly.
+
+    kind: "plan", a message on a draft of a plan.
+    text: the message of the user.
+    draft_id: the `id` of an existing draft. Empty: the tool creates a draft
+      with a name from the message.
+
+    The draft gets the message and the state "wartet". The result is the task.
+    Its `prompt` is the sentence that the user sends in the Claude desktop app.
+    The tool changes the working state (`.plugin/`), not the entries of the
+    book. A book without the ignore rule for `.plugin/` gets one commit that
+    adds the rule.
+    """
+    return tasks.request_task(_require(_book()), kind, text, draft_id)
+
+
+@mcp.tool(**_tool("List tasks for Claude", 'read', destructive=False, idempotent=True))
+def list_claude_tasks() -> tasks.ClaudeTasks:
+    """List the open tasks for you, the oldest first.
+
+    A task is a message that the user wrote on the browser page, on a draft of
+    a plan. `text` is the message, `draft_id` its draft. A task is open in the
+    state "wartet" (stored) and "rechnet" (started). Run each task as the
+    command /beancount:inbox tells.
+    """
+    return tasks.list_tasks(_require(_book()))
+
+
+@mcp.tool(**_tool("Start a task for Claude", 'write', destructive=False, idempotent=True))
+def start_claude_task(task_id: str) -> tasks.ClaudeTask:
+    """Tell the browser page that you work on a task, before you work on it.
+
+    task_id: the `id` of the task, from `list_claude_tasks`.
+
+    The task and its draft get the state "rechnet": the page shows "Claude
+    antwortet…". Then read the draft with `get_plan_draft` and answer with
+    `ask_plan_question` or `save_plan_proposal`. A task that is done is refused.
+    If the chat of the draft already has your answer after the message of the
+    task, do not answer again: call `complete_claude_task`.
+    """
+    return tasks.start_task(_require(_book()), task_id)
+
+
+@mcp.tool(**_tool("Complete a task for Claude", 'write', destructive=False, idempotent=False))
+def complete_claude_task(task_id: str) -> str:
+    """End a task after its answer is on the draft.
+
+    task_id: the `id` of the task, from `list_claude_tasks`.
+
+    Call this tool after `ask_plan_question` or `save_plan_proposal`. The tool
+    refuses a task whose message has no answer on the draft yet, and a task
+    that is already done.
+    """
+    return tasks.complete_task(_require(_book()), task_id)
+
+
+@mcp.tool(**_tool("Ask a question on a plan draft", 'write', destructive=False, idempotent=False))
+def ask_plan_question(draft_id: str, text: str, answers: list[str] | None = None) -> str:
+    """Store one question to the user in the chat of a draft. The user reads
+    and answers it on the browser page. The answer comes as a new task.
+
+    draft_id: the `id` of the draft.
+    text: one question, in German, in the "du" form.
+    answers: at most 3 answers that the user can select. Put the answer that
+      you recommend first and add " (empfohlen)" to it. Without a
+      recommendation, sort the answers in alphabetical order. Leave it empty
+      for a question that needs a free text, for example an amount.
+
+    The draft gets the state "frage". Ask one question for each task. Then
+    call `complete_claude_task`. Do not also ask the question in the chat.
+    """
+    return tasks.ask_question(_require(_book()), draft_id, text, answers)
+
+
+@mcp.tool(**_tool("Version of the working state", 'read', destructive=False, idempotent=True))
+def working_state_version() -> tasks.WorkingStateVersion:
+    """Give the version of the working state of the book: the drafts of a plan
+    and the tasks for Claude.
+
+    The browser page calls this tool to see a change of a draft or a task.
+    `version` changes with each change of a file in `.plugin/`. A change of the
+    book itself does not change it. `has_book` is false when no book exists:
+    this is data, not an error. You do not need this tool to answer the user.
+    """
+    ledger = _book()
+    has_book = ledger.exists()
+    return tasks.WorkingStateVersion(
+        has_book=has_book,
+        version=tasks.working_state_version(ledger) if has_book else "",
+    )
 
 
 # ---------------------------------------------- the page in the browser -----
@@ -860,7 +1237,7 @@ def report_book(year: int = 0, account: str = "") -> reportbook.ReportBook:
     The tool does not convert currencies: it leaves out a posting that is not
     in the currency of the bank account.
 
-    The browser page "Jahresbericht" calls this tool. To answer a question of the
+    The browser pages "Übersicht" and "Jahresbericht" call this tool. To answer a question of the
     user about a sum or a balance, `run_query` and `balances` are shorter.
     """
     if year and not 1900 <= year <= 9999:
@@ -868,9 +1245,32 @@ def report_book(year: int = 0, account: str = "") -> reportbook.ReportBook:
     return reportbook.build(_require(_book()).main, account, year=year or None).book
 
 
-# The tools that the browser page can call. Only tools that read the book
-# (ADR 0011). Each tool here needs arguments in tests/test_webui.py.
-HTTP_TOOLS = [book_version, list_rules, list_transactions, report_book]
+# The tools that the browser page can call (ADR 0011, ADR 0013). Each tool here
+# needs arguments in tests/test_webui.py. HTTP_WRITE_TOOLS has the tools of
+# this list that write. The rule for a new one is in dev/README.md, "Start the
+# server".
+HTTP_TOOLS = [
+    book_version, list_rules, list_transactions, report_book,
+    # The pages of "Plan" (spec #134): the drafts, the active plan and the
+    # version of the working state.
+    list_plan_drafts, get_plan_draft, active_plan, working_state_version,
+    # The chat of a draft: the open tasks have the prompt for the Claude
+    # desktop app, and a message of the page is a new task.
+    list_claude_tasks, request_claude_task,
+    # The numbers of today next to the proposal of a draft (ticket #191).
+    usual_month, list_debts, account_balances,
+    # The approval of a draft, its undo and the delete of a draft (ticket #192).
+    approve_plan, revert, delete_plan_draft,
+]
+# request_claude_task changes the working state (`.plugin/`), not the entries
+# of the book. A book without the ignore rule for `.plugin/` gets one commit
+# that adds the rule to .gitignore (tasks.request_task).
+# The page asks the end user before each of the other 3 (CR-11, FL-1, FL-6):
+# the page of a draft is the preview of approve_plan; delete_plan_draft follows
+# a confirmation dialog; revert is the action "Rückgängig machen" or
+# "Freigabe rückgängig machen" of an approval, and its commit comes from
+# approve_plan or active_plan.
+HTTP_WRITE_TOOLS = [request_claude_task, approve_plan, revert, delete_plan_draft]
 
 
 _OPEN_BROWSER = "import sys, webbrowser; sys.exit(0 if webbrowser.open(sys.argv[1]) else 1)"
@@ -902,7 +1302,9 @@ async def open_ui() -> webui.OpenUi:
     """Open the page "Haushaltsbuch" in the browser of this computer.
 
     The page shows the current book: the report and the lists of transactions
-    and rules. It stays current while this server runs. It only reads the book.
+    and rules. It stays current while this server runs. It reads the book. In the
+    section "Plan", the user can also approve a draft, undo the approval and
+    delete a draft. The page asks the user before each of these changes.
 
     `opened` true: the page is open. Tell the user that. Do not give the URL.
     `opened` false: the browser did not open. Give the user `url` to open.

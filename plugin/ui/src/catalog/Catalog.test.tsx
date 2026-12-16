@@ -39,18 +39,17 @@ describe('Catalog', () => {
     expect(screen.queryByRole('heading', { name: 'Katalog' })).toBeNull();
   });
 
-  it('shows each catalog page in the frame and marks its link', () => {
+  // One test for each page: each page has its own time limit.
+  it.each(menuLinks(catalogMenu).map((link) => [link.hash, link.label]))('shows the catalog page %s in the frame and marks its link', (hash, label) => {
     renderCatalog('');
-    for (const link of menuLinks(catalogMenu)) {
-      act(() => {
-        window.location.hash = link.hash;
-        window.dispatchEvent(new HashChangeEvent('hashchange'));
-      });
-      expect(document.querySelectorAll('[role="banner"]'), link.hash).toHaveLength(1);
-      expect(screen.getByRole('link', { name: link.label }), link.hash).toHaveAttribute('aria-current', 'page');
-      expect(screen.queryByRole('heading', { name: 'Seite nicht gefunden' }), link.hash).toBeNull();
-      expect(screen.queryByRole('heading', { name: 'Komponente noch nicht verfügbar' }), link.hash).toBeNull();
-    }
+    act(() => {
+      window.location.hash = hash;
+      window.dispatchEvent(new HashChangeEvent('hashchange'));
+    });
+    expect(document.querySelectorAll('[role="banner"]'), hash).toHaveLength(1);
+    expect(screen.getByRole('link', { name: label }), hash).toHaveAttribute('aria-current', 'page');
+    expect(screen.queryByRole('heading', { name: 'Seite nicht gefunden' }), hash).toBeNull();
+    expect(screen.queryByRole('heading', { name: 'Komponente noch nicht verfügbar' }), hash).toBeNull();
   });
 
   it('describes the new frame on the page "Rahmen"', () => {

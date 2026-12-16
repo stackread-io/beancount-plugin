@@ -219,7 +219,7 @@ export function EreignissePage({
                           )
                         }
                       >
-                        {(list) => <div style={{ minWidth: '14em' }}>{list}</div>}
+                        {(list) => <div style={{ minWidth: '14em' }} /* ui-standard-ignore: IM-2 c: the types of the events in the filter list do not wrap at 14em */>{list}</div>}
                       </EuiSelectable>
                     </EuiPopover>
                   </EuiFilterGroup>

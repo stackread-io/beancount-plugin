@@ -1,5 +1,5 @@
-// The token of an account type in a tree of accounts (PT-14): one mapping for the icon, the shape
-// and the color of each type (spec #133, Q11 and Q18; ADR 0013).
+// The token of an account type in a tree of accounts (PT-17): one mapping for the icon, the shape
+// and the color of each type (spec #133, Q11 and Q18; ADR 0017).
 // EUI page (read December 2026, CR-15, IM-1): components/display/icons/, sections "Tokens" and
 //   "Custom tokens" (EuiToken takes each icon as `iconType`; `shape`, `size`, `color` and `fill`
 //   can be set; an icon without a title is decoration).
@@ -64,6 +64,6 @@ export function accountTokenProps({ type, inUnits = false, closed = false }: Acc
 export function AccountToken(props: AccountTokenProps) {
   const { colorMode } = useEuiTheme();
   const { label, ...token } = accountTokenProps(props);
-  // The type is the accessible name of the token and the tooltip of the browser (PT-14, A-2).
+  // The type is the accessible name of the token and the tooltip of the browser (PT-17, A-2).
   return <EuiToken {...token} size="s" fill={accountTokenFill(colorMode)} title={label} aria-label={label} />;
 }
