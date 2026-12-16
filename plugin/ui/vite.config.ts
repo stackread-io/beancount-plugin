@@ -1,5 +1,5 @@
 /// <reference types="vitest/config" />
-import { defineConfig } from 'vite';
+import { defineConfig, loadEnv } from 'vite';
 import react from '@vitejs/plugin-react';
 import { pageLicenses } from './scripts/pageLicenses.mjs';
 
@@ -51,6 +51,6 @@ export default defineConfig(({ mode }) => ({
     testTimeout: 20000,
     // On the macOS runner, more workers keep the main process too busy: after the last test, vitest
     // failed with `Timeout calling "onTaskUpdate"`. Two workers on CI.
-    maxWorkers: process.env.CI ? 2 : undefined,
+    maxWorkers: loadEnv(mode, '.', 'CI').CI ? 2 : undefined,
   },
 }));
