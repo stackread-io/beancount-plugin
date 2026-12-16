@@ -54,6 +54,9 @@ The changes of the plugin that you can see, for each release. The newest release
   to your last booking. It adds the amounts of your active plan up to the end of the plan. The
   chart shows this part as dashed lines. Without an active plan, the page leads you to "Plan
   erstellen". See [The page in the browser](learn.md#the-page-in-the-browser).
+- The page "Kennzahlen" in the section "Berichte": a line chart of your income and your expenses
+  for each complete month of a period. Select the period next to the title; the default is the
+  running year. See [See the key figures of your book](guides/see-the-key-figures-of-your-book.md).
 - A note on the page "Übersicht" for a period without a budget: it tells you when your plan
   starts, or that no plan is active. See
   [The page in the browser](learn.md#the-page-in-the-browser).

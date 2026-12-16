@@ -330,6 +330,10 @@ or press the filter "Über Budget". The chart then shows the categories of the r
 booking is older than today, a note at the top tells how many days ago it was. Then import a bank
 statement in the chat.
 
+The section "Berichte" starts with the page "Kennzahlen": a line chart of your income and your
+expenses for each complete month of a period. See
+[See the key figures of your book](guides/see-the-key-figures-of-your-book.md).
+
 The page also has the report "Jahresbericht", the list of transactions "Journal", the list
 "Regeln", the page "Allgemein" with the facts of the book, the list "Daueraufträge" and, in the
 section "Plan", the page "Neuer Plan", one page for each draft of a plan and the page "Aktiver

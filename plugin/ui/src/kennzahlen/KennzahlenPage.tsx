@@ -1,0 +1,178 @@
+// Page "Berichte › Kennzahlen" of the app "Haushaltsbuch" (spec #135, ADR 0018, ticket #278): the
+// page header with the period, then the line chart of the income and the expenses of the complete
+// months of the period. Later tickets add the rows of metric cards (PT-17) below the chart. Put it
+// into AppFrame (PT-11) as a child.
+// The page reads the book only through the data layer (ADR 0011, layer L6): the same data as the
+// pages "Jahresbericht" and "Übersicht" (`REPORT_KEY`). `KennzahlenPage` has the states of the data
+// (ST-4: a skeleton for the first load; E-15: the state of a page without data keeps the page
+// header, src/app/PageState.tsx). `KennzahlenView` shows loaded data.
+// EUI pages (read December 2026, CR-15, IM-1): components/layout/page/ and
+// components/templates/page-template/ (EuiPageTemplate.Header with `pageTitle`, a `description`
+// of one sentence and `rightSideItems`; EuiPageTemplate.EmptyPrompt for a page whose content is
+// empty), components/display/empty-prompt/ (a title in an `h2`, a body, one filled action;
+// `color="plain"` with `hasBorder` for the empty state in the place of the chart panel),
+// components/display/skeleton/ (EuiSkeletonRectangle with `isLoading` and `contentAriaLabel`; the
+// i18n tokens build the loading text), components/display/badge/ (EuiBadge with the default color).
+// Rules: PG-1 (page header with the title and a description of one sentence; no primary action:
+// the page does not write), V4, FL-8 and PG-3 (the PeriodControl of src/budget/ with the ranges of
+// the actual months on the right side of the page header; the period is in the hash
+// "#berichte/kennzahlen?von=2026-01&bis=2026-12"; the default period, the running year, has no
+// query), AP-1, B-3 and PT-1 (the chart that answers the primary goal is first, not a row of
+// tiles), PT-12 and D-7 (TimeChart in its own panel; keyFigures.ts gives its configuration), V5
+// (the chart from 2 complete months on; else an empty state in its place), ST-1 and ST-2 (the
+// empty state of a period without bookings with the action "Dieses Jahr anzeigen"), A-6 and W-8
+// (the text names the field "Zeitraum", not a direction, review R6), ST-4 ("Kennzahlen werden
+// geladen", review R8), CR-13 (the badge "Testbuch" has the default color), E-16 (the error
+// banner of local.json), F-8 (the date in running text through format.ts).
+import { useMemo } from 'react';
+import { EuiBadge, EuiButton, EuiContext, EuiEmptyPrompt, EuiPageTemplate, EuiSkeletonRectangle } from '@elastic/eui';
+import { hasNoData, PageState } from '../app/PageState';
+import { lastBookedDay, runningYearPeriod, type Period } from '../budget/model';
+import { actualRanges, parsePeriod, periodQuery, samePeriod } from '../budget/period';
+import { PeriodControl } from '../budget/PeriodControl';
+import { TimeChart } from '../chart/TimeChart';
+import { useBookData } from '../data/BookData';
+import { formatLongDate } from '../format';
+import { LoadErrorBanner } from '../report/LoadErrorBanner';
+import { loadReportData, REPORT_KEY } from '../report/loadBook';
+import type { ReportData } from '../report/types';
+import {
+  FEW_MONTHS_TEXT,
+  FEW_MONTHS_TITLE,
+  incomeExpensesChart,
+  KENNZAHLEN_HASH,
+  KENNZAHLEN_TITLE,
+  LOADING_LABEL,
+  monthFigures,
+  NO_BOOKINGS_HOME_TEXT,
+  NO_BOOKINGS_TEXT,
+  noBookingsTitle,
+  SHOW_THIS_YEAR,
+} from './keyFigures';
+
+/** "Kennzahlen werden geladen": the plural form of the skeleton label (ST-4, review R8). */
+export const KENNZAHLEN_SKELETON_MAPPING = {
+  'euiSkeletonLoading.loadingAriaText': '{contentAriaLabel} werden geladen',
+  'euiSkeletonLoading.loadedAriaText': '{contentAriaLabel} geladen',
+};
+
+/** The height of the plot of the chart in pixels (D-27). */
+const CHART_HEIGHT = 260;
+
+function setLocationHash(hash: string): void {
+  window.location.hash = hash;
+}
+
+export interface KennzahlenPageProps {
+  /** The query of the hash: "?von=2026-01&bis=2026-12" (PG-3). Without it: the running year. */
+  subPath?: string;
+  /** Called with the new hash when the user selects a period. Default: it sets `location.hash`. */
+  onNavigate?: (hash: string) => void;
+}
+
+/** The page with the books of the data layer. It needs a `BookDataProvider`. */
+export function KennzahlenPage({ subPath, onNavigate }: KennzahlenPageProps) {
+  const report = useBookData(REPORT_KEY, loadReportData);
+  if (report.status === 'loading') {
+    return (
+      <>
+        <EuiPageTemplate.Header pageTitle={KENNZAHLEN_TITLE} />
+        <EuiPageTemplate.Section>
+          <EuiContext i18n={{ mapping: KENNZAHLEN_SKELETON_MAPPING }}>
+            <EuiSkeletonRectangle isLoading contentAriaLabel={LOADING_LABEL} width="100%" height={320} borderRadius="m" />
+          </EuiContext>
+        </EuiPageTemplate.Section>
+      </>
+    );
+  }
+  if (hasNoData(report)) {
+    return (
+      <>
+        <EuiPageTemplate.Header pageTitle={KENNZAHLEN_TITLE} />
+        <PageState state={report} />
+      </>
+    );
+  }
+  return <KennzahlenView data={report.data} subPath={subPath} onNavigate={onNavigate} />;
+}
+
+export interface KennzahlenViewProps extends KennzahlenPageProps {
+  /** The books of the report and the source of the data. */
+  data: ReportData;
+}
+
+/** The page for loaded data. `KennzahlenPage` shows it. */
+export function KennzahlenView({ data, subPath, onNavigate = setLocationHash }: KennzahlenViewProps) {
+  // Q11 of ADR 0014: the running month is the month of the last booked day. The default period is
+  // the running year up to the running month. The month fields start in Jänner of the oldest book.
+  const thisYear = useMemo(() => runningYearPeriod(data.books), [data]);
+  const bookedUntil = useMemo(() => lastBookedDay(data.books), [data]);
+  const running = thisYear?.to ?? null;
+  const first = data.books.length === 0 ? null : `${Math.min(...data.books.map((book) => book.year))}-01`;
+  const period = useMemo(
+    () => (thisYear && running ? parsePeriod(subPath, thisYear, running) : null),
+    [subPath, thisYear, running],
+  );
+  const ranges = useMemo(() => (running ? actualRanges(running) : []), [running]);
+  const figures = useMemo(
+    () => (period && running ? monthFigures(data.books, period, running) : null),
+    [data, period, running],
+  );
+  const chart = useMemo(() => (figures ? incomeExpensesChart(figures) : null), [figures]);
+
+  // PG-3: the default period has no query, so the address of the menu link stays the same.
+  const selectPeriod = (next: Period) =>
+    onNavigate(thisYear && samePeriod(next, thisYear) ? KENNZAHLEN_HASH : `${KENNZAHLEN_HASH}${periodQuery(next)}`);
+  const isHome = !period || !thisYear || samePeriod(period, thisYear);
+
+  const rightSideItems = [
+    ...(period && running && first
+      ? [<PeriodControl key="period" period={period} ranges={ranges} first={first} last={running} onChange={selectPeriod} />]
+      : []),
+    ...(data.isDemo ? [<EuiBadge key="demo">Testbuch</EuiBadge>] : []),
+  ];
+
+  return (
+    <>
+      <EuiPageTemplate.Header
+        pageTitle={KENNZAHLEN_TITLE}
+        description={bookedUntil ? `Buchungen bis ${formatLongDate(bookedUntil)}.` : undefined}
+        rightSideItems={rightSideItems}
+      />
+      {!period ? null : !figures?.hasBookings ? (
+        // ST-1, ST-2: a different period can have bookings. The action selects the running year.
+        // In the running year itself, only an import in the chat adds bookings: no button.
+        <EuiPageTemplate.EmptyPrompt
+          title={<h2>{noBookingsTitle(period)}</h2>}
+          body={<p>{isHome ? NO_BOOKINGS_HOME_TEXT : NO_BOOKINGS_TEXT}</p>}
+          actions={
+            !isHome && thisYear ? (
+              <EuiButton fill onClick={() => selectPeriod(thisYear)}>
+                {SHOW_THIS_YEAR}
+              </EuiButton>
+            ) : undefined
+          }
+          data-test-subj="kennzahlenNoBookings"
+        />
+      ) : (
+        <EuiPageTemplate.Section>
+          {data.loadError && <LoadErrorBanner error={data.loadError} />}
+          {chart ? (
+            <TimeChart {...chart} height={CHART_HEIGHT} />
+          ) : (
+            // V5, AP-1: the place of the chart stays and tells why it is empty. No action: the
+            // months complete with time.
+            <EuiEmptyPrompt
+              color="plain"
+              hasBorder
+              titleSize="xs"
+              title={<h2>{FEW_MONTHS_TITLE}</h2>}
+              body={<p>{FEW_MONTHS_TEXT}</p>}
+              data-test-subj="kennzahlenFewMonths"
+            />
+          )}
+        </EuiPageTemplate.Section>
+      )}
+    </>
+  );
+}
