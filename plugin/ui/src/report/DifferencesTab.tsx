@@ -156,9 +156,15 @@ export interface DifferencesTabProps {
   onOpen: (id?: string) => void;
   /** The hash of the event page of a difference. */
   historyHref: (id: string) => string;
+  /**
+   * The search text of the list (PG-3: the page keeps it in the hash). Give it together with
+   * `onQueryChange`. Without it, ListTable keeps the search text itself.
+   */
+  query?: string;
+  onQueryChange?: (query: string) => void;
 }
 
-export function DifferencesTab({ book, items, openId, onOpen, historyHref }: DifferencesTabProps) {
+export function DifferencesTab({ book, items, openId, onOpen, historyHref, query, onQueryChange }: DifferencesTabProps) {
   const config = useMemo(() => differencesConfig(book, (item) => onOpen(item.id)), [book, onOpen]);
   const open = items.find((item) => item.id === openId);
   return (
@@ -170,6 +176,8 @@ export function DifferencesTab({ book, items, openId, onOpen, historyHref }: Dif
         onOpenItem={(item) => onOpen(item.id)}
         openItemId={open?.id}
         onCloseItem={() => onOpen(undefined)}
+        query={query}
+        onQueryChange={onQueryChange}
       />
       {open && (
         <DifferenceDetails

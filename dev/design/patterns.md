@@ -192,8 +192,9 @@ filters, statuses and actions.
      the search is not empty (FL-9), "Spalten auswählen". The search field reads the search syntax
      `feld:wert`, for example `empfänger:supermarkt betrag<-50` (H-28 to H-34,
      [ADR 0009](../adr/0009-list-query-syntax.md)). Under the field, the link "Suchsyntax
-     anzeigen" opens the syntax reference in a push flyout (H-21). `ListPage` keeps the search
-     text in the URL hash (`#buchungen?q=…`, PG-3; see
+     anzeigen" opens the syntax reference in a push flyout (H-21). `ListPage` and the tabs of the
+     page "Jahresbericht" keep the search text in the URL hash (`#buchungen?q=…`,
+     `#bericht/unterschiede?jahr=2025&q=…`, PG-3; see
      [`plugin/ui/README.md`](../../plugin/ui/README.md#search-text-in-the-url)).
   2. Count line: "1–25 von 45 Buchungen" (TB-2), or the bulk actions "2 ausgewählt" (TB-4 to TB-6).
   3. Table: check boxes on the left (TB-1), row actions on the right, 2 visible at maximum (PG-10,
