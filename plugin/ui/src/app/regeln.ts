@@ -4,7 +4,10 @@
 // what the book has), Q7 (the page only reads: no header action, no row action), F-12 (the short
 // name of the account, the full account in a tooltip), PG-11, HS-3 and HS-9 (the status "Fehler"
 // of a rule that the book skips is a badge with a text and a tooltip that tells the cause and
-// where to repair), V-11 and the glossary (kinds of a rule: "IBAN", "Empfänger", "Notiz"), ST-1
+// where to repair), spec #136 R4 and Q4 (the first column "Reihenfolge" is the place of the rule in
+// the order in which the book applies the rules; a skipped rule has no place and stands at the
+// end), PG-9 (the list opens in this order), H-4 to H-6 (the help text of the column), V-11 and the
+// glossary (kinds of a rule: "IBAN", "Empfänger", "Notiz"), ST-1
 // to ST-3 (the empty state has no button: the action is in the chat; its body does not repeat
 // the description of the page), E-8 (the tooltip tells exactly what is wrong), L-15.
 import { accountLabels } from '../account';
@@ -15,6 +18,11 @@ import type { ListConfig } from '../list/types';
 export interface RuleRow {
   /** The place of the rule in the book: file and line. */
   id: string;
+  /**
+   * The place of the rule in the order of `list_rules`, 1 first: the order in which the book
+   * applies the rules. Null for a rule that the book skips: it has no place.
+   */
+  order: number | null;
   /** The pattern as the book has it. */
   pattern: string;
   /** The kind of the rule as a text: "IBAN", "Empfänger" or "Notiz". */
@@ -31,6 +39,14 @@ export interface RuleRow {
 /** The texts of the kinds of a rule (glossary). A kind that the book does not know shows as it is. */
 export const KIND_LABELS: Record<string, string> = { iban: 'IBAN', payee: 'Empfänger', text: 'Notiz' };
 
+/**
+ * The help text of the column "Reihenfolge" (H-4 to H-6). It tells what `rules.py` does: the most
+ * specific kind wins (text before iban before payee), and in one kind the newer rule wins.
+ */
+export const ORDER_HELP =
+  'Reihenfolge, in der das Haushaltsbuch die Regeln prüft. Die erste Regel, die passt, gilt. ' +
+  'Notiz kommt vor IBAN, IBAN vor Empfänger. In einer Art gilt die neuere Regel.';
+
 const REPAIR = 'Ändere die Regel im Chat.';
 
 /** The tooltip of the status "Fehler" for each reason code: the cause and where to repair (HS-3). */
@@ -43,7 +59,10 @@ export const REASON_TOOLTIPS: Record<SkippedRule['reason'], string> = {
   other: `Das Buch kann die Regel nicht lesen. ${REPAIR}`,
 };
 
-/** The rows of the list: each rule that the book uses, then each rule that the book skips. */
+/**
+ * The rows of the list: each rule that the book uses, with its place in the order of `list_rules`,
+ * then each rule that the book skips, without a place.
+ */
 export function ruleRows(list: RuleList): RuleRow[] {
   const all = [...list.rules, ...list.skipped];
   const labels = accountLabels(all.map((rule) => rule.account).filter((account) => account !== ''));
@@ -55,8 +74,10 @@ export function ruleRows(list: RuleList): RuleRow[] {
     account: rule.account,
   });
   return [
-    ...list.rules.map((rule): RuleRow => ({ ...row(rule), status: 'aktiv' })),
-    ...list.skipped.map((rule): RuleRow => ({ ...row(rule), status: 'fehler', reason: rule.reason })),
+    ...list.rules.map((rule, index): RuleRow => ({ ...row(rule), order: index + 1, status: 'aktiv' })),
+    ...list.skipped.map(
+      (rule): RuleRow => ({ ...row(rule), order: null, status: 'fehler', reason: rule.reason }),
+    ),
   ];
 }
 
@@ -75,6 +96,7 @@ export const regelnConfig: ListConfig<RuleRow> = {
     noResults: { title: 'Keine Regeln gefunden', body: 'Keine Regel passt zur Suche oder zum Filter.' },
   },
   columns: [
+    { field: 'order', name: 'Reihenfolge', type: 'number', help: ORDER_HELP },
     { field: 'pattern', name: 'Muster', type: 'text', widthEm: 16 },
     { field: 'kind', name: 'Art', type: 'text', widthEm: 8 },
     {
@@ -100,5 +122,5 @@ export const regelnConfig: ListConfig<RuleRow> = {
     },
     tooltip: (rule) => (rule.reason ? REASON_TOOLTIPS[rule.reason] : undefined),
   },
-  defaultSort: { field: 'pattern', direction: 'asc' },
+  defaultSort: { field: 'order', direction: 'asc' },
 };

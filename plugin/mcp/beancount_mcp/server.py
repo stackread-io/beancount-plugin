@@ -25,9 +25,9 @@ from mcp.server.fastmcp import FastMCP
 from mcp.types import ToolAnnotations
 
 from .ledger import Ledger, LedgerError
-from . import approval, assessment, charts, demo_books, instructions, plans, proposals, receipts, reportbook, reporting, rules
+from . import approval, assessment, bookinfo, charts, demo_books, instructions, plans, proposals, receipts, reportbook, reporting, rules
 from . import account_balances as account_balances_book
-from . import debt_plan, debt_plan_book, debts, tasks
+from . import debt_plan, debt_plan_book, debts, schedules, tasks
 from . import transactions
 from . import webui
 
@@ -65,6 +65,7 @@ def _tool(title: str, kind: str, *, destructive: bool, idempotent: bool) -> dict
 
 
 CONFIG_KEY = "book"
+USER_KEY = "user"
 
 
 def config_path() -> Path:
@@ -97,15 +98,24 @@ def _write_config(data: dict) -> None:
     os.replace(tmp, target)
 
 
-def _book_source() -> tuple[Path, str]:
+def _book_source() -> tuple[Path, bookinfo.LocationSource]:
     """The book directory and what chose it, in precedence order."""
     env = os.environ.get(BOOK_ENV, "").strip()
     if env:
-        return Path(env).expanduser(), f"the environment variable {BOOK_ENV}"
+        return Path(env).expanduser(), "env"
     saved = str(_read_config().get(CONFIG_KEY, "")).strip()
     if saved:
-        return Path(saved).expanduser(), f"set_book_location (saved in {config_path()})"
-    return builtin_book_path(), "the default"
+        return Path(saved).expanduser(), "config"
+    return builtin_book_path(), "default"
+
+
+def _source_text(source: bookinfo.LocationSource) -> str:
+    """What chose the book directory, in words for the chat."""
+    return {
+        "env": f"the environment variable {BOOK_ENV}",
+        "config": f"set_book_location (saved in {config_path()})",
+        "default": "the default",
+    }[source]
 
 
 def default_book_path() -> Path:
@@ -151,7 +161,7 @@ def book_location() -> str:
     """Show which local directory this plugin reads and writes, and why."""
     root, source = _book_source()
     state = "exists" if Ledger(root).exists() else "does not exist yet — call create_book"
-    return f"Book directory: {root}\nChosen by: {source}\nState: {state}"
+    return f"Book directory: {root}\nChosen by: {_source_text(source)}\nState: {state}"
 
 
 @mcp.tool(**_tool("Choose where the book is", 'write', destructive=False, idempotent=True))
@@ -292,6 +302,32 @@ def book_status() -> str:
         *[f"  {h['commit']} {h['date']} {h['message']}" for h in hist],
     ]
     return "\n".join(lines)
+
+
+def _user_name() -> str | None:
+    """The name of the user in the settings file, or None."""
+    name = _read_config().get(USER_KEY)
+    return (name.strip() or None) if isinstance(name, str) else None
+
+
+@mcp.tool(**_tool("Remember the user's name", 'write', destructive=False, idempotent=True))
+def set_user_name(name: str) -> str:
+    """Save the name of the user, for example when the user says "call me Sam".
+
+    The name is saved in ~/.beancount/config.json, outside the book: no book
+    commits it, and it stays on this computer. The browser page shows it on
+    "Einstellungen > Allgemein" and in its header. Give an empty `name` to
+    remove the saved name. The saved book location does not change.
+    """
+    config = _read_config()
+    clean = " ".join(name.split())
+    if not clean:
+        config.pop(USER_KEY, None)
+        _write_config(config)
+        return "Saved name removed. The page shows \"Benutzer\" again."
+    config[USER_KEY] = clean
+    _write_config(config)
+    return f"Saved the name {clean} in {config_path()}. The page shows it from its next load."
 
 
 # ---------------------------------------------------------------- writes -----
@@ -1245,12 +1281,46 @@ def report_book(year: int = 0, account: str = "") -> reportbook.ReportBook:
     return reportbook.build(_require(_book()).main, account, year=year or None).book
 
 
+@mcp.tool(**_tool("Facts of the book", 'read', destructive=False, idempotent=True))
+def book_info() -> bookinfo.BookInfo:
+    """Give the facts of the book as data: its title, its location and what chose
+    the location, its operating currency, the number of open accounts and of
+    transactions, the dates of the first and the last transaction, the time of
+    the last change, and the name of the user.
+
+    The browser page "Allgemein" and the header of the page call this tool. To
+    answer the user in the chat, `book_status` and `book_location` are shorter.
+    """
+    root, source = _book_source()
+    return bookinfo.build(_require(Ledger(root)), source, _user_name())
+
+
+@mcp.tool(**_tool("List the schedules", 'read', destructive=False, idempotent=True))
+def list_schedules() -> schedules.ScheduleList:
+    """List the payments that come back (the schedules of the book) as data: for
+    each one the account, the payee, the amount, the day, the months, the year
+    of a single payment, and the source. `source` is `book` for a
+    `custom "schedule"` entry. A book without such entries gets the monthly
+    payments that the tool finds in the last 4 complete months: `source` is
+    `found`. The result also has the last booked day and the transactions on
+    the accounts of the schedules of its year.
+
+    The browser page "Daueraufträge" calls this tool. To answer the user in
+    the chat about the next payments, `report_book` has the same schedules.
+    """
+    return schedules.listing(_require(_book()).main)
+
+
+
 # The tools that the browser page can call (ADR 0011, ADR 0013). Each tool here
 # needs arguments in tests/test_webui.py. HTTP_WRITE_TOOLS has the tools of
 # this list that write. The rule for a new one is in dev/README.md, "Start the
 # server".
 HTTP_TOOLS = [
     book_version, list_rules, list_transactions, report_book,
+    # The pages of "Einstellungen" (spec #136): the facts of the book and the
+    # schedules.
+    book_info, list_schedules,
     # The pages of "Plan" (spec #134): the drafts, the active plan and the
     # version of the working state.
     list_plan_drafts, get_plan_draft, active_plan, working_state_version,
