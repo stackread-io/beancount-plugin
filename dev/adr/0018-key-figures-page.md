@@ -1,6 +1,7 @@
 # ADR 0018: The page "Kennzahlen" shows a line chart, then rows of metric cards
 
-Status: accepted, 2026-12-16
+Status: accepted, 2026-12-16. Changes the warning callout of the second decision of
+[ADR 0007](0007-report-in-plugin-ui.md) (V6, E-20a).
 
 ## Context
 

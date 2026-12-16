@@ -107,6 +107,9 @@ The changes of the plugin that you can see, for each release. The newest release
 ### Changed
 
 - The tab "Prognose" of the page "Jahresbericht" is now "Forecast", as the new page.
+- The page "Jahresbericht" shows a low balance in the forecast as a small yellow label, not as a
+  large yellow box. The cause and the link "Kommende Zahlungen ansehen" are next to it. The cause
+  gives the date as "15. März 2027" and the amount in whole euros.
 - The syntax reference of each list opens from the button "Suchsyntax anzeigen" under the search
   field. You can change its width. Close it with the button at the upper right or with Escape.
 - [`/beancount:init`](reference/commands/init.md) recommends `/beancount:report` to see the book in
