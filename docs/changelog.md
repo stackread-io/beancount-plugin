@@ -96,6 +96,10 @@ The changes of the plugin that you can see, for each release. The newest release
 
 ### Changed
 
+- The charts over time of the page "Haushaltsbuch" draw no gray band at the pointer any more.
+  Put the pointer on a date: a box shows the date and the value of each line at that date, in the
+  order of the legend. An expected value shows only from its first expected date. A budget is a
+  dashed line in steps, on top of the other lines.
 - The tab "Prognose" of the page "Jahresbericht" is now "Forecast", as the new page.
 - The syntax reference of each list opens from the button "Suchsyntax anzeigen" under the search
   field. You can change its width. Close it with the button at the upper right or with Escape.
