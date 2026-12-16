@@ -96,6 +96,10 @@ The changes of the plugin that you can see, for each release. The newest release
 
 ### Changed
 
+- The page "Jahresbericht" keeps the search of the tabs "Unterschiede" and "Forecast" in its
+  address. A reload or a link shows the same search. The search stays when you select another year
+  and drops when you select another tab. See
+  [The page in the browser](learn.md#the-page-in-the-browser).
 - The tab "Prognose" of the page "Jahresbericht" is now "Forecast", as the new page.
 - The syntax reference of each list opens from the button "Suchsyntax anzeigen" under the search
   field. You can change its width. Close it with the button at the upper right or with Escape.

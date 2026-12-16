@@ -49,7 +49,7 @@ of `src/**/*.ts` and `src/**/*.tsx`.
 | `src/list/SyntaxHelp.tsx` | `SyntaxHelp`: the reference of the search syntax of one list in a push flyout that the user can resize (H-21, H-22, V31 of spec #132), and `syntaxExamples()`. `SyntaxHelpButton`: the button "Suchsyntax anzeigen" under a search field that opens it. |
 | `src/list/TableToolbar.tsx` | The search toolbar of each table (TB-13): `useTableSearch()` (the search text, the query, the error, the matching rows), `TableToolbar` (search field, "Suchsyntax anzeigen", filters, "Filter zurücksetzen", optional "Spalten auswählen") and `TableCount` ("5 von 14 Kategorien"). `ListTable` uses them. See [Search on a page without ListTable](#search-on-a-page-without-listtable). |
 | `src/list/useQuerySearch.ts` | `useQuerySearch()`: the parsed search text, the query of the last text without an error, and the error after a pause of 700 ms. `useTableSearch()` and `OverviewView` use it. |
-| `src/list/hashQuery.ts` | The search text in the URL hash: `splitHashQuery()`, `joinHashQuery()`, `readHashQuery()`, `writeHashQuery()`, `keepHashQuery()`. |
+| `src/list/hashQuery.ts` | The search text in the URL hash: `splitHashQuery()`, `withHashQuery()`, `joinHashQuery()`, `readHashQuery()`, `replaceHash()`, `writeHashQuery()`, `keepHashQuery()`. |
 | `src/list/pageSize.ts` | 25 rows, the options 10, 25, 50, 100 and the number of rows in `localStorage` (TB-7 to TB-10). |
 | `src/list/useResultToast.tsx` | The toast after an action, with "Rückgängig machen" (ST-6, FL-1). |
 | `src/trend/GroupedTrendTable.tsx` | `GroupedTrendTable` (PT-7): a configuration of `ListTable` with one row for each group, a sparkline, the change and an expanded row with the newest 5 entries. |
@@ -180,7 +180,8 @@ The page keeps its state in the hash (PG-3): `#bericht/<tab>` with the tabs `aus
 `#bericht/ausgaben/unterschied`. The view "Ausgegeben" or "Eingenommen" is the default and has no
 part in the hash. If the data has more than one year, the page header shows the select "Jahr", and the
 hash holds a year that is not the newest year: `#bericht/einnahmen?jahr=2025`. The year comes
-after the view: `#bericht/einnahmen/budget?jahr=2025`.
+after the view: `#bericht/einnahmen/budget?jahr=2025`. The search text of the table of a tab
+comes after the year: see [Search text in the URL](#search-text-in-the-url).
 
 The tab `unterschiede` shows the chart of the last selected tab `ausgaben` or `einnahmen`. Its
 hash holds the open row and the event page:
@@ -523,30 +524,41 @@ component. Examples: `src/demo/buchungen.ts` and `src/demo/regeln.ts`.
 
 ## Search text in the URL
 
-`ListPage` keeps the search text of its list in the URL hash, after the path of the page (PG-3,
-[ADR 0009](../../dev/adr/0009-list-query-syntax.md)):
+`ListPage` and the tabs of the page "Jahresbericht" keep the search text of their table in the URL
+hash, in the parameter `q` after the path of the page (PG-3,
+[ADR 0009](../../dev/adr/0009-list-query-syntax.md)). Other parameters of the page stay, for
+example `jahr=`:
 
 | Hash | Meaning |
 | --- | --- |
 | `#buchungen?q=betrag%3E100` | The page `#buchungen` with the search text `betrag>100`. |
 | `#buchungen/b-60?q=status%3Aoffen` | The same page with the open row `b-60` and the search text `status:offen`. |
 | `#buchungen` | The page without a search. |
+| `#bericht/unterschiede?jahr=2025&q=kategorie%3Aauto` | The tab "Unterschiede" of the year 2025 with the search text `kategorie:auto`. |
+| `#bericht/prognose/zahlungen/6?q=miete` | The view "Kommende Zahlungen" of the tab "Forecast" with the search text `miete`. |
 
 - When the page opens, the search field shows the text of `?q=` and the table shows its result.
-- Each change of the search text writes `?q=` with `history.replaceState`. The browser history
-  gets no entry for each key. An empty search text removes `?q=`.
+- Each change of the search text writes `q` with `history.replaceState` (`replaceHash()`). The
+  browser history gets no entry for each key. An empty search text removes `q`.
+  `withHashQuery(hash, text)` sets or removes `q` and keeps each other parameter.
 - `ListPage` follows the `hashchange` event: a link or the "back" button of the browser sets the
   search text.
-- A page that writes its own path into the hash uses `keepHashQuery(path)`, so that `?q=` stays.
-  Example: `BuchungenPage` in `src/catalog/ListDemoPage.tsx`.
+- A page that writes its own path into the hash uses `keepHashQuery(path)`, so that `q` and the
+  other parameters stay. Example: `BuchungenPage` in `src/catalog/ListDemoPage.tsx`.
 - The router of the catalog reads the page from `splitHashQuery(hash).path`: `splitHash()` in
   `src/catalog/Catalog.tsx`. A page gets its sub path without the part after `?`.
 - The router of the app keeps the part after `?` in the sub path, because the page "Jahresbericht"
   reads `?jahr=` from it: `splitHash()` in `src/app/App.tsx`. A list page removes this part
   before it reads its path. Example: `parseSubPath()` in `src/catalog/ListDemoPage.tsx`.
-- `writeHashQuery()` and `keepHashQuery()` keep only the parameter `q`. Do not use `ListPage` on
-  a page that has a different parameter in the hash, for example `?jahr=`. Use `ListTable`
-  there: the tabs of the page "Jahresbericht" do this.
+- The page "Jahresbericht" has more than one table, so it does not use `ListPage`. `ReportView`
+  in `src/report/ReportPage.tsx` keeps the search text of the selected tab and gives it to the
+  `ListTable` of the tab with `query` and `onQueryChange`. `reportHash(tab, year, view, q)`
+  writes the hash. The prop `onReplace(hash)` of `ReportPage` and `ReportView` writes the hash
+  for each key; the default is `replaceHash()`. The event page of a difference
+  (`#bericht/unterschiede/<id>/verlauf`) does not get the search text of the list. The search text stays for a change of the year, of the view of the year grid,
+  of the horizon and of the open row of "Unterschiede". It drops for a change of the tab and of
+  the view of "Forecast": the lists "Kommende Zahlungen" and "Variable Ausgaben laut Budget" have
+  other search fields.
 
 `ListTable` alone does not read the URL: a page can have two tables. Give it `query` and
 `onQueryChange` to keep its search text in a different place. Without them, `ListTable` keeps the

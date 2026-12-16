@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { joinHashQuery, keepHashQuery, readHashQuery, splitHashQuery, writeHashQuery } from './hashQuery';
+import { joinHashQuery, keepHashQuery, readHashQuery, replaceHash, splitHashQuery, withHashQuery, writeHashQuery } from './hashQuery';
 
 afterEach(() => {
   window.history.replaceState(null, '', window.location.pathname);
@@ -66,5 +66,41 @@ describe('hashQuery (spec #81 Q7, PG-3)', () => {
     expect(keepHashQuery('#buchungen/b-60')).toBe('#buchungen/b-60?q=status%3Aoffen');
     window.location.hash = '#buchungen';
     expect(keepHashQuery('#buchungen/b-60')).toBe('#buchungen/b-60');
+  });
+
+  it('sets and removes "q" and keeps each other parameter (spec #247 Q4)', () => {
+    expect(withHashQuery('#bericht/unterschiede?jahr=2025', 'kategorie:auto')).toBe(
+      '#bericht/unterschiede?jahr=2025&q=kategorie%3Aauto',
+    );
+    expect(withHashQuery('#bericht/unterschiede?jahr=2025&q=alt', 'neu')).toBe('#bericht/unterschiede?jahr=2025&q=neu');
+    expect(withHashQuery('#bericht/unterschiede?jahr=2025&q=alt', '')).toBe('#bericht/unterschiede?jahr=2025');
+    expect(withHashQuery('#bericht/unterschiede?q=alt', ' ')).toBe('#bericht/unterschiede');
+    expect(withHashQuery('#buchungen', 'betrag>100')).toBe('#buchungen?q=betrag%3E100');
+    // A space is "%20", as before spec #247.
+    expect(withHashQuery('#buchungen', 'a b')).toBe('#buchungen?q=a%20b');
+  });
+
+  it('writes the search text and keeps "jahr="', () => {
+    window.location.hash = '#bericht/unterschiede?jahr=2025';
+    writeHashQuery('auto');
+    expect(window.location.hash).toBe('#bericht/unterschiede?jahr=2025&q=auto');
+    writeHashQuery('');
+    expect(window.location.hash).toBe('#bericht/unterschiede?jahr=2025');
+  });
+
+  it('keeps each parameter of the current hash for a new path', () => {
+    window.location.hash = '#bericht/unterschiede?jahr=2025&q=auto';
+    expect(keepHashQuery('#bericht/unterschiede/a-01')).toBe('#bericht/unterschiede/a-01?jahr=2025&q=auto');
+    // A parameter of the new path replaces the one of the current hash.
+    expect(keepHashQuery('#bericht/unterschiede/a-01?jahr=2024')).toBe('#bericht/unterschiede/a-01?jahr=2024&q=auto');
+  });
+
+  it('replaces the hash without an entry in the browser history', () => {
+    const entries = window.history.length;
+    replaceHash('#bericht/prognose/zahlungen/6?q=miete');
+    expect(window.location.hash).toBe('#bericht/prognose/zahlungen/6?q=miete');
+    replaceHash('#');
+    expect(window.location.hash).toBe('');
+    expect(window.history.length).toBe(entries);
   });
 });
