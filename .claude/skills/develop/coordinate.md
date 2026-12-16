@@ -80,6 +80,10 @@ when `mcp__ccd_session__list_start_targets` shows `cloud.available: false`, with
    - `prompt`: the filled-in start prompt, and a pointer to the section
      [Local session](afk.md#local-session) of `afk.md`
    - `background`: the goal of the spec in one or two sentences
+   - `permission_mode`: "auto"
+
+   The mode `auto` lets the session work without prompts. The allow rules in
+   `.claude/settings.json` cover the dev server and the merges.
 3. Comment the ID of the new session on the ticket, and the reason why no cloud session started.
 
 **Way 3: start prompts.** Use it only when ways 1 and 2 fail. Give the developer the start prompts
