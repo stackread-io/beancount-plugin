@@ -1,0 +1,38 @@
+{
+  "permissions": {
+    "allow": [
+      "Bash(python3 tools/check_ui_standard.py *)",
+      "Bash(tools/check.sh)",
+      "Bash(tools/check.sh *)",
+      "Bash(npx tsc --noEmit)",
+      "Bash(npx tsc --noEmit -p .)",
+      "Bash(npx tsc -b --noEmit)",
+      "Bash(npx vitest run)",
+      "Bash(git fetch origin *)",
+      "Bash(git merge origin/main)",
+      "Bash(git merge --no-edit origin/main)",
+      "Bash(git merge origin/spec/*)",
+      "Bash(git merge --no-edit origin/spec/*)",
+      "Bash(git merge --abort)",
+      "mcp__ccd_turn__update_plan",
+      "mcp__ccd_turn__wrap_up",
+      "mcp__ccd_session__mark_chapter",
+      "mcp__Claude_Browser__preview_start",
+      "mcp__Claude_Browser__preview_stop",
+      "mcp__Claude_Browser__preview_list",
+      "mcp__Claude_Browser__preview_logs",
+      "mcp__Claude_Browser__preview_console_logs",
+      "mcp__Claude_Browser__preview_network",
+      "mcp__Claude_Browser__preview_snapshot",
+      "mcp__Claude_Browser__preview_screenshot",
+      "mcp__Claude_Browser__preview_inspect",
+      "mcp__Claude_Browser__preview_click",
+      "mcp__Claude_Browser__preview_fill",
+      "mcp__Claude_Browser__preview_eval",
+      "mcp__Claude_Browser__preview_resize",
+      "mcp__ccd_session_mgmt__get_session",
+      "mcp__ccd_session_mgmt__list_events",
+      "mcp__ccd_pr__get_status"
+    ]
+  }
+}
