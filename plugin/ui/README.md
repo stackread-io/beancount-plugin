@@ -62,8 +62,8 @@ of `src/**/*.ts` and `src/**/*.tsx`.
 | `src/grid/MonthGrid.tsx` | `MonthGrid` (PT-13): a grid of rows × the 12 months of one year on a custom `EuiTable`, with year columns, group rows with sums, a footer row, a count line and an optional popover with terms. `sumRows()` gives the sums of some rows. `TermsPopover` is the link with the popover of the terms (H-25 to H-27); the page "Übersicht" uses it too. |
 | `src/budget/GroupedPeriodTable.tsx` | `GroupedPeriodTable` (PT-16): a table of rows by group with one set of amount columns for a period, on a custom `EuiTable`. A group row collapses its rows and shows the count, the sums and an optional warning badge. A row can have a status badge. An optional footer row has the sums. See [Use GroupedPeriodTable](#use-groupedperiodtable). |
 | `src/budget/` | The pages "Budget > Übersicht" and "Budget > Forecast" and their models (PT-0). See [The budget folder](#the-budget-folder). |
-| `src/kennzahlen/` | The page "Berichte > Kennzahlen" (spec #135, [ADR 0018](../../dev/adr/0018-key-figures-page.md)). `KennzahlenPage.tsx` has the states of the data and `KennzahlenView`: the page header with `PeriodControl` (the period in the hash `#berichte/kennzahlen?von=…&bis=…`; the running year has no query), then the line chart of the income and the expenses of the complete months, or an empty state. `keyFigures.ts` has the model without an EUI component: `monthFigures()` (the income and the expenses of each month of a period, from `periodRows()` of `src/budget/model.ts`), `incomeExpensesChart()` (the `TimeChart` configuration; `null` below 2 complete months, V5), the UI texts, `KENNZAHLEN_TITLE` and `KENNZAHLEN_HASH`. |
-| `src/format.ts` | Shared format functions for amounts, whole amounts, signed differences (`formatSignedAmount()`), amounts in a different currency (`formatCurrencyAmount()`, F-6), amounts on an axis (`formatAxisAmount()`), counts, count ranges, changes, changes or "Neu", dates, long dates, months, month names without the year (`formatMonthName()`), short months (`formatShortMonth()`) and ranges of months (F-13), and `dayTimestamp()` for the x values of a time chart. |
+| `src/kennzahlen/` | The page "Berichte > Kennzahlen" (spec #135, [ADR 0018](../../dev/adr/0018-key-figures-page.md)). `KennzahlenPage.tsx` has the states of the data and `KennzahlenView`: the page header with `PeriodControl` (the period in the hash `#berichte/kennzahlen?von=…&bis=…`; the running year has no query), then the line chart of the income and the expenses of the complete months, or an empty state, then the row of the period. `keyFigures.ts` has the model without an EUI component: `monthFigures()` (the income, the expenses and the group "Fixkosten" of each month of a period, from `periodRows()` of `src/budget/model.ts`), `incomeExpensesChart()` (the `TimeChart` configuration; `null` below 2 complete months, V5), `periodKeyFigures()` and `periodCards()` (the key figures and the cards of the row of the period), the UI texts, `KENNZAHLEN_TITLE` and `KENNZAHLEN_HASH`. `MetricGrid.tsx` is the row of metric cards ([Use MetricGrid](#use-metricgrid)). |
+| `src/format.ts` | Shared format functions for amounts, whole amounts, signed differences (`formatSignedAmount()`), amounts in a different currency (`formatCurrencyAmount()`, F-6), amounts on an axis (`formatAxisAmount()`), counts, count ranges, changes, changes or "Neu", the values of a metric card (`formatMetricAmount()`, `formatSignedMetricAmount()`, `formatShare()`, `formatChangeWithArrow()` with `changeArrow()`, and `NOT_AVAILABLE` "k. A.", C-30), dates, long dates, months, month names without the year (`formatMonthName()`), short months (`formatShortMonth()`) and ranges of months (F-13), and `dayTimestamp()` for the x values of a time chart. |
 | `src/i18n.ts` | German texts for the English defaults of EUI (CR-1). |
 | `src/mount.tsx` | `mount()`: the shared start of the two pages with `DisplayProvider` and the German texts. |
 | `src/app/` | The app "Haushaltsbuch". `App.tsx` follows `location.hash`; `appPages` maps the first part of a hash to its page, for example `#bericht`. `sectionPages` maps the full hash of a page under a section of the menu to its page, for example `#budget/uebersicht`: such a page gets the query of the hash and has no page below it. `resolveHash()` finds the link of the side menu for a hash. The header shows the title of the book and the name of the user from `bookInfo` (`useBookData` with `{ inFrame: true }`: the data of the frame does not count for the error banner); the words "Haushaltsbuch" and "Benutzer" while it loads, on an error and without a value. `menu.ts` has the side menu: 5 sections with 12 links (spec #131, Q7; "Kennzahlen" of spec #135), and `APP_HOME`, the start page `#budget/uebersicht` (spec #132, Q19): the logo link, an address without a hash and the action "Übersicht öffnen" of the page "Seite nicht gefunden" open it. `App.tsx` adds one link for each draft of a plan ([The pages of "Plan"](#the-pages-of-plan)). `planned.ts` has one entry for each of the 2 links whose page a later spec builds (spec #133). An entry has 2 sentences. It has `reportHash` if a tab of the page "Jahresbericht" has the values today: the action "Jahresbericht öffnen" opens that tab. No entry has it today. `PlannedPage.tsx` shows an entry as the empty state "(Seite) ist noch nicht verfügbar" without a page header (ST-1, ST-3). A spec that builds a page adds it to `appPages` or `sectionPages` and removes its entry from `planned.ts`. Each other hash shows "Seite nicht gefunden" (PG-15), also a hash below a planned page. `RegelnPage.tsx` and `regeln.ts` are the list "Regeln" with the rules of the book. `AllgemeinPage.tsx` is the page "Einstellungen > Allgemein" (PT-15): the facts of the book and the name of the user from the tool `book_info`, one panel for each group, read only. `DauerauftraegePage.tsx` and `dauerauftraege.ts` are the list "Einstellungen > Daueraufträge" with the schedules of the tool `list_schedules`: the status of the next payment comes from `upcomingPayments()` (`src/report/forecast.ts`), its texts from `src/report/paymentStatus.ts`. With found schedules, the callout "Aus den Buchungen erkannt" stands between the page header and the list. `BuchungenPage.tsx`, `buchungen.ts` and `BuchungDetails.tsx` are the page "Journal" with the transactions of the book and the details of one transaction ([The list "Buchungen"](#the-list-buchungen)). `PageState.tsx` has the states of a page without data, `ConnectionBanner.tsx` the error banner of the app, `bundledIcons.ts` the icons that show without a server. |
@@ -800,6 +800,32 @@ whose amounts are amounts of a month. Example: `src/budget/OverviewPage.tsx`.
 The control does the rest. The selected range has a check icon (CR-4). With more than 12 months,
 each month field has two selects: the month and the year. After a range, the focus goes back to
 the button. After a change of a field, the focus stays in that field (PG-12).
+
+## Use MetricGrid
+
+`MetricGrid` (PT-17, [ADR 0018](../../dev/adr/0018-key-figures-page.md)) shows one row of metric
+cards with the heading of the row. Put it below the chart of an overview page, never as the first
+element (AP-1). Example: `src/kennzahlen/KennzahlenPage.tsx`.
+
+1. Give `heading`: it names the period of the row, for example "Kennzahlen Jänner–Dezember 2026".
+2. Give `description`: the main message of the row for screen readers (D-33).
+3. Give `cards`: an array of `MetricCard`, 4 at maximum (BU-5). Build them in the model of the
+   page, without an EUI component. Example: `periodCards()` in `src/kennzahlen/keyFigures.ts`.
+   - `value`: a number with `format`, a function of `src/format.ts` (default
+     `formatMetricAmount`). NaN shows "k. A." (C-30). A text shows as it is.
+   - `subtitle`: what the value is exactly (C-22, C-31a).
+   - `extra`: a second fact, for example `{ label: 'Sparquote', value: '23 %' }`. `icon` is the
+     arrow of a negative value (C-26). It shows before the text of the extra.
+   - `trend` and `trendDescription`: the values of the complete months and a text that names
+     them (C-27a, D-33).
+   - `href`: the hash of the page that explains the value. Only a card with `href` is a button
+     (PG-12).
+4. Give `onNavigate` for a test. The default sets `location.hash`.
+
+The component does the rest: the heading as an `h2` with the spacers of V10, 4 columns from the
+breakpoint `xl` and 2 below (C-29), a chart of 140 px in its own panel for each card, and the
+arrow icon of a card with a target.
+
 ## Use Chat
 
 `Chat` (PT-14) shows a chat between the end user and Claude in a page. The page has no model: a

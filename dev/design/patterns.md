@@ -28,7 +28,7 @@ The workflow that uses this catalog: `.claude/skills/feature-design/SKILL.md`.
 | PT-14 | Chat with Claude in a page | A task that the end user gives Claude in own words, with the result in the page: a plan for a goal | `plugin/ui/src/chat/Chat.tsx`, `plugin/ui/src/plan/PlanPages.tsx` | REF-E10, REF-U1 to REF-U5 |
 | PT-15 | Facts of one object | Facts of the book that the end user cannot change in the app: name, location, content, user | none yet: spec #136 builds the first page | REF-FV1, REF-A10, REF-E11 |
 | PT-16 | Grouped table for a period | An overview page of a period of whole months: the categories by group with the budget, the booked amount and the remaining amount, with a chart and a search | `plugin/ui/src/budget/GroupedPeriodTable.tsx` | REF-A9, REF-Y8, REF-E12 |
-| PT-17 | Metric grid | Rows of key figures below the chart of an overview page: one value for each card, with a trend or a progress bar, and a click to the page that explains the value | none yet: ticket #279 of spec #135 builds `plugin/ui/src/kennzahlen/MetricGrid.tsx` | REF-E13, REF-A11, REF-FD1, REF-LM1 |
+| PT-17 | Metric grid | Rows of key figures below the chart of an overview page: one value for each card, with a trend or a progress bar, and a click to the page that explains the value | `plugin/ui/src/kennzahlen/MetricGrid.tsx` | REF-E13, REF-A11, REF-FD1, REF-LM1 |
 
 PT-7 to PT-13 are reusable components in the package [`plugin/ui/`](../../plugin/ui/README.md)
 (spec #41, [ADR 0005](../adr/0005-eui-component-library.md); PT-12 and PT-13: spec #73,
@@ -40,8 +40,8 @@ the results below the chat are built.
 PT-16 is complete: the table, the page, the period control, the search, the chart, the states and
 the forecast mode (spec #132,
 [ADR 0014](../adr/0014-budget-pages-grouped-period-table-and-forecast.md)).
-PT-17 is not built yet: spec #135 builds it for the page "Berichte › Kennzahlen"
-([ADR 0018](../adr/0018-key-figures-page.md)).
+PT-17 is built in parts: spec #135 builds it for the page "Berichte › Kennzahlen"
+([ADR 0018](../adr/0018-key-figures-page.md)). The component and the row of the period are built.
 The reference IDs are in [`references.md`](references.md). They show where an earlier run saw the
 pattern. They are examples, not a model to copy.
 
@@ -541,9 +541,9 @@ of the book. A click on a card opens the page that explains the number
   around the cards (B-6).
 - **Known limits:** the library renders the title of each card as an `h2` (C-27a, D-32). The arrow
   icon of a card has no text; the title is a button with a name (spec #135, Q24).
-- **Base:** none in `plugin/ui` yet. Ticket #279 of spec #135 builds
-  `plugin/ui/src/kennzahlen/MetricGrid.tsx`. Use `plugin/ui/src/kennzahlen/MetricGrid.tsx` on the
-  branch `proto/2026-12-13-reports-key-figures` as a reference only. Do not copy it. The
+- **Base:** `plugin/ui/src/kennzahlen/MetricGrid.tsx` (the row of cards), `periodCards()` in
+  `plugin/ui/src/kennzahlen/keyFigures.ts` (the cards of a row as data). How to use it:
+  [Use MetricGrid](../../plugin/ui/README.md#use-metricgrid). The
   components and props are in the row "Metric card" of the
   [table of IM-1](../design-standard/components.md#21-components-for-the-patterns-of-this-standard).
 - **Rules:** core (AP-1, B-3, B-6, BU-5, CR-4), `charts` (C-21 to C-31a, D-31 to D-33), `pages`
