@@ -145,7 +145,9 @@ export function ForecastTab({ book, view, months, payments, variable, onViewChan
   // content to switch.
   if (!hasForecast(book)) {
     return (
+      // PG-17, PG-20: the first heading in a tab is h2, 16 px in the panel of the tabs.
       <EuiEmptyPrompt
+        titleSize="xs"
         title={<h2>Kein Forecast für {book.year}</h2>}
         body={<p>Den Forecast gibt es nur für das laufende Jahr.</p>}
       />

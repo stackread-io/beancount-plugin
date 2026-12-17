@@ -9,6 +9,9 @@ session.
 
 ## Start
 
+If the session runs in a local worktree, not in a cloud container, read
+[Local session](#local-session) before step 1.
+
 1. Read the ticket: `gh api repos/b0r1sp/beancount-plugin/issues/<n> --jq .body`. Read the spec
    that it names, and each document that the ticket or the spec names.
 2. Check the label `ready-for-agent`. If the ticket does not have it, stop: comment "Not
@@ -22,6 +25,30 @@ session.
 5. Load the modules of the standards that the ticket names. Read `AGENTS.md`.
 6. Read each EUI page that the ticket names under "EUI pages" (CR-15, IM-1). Read the page of
    each other EUI component before you use it.
+
+## Local session
+
+This section applies when the session runs on the computer of the developer, in its own worktree.
+It does not apply to a session in a cloud container. A local session has these facts:
+
+- Run each `gh` command with the sandbox off. Inside the sandbox, `gh` fails with
+  "x509: OSStatus -26276".
+- `tools/check.sh` runs `npm ci` in `plugin/ui` when `node_modules` is missing. `npm ci` needs
+  the host `registry.npmjs.org`. Allow this host when you run `tools/check.sh`.
+- The Python steps of `tools/check.sh` run `uv`. `uv` needs the hosts `pypi.org` and
+  `files.pythonhosted.org`. Allow these hosts when you run `tools/check.sh`.
+- `tests/test_webui.py` and `tests/test_shipped_page.py` open a local port. Inside the sandbox,
+  they fail with "PermissionError: [Errno 1] Operation not permitted". Run them with the sandbox
+  off.
+- Keep the turn open while a check or a review runs. When the process of the session ends, a
+  background task sends no notification, and the session stops for good. Run a long check in the
+  foreground with a long timeout, or wait for the background result in the same turn.
+- Send each message to the coordinator with the tool `SendMessage` (or
+  `mcp__ccd_session_mgmt__send_message`) and the ID of the coordinator from the start prompt.
+  This applies to the messages in [Open questions](#open-questions) and
+  [Merge the ticket](#merge-the-ticket-step-10).
+- When the session ends a turn, the app also wakes the coordinator. Send the message anyway: it
+  gives the coordinator the result.
 
 ## Open questions
 
@@ -49,7 +76,8 @@ To stop:
 3. Add the label `blocked`. Remove the label `ready-for-agent`.
 4. Open a draft PR to the spec branch with the question in "Open problems", if you have code to
    show. Do not merge it.
-5. Send a message to the coordinator: the tool `send_message`, the ID of the coordinator,
+5. Send a message to the coordinator: the tool `send_message` (local: see
+   [Local session](#local-session)), the ID of the coordinator,
    "Ticket #<n> blocked: <question in one line>. PR: <URL or none>." End the session.
 
 ## Loop of the checks (step 7)
@@ -108,7 +136,8 @@ or the reason why not.
 6. Close the ticket. GitHub closes an issue on a merge only into `main`:
    `gh api -X PATCH repos/b0r1sp/beancount-plugin/issues/<n> -f state=closed -f state_reason=completed`.
 7. Remove the label `ready-for-agent` from the ticket. Comment the URL of the PR on the ticket.
-8. Send a message to the coordinator: the tool `send_message`, the ID of the coordinator,
+8. Send a message to the coordinator: the tool `send_message` (local: see
+   [Local session](#local-session)), the ID of the coordinator,
    "Ticket #<n> merged: PR <URL>." Then end the session. The coordinator archives it.
 
 Merge only into the spec branch. Do not merge into `main`. Do not push to `main`.

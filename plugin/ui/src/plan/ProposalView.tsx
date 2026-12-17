@@ -121,8 +121,9 @@ function Count({ count, one, other }: { count: number; one: string; other: strin
 function Section({ title, subtitle, children }: { title: string; subtitle?: string; children: ReactNode }) {
   return (
     <EuiPanel hasBorder>
+      {/* PG-20: the tabs are not inside a section, so the first heading in a tab is h2. */}
       <EuiTitle size="xs">
-        <h3>{title}</h3>
+        <h2>{title}</h2>
       </EuiTitle>
       {subtitle && (
         <EuiText size="s">
@@ -240,7 +241,7 @@ function OverviewTab({ proposal, source, noun }: { proposal: PlanProposal; sourc
   return (
     <Section title="Einnahmen und Ausgaben pro Monat" subtitle={data.period}>
       <EuiTitle size="xxs">
-        <h4>Einnahmen</h4>
+        <h3>Einnahmen</h3>
       </EuiTitle>
       <Count count={data.income.rows.length} one="Kategorie" other="Kategorien" />
       <EuiSpacer size="s" />
@@ -253,7 +254,7 @@ function OverviewTab({ proposal, source, noun }: { proposal: PlanProposal; sourc
       {note(data.income.notEachMonth)}
       <EuiSpacer size="l" />
       <EuiTitle size="xxs">
-        <h4>Ausgaben</h4>
+        <h3>Ausgaben</h3>
       </EuiTitle>
       <Count count={data.expenses.count} one="Kategorie" other="Kategorien" />
       <EuiSpacer size="s" />
