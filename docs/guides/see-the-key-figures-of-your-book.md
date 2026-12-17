@@ -35,7 +35,7 @@ The page shows these parts:
 | Line chart | One line for the income and one line for the expenses of each complete month of the period. The month of your last booking is not complete, so the chart does not show it. |
 | "Noch zu wenige abgeschlossene Monate" | The period has fewer than 2 complete months, for example "Letzter Monat". Select a longer period. |
 | "Keine Buchungen im Zeitraum …" | The period has no bookings. Select "Dieses Jahr anzeigen", or select a different period. |
-| "Kennzahlen <period>" | The cards of the period, for example "Kennzahlen Jänner–Dezember 2026". See [The cards of the period](#the-cards-of-the-period). |
+| "Kennzahlen …" | The cards of the period, for example "Kennzahlen Jänner–Dezember 2026". See [The cards of the period](#the-cards-of-the-period). |
 
 ### The cards of the period
 
@@ -47,9 +47,9 @@ The page shows these parts:
 | "Ausgaben pro Monat" | The average expenses of the complete months of the period. The subtitle names these months, for example "Durchschnitt Jänner–November 2026". | "Jahresbericht", tab "Ausgaben" |
 
 The month of your last booking is not complete. If the period holds it, a card names your last
-booking: "Gebucht bis 7. Dezember 2026". The gray area behind a value shows the complete months.
-"k. A." means that the value cannot be calculated, for example an average without a complete
-month.
+booking: "Gebucht bis 7. Dezember 2026". From 2 complete months on, the gray area behind a value
+shows the complete months. "k. A." means that the value cannot be calculated, for example an
+average without a complete month.
 
 The address of the page keeps the period, for example `#berichte/kennzahlen?von=2026-01&bis=2026-03`.
 When you load the page again, it shows the same period.

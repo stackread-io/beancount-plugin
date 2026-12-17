@@ -11,7 +11,8 @@
 // V10 and D-32 (the heading of the row is an h2 with EuiTitle "m", EuiSpacer "xxl" above and "m"
 // below), C-29 and V11 (each card 140 px high; 4 columns from the breakpoint "xl", 2 below, 1 below
 // "m"; no raw CSS grid, IM-2), C-21a, C-24 and C-24a (a plain background; the trend is a light gray
-// area), C-26 (the arrow of a negative value is in `extra.icon`), C-27a (no tooltip on a trend),
+// area), C-26 (the arrow of a negative value is the first character of the extra text; the caller
+// gives it in `extra.icon`), C-27a (no tooltip on a trend),
 // C-30 ("k. A."), PG-12, A-13 and Q12 (a card with a target has the arrow icon and sets the hash on
 // a click; a card without a target has no `onElementClick` and is not a button: each card has its
 // own chart), D-31 and D-33 (the row has the heading as its name and a description for screen
