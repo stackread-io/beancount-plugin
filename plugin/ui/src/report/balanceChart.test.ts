@@ -92,12 +92,18 @@ describe('balanceChartConfig for a book before its year', () => {
   });
 });
 
-describe('balanceWarning (E-20)', () => {
+describe('balanceWarning (E-20a)', () => {
   it('tells the fact with its value and date, the largest payment before it and the recommendation', () => {
     expect(warningOf(demoHousehold(), 6)).toEqual({
       title: `Kontostand sinkt im März 2027 auf −421${NBSP}€`,
-      body: `Die größte Zahlung davor ist „Küche“ am 15.03.2027 mit 16.200,00${NBSP}€. Verschiebe eine Zahlung oder bring Geld auf das Girokonto.`,
+      body: `Die größte Zahlung davor ist „Küche“ am 15. März 2027 mit 16.200${NBSP}€. Verschiebe eine Zahlung oder bring Geld auf das Girokonto.`,
     });
+  });
+
+  it('writes the cause without a date of digits only and without cents (F-5, F-8)', () => {
+    const { body } = warningOf(demoHousehold(), 6)!;
+    expect(body).not.toMatch(/\d{1,2}\.\d{1,2}\.\d{4}/);
+    expect(body).not.toMatch(/\d,\d\d/);
   });
 
   it('names the first time below zero when the balance falls in each month', () => {

@@ -1,10 +1,11 @@
 import { describe, expect, it, vi } from 'vitest';
 import { render, screen, waitFor, within } from '@testing-library/react';
-import { EuiProvider } from '@elastic/eui';
+import { EuiProvider, useEuiTheme, type EuiThemeComputed } from '@elastic/eui';
 import userEvent from '@testing-library/user-event';
 import { demoHousehold } from '../demo/haushalt';
 import { NBSP } from '../format';
 import { stubChartSize } from '../test/chartSize';
+import { contrastRatio, toRgb } from '../test/contrast';
 import { renderWithEui } from '../test/renderWithEui';
 import { ReportView } from './ReportPage';
 import type { Book, ReportData } from './types';
@@ -209,17 +210,24 @@ describe('tab "Forecast": lists', () => {
   });
 });
 
-describe('warning callout for a low balance (E-20, B-3)', () => {
-  it.each(['ausgaben', 'einnahmen', 'unterschiede', 'prognose/variabel/6'])('shows on the tab "%s" with the link to the payments', async (subPath) => {
+describe('warning badge for a low balance (E-20a, B-3)', () => {
+  it.each(['ausgaben', 'einnahmen', 'unterschiede', 'prognose/variabel/6'])('shows on the tab "%s" with the cause and the link to the payments', async (subPath) => {
     await renderReport(subPath);
-    const callout = screen.getByText(WARNING_TITLE).closest('.euiCallOut') as HTMLElement;
-    expect(callout.className).toMatch(/warning/);
-    expect(callout.className).not.toMatch(/danger/);
-    expect(callout.textContent).toContain(
-      `Die größte Zahlung davor ist „Küche“ am 15.03.2027 mit 16.200,00${NBSP}€. Verschiebe eine Zahlung oder bring Geld auf das Girokonto.`,
+    const badge = screen.getByText(WARNING_TITLE).closest('.euiBadge') as HTMLElement;
+    expect(badge.className).toMatch(/warning/);
+    expect(badge.className).not.toMatch(/danger/);
+    // The badge has an icon. EUI loads the icon later and writes `data-icon-type` only on the first load.
+    expect(badge.querySelector('.euiIcon')).not.toBeNull();
+    // E-20a: no callout in the warning color for the same fact.
+    expect(document.querySelector('.euiCallOut--warning')).toBeNull();
+    // HS-3: the cause and the recommendation are visible text in the same row, not a tooltip.
+    const row = badge.closest('.euiFlexGroup') as HTMLElement;
+    const cause = within(row).getByText(
+      'Die größte Zahlung davor ist „Küche“ am 15. März 2027 mit 16.200 €. Verschiebe eine Zahlung oder bring Geld auf das Girokonto.',
     );
-    // E-20: one link, with a verb and a noun. It opens the list of payments.
-    const links = within(callout).getAllByRole('link');
+    expect(cause.closest('.euiText')?.className).toMatch(/subdued/);
+    // E-20a: one link, with a verb and a noun. It opens the list of payments.
+    const links = within(row).getAllByRole('link');
     expect(links).toHaveLength(1);
     expect(links[0]).toHaveAccessibleName('Kommende Zahlungen ansehen');
     expect(links[0]).toHaveAttribute('href', '#bericht/prognose/zahlungen/6');
@@ -262,5 +270,43 @@ describe('warning callout for a low balance (E-20, B-3)', () => {
     await waitFor(() => expect(screen.getByRole('tab', { name: 'Ausgaben' })).toHaveAttribute('aria-selected', 'true'));
     expect(screen.getByRole('link', { name: 'Kommende Zahlungen ansehen' })).toHaveAttribute('href', '#bericht/prognose/zahlungen/3');
     expect(screen.getByRole('tab', { name: 'Forecast' })).toHaveAttribute('href', '#bericht/prognose/variabel/3');
+  });
+});
+
+describe.each([
+  { name: 'light', colorMode: 'light', highContrast: false },
+  { name: 'dark', colorMode: 'dark', highContrast: false },
+  { name: 'light high contrast', colorMode: 'light', highContrast: true },
+  { name: 'dark high contrast', colorMode: 'dark', highContrast: true },
+] as const)('contrast of the warning badge in the $name mode (CR-14)', (mode) => {
+  it('gives the badge text and the cause text a contrast of 4.5:1', async () => {
+    let theme: EuiThemeComputed | undefined;
+    function Probe() {
+      theme = useEuiTheme().euiTheme;
+      return null;
+    }
+    const data: ReportData = { books: [demoHousehold()], isDemo: true };
+    render(
+      <EuiProvider colorMode={mode.colorMode} highContrastMode={mode.highContrast}>
+        <Probe />
+        <ReportView subPath="ausgaben" data={data} />
+      </EuiProvider>,
+    );
+    await waitFor(() => expect(screen.queryByRole('progressbar')).not.toBeInTheDocument());
+    const colors = theme!.colors;
+    // The row is on the page, not in a panel: the plain or the subdued page background.
+    const backgrounds = [colors.backgroundBasePlain, colors.backgroundBaseSubdued];
+
+    const badge = screen.getByText(WARNING_TITLE).closest('.euiBadge') as HTMLElement;
+    const style = getComputedStyle(badge);
+    expect(
+      contrastRatio(style.getPropertyValue('--euiBadgeTextColor'), style.getPropertyValue('--euiBadgeBackgroundColor')),
+    ).toBeGreaterThanOrEqual(4.5);
+
+    const cause = screen.getByText(/^Die größte Zahlung davor ist/).closest('.euiText') as HTMLElement;
+    expect(getComputedStyle(cause).color).toBe(toRgb(colors.textSubdued));
+    for (const background of backgrounds) {
+      expect(contrastRatio(colors.textSubdued, background)).toBeGreaterThanOrEqual(4.5);
+    }
   });
 });
