@@ -22,6 +22,8 @@ import { ForecastPage, OverviewPage } from '../budget/OverviewPage';
 import { FORECAST_HASH, OVERVIEW_HASH, OVERVIEW_TITLE } from '../budget/overview';
 import { AppFrame } from '../frame/AppFrame';
 import { menuLinks, type MenuConfig, type MenuLink } from '../frame/menu';
+import { KENNZAHLEN_HASH } from '../kennzahlen/keyFigures';
+import { KennzahlenPage } from '../kennzahlen/KennzahlenPage';
 import { DRAFTS_KEY, isPlanPath, loadDrafts, menuWithDrafts, PLAN_HASH, PlanPages } from '../plan/PlanPages';
 import { REPORT_HASH, ReportPage } from '../report/ReportPage';
 import { ALLGEMEIN_HASH, AllgemeinPage, BOOK_INFO_KEY, loadBookInfo } from './AllgemeinPage';
@@ -63,6 +65,8 @@ const sectionPages: Record<string, ComponentType<{ subPath?: string }>> = {
   // "Einstellungen > Allgemein" and "Einstellungen > Daueraufträge" (spec #136).
   [ALLGEMEIN_HASH]: AllgemeinPage,
   [DAUERAUFTRAEGE_HASH]: DauerauftraegePage,
+  // "Berichte > Kennzahlen" (spec #135).
+  [KENNZAHLEN_HASH]: KennzahlenPage,
 };
 
 /**
