@@ -403,7 +403,8 @@ the facts in the app. The end user changes a group of facts in the chat, or not 
 - **Structure:** the page header (title and a description of one sentence, no primary action,
   PG-1, BU-4). Then one `EuiPanel` (`hasBorder`) for each group of facts, from top to bottom.
   Each panel has, from top to bottom:
-  1. The name of the group as an `h2` in `EuiTitle` (`size="s"`).
+  1. The name of the group as an `h2` in `EuiTitle` (`size="xs"`): a panel title on a page
+     without section headings (PG-16, D-6a).
   2. An `EuiDescriptionList` with `type="responsiveColumn"` and `columnWidths={[1, 3]}`: the name of each fact on the left,
      its value on the right. On a small screen, the list returns to rows.
   3. Under a value, a hint in subdued small text only when it adds a fact about the value, for

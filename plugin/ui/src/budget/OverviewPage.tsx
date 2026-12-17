@@ -578,7 +578,9 @@ function BudgetLayout<I extends FilterItem>({
           <EuiSpacer size="m" />
           {rowCount === 0 ? (
             // ST-2: the search and the filters remove each category. The action removes them.
+            // PG-17: an empty state in the content of the page is 16 px, h2 under the h1.
             <EuiEmptyPrompt
+              titleSize="xs"
               title={<h2>{search.config.texts.noResults.title}</h2>}
               body={<p>{search.config.texts.noResults.body}</p>}
               actions={<EuiButton onClick={resetFilters}>Filter zurücksetzen</EuiButton>}
@@ -735,7 +737,8 @@ function PlanBasis({ plan, start, bookedUntil }: { plan: ActivePlan; start: stri
     <EuiPanel color="subdued" paddingSize="m" data-test-subj="forecastPlanBasis">
       <EuiFlexGroup gutterSize="m" alignItems="baseline" justifyContent="spaceBetween" responsive={false} wrap>
         <EuiFlexItem grow={false}>
-          <EuiTitle size="xxs">
+          {/* PG-16, D-6a: a panel title is xs. */}
+          <EuiTitle size="xs">
             <h2>{PLAN_BASIS_TITLE}</h2>
           </EuiTitle>
         </EuiFlexItem>
