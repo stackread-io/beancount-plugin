@@ -40,7 +40,52 @@ describe('KennzahlenView: page header (PG-1, V4)', () => {
   it('starts with the chart, not with a row of metrics (AP-1, B-3)', () => {
     const { container } = renderWithEui(<KennzahlenView data={demo()} />);
     expect(container.querySelector('.euiStat')).toBeNull();
-    expect(screen.getAllByRole('heading').map((heading) => heading.textContent)).toEqual(['Kennzahlen', CHART]);
+    expect(screen.getAllByRole('heading').map((heading) => heading.textContent).slice(0, 3)).toEqual([
+      'Kennzahlen',
+      CHART,
+      'Kennzahlen Jänner–Dezember 2026',
+    ]);
+  });
+});
+
+describe('KennzahlenView: the row of the period (PT-17, ticket #279)', () => {
+  const row = () => screen.getByRole('region', { name: 'Kennzahlen Jänner–Dezember 2026' });
+
+  it('shows 4 cards with the key figures of the demo book in the period "Dieses Jahr"', () => {
+    renderWithEui(<KennzahlenView data={demo()} />);
+    const text = row().textContent ?? '';
+    for (const title of ['Einnahmen', 'Ausgaben', 'Überschuss', 'Ausgaben pro Monat']) expect(text).toContain(title);
+    expect(text).toContain('Gebucht bis 7. Dezember 2026');
+    expect(text).toContain('Durchschnitt Jänner–November 2026');
+    expect(text).toMatch(/Fixkosten\d+ %/);
+    expect(text).toMatch(/Sparquote−?\d+ %/);
+    expect(text).not.toContain('k. A.');
+  });
+
+  it('makes the cards with a target buttons and opens their page (Q17, PG-12)', async () => {
+    const onNavigate = vi.fn();
+    renderWithEui(<KennzahlenView data={demo()} onNavigate={onNavigate} />);
+    const names = within(row())
+      .getAllByRole('button')
+      .map((button) => button.textContent);
+    expect(names).toEqual(['Einnahmen', 'Ausgaben', 'Ausgaben pro Monat']);
+    await userEvent.click(within(row()).getByRole('button', { name: 'Einnahmen' }));
+    expect(onNavigate).toHaveBeenCalledWith('#bericht/einnahmen');
+  });
+
+  it('names no booked day for a period before the running month (C-31a)', () => {
+    renderWithEui(<KennzahlenView data={demo()} subPath="?von=2026-01&bis=2026-06" />);
+    const text = screen.getByRole('region', { name: 'Kennzahlen Jänner–Juni 2026' }).textContent ?? '';
+    expect(text).not.toContain('Gebucht bis');
+    expect(text).toContain('Einnahmen minus Ausgaben');
+    expect(text).toContain('Durchschnitt Jänner–Juni 2026');
+  });
+
+  it('shows "k. A." for the average without a complete month (C-30)', () => {
+    renderWithEui(<KennzahlenView data={demo()} subPath="?von=2026-12&bis=2026-12" />);
+    const text = screen.getByRole('region', { name: 'Kennzahlen Dezember 2026' }).textContent ?? '';
+    expect(text).toContain('Noch kein Monat abgeschlossen');
+    expect(text).toContain('k. A.');
   });
 });
 

@@ -331,7 +331,7 @@ booking is older than today, a note at the top tells how many days ago it was. T
 statement in the chat.
 
 The section "Berichte" starts with the page "Kennzahlen": a line chart of your income and your
-expenses for each complete month of a period. See
+expenses for each complete month of a period, and cards with the key figures of the period. See
 [See the key figures of your book](guides/see-the-key-figures-of-your-book.md).
 
 The page also has the report "Jahresbericht", the list of transactions "Journal", the list
