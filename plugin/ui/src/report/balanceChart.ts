@@ -6,13 +6,14 @@
 // booked part, dashed, with its own name), D-36 and CR-4 (the band and each line have a text
 // label; the explanation line names the band), D-12 and D-12a (TimeChart draws two levels on the
 // time axis; the line "Jahreswechsel" marks the new year), D-33 (description with the main
-// message), E-20, T-2 and CR-2 (warning: the fact with its value and date, the cause, the
-// recommendation), F-2, F-5, F-8 and F-13 (each value through format.ts: whole euros for the
-// balance of the chart, 2 decimal places for a single payment), V-11 and the glossary (Gebucht).
+// message), E-20, E-20a, T-2 and CR-2 (warning badge: the fact with its value and date, the
+// cause, the recommendation), F-2, F-5, F-8 and F-13 (each value through format.ts: whole euros
+// for the balance and for the payment of the cause, which is a summary; the date of the cause in
+// the running-text form "15. März 2027"), V-11 and the glossary (Gebucht).
 // The words "Erwartet", "Girokonto" and "Überziehungsrahmen" come from the plan of spec #73,
 // section 4.
 import type { TimeChartProps } from '../chart/TimeChart';
-import { formatAmount, formatDate, formatMonth, formatMonthRange, formatWholeAmount } from '../format';
+import { formatLongDate, formatMonth, formatMonthRange, formatWholeAmount } from '../format';
 import {
   addDays,
   firstLowBelowZero,
@@ -122,11 +123,11 @@ export function balanceChartConfig(book: Book, months: Horizon, days: BalanceDay
   };
 }
 
-/** The text of the warning callout (E-20). */
+/** The text of the warning badge at page level (E-20a). */
 export interface BalanceWarning {
-  /** The fact with its value and its date: "Kontostand sinkt im März 2027 auf −312 €". */
+  /** The text of the badge, the fact with its value and its date: "Kontostand sinkt im März 2027 auf −312 €". */
   title: string;
-  /** The cause and the recommendation (E-13, E-14, T-2). */
+  /** The cause and the recommendation (E-13, E-14, T-2), as small visible text. */
   body: string;
 }
 
@@ -141,7 +142,7 @@ export function balanceWarning(days: BalanceDay[], payments: UpcomingPayment[]):
   if (!low) return null;
   const largest = largestPaymentBefore(payments, low.date);
   const cause = largest
-    ? `Die größte Zahlung davor ist „${largest.category}“ am ${formatDate(largest.date)} mit ${formatAmount(Math.abs(largest.amount))}.`
+    ? `Die größte Zahlung davor ist „${largest.category}“ am ${formatLongDate(largest.date)} mit ${formatWholeAmount(Math.abs(largest.amount))}.`
     : 'Davor ist keine Zahlung geplant: Die variablen Ausgaben laut Budget senken den Kontostand.';
   return {
     title: `Kontostand sinkt im ${formatMonth(low.date)} auf ${formatWholeAmount(low.value)}`,
