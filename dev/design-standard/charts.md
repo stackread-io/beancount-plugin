@@ -234,7 +234,8 @@ same way. The section numbers and rule identifiers are the same as in the origin
   immediately what the bar means, because it has no scale.
 - **C-26** If the value can be negative, add a visual signal, for example an icon. A sign alone
   ("−320 €") is not this signal: a negative value also has an arrow that points down (CR-4). Put
-  the arrow in the extra, before its text (`extra.icon`).
+  the arrow in the extra, before its text. Elastic Charts draws `extra.icon` only in a badge
+  (`badgeColor`): a neutral extra has the arrow as the first character of its text.
 - **C-26a** A change against a different period is neutral: show a sign, an arrow and a text, for
   example "+120 € zum 1.–7. November". Do not give it a status color: more or less is not good or
   bad by itself (CR-4, A-10, AP-2). Only a comparison with a budget or a target has a status color
