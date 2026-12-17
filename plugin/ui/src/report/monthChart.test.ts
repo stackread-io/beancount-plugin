@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { demoHousehold } from '../demo/haushalt';
-import { legendEntries } from '../chart/TimeChart';
+import { legendEntries, seriesParts } from '../chart/TimeChart';
 import { categoryRows, hasBudget, monthTotals, type MonthTotal } from './model';
 import { NBSP } from '../format';
 import { monthChartConfig, valueDomainOf } from './monthChart';
@@ -21,22 +21,49 @@ function totals(spent: number[], running: number, budget = 1000): MonthTotal[] {
 }
 
 describe('monthChartConfig', () => {
-  it('gives the bars, the expected running month and the budget line (D-7, D-23, D-37)', () => {
+  it('gives the booked line, the expected running month and the budget step line (C-4, D-7, D-23, D-37)', () => {
     const config = monthChartConfig('expense', 2026, totals([900, 1412, 1100, 300], 4), true);
     expect(config.title).toBe('Ausgaben 2026 je Monat in €: ausgegeben, erwartet und Budget');
     expect(config.unit).toBe('month');
     expect(legendEntries(config.series)).toEqual(['Ausgegeben', 'Erwartet bis Monatsende', 'Budget']);
-    const [bars, budget] = config.series;
-    expect(bars).toMatchObject({ type: 'bar', projected: { from: '2026-04', label: 'Erwartet bis Monatsende' } });
-    // No bar after the running month. The running month shows the expected amount.
-    expect(bars.data).toEqual([
+    const [booked, budget] = config.series;
+    // C-4: no type, so TimeChart draws a line.
+    expect(booked.type).toBeUndefined();
+    expect(booked.projected).toEqual({ from: '2026-04', label: 'Erwartet bis Monatsende' });
+    // D-37: the running month is the dashed segment from March to the expected amount.
+    expect(seriesParts(booked).map((part) => [part.id, part.projected, part.points.map((point) => point.date)])).toEqual([
+      ['booked', false, ['2026-01', '2026-02', '2026-03']],
+      ['booked-projected', true, ['2026-04']],
+      ['booked-joint', true, ['2026-03', '2026-04']],
+    ]);
+    // No point after the running month. The running month shows the expected amount.
+    expect(booked.data).toEqual([
       { date: '2026-01', value: 900 },
       { date: '2026-02', value: 1412 },
       { date: '2026-03', value: 1100 },
       { date: '2026-04', value: 1000 },
     ]);
+    // D-23: the budget is a dark neutral dashed step line.
     expect(budget).toMatchObject({ type: 'dashedLine', tone: 'neutral' });
     expect(budget.data).toHaveLength(12);
+  });
+
+  it('gives no type "bar" to a series (C-4)', () => {
+    const configs = [
+      monthChartConfig('expense', 2026, totals([900, 1412, 300], 3), true),
+      monthChartConfig('income', 2026, totals([900, 1412, 300], 3), true),
+      monthChartConfig('expense', 2026, totals([900, 1412, 300], 3, 0), false),
+      monthChartConfig('expense', 2025, totals(Array<number>(12).fill(900), 13), true),
+    ];
+    expect(configs.flatMap((config) => config.series.map((item) => item.type ?? 'line'))).toEqual([
+      'line',
+      'dashedLine',
+      'line',
+      'dashedLine',
+      'line',
+      'line',
+      'dashedLine',
+    ]);
   });
 
   it('tells the months over the budget and the largest difference (D-33, F-4)', () => {
@@ -74,19 +101,25 @@ describe('monthChartConfig', () => {
     );
   });
 
-  it('shows only the booked amounts without a budget', () => {
+  it('shows only the booked amounts as one line without a budget (D-17)', () => {
     const config = monthChartConfig('expense', 2026, totals([900, 1412, 300], 3, 0), false);
     expect(config.title).toBe('Ausgaben 2026 je Monat in €');
+    // One entry: TimeChart shows a legend only from 2 entries.
     expect(legendEntries(config.series)).toEqual(['Ausgegeben']);
+    expect(config.series).toHaveLength(1);
+    expect(config.series[0].type).toBeUndefined();
+    expect(config.series[0].projected).toBeUndefined();
     expect(config.series[0].data[2]).toEqual({ date: '2026-03', value: 300 });
     expect(config.description).toBe(nb('Ausgaben je Monat 2026. Der größte Betrag ist 1.412 € im Februar.'));
   });
 
-  it('has no projected part for a past year', () => {
+  it('has no projected part for a past year (D-7)', () => {
     const config = monthChartConfig('expense', 2025, totals(Array<number>(12).fill(900), 13), true);
     expect(legendEntries(config.series)).toEqual(['Ausgegeben', 'Budget']);
     expect(config.title).toBe('Ausgaben 2025 je Monat in €: ausgegeben und Budget');
     expect(config.series[0].data).toHaveLength(12);
+    expect(config.series[0].projected).toBeUndefined();
+    expect(seriesParts(config.series[0]).map((part) => part.id)).toEqual(['booked']);
   });
 
   it('gives a value axis from 0 to a round value above the largest amount', () => {
