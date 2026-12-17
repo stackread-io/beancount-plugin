@@ -106,6 +106,9 @@ The changes of the plugin that you can see, for each release. The newest release
 
 ### Changed
 
+- The page "Haushaltsbuch" shows its headings in fewer, clearly different sizes. The title of a
+  message such as "Noch keine Einnahmen" or "Keine Buchungen gefunden" is now as large as the
+  title of a chart, not larger.
 - The tab "Prognose" of the page "Jahresbericht" is now "Forecast", as the new page.
 - The syntax reference of each list opens from the button "Suchsyntax anzeigen" under the search
   field. You can change its width. Close it with the button at the upper right or with Escape.
