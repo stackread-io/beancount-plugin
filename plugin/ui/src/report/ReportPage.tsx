@@ -471,7 +471,7 @@ function ReportContent({
   const days = useMemo(() => dailyBalance(book, forecast.months), [book, forecast.months]);
   const payments = useMemo(() => upcomingPayments(book, forecast.months), [book, forecast.months]);
   const variable = useMemo(() => variableBudget(book, forecast.months), [book, forecast.months]);
-  const warning = useMemo(() => balanceWarning(days, payments), [days, payments]);
+  const warning = useMemo(() => balanceWarning(days, payments, variable), [days, payments, variable]);
   const balanceChart = useMemo(
     () => (isForecast ? balanceChartConfig(book, forecast.months, days) : null),
     [isForecast, book, forecast.months, days],
