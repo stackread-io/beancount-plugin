@@ -30,12 +30,22 @@ const monthKey = (year: number, month: number): string => `${year}-${String(mont
 /**
  * The range of the value axis: from 0 to a round value above the largest amount, so that the
  * line does not touch the upper edge of the plot. 5.600 gives 6.000, 7.110 gives 7.500.
+ * A negative month sum (money comes back, for example on a credit card) starts the axis at a round
+ * value under the smallest amount, with the same step: 6.000 and −420 give −500 to 6.000. So the
+ * point of that month is under the zero line and the line is not cut (C-4, Q4 of spec #119).
+ * Without a negative amount the axis starts at 0. 0 is a multiple of the step, so it is a tick.
  */
 export function valueDomainOf(values: number[]): { min: number; max: number } {
   const largest = Math.max(0, ...values);
-  if (largest === 0) return { min: 0, max: 100 };
-  const step = 10 ** Math.floor(Math.log10(largest)) / 2;
-  return { min: 0, max: Math.ceil((largest * 1.02) / step) * step };
+  const smallest = Math.min(0, ...values);
+  const size = Math.max(largest, -smallest);
+  if (size === 0) return { min: 0, max: 100 };
+  const step = 10 ** Math.floor(Math.log10(size)) / 2;
+  // `|| 0` gives 0, not −0, for a value axis without a negative amount.
+  const min = Math.floor((smallest * 1.02) / step) * step || 0;
+  // Only negative amounts: one step above the zero line, so that 0 is not the upper edge.
+  const max = largest > 0 ? Math.ceil((largest * 1.02) / step) * step : step;
+  return { min, max };
 }
 
 /**
