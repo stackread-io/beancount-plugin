@@ -7,32 +7,56 @@ on:
     branches: [main, 'spec/**']
   pull_request:
 
+# A new run on the same ref cancels the older run that is still in progress (ADR 0021). A pull
+# request has the ref refs/pull/<n>/merge, so a second push to the pull request cancels the first
+# run. A run on main is never cancelled.
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: ${{ github.ref != 'refs/heads/main' }}
+
+# tools/check.sh is the same command that the AFK sessions run (.claude/skills/develop/afk.md).
+# Each job runs one part of it (ADR 0021): python (pytest, docs site) and ui (build and tests of
+# plugin/ui). The two jobs run at the same time.
 jobs:
-  pytest:
+  python:
     strategy:
       fail-fast: false
       matrix:
         # macOS runs only for a push to main and a pull request to main. GitHub has few hosted
         # macOS runners: when many runs wait, GitHub cancels a macOS job after about 15 minutes
         # without a runner ("The job was not acquired by Runner of type hosted"). Ubuntu runs
-        # for each run.
+        # for each run (ADR 0016).
         os: ${{ fromJSON((github.ref == 'refs/heads/main' || github.base_ref == 'main') && '["ubuntu-latest", "macos-latest"]' || '["ubuntu-latest"]') }}
     runs-on: ${{ matrix.os }}
-    # A run takes 5 to 15 minutes. The limit stops a run that hangs.
+    # The limit stops a run that hangs.
     timeout-minutes: 30
     steps:
       - uses: actions/checkout@v4
-      - uses: astral-sh/setup-uv@v6
       # Same start-up path as the plugin: uv provisions Python and the
       # dependencies from plugin/pyproject.toml. The test group adds pytest.
-      # tools/check.sh is the same command that the AFK sessions run
-      # (.claude/skills/develop/afk.md): tests, UI standards checker, build and tests of
-      # plugin/ui, build of the docs site.
-      # plugin/ui needs Node.js for its build and its tests (Vite, Vitest).
+      - uses: astral-sh/setup-uv@v6
+      # tests/test_shipped_page.py runs plugin/ui/scripts/page-hash.mjs with Node.js.
       - uses: actions/setup-node@v4
         with:
           node-version: 22
+      - name: Run the part python
+        run: tools/check.sh --part python
+
+  ui:
+    # Ubuntu only: Vitest stopped on macOS with 'Timeout calling "onTaskUpdate"' (ADR 0021).
+    runs-on: ubuntu-latest
+    # The limit stops a run that hangs.
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      # plugin/ui needs Node.js for its build and its tests (Vite, Vitest). The npm cache keeps
+      # the downloaded packages between runs. Its key is the hash of the lock file.
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: plugin/ui/package-lock.json
       # A pull request to main also checks that the shipped page
       # (plugin/mcp/beancount_mcp/webui/) is not older than its sources (--page).
-      - name: Run all checks
-        run: tools/check.sh ${{ github.base_ref == 'main' && '--page' || '' }}
+      - name: Run the part ui
+        run: tools/check.sh --part ui ${{ github.base_ref == 'main' && '--page' || '' }}

@@ -233,9 +233,11 @@ tests, so that you can see a new slow test. Flags:
 
 `tools/check.sh --help` lists the steps and all flags.
 
-GitHub Actions runs `tools/check.sh` on Linux for each pull request and each push to `main` or
-`spec/**`. It also runs on macOS for a push to `main` and a pull request to `main`
-([ADR 0016](adr/0016-ci-macos-only-for-main.md)).
+GitHub Actions runs `tools/check.sh` for each pull request and each push to `main` or `spec/**`,
+in two jobs at the same time: `python` (`--part python`) and `ui` (`--part ui`). The job `ui` runs
+on Linux only. The job `python` also runs on macOS for a push to `main` and a pull request to
+`main`. A new run on the same branch or pull request cancels the older run, except on `main`
+([ADR 0016](adr/0016-ci-macos-only-for-main.md), [ADR 0021](adr/0021-faster-tests.md)).
 
 `tools/check.sh --look <url>` also renders a page and looks for defects with `tools/ui_look.mjs`.
 The script needs Playwright and its Chromium. Playwright is a dev dependency of `plugin/ui`, with
@@ -541,7 +543,7 @@ tools/                            anonymizers, Testbuch generator, acceptance te
                                   proto_sampling_server.py (the test server of the spike for MCP sampling,
                                   dev/adr/0012-mcp-sampling-in-the-claude-desktop-app.md)
 mkdocs.yml                        configuration of the docs site (docs/ on GitHub Pages)
-.github/workflows/                CI: tests.yml (tools/check.sh, with --page for a pull request to main), pages.yml (docs site)
+.github/workflows/                CI: tests.yml (jobs python and ui of tools/check.sh, ui with --page for a pull request to main), pages.yml (docs site)
 .github/ISSUE_TEMPLATE/           issue forms: bug.yml, feature.yml, config.yml
 dev/                              documentation for developers
 dev/README.md                     entry for developers (this file)
