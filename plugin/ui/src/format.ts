@@ -181,6 +181,12 @@ export function formatDate(value: string | Date): string {
   return `${pad(day)}.${pad(month)}.${year}`;
 }
 
+/** Day and month on a time axis, when the axis or the title tells the year: "08.11." (D-14, F-8). */
+export function formatShortDate(value: string | Date): string {
+  const { month, day } = dateParts(value);
+  return `${pad(day)}.${pad(month)}.`;
+}
+
 /** Time of day in the 24-hour form, in the time zone of the browser: "14:05" (F-16). */
 export function formatTime(value: Date): string {
   return `${pad(value.getHours())}:${pad(value.getMinutes())}`;
