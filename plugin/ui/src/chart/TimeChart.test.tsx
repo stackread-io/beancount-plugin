@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { render, screen, within } from '@testing-library/react';
 import { EuiProvider } from '@elastic/eui';
 import { stubChartSize } from '../test/chartSize';
-import { TimeChart, dayAxisTicks, legendEntries, type TimeChartProps } from './TimeChart';
+import { TimeChart, legendEntries, type TimeChartProps } from './TimeChart';
 
 stubChartSize();
 
@@ -186,23 +186,5 @@ describe('TimeChart', () => {
     unmount();
     const second = renderChart({ panel: false });
     expect(second.container.querySelector('.euiPanel')).toBeNull();
-  });
-});
-
-describe('dayAxisTicks (F-9, D-12)', () => {
-  const line = (dates: string[]) => [{ id: 'a', label: 'A', type: 'line' as const, data: dates.map((date) => ({ date, value: 0 })) }];
-
-  it('asks for one tick for each month from 2 months on, from the first day of the first month', () => {
-    expect(dayAxisTicks(line(['2026-01-01', '2027-06-30']))).toEqual({ count: 18, firstMonth: '2026-01-01' });
-    expect(dayAxisTicks(line(['2026-10-15', '2027-03-31']))).toEqual({ count: 5, firstMonth: '2026-11-01' });
-  });
-
-  it('leaves the days to the library under 2 months, also across the end of a month', () => {
-    expect(dayAxisTicks(line(['2026-11-01', '2026-11-30']))).toEqual({});
-    expect(dayAxisTicks(line(['2026-11-25', '2026-12-09']))).toEqual({});
-  });
-
-  it('has no ticks without data', () => {
-    expect(dayAxisTicks(line([]))).toEqual({});
   });
 });

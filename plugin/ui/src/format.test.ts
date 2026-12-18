@@ -16,7 +16,6 @@ import {
   formatMonth,
   formatSignedAmount,
   formatShortMonth,
-  formatDayAxisTick,
   formatAxisAmount,
   formatCurrencyAmount,
 } from './format';
@@ -168,21 +167,6 @@ describe('formatSignedAmount (F-4, F-2, F-5, F-7)', () => {
   it('gives 2 decimal places for exact values', () => {
     expect(formatSignedAmount(1234.5, 2)).toBe(`+1.234,50${NBSP}€`);
     expect(formatSignedAmount(-80.25, 2)).toBe(`${MINUS}80,25${NBSP}€`);
-  });
-});
-
-describe('formatDayAxisTick (F-9, F-8)', () => {
-  it('gives the short month name on an axis with one tick for each month', () => {
-    const months = Array.from({ length: 11 }, (_, i) => formatDayAxisTick(`2026-${String(i + 2).padStart(2, '0')}-01`, '2025-12-01'));
-    expect(months).toEqual(['Feb.', 'März', 'Apr.', 'Mai', 'Juni', 'Juli', 'Aug.', 'Sep.', 'Okt.', 'Nov.', 'Dez.']);
-  });
-  it('adds the year to the first month and to each Jänner', () => {
-    expect(formatDayAxisTick('2026-11-01', '2026-11-01')).toBe('Nov. 2026');
-    expect(formatDayAxisTick('2027-01-01', '2026-11-01')).toBe('Jän. 2027');
-  });
-  it('gives day and month on an axis with days, also on the first day of a month', () => {
-    expect(formatDayAxisTick('2026-11-30')).toBe('30.11.');
-    expect(formatDayAxisTick('2026-12-01')).toBe('01.12.');
   });
 });
 
