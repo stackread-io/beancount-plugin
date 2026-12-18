@@ -1,4 +1,4 @@
-# ADR <NNNN>: <decision in a few words>
+# ADR <spec-n>: <decision in a few words>
 
 Status: accepted, <YYYY-MM-DD>
 

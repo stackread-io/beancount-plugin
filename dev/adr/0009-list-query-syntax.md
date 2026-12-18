@@ -74,4 +74,4 @@ change extends an existing component that all lists use.
   - BQL and beanquery: `beancount.github.io/docs/beancount_query_language/`,
     `github.com/beancount/beanquery`
 - Connection of the UI to the book: issue #71
-- The component library of `plugin/ui`: [ADR 0005](0005-eui-component-library.md)
+- The component library of `plugin/ui`: [ADR 0041](0041-eui-component-library.md)

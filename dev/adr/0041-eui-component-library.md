@@ -1,4 +1,4 @@
-# ADR 0005: Reusable EUI components in plugin/ui
+# ADR 0041: Reusable EUI components in plugin/ui
 
 Status: accepted, 2026-12-10
 

@@ -7,7 +7,7 @@
 // Rules: PG-1 (title, description of one sentence, actions on the right), CR-8, S-9 and BU-4
 // (empty buttons, then secondary buttons, then one primary button at the right end), B-1, B-6 and
 // BU-5 (optional metric row, each metric in its own panel, 4 at maximum), AP-1 (accepted
-// conflict, ADR 0005), PG-3 (the search text is in the URL hash:
+// conflict, ADR 0041), PG-3 (the search text is in the URL hash:
 // "#konten/journal?q=betrag%3E100"), ST-3 and PG-1 (a list without rows is a fully empty page: it shows only
 // `EuiPageTemplate.EmptyPrompt`, without the page header; the guidelines tab of the page
 // template, "When to center content"; spec #136, finding R9), spec #136 Q9 and finding F4 (a
