@@ -55,7 +55,7 @@ function PostingTable({ rows }: { rows: PostingRow[] }) {
     },
   ];
   return (
-    <EuiBasicTable
+    <EuiBasicTable /* ui-standard-ignore: TB-13 sub-table: the postings of one transaction in the detail flyout */
       tableCaption="Konten der Buchung"
       items={rows}
       itemId="id"

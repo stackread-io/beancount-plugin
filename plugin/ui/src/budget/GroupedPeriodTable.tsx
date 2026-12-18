@@ -174,7 +174,7 @@ export function GroupedPeriodTable({ config, collapsed, onToggleGroup }: Grouped
   };
 
   return (
-    <EuiTable tableLayout="auto" scrollableInline responsiveBreakpoint={false}>
+    <EuiTable tableLayout="auto" scrollableInline responsiveBreakpoint={false} /* ui-standard-ignore: TB-13 pending: #247 the page has its own toolbar (OverviewPage.tsx, spec #132); a follow-up ticket of spec #247 moves it to TableToolbar */>
       <EuiScreenReaderOnly>
         <caption>{config.title}</caption>
       </EuiScreenReaderOnly>

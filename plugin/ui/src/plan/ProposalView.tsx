@@ -178,7 +178,7 @@ interface OverviewTableProps {
 function OverviewTable({ noun, caption, groups, sums }: OverviewTableProps) {
   const { euiTheme } = useEuiTheme();
   return (
-    <EuiTable tableLayout="auto" scrollableInline compressed responsiveBreakpoint={false}>
+    <EuiTable tableLayout="auto" scrollableInline compressed responsiveBreakpoint={false} /* ui-standard-ignore: TB-13 pending: #247 a table of a draft from spec #134, before TB-13; a follow-up ticket of spec #247 adds the toolbar */>
       <EuiScreenReaderOnly>
         <caption>{caption}</caption>
       </EuiScreenReaderOnly>
@@ -327,7 +327,7 @@ function AccountsTab({ proposal, source }: { proposal: PlanProposal; source: Tod
       <Section title="Konten" subtitle={`Stand ${formatLongDate(source.balances.as_of)}.`}>
         <Count count={accounts.length} one="Konto" other="Konten" />
         <EuiSpacer size="s" />
-        <EuiBasicTable<AccountRow>
+        <EuiBasicTable<AccountRow> /* ui-standard-ignore: TB-13 pending: #247 a table of a draft from spec #134, before TB-13; a follow-up ticket of spec #247 adds the toolbar */
           tableCaption="Konten mit Saldo in €, Zinssatz und Mindestrate"
           items={accounts}
           itemId="account"
@@ -350,7 +350,7 @@ function AccountsTab({ proposal, source }: { proposal: PlanProposal; source: Tod
           <Section title="Schulden im Plan">
             <Count count={debts.length} one="Schuld" other="Schulden" />
             <EuiSpacer size="s" />
-            <EuiBasicTable<DebtPlanRow>
+            <EuiBasicTable<DebtPlanRow> /* ui-standard-ignore: TB-13 pending: #247 a table of a draft from spec #134, before TB-13; a follow-up ticket of spec #247 adds the toolbar */
               tableCaption="Schulden im Plan: Schuld heute, Zinssatz, Zinsen im Plan und Monat der letzten Zahlung"
               items={debts}
               itemId="account"
