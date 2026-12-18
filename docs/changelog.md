@@ -127,6 +127,13 @@ The changes of the plugin that you can see, for each release. The newest release
   has no arguments any more. At the end, Claude offers to open the app "Haushaltsbuch" in the
   browser. The guide [Try the plugin with a Testbuch](guides/try-the-plugin-with-a-testbuch.md)
   starts with `/beancount:onboarding`.
+- With „Eigene Umsatzlisten übernehmen“,
+  [`/beancount:onboarding`](reference/commands/onboarding.md) asks for the folder of your bank
+  files and creates the book in that folder. Claude reads the folder, proposes a name for each
+  account and shows the sort of the files. After your yes, Claude sorts the files, offers the
+  starter chart and takes over the transactions of each account after one preview. The
+  transactions come in without a category. To undo the sort, write „Mach das Sortieren
+  rückgängig“ or use [`/beancount:undo`](reference/commands/undo.md).
 - Claude answers in the same way in each command and in a chat about the book: friendly, patient
   and short, in plain words. Claude answers in the language of your message. Claude says
   "Buchung", not "transaction", and "Umsatzliste", not "CSV". The plan to pay off debts uses
