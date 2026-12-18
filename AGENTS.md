@@ -66,8 +66,9 @@ its `SKILL.md` and follow the steps.
 - Branch names never contain "claude". A spec branch is `spec/<spec-n>-<slug>`, a ticket branch
   is `ticket/<n>-<slug>`, a release branch is `release/<version>`. The slug has at most 5 words,
   in lower case, with hyphens.
-- Merge into `main` only the spec PR, and only after the developer approves it in the coordinator
-  session. A GitHub comment is not an approval. Never push to `main` directly.
+- Merge into `main` only the spec PR or a release PR, and only after the developer approves it in
+  the session. A GitHub comment is not an approval. Never push to `main` directly. The release
+  procedure is in `dev/README.md`, section "Make a release".
 - Follow `dev/design-standard.md` for the design and `dev/language-standard.md` for all text.
 - For each change of documentation (`README.md`, `docs/`, `dev/`, a skill, `AGENTS.md`,
   `CLAUDE.md`), start the skill `write-docs` (`.claude/skills/write-docs/SKILL.md`). Step 8 of
