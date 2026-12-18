@@ -694,13 +694,19 @@ describe('ReportView: the search text of a tab in the hash (PG-3, spec #247 Q4)'
     expect(categories.length).toBeGreaterThan(0);
     for (const row of categories) expect(within(row).getAllByLabelText('Über Budget').length).toBeGreaterThan(0);
     view.unmount();
-    for (const start of ['ausgaben/budget', 'ausgaben/unterschied', 'einnahmen']) {
-      const other = await renderRouted(demo(), start);
+  });
+
+  // One test for each view: each renders the whole year grid, and one test for all of them takes
+  // too long on a slow runner.
+  it.each(['ausgaben/budget', 'ausgaben/unterschied', 'einnahmen'])(
+    'shows no filter "Status" in the view %s (spec #250, V-8)',
+    async (start) => {
+      const view = await renderRouted(demo(), start);
       expect(screen.getByRole('searchbox', { name: 'Kategorien durchsuchen' })).toBeInTheDocument();
       expect(screen.queryByRole('button', { name: /^Status/ })).not.toBeInTheDocument();
-      other.unmount();
-    }
-  });
+      view.unmount();
+    },
+  );
 
   it('keeps the search text of "Forecast" for the horizon and drops it for the other view', async () => {
     await renderRouted(demo(), 'prognose/zahlungen/6');
