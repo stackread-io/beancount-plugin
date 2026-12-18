@@ -282,7 +282,7 @@ describe('proposal of a draft below the chat (spec #134, R6, ticket #191)', () =
 
   it('shows 2 tables in the tab "Übersicht", one for the income and one for the expenses (F-3)', async () => {
     renderApp(proposalHash());
-    await screen.findByRole('heading', { name: 'Einnahmen und Ausgaben pro Monat', level: 3 }, LOAD);
+    await screen.findByRole('heading', { name: 'Einnahmen und Ausgaben pro Monat', level: 2 }, LOAD);
     expect(tab('Übersicht')).toHaveAttribute('aria-selected', 'true');
     const income = table(/^Einnahmen pro Monat/);
     const expenses = table(/^Ausgaben pro Monat/);
@@ -365,7 +365,7 @@ describe('proposal of a draft below the chat (spec #134, R6, ticket #191)', () =
   it('asks the usual month with the saving accounts of the proposal', async () => {
     const source = sourceWith(demoDrafts());
     renderApp(proposalHash(), source);
-    await screen.findByRole('heading', { name: 'Einnahmen und Ausgaben pro Monat', level: 3 }, LOAD);
+    await screen.findByRole('heading', { name: 'Einnahmen und Ausgaben pro Monat', level: 2 }, LOAD);
     expect(source.savingAccounts).toEqual(['Assets:Sparkonto']);
     expect(source.calls).toMatchObject({ usualMonth: 1, debts: 1, accountBalances: 1, reportBook: 1 });
   });
