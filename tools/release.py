@@ -14,7 +14,8 @@ in dev/README.md, section "Make a release" (spec #336, decision Q13). It does th
 3. It deletes the fragments. It keeps changelog.d/README.md.
 4. It sets the version in plugin/.claude-plugin/plugin.json and in
    plugin/mcp/beancount_mcp/__init__.py (__version__).
-5. It prints the section of the new version, for the text of the GitHub release.
+5. It prints the section of the new version, for the text of the GitHub release. The printed
+   text has absolute links to the docs site; docs/changelog.md keeps the relative links.
 
 It stops with an error and changes no file when the version is not X.Y.Z, when the version is not
 higher than the current version, or when there is no entry at all.
@@ -27,6 +28,7 @@ from __future__ import annotations
 import argparse
 import datetime
 import json
+import os
 import re
 import sys
 from dataclasses import dataclass, field
@@ -34,7 +36,10 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
 GROUPS = ("Added", "Changed", "Removed", "Fixed")
-VERSION = re.compile(r"^(\d+)\.(\d+)\.(\d+)$")
+VERSION = re.compile(r"^(0|[1-9]\d*)\.(0|[1-9]\d*)\.(0|[1-9]\d*)$")
+# The docs site publishes docs/ (mkdocs.yml, site_url). A page x/y.md is at x/y/.
+DOCS_SITE = "https://b0r1sp.github.io/beancount-plugin/"
+RELATIVE_LINK = re.compile(r"\]\((?![a-z][a-z0-9+.-]*:|#|/)([^)#\s]+)\.md(#[^)\s]*)?\)")
 DATE = re.compile(r"^\d{4}-\d{2}-\d{2}$")
 INIT_VERSION = re.compile(r'^__version__ = "([^"]*)"$', re.MULTILINE)
 
@@ -120,6 +125,40 @@ def render_section(version: str, date: str, entries: Entries) -> list[str]:
     return out
 
 
+def absolute_links(text: str) -> str:
+    """Replace each relative link to a page of docs/ with its address on the docs site. The
+    changelog links relative to docs/. The GitHub release needs absolute links."""
+    def replace(match: re.Match[str]) -> str:
+        page, anchor = match.group(1), match.group(2) or ""
+        if page == "README":
+            path = ""
+        elif page.endswith("/README"):
+            path = page[: -len("README")]
+        else:
+            path = page + "/"
+        return f"]({DOCS_SITE}{path}{anchor})"
+    return RELATIVE_LINK.sub(replace, text)
+
+
+def _write_all(files: dict[Path, str], delete: list[Path]) -> None:
+    """Write each file through a temporary file and os.replace, then delete the fragments. An
+    error before the first os.replace changes no file."""
+    temporary: dict[Path, Path] = {}
+    try:
+        for path, text in files.items():
+            tmp = path.with_name(path.name + ".release-tmp")
+            tmp.write_text(text, encoding="utf-8")
+            temporary[path] = tmp
+    except OSError:
+        for tmp in temporary.values():
+            tmp.unlink(missing_ok=True)
+        raise
+    for path, tmp in temporary.items():
+        os.replace(tmp, path)
+    for path in delete:
+        path.unlink()
+
+
 def parse_version(text: str) -> tuple[int, int, int]:
     match = VERSION.match(text)
     if not match:
@@ -182,11 +221,9 @@ def prepare(root: Path, version: str, date: str) -> str:
         raise ReleaseError("The version line was not found in both version files.")
 
     # All checks passed. From here on, the script writes.
-    changelog_path.write_text("\n".join(new_changelog) + "\n", encoding="utf-8")
-    for path in fragments:
-        path.unlink()
-    (root / PLUGIN_JSON).write_text(plugin_text, encoding="utf-8")
-    (root / INIT_PY).write_text(init_text, encoding="utf-8")
+    _write_all({changelog_path: "\n".join(new_changelog) + "\n",
+                root / PLUGIN_JSON: plugin_text,
+                root / INIT_PY: init_text}, fragments)
     return "\n".join(section) + "\n"
 
 
@@ -203,7 +240,11 @@ def main(argv: list[str] | None = None) -> int:
     except ReleaseError as error:
         print(f"release.py: {error} No file changed.", file=sys.stderr)
         return 1
-    print(section, end="")
+    except OSError as error:
+        print(f"release.py: {error}. Check the files with git status and git diff.",
+              file=sys.stderr)
+        return 1
+    print(absolute_links(section), end="")
     return 0
 
 

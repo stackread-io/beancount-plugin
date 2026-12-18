@@ -46,15 +46,15 @@ matches the `description` of the skill. Usually, `feature-design` starts from st
 
 A release brings the changes on `main` to the end user. Claude Code keeps an installed plugin on
 its cached copy until the version in `plugin/.claude-plugin/plugin.json` changes. Only the
-developer starts a release (spec #336, decision Q13).
+developer starts a release (spec #336, decision Q13). A release of a version is not the release
+of tickets in step 5 of `develop`.
 
-`tools/release.py <version> [--date YYYY-MM-DD]` prepares the release in the working tree. It
-moves the section "Unreleased" of `docs/changelog.md` and the fragments of
-[`changelog.d/`](../changelog.d/README.md) into the section `## <version> - <date>`. It deletes
-the fragments and sets the version in `plugin/.claude-plugin/plugin.json` and in
-`plugin/mcp/beancount_mcp/__init__.py`. It prints the new section. It does not commit, push or
-tag. It stops and changes no file when the version is not `X.Y.Z`, is not higher than the current
-version, or when there is no entry. `tests/test_release.py` tests it.
+[`tools/release.py`](../tools/release.py) writes the changelog and the version in the working
+tree. Its docstring tells what it does and when it stops.
+
+Each spec has the line "Release impact" (none, patch, minor or major). "major" is a change that
+breaks a book or a workflow of the end user. "minor" is a new feature. "patch" is a repair or a
+small change.
 
 1. The developer asks for a release in a session, for example "release 0.4.0" or "make a
    release".
@@ -78,11 +78,14 @@ version, or when there is no entry. `tests/test_release.py` tests it.
    1. Create the branch from the newest `main`: `git fetch origin main`, then
       `git checkout -b release/<version> origin/main`.
    2. Run `uv run --project plugin python tools/release.py <version>`. Keep the printed section
-      for step 4. The date is today; `--date YYYY-MM-DD` sets another date.
+      for step 4. The date is today; `--date YYYY-MM-DD` sets another date. The printed section
+      has absolute links to the docs site, so the links work on the release page.
    3. Build the shipped page: `npm --prefix plugin/ui ci`, then
       `npm --prefix plugin/ui run build:page`.
    4. Run `tools/check.sh --page`. It must pass.
-   5. Commit all changes with the message "Release <version>". Push the branch.
+   5. Run `git status --short --ignored`. The shipped page `plugin/mcp/beancount_mcp/webui/` must
+      be in the commit. Commit all changes with the message "Release <version>", with the
+      commit rules of [`AGENTS.md`](../AGENTS.md). Push the branch.
    6. Open a PR from `release/<version>` to `main` with the title "Release <version>". The body
       holds the printed section.
 4. After the approval of the developer in the session, the agent publishes the release:

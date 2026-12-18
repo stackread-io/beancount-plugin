@@ -169,7 +169,34 @@ def test_fragments_alone_are_enough(root: Path) -> None:
     assert "## 0.4.0 - 2026-12-20\n\n### Added\n\n- Entry A of fragment 337.\n" in _changelog(root)
 
 
-@pytest.mark.parametrize("version", ["0.3.0", "0.2.9", "1.0", "v0.4.0", "0.4.0-rc1", "0.4"])
+@pytest.mark.parametrize(("link", "address"), [
+    ("[Learn](learn.md)", "[Learn](https://b0r1sp.github.io/beancount-plugin/learn/)"),
+    ("[Guides](README.md#guides)", "[Guides](https://b0r1sp.github.io/beancount-plugin/#guides)"),
+    ("[`list_debts`](reference/mcp-tools.md#list_debts)",
+     "[`list_debts`](https://b0r1sp.github.io/beancount-plugin/reference/mcp-tools/#list_debts)"),
+    ("[Ref](reference/README.md)", "[Ref](https://b0r1sp.github.io/beancount-plugin/reference/)"),
+    ("[Site](https://example.org/a.md)", "[Site](https://example.org/a.md)"),
+    ("[Anchor](#make-a-release)", "[Anchor](#make-a-release)"),
+])
+def test_the_printed_section_has_absolute_links(link: str, address: str) -> None:
+    assert release.absolute_links(f"- See {link}.\n") == f"- See {address}.\n"
+
+
+def test_the_changelog_keeps_relative_links(root: Path, capsys) -> None:
+    (root / "changelog.d" / "337.md").write_text("### Added\n\n- See [Learn](learn.md#the-book).\n",
+                                                 encoding="utf-8")
+    assert _run(root, "0.4.0", "--date", "2026-12-20") == 0
+    assert "- See [Learn](learn.md#the-book).\n" in _changelog(root)
+    assert "(https://b0r1sp.github.io/beancount-plugin/learn/#the-book)" in capsys.readouterr().out
+
+
+def test_the_release_leaves_no_temporary_file(root: Path) -> None:
+    assert _run(root, "0.4.0", "--date", "2026-12-20") == 0
+    assert not list(root.rglob("*.release-tmp"))
+
+
+@pytest.mark.parametrize("version", ["0.3.0", "0.2.9", "1.0", "v0.4.0", "0.4.0-rc1", "0.4",
+                                     "0.04.0"])
 def test_a_wrong_version_fails_and_changes_no_file(root: Path, version: str, capsys) -> None:
     before = _snapshot(root)
     assert _run(root, version, "--date", "2026-12-20") == 1

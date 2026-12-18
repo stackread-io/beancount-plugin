@@ -10,9 +10,8 @@ Labels: `spec`. Language: English. No personal data, no real book data.
 
 - UI class: K<0|1|2|3> — <reason from classify.md>
 - Surfaces: <chat answer | tool message | Excel workbook | report UI | none>
-- Release impact: <none | patch | minor | major> — <reason>. Before 1.0, "minor" is a new
-  feature. The release proposes its version from this line (`dev/README.md`, section "Make a
-  release").
+- Release impact: <none | patch | minor | major> — <reason>. The rules are in `dev/README.md`,
+  section "Make a release".
 
 ## Design
 
