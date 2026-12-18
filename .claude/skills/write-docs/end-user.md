@@ -140,7 +140,7 @@ if". A page without the last two is not finished.
 - **When to reach for it.** Who starts the command (the end user types it, or the agent starts it
   when a task fits) and the boundary: "Use this when …". If a different command is similar, add
   "For … use `/beancount:<other>`."
-- **Prerequisites.** Only if the command needs something first: a book (`/beancount:init`), an
+- **Prerequisites.** Only if the command needs something first: a book (`/beancount:onboarding`), an
   export file, a tool. Omit the heading if not.
 - **Free-form middle.** One to three short sections in the words of the command: the loop it runs,
   the result it makes, the choice it makes. Name its leading word, the word that the end user
