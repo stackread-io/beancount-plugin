@@ -114,7 +114,7 @@ describe('entryRow', () => {
     expect(entryRow(entry({ flag: '*', text: 'Übertrag' }))).toMatchObject({ description: 'Übertrag', status: 'gebucht' });
   });
 
-  it('gives a balance check no status and no amount (PG-16); the description tells the balance', () => {
+  it('gives a balance check no status and no amount (PG-23); the description tells the balance', () => {
     const row = entryRow(entry({ type: 'balance', flag: undefined, postings: [euro('Assets:Bank:Giro', -1234.5)] }));
     expect(row).toMatchObject({ type: 'Saldoprüfung', status: '', amount: null, account: 'Giro' });
     expect(row.description).toBe(`Saldo ${MINUS}1.234,50${NBSP}€`);

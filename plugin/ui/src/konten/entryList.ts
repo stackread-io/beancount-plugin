@@ -3,7 +3,7 @@
 // and ListTable, and pure functions from an entry of the book to a row.
 // Rules: glossary and V-11 (the terms of the 6 types; the `note` directive is "Kontonotiz"),
 // PG-4 to PG-7 (column types), PG-9 (the newest first), PG-11 and HS-3 (status with a text; the
-// warning status tells where the user repairs it), PG-16 (an entry without an amount has an empty
+// warning status tells where the user repairs it), PG-23 (an entry without an amount has an empty
 // amount cell), F-3 (a list that mixes the directions: outflows with "−"), F-6 (no conversion:
 // only an amount in euro is in the column), F-12 (short name of an account), FL-9 (filters "Art"
 // and "Status"), ST-2 (first use with the action only in the chat: no button), spec #133 Q5 (the
@@ -46,7 +46,7 @@ export interface EntryRow {
   /** The short name of the account (F-12), or "Mehrere Konten". */
   account: string;
   status: EntryStatus;
-  /** The amount of a transaction in euro. `null`: the entry has no amount (PG-16). */
+  /** The amount of a transaction in euro. `null`: the entry has no amount (PG-23). */
   amount: number | null;
   entry: Entry;
 }

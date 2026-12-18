@@ -238,6 +238,7 @@ export function EreignissePage({
         )}
         {shown.length === 0 ? (
           <EuiEmptyPrompt
+            titleSize="xs"
             title={<h2>Keine Ereignisse gefunden</h2>}
             body={<p>Kein Ereignis passt zum Filter.</p>}
             actions={<EuiButton onClick={resetFilter}>Filter zurücksetzen</EuiButton>}

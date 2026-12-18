@@ -358,7 +358,7 @@ export function KontenplanPage({ subPath }: KontenplanPageProps) {
           <EuiFlexItem style={{ minInlineSize: 0 }} /* ui-standard-ignore: IM-2 c: a minimum width of 0 lets the table of the entries scroll inside its area, not the page */>
             <EuiFlexGroup gutterSize="m" responsive={false} wrap alignItems="baseline">
               <EuiFlexItem grow={false}>
-                <EuiTitle size="s">
+                <EuiTitle size="m">
                   <h2>{title}</h2>
                 </EuiTitle>
               </EuiFlexItem>
@@ -381,6 +381,7 @@ export function KontenplanPage({ subPath }: KontenplanPageProps) {
               // so the action selects the running year, as on the page "Übersicht".
               <EuiEmptyPrompt
                 hasBorder={false}
+                titleSize="xs"
                 title={<h3>{NO_ENTRIES_IN_PERIOD}</h3>}
                 body={<p>{`${title} hat für ${periodText(period)} keinen Eintrag.`}</p>}
                 actions={
