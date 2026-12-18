@@ -7,7 +7,7 @@
 // components/layout/flex/ (EuiFlexGrid: `columns` 1 to 4, `gutterSize`, responsive by default: one
 // column on small screens), components/containers/panel/ (`hasBorder`, `paddingSize="none"`),
 // components/display/title/ (EuiTitle `size="m"` around an `h2`).
-// Rules: PT-19 and the IM-1 row "Metric card" (dev/design-standard/components.md, section 21),
+// Rules: PT-19 and the IM-1 row "Metric card" (dev/design-standard/components-charts.md, section 22),
 // V10 and D-32 (the heading of the row is an h2 with EuiTitle "m", EuiSpacer "xxl" above and "m"
 // below), C-29 and V11 (each card 140 px high; 4 columns from the breakpoint "xl", 2 below, 1 below
 // "m"; no raw CSS grid, IM-2), C-21a, C-24 and C-24a (a plain background; the trend is a light gray

@@ -7,7 +7,8 @@ same way. The rules for the use of these components are IM-1 and IM-2 in
 
 ## 21. Components for the patterns of this standard
 
-Use these components for the patterns of this standard:
+Use these components for the patterns of this standard. The components of the charts are in
+section 22 of [`components-charts.md`](components-charts.md).
 
 | Pattern | Component | EUI page |
 | --- | --- | --- |
@@ -19,17 +20,10 @@ Use these components for the patterns of this standard:
 | Popover (H-7) | `EuiPopover`, opened by an icon with `type="info"` | `components/containers/popover/` |
 | Flyout (H-11) | `EuiFlyout` with `type="push"` | `components/containers/flyout/` |
 | Hint text (H-16), field error (E-17) | `EuiFormRow` with `helpText`, `isInvalid` and `error` | `components/forms/layouts/row/`, `components/forms/layouts/validation/` |
-| Chart theme (D-2) | `LIGHT_THEME` or `DARK_THEME` as `baseTheme` in `Settings` | `dataviz/theming/` |
-| Chart name and description (D-31 to D-33) | `Settings` with `ariaLabel` or `ariaLabelledBy`, `ariaLabelHeadingLevel`, `ariaDescription` or `ariaDescribedBy`, `ariaUseDefaultSummary={false}` | `dataviz/accessibility-features/` |
-| Hidden data table (D-34) | `Settings` with `ariaTableCaption` (partition charts only) | `dataviz/accessibility-features/` |
-| Texture fill (D-35) | `texture` in the series style of area and bar series | `dataviz/accessibility-features/` |
-| Color palettes (D-20 to D-23) | `euiPaletteColorBlind`, `euiPaletteForStatus`, `euiPaletteGreen`, `euiPaletteGray` and related functions | `utilities/color-palettes/` |
 | Save button (S-5 to S-9) | `EuiButton` with `fill`, `color="primary"`, `size="m"` (or `"s"` in compressed forms), no `iconType`. Other actions: `EuiButtonEmpty`. | `patterns/save-buttons/`, `components/navigation/buttons/button/` |
 | Table count, selection, pagination (TB-1 to TB-12) | `plugin/ui`: `ListTable` ([PT-10](../design/patterns.md#pt-10-list-page)). Prototype: `EuiBasicTable` or `EuiInMemoryTable` with `selection`, `pagination={{ pageSizeOptions: [10, 25, 50, 100], initialPageSize: 25 }}` | `components/tables/basic/`, `components/tables/in-memory/`, `patterns/tables/table-selection/`, `patterns/tables/table-pagination/` |
 | Severity colors (HS-0 to HS-5) | `euiTheme.colors.severity.unknown`, `.success`, `.neutral`, `.warning`, `.risk`, `.danger`. Use them only for large areas. A status dot or a status badge uses other tokens ([HS-9](status.md#14-health-and-severity)). | `getting-started/theming/tokens/colors/` |
 | Tree with "Move" action (N-3, N-4) | `EuiAccordion`, `EuiPopover` with `EuiContextMenu` in `extraAction` | `components/containers/accordion/`, `components/navigation/context-menu/` |
-| Sparkline (C-18 to C-20) | `Settings` with `showLegend={false}`, `Tooltip` with `type="none"`, the sparkline theme overrides | `dataviz/sizing/` |
-| Metric card (C-21 to C-31a, PT-19) | `Chart` with `size={{ height: 140 }}` (C-29). `Settings` with `baseTheme` (D-2), `theme={{ metric: { nonFiniteText: 'k. A.' } }}` (C-30) and `onElementClick` only for a card with a target (PG-12, A-13); the name of a row with `ariaLabelledBy` (a metric does not read `ariaLabel`, D-31). `Metric` with `data`: one row of one item, with `title`, `subtitle`, `value` as a number, `valueFormatter` from `plugin/ui/src/format.ts` (F-1, F-13), optional `extra` (for a comparison with a budget or a target only, C-26a: a status badge with `badgeColor` and `badgeTextColor` from `getEuiButtonColorValues` for the named badge color of the severity of `SEVERITY_BADGE_COLOR`, HS-9, and `icon` with `iconPosition: 'before'`; known limit: the library draws the icon as text without `aria-hidden`), `trend` with `trendShape`, `trendA11yTitle` and `trendA11yDescription` (D-33), or a progress bar with `progressBarDirection` `LayoutDirection.Horizontal`, `domainMin: 0`, `domainMax` and German `progressValueLabels` (L-1), never both, and `color`. Each card is one `EuiPanel` with `hasBorder` and `paddingSize="none"`; its `overflow: hidden` as on the EUI page has the marker of IM-2 kind a. The cards are `EuiFlexItem` children of one `EuiFlexGrid` with `gutterSize="m"`: `columns={4}` from the breakpoint `xl` (`useIsWithinBreakpoints(['xl'])`), `columns={2}` below; below `m`, the default `responsive` of `EuiFlexGrid` gives 1 column. No panel around a row, no raw CSS grid (IM-2). In `plugin/ui`: `MetricGrid` ([PT-19](../design/patterns.md#pt-19-metric-grid)) | `dataviz/types/metric-chart/`, `components/layout/flex/`, `components/containers/panel/`, `components/display/badge/` |
 | Status text and background (HS-8) | `euiTheme.colors.textSuccess`, `.textWarning`, `.textRisk`, `.textDanger`, `.textNeutral`, `.textSubdued`; `euiTheme.colors.backgroundBaseWarning` and related tokens | `getting-started/theming/tokens/colors/` |
 | Amount, difference, number, date (F-1 to F-14) | One shared module: `plugin/ui/src/format.ts` (`src/format.ts` in the prototype). Amounts: `Intl.NumberFormat('de-DE', { style: 'currency', currency: 'EUR' })`, then replace "-" with "−" (U+2212). Month names: a fixed list with "Jänner" in `plugin/ui`; `Intl.DateTimeFormat('de-AT', …)` in the prototype. Do not use the `de-AT` number format (F-14). | none: no EUI component |
 | Empty state (ST-1 to ST-3) | `EuiEmptyPrompt`; full page: `EuiPageTemplate.EmptyPrompt` | `components/display/empty-prompt/` |
