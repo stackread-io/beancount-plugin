@@ -108,6 +108,10 @@ The changes of the plugin that you can see, for each release. The newest release
 
 ### Changed
 
+- Claude answers in the same way in each command and in a chat about the book: friendly, patient
+  and short, in plain words. Claude answers in the language of your message. Claude says
+  "Buchung", not "transaction", and "Umsatzliste", not "CSV". The plan to pay off debts uses
+  these rules too.
 - The charts over time of the page "Haushaltsbuch" draw no gray band at the pointer any more.
   Put the pointer on a date: a box shows the date and the value of each line at that date, in the
   order of the legend. An expected value shows only from its first expected date. A budget is a

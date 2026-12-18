@@ -5,7 +5,9 @@ relative link breaks, when the router files grow past their size limit, when the
 loses its trigger words, when a load matrix and the module files differ, when the diagram of the
 workflow misses a step of the skill develop, when dev/README.md misses the slash command of a
 skill, when the skill write-docs loses a file, a trigger word or its connection to develop, when
-the glossary of the language standard misses a target group or the load matrix, when
+the glossary of the language standard misses a target group or the load matrix, when the skill
+beancount-voice of the plugin (a module of the language standard) loses its rules CH-1 to CH-9,
+its row in the load matrix or the table "Words of the tools" of the glossary, when
 AGENTS.md no longer points to the workflow, or when CLAUDE.md no longer imports AGENTS.md.
 Each assertion message says what to repair.
 """
@@ -35,13 +37,16 @@ DESIGN = ROOT / "dev" / "design"
 ADR_DIR = ROOT / "dev" / "adr"
 AGENTS_MD = ROOT / "AGENTS.md"
 CLAUDE_MD = ROOT / "CLAUDE.md"
+# The voice of Claude: a module of the language standard outside dev/, because the installed
+# plugin holds only plugin/ (spec #129, Q5, Q23).
+VOICE_SKILL = ROOT / "plugin" / "skills" / "beancount-voice" / "SKILL.md"
 
 # Size limits in bytes. A router that grows is read less carefully; move details into a module.
 SIZE_LIMITS = {SKILL: 15_000, DEVELOP: 15_000, WRITE_DOCS: 15_000,
-               **{core: 16_000 for core, _ in STANDARDS.values()}}
+               VOICE_SKILL: 20_000, **{core: 16_000 for core, _ in STANDARDS.values()}}
 MODULE_LIMIT = 20_000
 
-PREFIXES = "V|T|L|W|A|H|P|E|D|C|B|S|TB|HS|N|F|ST|FL|PG|CR|AP|BU|IM"
+PREFIXES = "V|T|L|W|A|H|P|E|D|C|B|S|TB|HS|N|F|ST|FL|PG|CR|AP|BU|IM|CH"
 DEFINITION = re.compile(r"^(?:- |\| )\*\*((?:" + PREFIXES + r")-\d+[a-z]?)\*\*", re.M)
 REFERENCE = re.compile(r"(?<![\w-])((?:" + PREFIXES + r")-\d+[a-z]?)(?![\w-])")
 PATTERN_DEF = re.compile(r"^## (PT-\d+):", re.M)
@@ -68,7 +73,8 @@ def _modules(kind: str) -> list[Path]:
 
 
 def _standard_files() -> list[Path]:
-    return [p for kind, (core, _) in STANDARDS.items() for p in (core, *_modules(kind))]
+    files = [p for kind, (core, _) in STANDARDS.items() for p in (core, *_modules(kind))]
+    return files + [VOICE_SKILL]
 
 
 def _workflow_files() -> list[Path]:
@@ -250,6 +256,29 @@ def test_load_matrix_lists_the_glossary() -> None:
     matrix = STANDARDS["language"][0].read_text(encoding="utf-8").split("## Load matrix", 1)[1]
     assert "](language-standard/glossary.md)" in matrix, (
         "The load matrix of dev/language-standard.md must have a row for glossary.md.")
+
+
+def test_voice_skill_is_a_module_of_the_language_standard() -> None:
+    core = STANDARDS["language"][0].read_text(encoding="utf-8")
+    matrix = core.split("## Load matrix", 1)[1]
+    assert "](../plugin/skills/beancount-voice/SKILL.md)" in matrix, (
+        "The load matrix of dev/language-standard.md must have a row for the skill beancount-voice.")
+    front = _front_matter(VOICE_SKILL)
+    assert re.search(r"^name: beancount-voice$", front, re.M), "beancount-voice/SKILL.md: wrong name."
+    defs = {m.group(1) for m in DEFINITION.finditer(VOICE_SKILL.read_text(encoding="utf-8"))}
+    missing = {f"CH-{n}" for n in range(1, 10)} - defs
+    assert not missing, f"{_rel(VOICE_SKILL)} must define the rules CH-1 to CH-9. Missing: {missing}"
+    assert "**BU-12**" in core, "The table \"Budget\" of dev/language-standard.md must define BU-12."
+
+
+def test_voice_skill_repeats_the_words_of_the_tools() -> None:
+    marker = "## Words of the tools"
+    glossary = _table_after(GLOSSARY.read_text(encoding="utf-8"), marker)
+    skill = _table_after(VOICE_SKILL.read_text(encoding="utf-8"), marker)
+    assert len(glossary) == 16, f"{_rel(GLOSSARY)}: the table \"Words of the tools\" needs 15 rows."
+    assert skill == glossary, (
+        f"The table \"Words of the tools\" of {_rel(VOICE_SKILL)} and {_rel(GLOSSARY)} differ. "
+        "Change both tables together.")
 
 
 def test_agents_md_points_to_the_workflow() -> None:
