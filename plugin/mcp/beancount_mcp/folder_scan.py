@@ -13,6 +13,7 @@ with an unexpected error (finding P4 of the design run).
 from __future__ import annotations
 
 import csv
+import hashlib
 import io
 import os
 import re
@@ -92,6 +93,10 @@ class ScannedFile(BaseModel):
 class StatementGroup(BaseModel):
     """Statements without an IBAN that belong together (Q24)."""
 
+    id: str = Field(
+        description="The id of the group, for example `grp_1a2b3c4d`. It stays the same in each "
+                    "scan of the same files. `propose_sort` takes it as the key of the account "
+                    "name of the group.")
     name_pattern: str = Field(
         description="The file name with `#` for each number, in lower case, for example "
                     "`kreditkarte-#-#.csv`.")
@@ -382,6 +387,12 @@ def name_pattern(path: str) -> str:
     return _DIGITS_RE.sub("#", path.rsplit("/", 1)[-1].lower())
 
 
+def group_id(pattern: str, columns: list[str]) -> str:
+    """The id of a group of Q24: the same for the same name pattern and the same columns."""
+    key = pattern + "\0" + "\0".join(columns)
+    return "grp_" + hashlib.sha256(key.encode("utf-8")).hexdigest()[:8]
+
+
 def _groups(found: list[tuple[ScannedFile, list[str]]]) -> list[StatementGroup]:
     by_key: dict[tuple, list[ScannedFile]] = {}
     for item, columns in found:
@@ -390,6 +401,7 @@ def _groups(found: list[tuple[ScannedFile, list[str]]]) -> list[StatementGroup]:
     groups = []
     for (pattern, columns), items in sorted(by_key.items()):
         groups.append(StatementGroup(
+            id=group_id(pattern, list(columns)),
             name_pattern=pattern,
             columns=list(columns),
             files=[i.path for i in items],
