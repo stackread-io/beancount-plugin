@@ -67,6 +67,8 @@ const ICON_COLLAPSE: EuiIconType = 'chevronSingleDown';
 
 export { QUERY_ERROR_DELAY_MS } from './useQuerySearch';
 export { SYNTAX_HELP_BUTTON } from './SyntaxHelp';
+// The items without the values that a filter hides at first (spec #133). useTableSearch applies it.
+export { listedItems } from './TableToolbar';
 
 export interface ListTableProps<T extends object> {
   config: ListConfig<T>;

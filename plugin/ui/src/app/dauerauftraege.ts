@@ -83,6 +83,10 @@ function forecastBook(list: ScheduleList, schedules: Schedule[]): Book {
     transactions: list.transactions,
     schedules,
     notes: [],
+    // The status of a payment does not read the entries, the events and the accounts of the book.
+    entries: [],
+    events: [],
+    accounts: [],
   };
 }
 
