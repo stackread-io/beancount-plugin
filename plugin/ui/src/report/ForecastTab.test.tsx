@@ -6,6 +6,7 @@ import { demoHousehold } from '../demo/haushalt';
 import { NBSP } from '../format';
 import { stubChartSize } from '../test/chartSize';
 import { contrastRatio, toRgb } from '../test/contrast';
+import { expectNoSkippedLevel, titleSize } from '../test/headings';
 import { renderWithEui } from '../test/renderWithEui';
 import { ReportView } from './ReportPage';
 import type { Book, ReportData } from './types';
@@ -203,7 +204,9 @@ describe('tab "Forecast": lists', () => {
   it('shows only the booked balance for a year that is complete', async () => {
     await renderReport('prognose/zahlungen/6', { ...demoHousehold(), today: '2027-02-01' });
     expect(screen.getByRole('heading', { level: 2, name: /Jänner–Dezember 2026: gebucht$/ })).toBeInTheDocument();
-    expect(screen.getByRole('heading', { name: 'Kein Forecast für 2026' })).toBeInTheDocument();
+    // PG-17, PG-20: the first heading in the tab is h2, at 16 px in the panel of the tabs.
+    expect(titleSize(screen.getByRole('heading', { name: 'Kein Forecast für 2026', level: 2 }))).toBe('xs');
+    expectNoSkippedLevel();
     expect(screen.getByText('Den Forecast gibt es nur für das laufende Jahr.')).toBeInTheDocument();
     expect(screen.queryByRole('group', { name: 'Zeitraum des Forecasts' })).not.toBeInTheDocument();
     expect(screen.queryByText('Heute')).not.toBeInTheDocument();

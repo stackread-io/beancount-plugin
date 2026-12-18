@@ -43,6 +43,7 @@ export function MonthGridPage(_: { subPath?: string }) {
                 kind={kind}
                 rows={categoryRows(book, kind)}
                 view={views[kind]}
+                emptyTitleLevel={3}
                 onSelectView={(view) => setViews((current) => ({ ...current, [kind]: view }))}
               />
             </EuiPanel>

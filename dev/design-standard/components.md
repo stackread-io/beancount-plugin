@@ -14,6 +14,7 @@ Use these components for the patterns of this standard:
 | Callout, error banner (E-16), validation summary (E-17) | `EuiCallOut` with `color="danger"` and `iconType="warning"` for errors | `components/display/callout/` |
 | Toast, error warning (E-18) | `EuiToast` with `color="danger"` and `iconType="warning"` | `components/display/toast/` |
 | Error page (E-15), empty state | `EuiEmptyPrompt` | `components/display/empty-prompt/` |
+| Headings (PG-16 to PG-22) | `EuiTitle` with a `size` of the scale and a heading element (`h1` to `h4`); `EuiEmptyPrompt` with `titleSize="xs"` in a container; `EuiFlyoutHeader` with `EuiTitle size="s"` in a flyout `size="s"`; `EuiSpacer size="xxl"` above a section heading | `components/display/title/`, `components/display/empty-prompt/`, `components/containers/flyout/`, `components/layout/spacer/` |
 | Tooltip (H-4, A-11) | `EuiToolTip`, or `EuiIconTip` with `type="question"`. Around an icon button: `EuiToolTip` with the accessible name as `content` and `disableScreenReaderOutput` | `components/display/tooltip/` |
 | Popover (H-7) | `EuiPopover`, opened by an icon with `type="info"` | `components/containers/popover/` |
 | Flyout (H-11) | `EuiFlyout` with `type="push"` | `components/containers/flyout/` |

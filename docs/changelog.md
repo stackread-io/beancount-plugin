@@ -118,6 +118,9 @@ The changes of the plugin that you can see, for each release. The newest release
 
 ### Changed
 
+- The page "Haushaltsbuch" shows its headings in fewer, clearly different sizes. The title of a
+  message such as "Noch keine Einnahmen" or "Keine Buchungen gefunden" is now as large as the
+  title of a chart, not larger.
 - The tab "Prognose" of the page "Jahresbericht" is now "Forecast", as the new page.
 - The page "Jahresbericht" shows a low balance in the forecast as a small yellow label, not as a
   large yellow box. The cause and the link "Kommende Zahlungen ansehen" are next to it. The cause

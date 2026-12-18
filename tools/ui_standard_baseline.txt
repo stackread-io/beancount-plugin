@@ -1,2 +1,3 @@
-# Known findings of tools/check_ui_standard.py. Format: path|rule|hash of line.
+# Known findings of tools/check_ui_standard.py. Format: path|rule|hash of line
+# (of the opening tag for PG-16 and PG-17).
 # New and changed lines must have no findings. Remove an entry when you repair it.
