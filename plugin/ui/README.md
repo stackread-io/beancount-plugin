@@ -555,12 +555,13 @@ example `jahr=`:
   in `src/report/ReportPage.tsx` keeps the search text of the selected tab and gives it to the
   `ListTable` of the tab with `query` and `onQueryChange`. `reportHash(tab, year, view, q)`
   writes the hash. The prop `onReplace(hash)` of `ReportPage` and `ReportView` writes the hash
-  for each key; the default is `replaceHash()`. The event page of a difference
-  (`#bericht/unterschiede/<id>/verlauf`) does not get the search text of the list: its history
-  table has its own search text in `q` (`DifferenceEventPage` with `query` and `onQueryChange`). The search text stays for a change of the year, of the view of the year grid,
-  of the horizon and of the open row of "Unterschiede". It drops for a change of the tab and of
-  the view of "Forecast": the lists "Kommende Zahlungen" and "Variable Ausgaben laut Budget" have
-  other search fields.
+  for each key; the default is `replaceHash()`. The search text stays for a change of the year,
+  of the view of the year grid, of the horizon and of the open row of "Unterschiede". It drops for
+  a change of the tab and of the view of "Forecast": the lists "Kommende Zahlungen" and "Variable
+  Ausgaben laut Budget" have other search fields.
+- The event page of a difference (`#bericht/unterschiede/<id>/verlauf`) does not get the search
+  text of the list. Its history table has its own search text in `q`: `ReportView` gives it to
+  `DifferenceEventPage` with `query` and `onQueryChange`.
 
 `ListTable` alone does not read the URL: a page can have two tables. Give it `query` and
 `onQueryChange` to keep its search text in a different place. Without them, `ListTable` keeps the
