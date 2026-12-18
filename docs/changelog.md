@@ -106,6 +106,12 @@ The changes of the plugin that you can see, for each release. The newest release
 
 ### Changed
 
+- The charts over time of the page "Haushaltsbuch" draw no gray band at the pointer any more.
+  Put the pointer on a date: a box shows the date and the value of each line at that date, in the
+  order of the legend. An expected value shows only from its first expected date. A budget is a
+  dashed line in steps, on top of the other lines.
+- The month charts of the tabs "Ausgaben" and "Einnahmen" of the page "Jahresbericht" are lines,
+  not bars. The running month is a dashed segment "Erwartet bis Monatsende".
 - The page "Haushaltsbuch" shows its headings in fewer, clearly different sizes. The title of a
   message such as "Noch keine Einnahmen" or "Keine Buchungen gefunden" is now as large as the
   title of a chart, not larger.
