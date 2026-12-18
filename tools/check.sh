@@ -22,7 +22,8 @@
 #   4. Docs site: mkdocs build --strict into site/ (git ignores it), tests/test_docs_site.py and
 #      tests/test_issue_forms.py (both need the group docs).
 #      A broken link or anchor in docs/ fails this step.
-#   5. Render and look for each --look URL. The page must already run (npm run dev).
+#   5. Render and look for each --look URL. The page must already run (npm run dev). Playwright
+#      and its Chromium must be installed (dev/README.md, section "Tests").
 #   6. Shipped page, only with --page: node plugin/ui/scripts/page-hash.mjs --check. It fails when
 #      plugin/mcp/beancount_mcp/webui/sources.sha256 does not match the sources in plugin/ui/. The
 #      repair is `npm run build:page` in plugin/ui/. The CI uses --page for a pull request to main.
@@ -43,7 +44,7 @@ while [ $# -gt 0 ]; do
     --page)
       page=1; shift ;;
     -h|--help)
-      sed -n '2,31p' "$0" | sed 's/^# \{0,1\}//'; exit 0 ;;
+      sed -n '2,32p' "$0" | sed 's/^# \{0,1\}//'; exit 0 ;;
     *)
       echo "Unknown argument: $1. See tools/check.sh --help." >&2; exit 2 ;;
   esac

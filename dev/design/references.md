@@ -266,6 +266,20 @@ The run folder is not on `main`.
   panels inside panels. `EuiCopy` takes `textToCopy` and a render prop. `EuiTextTruncate` cuts a
   long text in the middle and gives the full text to a tooltip and a screen reader.
 
+Source of REF-E14 to REF-E16: the EUI docs and their source in `github.com/elastic/eui`, read
+2026-12-14 for spec #236. Sources of the scale of headings
+([ADR 0017](../adr/0017-heading-scale.md), PG-16 to PG-22).
+
+- **REF-E14 Headings of the docs pages**
+  (`https://eui.elastic.co/docs/components/navigation/pagination/`). The docs pages use `EuiTitle`
+  `l`, `m` and `s` for `h1`, `h2` and `h3` (30, 24 and 20 px) and 16 px body text.
+- **REF-E15 Flyout title**
+  (`github.com/elastic/eui/blob/main/packages/website/docs/components/containers/flyout/index.mdx`).
+  Each flyout example has `EuiTitle size="m"` with `h2` in `EuiFlyoutHeader`.
+- **REF-E16 Empty prompt in a panel**
+  (`github.com/elastic/eui/blob/main/packages/website/docs/components/display/empty-prompt/index.mdx`).
+  An empty prompt in a panel uses `titleSize="xs"`.
+
 ## Key figures and report dashboards
 
 Read 2026-12-13 for spec #135 (run `2026-12-13-reports-key-figures` on the branch
