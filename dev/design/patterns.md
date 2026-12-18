@@ -301,9 +301,11 @@ panel header, the axes, the legend and the accessible text are the same in each 
   TimeChart"). Demo: `#zeitverlauf` on the catalog page. `ThresholdChart` (PT-9) is a
   configuration of it.
 - **Rules:** `charts` (D-1 to D-3, D-6a, D-7, D-12, D-14, D-17, D-23, D-24, D-27, D-29, D-31 to
-  D-33, D-35 to D-37, C-3, C-4), `numbers` (F-1 to F-5, F-9, F-13), `implementation` (CR-15, IM-1).
-- **Typical decisions:** Bars or a line (C-4: a line for small changes)? Which value is projected
-  and from which date? Does the chart need a band, or is a reference line enough? Which link
+  D-33, D-35 to D-38, C-3, C-4), `numbers` (F-1 to F-5, F-9, F-13), `implementation` (CR-15, IM-1).
+  The rollover: the tooltip shows the date and each series at that date, without a crosshair line
+  or band (D-38, [ADR 0015](../adr/0015-charts-over-time-use-lines-and-a-rollover.md)).
+- **Typical decisions:** Does a series need bars (C-4: a line by default, bars only with a
+  reason)? Which value is projected and from which date? Does the chart need a band, or is a reference line enough? Which link
   goes into the header? Do not put a metric row into the panel: a page puts metrics into their own
   panel (B-6, BU-5).
 

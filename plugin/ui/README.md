@@ -670,9 +670,10 @@ error without `ariaLabel` or `ariaDescription`.
    page needs a level other than 2 (D-32).
 3. Set `unit`: `day` for one value per day (ISO date "2026-11-18"), `month` for one value per
    month ("2026-11").
-4. Give one entry in `series` for each series. Set `type`:
-   - `bar` for amounts per period, `line` for small changes (C-4), `dashedLine` for a plan.
-   - For a budget or a plan, set `tone: 'neutral'` with `dashedLine` (D-23).
+4. Give one entry in `series` for each series. A series without `type` is a line (C-4):
+   - Set `type: 'bar'` only with a reason in a code comment, for example stacked parts (C-5).
+   - For a budget or a plan, set `type: 'dashedLine'` and `tone: 'neutral'`. `TimeChart` draws it
+     as a step line on top of the other series (D-23).
    - For a value and its average, give both the same `hue`. Set `tone: 'light'` on the value and
      `tone: 'dark'` on the average (D-23).
    - For projected values, set `projected` with the first projected date and a name for the
@@ -708,6 +709,9 @@ error without `ariaLabel` or `ariaDescription`.
   year under the month labels (D-12, D-12a). A first year with fewer than 3 months has no label
   of its own: the title names the first month. The library cannot draw this level itself: its
   axis with two levels ignores the tick format and writes "Jul", not "Juli".
+- **Rollover.** The tooltip shows the date and each series at that date, in the order of the
+  legend, without a crosshair line or band (D-38). Do not add a `Tooltip`. The props are in
+  [`implementation.md`](../../dev/design-standard/implementation.md#props-of-the-charts-over-time).
 
 The legend comes from `TimeChart`, not from `@elastic/charts`. It shows the line style and the
 texture of each entry, so a projected part differs from its series without color (CR-4). The
