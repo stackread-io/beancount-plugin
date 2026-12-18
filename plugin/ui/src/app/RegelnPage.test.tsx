@@ -224,7 +224,7 @@ describe('page "Regeln" with the rules of the book (spec #71)', () => {
     source.rulesAnswer = 'noAnswer';
     await poll();
     await screen.findByText(CONNECTION_LOST_TITLE);
-    goTo('#buchungen');
+    goTo('#konten/journal');
     expect(screen.getByRole('heading', { name: 'Journal', level: 1 })).toBeInTheDocument();
     goTo('#regeln');
     expect(await screen.findByText('1–2 von 2 Regeln')).toBeInTheDocument();
@@ -234,7 +234,7 @@ describe('page "Regeln" with the rules of the book (spec #71)', () => {
 
   it('shows the error state and no banner on a page without data after a lost connection', async () => {
     const source = new FakeSource();
-    renderApp(source, '#buchungen');
+    renderApp(source, '#konten/journal');
     await waitFor(() => expect(source.calls.bookVersion).toBe(1));
     source.version = 'noAnswer';
     source.rulesAnswer = 'noAnswer';

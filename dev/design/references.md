@@ -76,6 +76,10 @@ as `actualbudget.org/docs`. Read 2026-12-07, REF-A7 read 2026-12-09.
   Schedules list: Name, Payee, Account, Next date, Status, Amount, Recurring. 6 statuses:
   `completed`, `paid`, `due` (today), `upcoming` (inside the upcoming length, default 7 days),
   `missed`, `scheduled`.
+- **REF-A11 Accounts** (`actualbudget.org/docs/tour/user-interface/`, `/docs/accounts/`,
+  `/docs/tour/accounts/`, read 2026-12-13). The sidebar lists the accounts with their balances
+  under "On budget", "Off budget" and "Closed Accounts". The account page has the balance under
+  the name, a filter, one search over all fields and a running balance toggle.
 
 ## YNAB
 
@@ -145,6 +149,10 @@ Read 2026-12-07.
 - **REF-Y12 Plan settings** (`support.ynab.com/en_us/how-to-adjust-your-plan-settings-SyFt35cAq`,
   read 2026-12-13). Plan name, currency, number format, currency placement and date format. All
   fields are editable.
+- **REF-Y13 Accounts and register** (`support.ynab.com/en_us/account-types-an-overview-BkmGM0qCq`,
+  `support.ynab.com/en_us/searching-transactions-a-guide-r1gxyQryj`, read 2026-12-13 through the
+  summaries of a search). Sidebar groups Cash, Credit, Loans, Tracking and Closed, each
+  collapsible. The register has a search field and an option for a running balance.
 
 ## Firefly III
 
@@ -308,6 +316,34 @@ The run folder is not on `main`.
   `EuiDescribedFormGroup` has a title, a description of 3 sentences at maximum and the fields; no
   panels inside panels. `EuiCopy` takes `textToCopy` and a render prop. `EuiTextTruncate` cuts a
   long text in the middle and gives the full text to a tooltip and a screen reader.
+- **REF-E13 Timeline, flyout sizes, tree view** (`eui.elastic.co/docs/components/display/timeline/`,
+  `/docs/components/containers/flyout/`, `/docs/components/navigation/tree-view/`, read
+  2026-12-13). `EuiTimeline` has no pagination and no virtualisation. Its page points to
+  `EuiCommentList` for logged actions. `EuiFlyout` has the sizes `s`, `m`, `l`; a push flyout is
+  an overlay below `pushMinBreakpoint`. Flyout sessions and child flyouts are beta in EUI 124.
+  A node of `EuiTreeView` has a `label` and no column for a number. EUI has no pattern for a tree
+  table.
+
+## Fava and Beancount
+
+Source: `github.com/beancount/fava` at commit `9370388` and
+`beancount.github.io/docs/beancount_language_syntax/`, read 2026-12-13.
+
+- **REF-B2 Journal** (`frontend/src/reports/journal/`, `src/fava/templates/_journal_table.html`).
+  One row for each entry, newest first. The journal does not show `commodity`, `event` and
+  `price`. A toggle button for each type; `open`, `close`, `pad`, postings and metadata are
+  hidden at first. The server sends pages of 1000 entries.
+- **REF-B3 Events** (`frontend/src/reports/events/`). One scatter plot, then one table for each
+  event type with the columns date and description. Beancount: `event` tracks the value of a
+  variable over time, with one value per type and day.
+- **REF-B4 Account page** (`frontend/src/reports/accounts/AccountReport.svelte`). The journal of
+  the account with the columns "Change" and "Balance", sub-accounts included. Two more views with
+  changes and balances per interval.
+- **REF-B5 Tree table** (`frontend/src/tree-table/`, `src/fava/help/options.md`). A toggle for
+  each parent. A collapsed node shows the sum with its children, an open node its own balance.
+  One column for each operating currency and one column "Other". Closed accounts are hidden by
+  default; an account with a balance always shows. A switch "At Cost", "At Market Value",
+  "Units".
 
 Source of REF-E14 to REF-E16: the EUI docs and their source in `github.com/elastic/eui`, read
 2026-12-14 for spec #236. Sources of the scale of headings
@@ -449,3 +485,24 @@ read 2026-12-07.
 
 The decisions that this repository took from REF-D1 to REF-D4 are in
 [`dev/adr/0001-design-workflow.md`](../adr/0001-design-workflow.md).
+
+## Voice of a chat assistant
+
+Read on 2026-12-13 for spec #129, through a fetch tool that summarises pages. Check the exact
+wording on the page before you cite a quote. The decisions are in
+[`dev/adr/0018-voice-of-claude.md`](../adr/0018-voice-of-claude.md).
+
+- **REF-V1** EUI writing guidelines (`eui.elastic.co/docs/content/writing/guidelines`): the voice is
+  "Clear and concise", "Consistent", "Conversational". "Friendly" is not an attribute; the page
+  uses the word for the direct address. At most one exclamation mark on a page, none in an error.
+- **REF-V2** Google conversation design, errors
+  (`developers.google.com/assistant/conversation-design/errors`): when the user gives no usable
+  answer, ask again in other words, then add options or examples. Stop after 2 attempts.
+- **REF-V3** Alexa design guide, errors
+  (`developer.amazon.com/en-US/alexa/alexa-haus/patterns-and-components/patterns-errors`): say
+  again what is needed and why. Give an example format.
+- **REF-V4** GOV.UK clear language
+  (`guidance.publishing.service.gov.uk/writing-to-gov-uk-standards/writing-guidelines/clear-language/`):
+  split a sentence of more than 25 words. A paragraph has at most 5 sentences.
+- **REF-V5** Claude Code plugin components (`code.claude.com/docs/en/plugins/components.md`): a plugin
+  gives instructions to Claude through a skill. A `CLAUDE.md` in the plugin root is not loaded.
