@@ -1,5 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { act, fireEvent, screen, waitFor, within } from '@testing-library/react';
+import { titleSize } from '../test/headings';
 import { renderWithEui } from '../test/renderWithEui';
 import { ListTable, QUERY_ERROR_DELAY_MS, listedItems } from './ListTable';
 import { PAGE_SIZE_STORAGE_KEY } from './pageSize';
@@ -643,6 +644,16 @@ describe('ListTable empty states and loading (ST-1, ST-2, ST-4)', () => {
     const reset = screen.getAllByRole('button', { name: 'Filter zurücksetzen' });
     fireEvent.click(reset[reset.length - 1]);
     expect(screen.getByText('1–25 von 45 Einträge')).toBeInTheDocument();
+  });
+
+  it('shows the titles of both empty states as h2 at 16 px, under the h1 of the page (PG-17, PG-18)', () => {
+    const { unmount } = renderWithEui(<ListTable config={makeConfig()} items={[]} />);
+    const firstUse = screen.getByRole('heading', { name: 'Noch keine Einträge', level: 2 });
+    expect(titleSize(firstUse)).toBe('xs');
+    unmount();
+    renderWithEui(<ListTable config={makeConfig()} items={items} />);
+    fireEvent.change(screen.getByRole('searchbox', { name: 'Einträge durchsuchen' }), { target: { value: 'xyz' } });
+    expect(titleSize(screen.getByRole('heading', { name: 'Keine Einträge gefunden', level: 2 }))).toBe('xs');
   });
 
   it('shows a skeleton with an accessible label while loading', () => {

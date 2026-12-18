@@ -682,7 +682,9 @@ export function ListTable<T extends object>({
   if (items.length === 0) {
     const action = texts.firstUse.action;
     content = (
+      // PG-17, PG-18: the table is the content of the page under its h1, so the title is h2, 16 px.
       <EuiEmptyPrompt
+        titleSize="xs"
         title={<h2>{texts.firstUse.title}</h2>}
         body={<p>{texts.firstUse.body}</p>}
         actions={
@@ -699,6 +701,7 @@ export function ListTable<T extends object>({
       <>
         {toolbar}
         <EuiEmptyPrompt
+          titleSize="xs"
           title={<h2>{texts.noResults.title}</h2>}
           body={<p>{texts.noResults.body}</p>}
           actions={<EuiButton onClick={resetFilters}>Filter zurücksetzen</EuiButton>}

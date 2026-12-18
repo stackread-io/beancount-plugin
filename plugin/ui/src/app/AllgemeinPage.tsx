@@ -141,7 +141,8 @@ function groups(info: BookInfo): Group[] {
 function GroupPanel({ group }: { group: Group }) {
   return (
     <EuiPanel hasBorder paddingSize="l">
-      <EuiTitle size="s">
+      {/* PG-16, D-6a: a panel title on a page without section headings is h2 at size xs. */}
+      <EuiTitle size="xs">
         <h2>{group.title}</h2>
       </EuiTitle>
       <EuiSpacer size="m" />
