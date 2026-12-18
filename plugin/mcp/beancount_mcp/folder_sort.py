@@ -16,6 +16,7 @@ each file back if it is still at its target and its old place is free.
 """
 from __future__ import annotations
 
+import errno
 import json
 import os
 import re
@@ -28,7 +29,7 @@ from pydantic import BaseModel, Field
 
 from . import folder_scan
 from .folder_scan import SORT_RECORD, FolderScanError
-from .ledger import Ledger
+from .ledger import Ledger, LedgerTimeoutError
 
 #: The folder for the statements of each account (Q29).
 STATEMENTS_FOLDER = "Umsatzlisten"
@@ -225,28 +226,32 @@ def _problems(folder: Path, moves: list[Move], stamps: dict[str, tuple[int, int]
             if not source.is_file() or source.is_symlink():
                 problems.append(SortProblem(
                     kind="source_missing", target=move.target, files=[move.source],
-                    message=f"{move.source} is not at its place any more."))
+                    message=f"{move.source} is not at its place any more: propose again."))
                 continue
             stat = source.stat()
             if (stat.st_size, stat.st_mtime_ns) != stamps[move.source]:
                 problems.append(SortProblem(
                     kind="source_changed", target=move.target, files=[move.source],
-                    message=f"{move.source} changed after the proposal."))
+                    message=f"{move.source} changed after the proposal: propose again."))
         blocker = next((p for p in _parents(move.target)
-                        if os.path.lexists(folder / p) and not (folder / p).is_dir()), None)
+                        if os.path.lexists(folder / p)
+                        and ((folder / p).is_symlink() or not (folder / p).is_dir())), None)
         if blocker is not None:
             problems.append(SortProblem(
                 kind="not_a_folder", target=move.target, files=[move.source, blocker],
-                message=f"{blocker} is a file, so it cannot be the folder of {move.target}."))
+                message=f"{blocker} is not a plain folder, so it cannot hold {move.target}: "
+                        f"rename {blocker}, then propose again."))
         elif os.path.lexists(folder / move.target):
             problems.append(SortProblem(
                 kind="target_exists", target=move.target, files=[move.source, move.target],
-                message=f"{move.target} exists already. The sort overwrites no file."))
+                message=f"{move.target} exists already, and the sort overwrites no file: move "
+                        "or rename that file, then propose again."))
     for group in by_target.values():
         if len(group) > 1:
             problems.append(SortProblem(
                 kind="same_target", target=group[0].target, files=[m.source for m in group],
-                message=f"{len(group)} files have the target {group[0].target}."))
+                message=f"{len(group)} files have the target {group[0].target}: rename one "
+                        "of them, then propose again."))
     return problems
 
 
@@ -254,7 +259,14 @@ def propose(path: str, account_names: dict[str, str] | None = None) -> SortPropo
     """The moves of the top-level files of the folder `path`. Writes nothing."""
     scan = folder_scan.scan(path)
     folder = Path(scan.folder)
-    names = {_key(k): check_name(v) for k, v in (account_names or {}).items()}
+    names: dict[str, str] = {}
+    for raw, value in (account_names or {}).items():
+        key, name = _key(raw), check_name(value)
+        if names.get(key, name) != name:
+            raise SortError(
+                f"Two names are given for {key}: {names[key]} and {name}. Give one name for "
+                "each account.")
+        names[key] = name
     moves, stays = _plan(scan, names)
     stamps = []
     for move in moves:
@@ -309,10 +321,26 @@ def _dump(record: dict) -> str:
 
 
 def _rename(source: Path, target: Path) -> None:
-    """Move one file in the folder. Never across drives, so no copy and no delete."""
+    """Move one file in the folder, without a copy. Never replaces a file at `target`.
+
+    On POSIX, `os.rename` replaces a target that comes between a check and the move, so the
+    move makes a second name first (`os.link` fails when the target exists) and then removes
+    the old name. A file system without links (for example FAT) gets the check and the
+    rename. On Windows, `os.rename` itself refuses an existing target.
+    """
     if os.path.lexists(target):
-        raise FileExistsError(f"{target} exists already")
-    os.rename(source, target)
+        raise FileExistsError(errno.EEXIST, "a file exists at the target", str(target))
+    if os.name == "nt":
+        os.rename(source, target)
+        return
+    try:
+        os.link(source, target, follow_symlinks=False)
+    except FileExistsError:
+        raise
+    except OSError:
+        os.rename(source, target)  # no links on this file system
+        return
+    os.unlink(source)
 
 
 def _remove_empty(folder: Path, folders: list[str]) -> list[str]:
@@ -333,6 +361,13 @@ def _problem_text(problems: list[SortProblem]) -> str:
     return " ".join(p.message for p in problems)
 
 
+def _cause(exc: BaseException) -> str:
+    """The cause of an error in words, without the error code (E-12, E-13)."""
+    if isinstance(exc, OSError) and exc.strerror:
+        return exc.strerror[0].lower() + exc.strerror[1:]
+    return str(exc)
+
+
 def sort(path: str, proposal_id: str) -> SortResult:
     """Do the moves of a proposal: all or nothing, with the record in the history (Q14, Q15)."""
     folder = folder_scan.check_folder(path)
@@ -344,16 +379,20 @@ def sort(path: str, proposal_id: str) -> SortResult:
     proposal_folder, stamps = _PROPOSALS[key]
     if proposal_folder != folder:
         raise SortError(
-            f"Proposal {key} is for {proposal_folder}, not for {folder}. No file moved.")
+            f"Proposal {key} is for {proposal_folder}, not for {folder}. Call propose_sort for "
+            f"{folder}. No file moved.")
     if not stamps:
-        raise SortError(f"Proposal {key} has no move. No file moved.")
+        raise SortError(
+            f"Proposal {key} has no move, so there is nothing to sort. Give the account names "
+            "in propose_sort to sort the bank files. No file moved.")
     ledger = _book_of(folder, "sort")
     moves = [Move(source=s, target=t) for s, t, _size, _time in stamps]
     with ledger.write_lock():
         record = _read_record(folder)
         problems = _problems(folder, moves, {s: (size, mtime) for s, _t, size, mtime in stamps})
         if problems:
-            raise SortError(f"The sort did not start: {_problem_text(problems)} No file moved.")
+            raise SortError(
+                f"The sort did not start. {_problem_text(problems)} No file moved.")
         made: list[str] = []
         done: list[Move] = []
         current = None
@@ -374,6 +413,12 @@ def sort(path: str, proposal_id: str) -> SortResult:
             commit = ledger.commit_side_file(
                 SORT_RECORD, _dump(record),
                 f"Sort {len(moves)} files into folders ({SORT_RECORD})")
+        except LedgerTimeoutError as exc:
+            # The commit can still land. Keep the moves and the record, so that undo_sort works.
+            raise SortError(
+                f"The {len(moves)} files are in their new folders and {SORT_RECORD} is written, "
+                f"but saving it in the history took too long ({exc}). Call history to see if the "
+                "sort is saved; undo_sort takes the sort back.") from exc
         except Exception as exc:
             failed = []
             for move in reversed(done):
@@ -384,12 +429,13 @@ def sort(path: str, proposal_id: str) -> SortResult:
             _remove_empty(folder, made)
             if failed:
                 raise SortError(
-                    f"The sort stopped ({exc}) and {len(failed)} files could not go back: "
-                    f"{', '.join(failed)}. Tell the user where these files are now.") from exc
+                    f"The sort stopped and {len(failed)} files could not go back: "
+                    f"{', '.join(failed)}. Tell the user where these files are now. Cause: "
+                    f"{_cause(exc)}.") from exc
             where = f" at {current.source}" if current is not None and current not in done else ""
             raise SortError(
-                f"The sort stopped{where}: {exc}. The {len(done)} moves before it were taken "
-                "back. No file moved.") from exc
+                f"The sort stopped{where}, and the {len(done)} moves before it were taken back. "
+                f"No file moved. Fix the cause, then propose again. Cause: {_cause(exc)}.") from exc
     _PROPOSALS.pop(key, None)
     return SortResult(
         folder=str(folder),
@@ -402,14 +448,39 @@ def sort(path: str, proposal_id: str) -> SortResult:
 
 # ---------------------------------------------------------------- the undo --
 def _inside(folder: Path, relative) -> Path | None:
-    """`folder / relative` for a plain relative path inside the folder, else None."""
+    """`folder / relative` for a plain relative path inside the folder, else None.
+
+    No part may be empty, `..` or hidden, and no folder of the path may be a symbolic link.
+    """
     if not isinstance(relative, str) or not relative.strip():
         return None
-    parts = PurePosixPath(relative).parts
-    if not parts or PurePosixPath(relative).is_absolute() or ".." in parts or "\\" in relative \
-            or ":" in relative:
+    if "\\" in relative or ":" in relative or PurePosixPath(relative).is_absolute():
         return None
-    return folder.joinpath(*parts)
+    parts = PurePosixPath(relative).parts
+    if not parts or any(part in ("", ".", "..") or part.startswith(".") for part in parts):
+        return None
+    path = folder.joinpath(*parts)
+    for n in range(1, len(parts)):
+        if folder.joinpath(*parts[:n]).is_symlink():
+            return None
+    return path
+
+
+def _source_place(folder: Path, relative, book: set[str]) -> Path | None:
+    """The old place of a file of the record: one name at the top level, no file of the book."""
+    path = _inside(folder, relative)
+    if path is None or "/" in relative or relative in book:
+        return None
+    return path
+
+
+def _target_place(folder: Path, relative) -> Path | None:
+    """The place of a file after the sort: only in a folder of the sort."""
+    path = _inside(folder, relative)
+    if path is None or relative.split("/")[0] not in (STATEMENTS_FOLDER, DOCUMENTS_FOLDER) \
+            or "/" not in relative:
+        return None
+    return path
 
 
 def undo(path: str) -> UndoResult:
@@ -423,18 +494,22 @@ def undo(path: str) -> UndoResult:
     with ledger.write_lock():
         record = _read_record(folder)
         if not record["sorts"]:
-            raise SortError(f"{SORT_RECORD} in {folder} lists no sort. Nothing moved.")
-        last = record["sorts"][-1]
+            raise SortError(
+                f"{SORT_RECORD} in {folder} lists no sort, so there is nothing to undo. Restore "
+                "it with the history of the book if a sort is missing. Nothing moved.")
+        last = record["sorts"][-1] if isinstance(record["sorts"][-1], dict) else {}
+        book = folder_scan.book_files(folder) | {".gitignore", "main.beancount", SORT_RECORD}
         back: list[Move] = []
         kept: list[KeptFile] = []
         for move in reversed(last.get("moves") or []):
             source_text = move.get("from") if isinstance(move, dict) else None
             target_text = move.get("to") if isinstance(move, dict) else None
-            here = _inside(folder, target_text)
-            there = _inside(folder, source_text)
+            here = _target_place(folder, target_text)
+            there = _source_place(folder, source_text, book)
             if here is None or there is None:
                 kept.append(KeptFile(path=str(target_text), source=str(source_text),
-                                     reason="The record names a place outside the folder."))
+                                     reason="The record names a place that is not a place of "
+                                            "the sort."))
                 continue
             if not here.is_file() or here.is_symlink():
                 kept.append(KeptFile(path=target_text, source=source_text,
@@ -452,15 +527,23 @@ def undo(path: str) -> UndoResult:
                 _rename(here, there)
             except OSError as exc:
                 kept.append(KeptFile(path=target_text, source=source_text,
-                                     reason=f"The file cannot move: {exc.strerror or exc}."))
+                                     reason=f"The file cannot move: {_cause(exc)}."))
                 continue
             back.append(Move(source=source_text, target=target_text))
-        made = [p for p in (last.get("new_folders") or []) if _inside(folder, p) is not None]
+        made = [p for p in (last.get("new_folders") or [])
+                if isinstance(p, str) and p.split("/")[0] in (STATEMENTS_FOLDER, DOCUMENTS_FOLDER)
+                and _inside(folder, p) is not None]
         removed = _remove_empty(folder, made)
         record["sorts"].pop()
-        commit = ledger.commit_side_file(
-            SORT_RECORD, _dump(record) if record["sorts"] else None,
-            f"Undo the sort of {len(back)} files ({SORT_RECORD})")
+        try:
+            commit = ledger.commit_side_file(
+                SORT_RECORD, _dump(record) if record["sorts"] else None,
+                f"Undo the sort of {len(back)} files ({SORT_RECORD})")
+        except Exception as exc:
+            raise SortError(
+                f"{len(back)} files are back at their old places, but {SORT_RECORD} still lists "
+                f"the sort. Call undo_sort again: it keeps each file that is back and removes "
+                f"the sort from {SORT_RECORD}. Cause: {_cause(exc)}.") from exc
     back.reverse()
     kept.reverse()
     return UndoResult(folder=str(folder), moved_back=back, kept=kept,

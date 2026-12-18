@@ -326,7 +326,7 @@ def test_the_undo_ignores_a_place_outside_the_folder(folder, tmp_path):
     (folder / "sortierung.json").write_text(json.dumps(record), encoding="utf-8")
     undone = folder_sort.undo(str(folder))
     assert undone.moved_back == []
-    assert "outside the folder" in undone.kept[0].reason
+    assert "not a place of the sort" in undone.kept[0].reason
     assert outside.is_file() and not (tmp_path / "draussen-neu.txt").exists()
 
 
@@ -376,3 +376,94 @@ def test_a_group_id_stays_the_same_in_each_scan(folder):
     os.utime(folder / "kreditkarte-2025-11.csv")
     assert folder_scan.scan(str(folder)).groups[0].id == first
     assert first.startswith("grp_")
+
+
+@pytest.mark.parametrize("move", [
+    {"from": "x.csv", "to": "main.beancount"},
+    {"from": "x.csv", "to": ".git/config"},
+    {"from": "main.beancount", "to": "Belege/main.beancount"},
+    {"from": "alt/a.pdf", "to": "Belege/a.pdf"},
+    {"from": ".gitignore", "to": "Belege/.gitignore"},
+])
+def test_the_undo_moves_no_file_of_the_book(folder, move):
+    if move["to"].startswith("Belege/"):
+        (folder / "Belege").mkdir()
+        (folder / move["to"]).write_text("x\n", encoding="utf-8")
+    record = {"version": 1, "sorts": [{"moves": [move], "new_folders": []}]}
+    (folder / "sortierung.json").write_text(json.dumps(record), encoding="utf-8")
+    before = tree(folder)
+    main = (folder / "main.beancount").read_bytes()
+    undone = folder_sort.undo(str(folder))
+    assert undone.moved_back == []
+    assert (folder / "main.beancount").read_bytes() == main
+    assert {k: v for k, v in tree(folder).items() if k != "sortierung.json"} == {
+        k: v for k, v in before.items() if k != "sortierung.json"}
+
+
+def test_the_undo_does_not_follow_a_linked_folder(folder, tmp_path):
+    elsewhere = tmp_path / "anderswo"
+    elsewhere.mkdir()
+    (elsewhere / "a.pdf").write_bytes(b"%PDF-1.4\n% a\n")
+    try:
+        (folder / "Belege").symlink_to(elsewhere, target_is_directory=True)
+    except OSError:
+        pytest.skip("this system cannot make a symbolic link")
+    record = {"version": 1, "sorts": [{"moves": [{"from": "a.pdf", "to": "Belege/a.pdf"}],
+                                       "new_folders": []}]}
+    (folder / "sortierung.json").write_text(json.dumps(record), encoding="utf-8")
+    undone = folder_sort.undo(str(folder))
+    assert undone.moved_back == []
+    assert (elsewhere / "a.pdf").is_file() and not (folder / "a.pdf").exists()
+
+
+def test_a_linked_target_folder_is_a_problem(folder, tmp_path):
+    elsewhere = tmp_path / "anderswo"
+    elsewhere.mkdir()
+    try:
+        (folder / "Belege").symlink_to(elsewhere, target_is_directory=True)
+    except OSError:
+        pytest.skip("this system cannot make a symbolic link")
+    proposal = folder_sort.propose(str(folder), names_for(folder))
+    assert {p.kind for p in proposal.problems} == {"not_a_folder"}
+
+
+def test_a_move_never_replaces_a_file_that_comes_after_the_check(tmp_path, monkeypatch):
+    source, target = tmp_path / "a.pdf", tmp_path / "b.pdf"
+    source.write_bytes(b"source")
+    target.write_bytes(b"came after the check")
+    monkeypatch.setattr(folder_sort.os.path, "lexists", lambda _path: False)
+    with pytest.raises(FileExistsError):
+        folder_sort._rename(source, target)
+    assert source.read_bytes() == b"source"
+    assert target.read_bytes() == b"came after the check"
+
+
+def test_two_names_for_one_account_are_refused(folder):
+    spaced = " ".join(IBAN_GIRO[i:i + 4] for i in range(0, len(IBAN_GIRO), 4))
+    with pytest.raises(folder_sort.SortError, match="Two names"):
+        folder_sort.propose(str(folder), {IBAN_GIRO: "Girokonto", spaced: "Gehaltskonto"})
+
+
+def test_a_failed_commit_of_the_undo_leaves_no_staged_change(folder, monkeypatch):
+    from dulwich import porcelain
+    proposal = folder_sort.propose(str(folder), names_for(folder))
+    folder_sort.sort(str(folder), proposal.proposal_id)
+    real = porcelain.commit
+
+    def fail(*_args, **_kwargs):
+        raise OSError("invented error of the test")
+
+    monkeypatch.setattr(porcelain, "commit", fail)
+    with pytest.raises(folder_sort.SortError, match="Call undo_sort again"):
+        folder_sort.undo(str(folder))
+    monkeypatch.setattr(porcelain, "commit", real)
+    assert (folder / "sortierung.json").is_file()
+    repo = Repo(str(folder))
+    try:
+        staged = porcelain.status(repo, untracked_files="no").staged
+    finally:
+        repo.close()
+    assert not any(staged.values())
+    again = folder_sort.undo(str(folder))
+    assert again.moved_back == [] and len(again.kept) == 7
+    assert not (folder / "sortierung.json").exists()

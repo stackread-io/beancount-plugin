@@ -1650,8 +1650,9 @@ class Ledger:
 
         For a file of the book that is no Beancount file, for example the record of a sort
         (``sortierung.json``, spec #130). bean-check does not read it, so the method does
-        not run it. The caller holds ``write_lock``. If the commit fails, the file is as
-        before.
+        not run it. The caller holds ``write_lock``. If the commit fails, the file and the
+        index are as before. After a timeout (LedgerTimeoutError), the commit can still land,
+        so the file stays as written and the caller must say so.
         """
         path = self.root / name
         existed = path.exists()
@@ -1673,12 +1674,31 @@ class Ledger:
                 return self._git(commit, "commit")
             self._write_atomic(path, content)
             return self._commit(message, [name])
+        except LedgerTimeoutError:
+            raise  # the git thread can still commit: keep the file as written
         except BaseException:
             if original is None:
                 path.unlink(missing_ok=True)
             else:
                 self._write_atomic(path, original)
+            self._unstage()
             raise
+
+    def _unstage(self) -> None:
+        """Set the index back to the last commit, after a commit that failed.
+
+        Without it, a staged change of a failed commit lands in the next commit of an
+        other tool, under its message. The working tree does not change.
+        """
+        def reset(repo: Repo) -> None:
+            head = _head(repo)
+            if head is not None:
+                porcelain.reset(repo, "mixed", head)
+
+        try:
+            self._git(reset, "reset")
+        except Exception:
+            pass  # the original error is the one that the caller must see
 
     # ---- plumbing --------------------------------------------------------
     def _commit(self, message: str, paths: list[str]) -> CommitResult:

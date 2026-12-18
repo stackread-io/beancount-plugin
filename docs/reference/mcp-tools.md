@@ -264,7 +264,7 @@ part of a target that is a file. While a problem is open, [`sort_files`](#sort_f
 start.
 
 Errors: the errors of [`scan_folder`](#scan_folder); an account name that cannot be a folder
-name, for example a name with `/` or `:`.
+name, for example a name with `/` or `:`; two names for one account.
 
 Concept: [Location of your data](../learn.md#location-of-your-data)
 
@@ -289,8 +289,8 @@ Returns the folder, each move, the new folders, the name of the record and the c
 
 Errors: no book in the folder (create it with [`create_book`](#create_book) and the `path` of
 the folder); an unknown `proposal_id` (a proposal lives only until the server stops); a proposal
-of a different folder; a target that exists; a file that is not at its place any more or that
-changed after the proposal.
+of a different folder; a proposal without moves; a target that exists; a file that is not at
+its place any more or that changed after the proposal; a `sortierung.json` that cannot be read.
 
 Concept: [Git history and undo](../learn.md#git-history-and-undo)
 
@@ -310,7 +310,11 @@ of yours.
 Returns the files that went back, the files that stay with the reason, the removed folders and
 the commit.
 
-Errors: no book in the folder; no `sortierung.json` in the folder.
+A place in `sortierung.json` that is not a place of the sort stays as it is. Example: a
+file of the book.
+
+Errors: no book in the folder; no `sortierung.json` in the folder; a `sortierung.json` that
+cannot be read or that lists no sort.
 
 Concept: [Git history and undo](../learn.md#git-history-and-undo)
 
