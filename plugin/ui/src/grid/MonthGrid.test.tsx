@@ -233,7 +233,8 @@ describe('MonthGrid (PT-13)', () => {
     const icon = screen.getByLabelText('Mit Notiz');
     expect(icon).toHaveAttribute('tabindex', '0');
     expect(screen.queryByRole('tooltip')).not.toBeInTheDocument();
-    icon.focus();
+    // Wrap the focus in act. The focus opens the tooltip of EUI and changes its state.
+    act(() => icon.focus());
     expect(await screen.findByRole('tooltip')).toHaveTextContent('Familienfeier mit 20 Gästen');
     expect(icon).toHaveAccessibleDescription('Familienfeier mit 20 Gästen');
     await user.tab();

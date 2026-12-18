@@ -262,6 +262,24 @@ Two checks keep the layers of the browser page apart
   `plugin/ui` runs it. The layers are in
   [`plugin/ui/README.md`](../plugin/ui/README.md#data-of-the-book).
 
+`npm test` in `plugin/ui` must print no warning "not wrapped in act(...)". The warning shows that
+a state changed outside `act`, for example after the last step of the test. EUI changes its state
+in timers and in `MutationObserver` callbacks, and `BookDataProvider` changes its state after each
+answer of the source. Wait for this work in the test:
+
+- End a test with an `await`: a `findBy*` query, `waitFor`, or an `await user.click(…)` of
+  user-event, not a `fireEvent` call. These waits let React apply the open state updates without
+  the warning.
+- Wrap `element.focus()` in `act` when the element is in an `EuiToolTip`. The focus opens the
+  tooltip.
+- Use `await act(async () => …)` for a change of the hash or a step of fake timers.
+- Unmount with `cleanup()` before an `afterEach` dispatches an event, for example
+  `setTabVisible(true)`.
+- Wait until the page asks for the data before a test of a skeleton. `reportSource('pending')`
+  counts the calls of `reportBook`.
+
+Do not mock or filter `console.error` to hide the warning.
+
 `tests/test_docs.py` checks the documentation:
 
 Coverage, both ways:
