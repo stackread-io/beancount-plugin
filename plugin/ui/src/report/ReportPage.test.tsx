@@ -8,6 +8,7 @@ import { demoHousehold } from '../demo/haushalt';
 import { NBSP } from '../format';
 import { stubChartSize } from '../test/chartSize';
 import { FakeSource, setTabVisible } from '../test/fakeSource';
+import { expectNoSkippedLevel, titleSize } from '../test/headings';
 import { renderWithEui } from '../test/renderWithEui';
 import {
   differenceHash,
@@ -388,8 +389,27 @@ describe('ReportView: year grid of the tabs "Ausgaben" and "Einnahmen" (PT-13)',
       transactions: book.transactions.filter((transaction) => !transaction.account.startsWith('Income:')),
     }));
     await renderReport(data, 'einnahmen');
-    expect(screen.getByRole('heading', { name: 'Noch keine Kategorien', level: 3 })).toBeInTheDocument();
+    // PG-20: the first heading in a tab is h2.
+    expect(screen.getByRole('heading', { name: 'Noch keine Kategorien', level: 2 })).toBeInTheDocument();
     expect(screen.queryByRole('table')).not.toBeInTheDocument();
+  });
+
+  it('shows the empty states of a tab without bookings at 16 px, as large as a panel title (PG-17)', async () => {
+    const data = withBook((book) => ({
+      ...book,
+      categories: book.categories.filter((category) => category.kind === 'expense'),
+      transactions: book.transactions.filter((transaction) => !transaction.account.startsWith('Income:')),
+    }));
+    await renderReport(data, 'einnahmen');
+    // EuiTitle "xs" is 16 px in the theme Borealis, the size of a panel title (D-6a).
+    expect(titleSize(screen.getByRole('heading', { name: 'Noch keine Einnahmen' }))).toBe('xs');
+    expect(titleSize(screen.getByRole('heading', { name: 'Noch keine Kategorien' }))).toBe('xs');
+    expectNoSkippedLevel();
+  });
+
+  it('skips no heading level on the tabs with a chart and a grid (PG-18)', async () => {
+    await renderReport(demo(), 'ausgaben');
+    expectNoSkippedLevel();
   });
 });
 

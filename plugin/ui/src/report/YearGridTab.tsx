@@ -27,9 +27,11 @@ export interface YearGridTabProps {
    */
   query?: string;
   onQueryChange?: (query: string) => void;
+  /** The heading level of the empty state (PG-21). Default: 2, the first heading in a tab (PG-20). */
+  emptyTitleLevel?: 2 | 3 | 4;
 }
 
-export function YearGridTab({ book, kind, rows, view, onSelectView, query, onQueryChange }: YearGridTabProps) {
+export function YearGridTab({ book, kind, rows, view, onSelectView, query, onQueryChange, emptyTitleLevel }: YearGridTabProps) {
   // Each option needs an id that is unique on the page: the catalog shows two grids.
   const prefix = `reportGridView-${kind}-`;
   const config = useMemo(() => monthGridConfig(book, kind, rows, view), [book, kind, rows, view]);
@@ -37,6 +39,7 @@ export function YearGridTab({ book, kind, rows, view, onSelectView, query, onQue
     <MonthGrid
       config={config}
       search={{ ...GRID_SEARCH_TEXTS, query, onQueryChange }}
+      emptyTitleLevel={emptyTitleLevel}
       controls={
         <EuiButtonGroup
           legend="Werte der Tabelle"
