@@ -3,15 +3,15 @@
 // EUI pages (read December 2026, CR-15, IM-1): components/navigation/buttons/group/ (options API
 // with `legend`, `options` with a unique `id` each, `idSelected`, `onChange`; no `color`); see
 // src/grid/MonthGrid.tsx for the grid.
-// Rules: PG-3 (the selected view is in the hash, so a reload shows the same view), IM-1 (a legend
-// for the button group), V-11 and the glossary (the labels of the views).
+// Rules: PG-3 (the selected view and the search text are in the hash, so a reload shows the same
+// view and search), TB-13 (the grid has the search toolbar; the button group is at its left), IM-1
+// (a legend for the button group), V-11 and the glossary (the labels of the views).
 import { useMemo } from 'react';
 import { EuiButtonGroup } from '@elastic/eui';
 import { MonthGrid } from '../grid/MonthGrid';
 import type { CategoryRow } from './model';
-import { gridViews, monthGridConfig, type GridView } from './monthGrid';
+import { GRID_SEARCH_TEXTS, gridViews, monthGridConfig, type GridView } from './monthGrid';
 import type { Book, CategoryKind } from './types';
-
 
 export interface YearGridTabProps {
   book: Book;
@@ -21,17 +21,24 @@ export interface YearGridTabProps {
   view: GridView;
   /** Called when the user selects a view. The page puts the view into the hash. */
   onSelectView: (view: GridView) => void;
+  /**
+   * The search text of the grid, when the page keeps it in the hash after "q=" (PG-3). Give it
+   * together with `onQueryChange`. Without it, the grid keeps the search text itself.
+   */
+  query?: string;
+  onQueryChange?: (query: string) => void;
   /** The heading level of the empty state (PG-21). Default: 2, the first heading in a tab (PG-20). */
   emptyTitleLevel?: 2 | 3 | 4;
 }
 
-export function YearGridTab({ book, kind, rows, view, onSelectView, emptyTitleLevel }: YearGridTabProps) {
+export function YearGridTab({ book, kind, rows, view, onSelectView, query, onQueryChange, emptyTitleLevel }: YearGridTabProps) {
   // Each option needs an id that is unique on the page: the catalog shows two grids.
   const prefix = `reportGridView-${kind}-`;
   const config = useMemo(() => monthGridConfig(book, kind, rows, view), [book, kind, rows, view]);
   return (
     <MonthGrid
       config={config}
+      search={{ ...GRID_SEARCH_TEXTS, query, onQueryChange }}
       emptyTitleLevel={emptyTitleLevel}
       controls={
         <EuiButtonGroup

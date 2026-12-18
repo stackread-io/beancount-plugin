@@ -1,3 +1,4 @@
+import { useState } from 'react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { act, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
@@ -15,6 +16,7 @@ import {
   parseForecastState,
   parseReportPath,
   reportHash,
+  REPORT_HASH,
   reportSegments,
   ReportPage,
   ReportView,
@@ -240,6 +242,23 @@ describe('parseReportPath and reportHash', () => {
     expect(differenceHash(2025, 'Expenses:Auto-04', true)).toBe(
       '#bericht/unterschiede/Expenses:Auto-04/verlauf?jahr=2025',
     );
+  });
+
+  it('reads and writes the search text next to the year (PG-3, spec #247 Q4)', () => {
+    expect(parseReportPath('unterschiede?jahr=2025&q=kategorie%3Aauto')).toEqual({
+      tab: 'unterschiede',
+      year: 2025,
+      q: 'kategorie:auto',
+    });
+    expect(parseReportPath('unterschiede?q=')).toEqual({ tab: 'unterschiede', year: undefined });
+    expect(reportHash('unterschiede', 2025, undefined, 'kategorie:auto')).toBe(
+      '#bericht/unterschiede?jahr=2025&q=kategorie%3Aauto',
+    );
+    expect(reportHash('unterschiede', undefined, undefined, '  ')).toBe('#bericht/unterschiede');
+    expect(differenceHash(2025, 'Expenses:Auto-04', false, 'auto')).toBe(
+      '#bericht/unterschiede/Expenses:Auto-04?jahr=2025&q=auto',
+    );
+    expect(forecastHash({ view: 'zahlungen', months: 6 }, undefined, 'miete')).toBe('#bericht/prognose/zahlungen/6?q=miete');
   });
 
   it('reads the view of a tab and writes it before the year (PG-3)', () => {
@@ -520,5 +539,190 @@ describe('ReportPage with the book of the data layer (spec #71)', () => {
     await poll();
     expect(screen.getByRole('heading', { name: 'Jahresbericht 2026', level: 1 })).toBeInTheDocument();
     expect(screen.getAllByRole('tab')).toHaveLength(4);
+  });
+});
+
+describe('ReportView: the search text of a tab in the hash (PG-3, spec #247 Q4)', () => {
+  /** The demo book of 2026 and a copy of it in 2025. */
+  function twoYears(): ReportData {
+    const lastYear: Book = {
+      ...demoHousehold(),
+      year: 2025,
+      transactions: demoHousehold().transactions.map((transaction) => ({
+        ...transaction,
+        date: transaction.date.replace('2026', '2025'),
+      })),
+    };
+    return { books: [lastYear, demoHousehold()], isDemo: true };
+  }
+
+  /** The page with a router as in App.tsx: a navigation sets the hash and gives the new sub path. */
+  function Routed({ data, start }: { data: ReportData; start: string }) {
+    const [subPath, setSubPath] = useState(start);
+    const navigate = (hash: string) => {
+      window.history.replaceState(null, '', hash);
+      setSubPath(hash.slice(`${REPORT_HASH}/`.length));
+    };
+    return <ReportView data={data} subPath={subPath} onNavigate={navigate} />;
+  }
+
+  async function renderRouted(data: ReportData, start: string) {
+    window.history.replaceState(null, '', `${REPORT_HASH}/${start}`);
+    const view = renderWithEui(<Routed data={data} start={start} />);
+    await waitFor(() => expect(screen.queryByRole('progressbar')).not.toBeInTheDocument());
+    return view;
+  }
+
+  /** The sub path of the current hash, as App.tsx gives it to the page after a reload. */
+  const currentSubPath = () => window.location.hash.slice(`${REPORT_HASH}/`.length);
+
+  const differenceRows = () =>
+    within(document.querySelector('.euiPanel table') as HTMLElement)
+      .getAllByRole('row')
+      .slice(1);
+
+  afterEach(() => {
+    window.history.replaceState(null, '', window.location.pathname);
+  });
+
+  it('writes the search text of "Unterschiede" next to the year, and a reload shows the same search', async () => {
+    const data = twoYears();
+    const view = await renderRouted(data, 'unterschiede?jahr=2025');
+    const entries = window.history.length;
+    await userEvent.type(screen.getByRole('searchbox', { name: 'Unterschiede durchsuchen' }), 'kategorie:auto');
+    expect(window.location.hash).toBe('#bericht/unterschiede?jahr=2025&q=kategorie%3Aauto');
+    // A key replaces the hash: no entry in the browser history for each key.
+    expect(window.history.length).toBe(entries);
+    const rowsBefore = differenceRows().map((row) => row.textContent);
+    expect(rowsBefore.length).toBeGreaterThan(0);
+    expect(rowsBefore.every((text) => text?.includes('Auto'))).toBe(true);
+
+    view.unmount();
+    await renderRouted(data, currentSubPath());
+    expect(screen.getByRole('searchbox', { name: 'Unterschiede durchsuchen' })).toHaveValue('kategorie:auto');
+    expect(differenceRows().map((row) => row.textContent)).toEqual(rowsBefore);
+  });
+
+  it('writes the search text of the history of an event page, and a reload keeps it (PG-3, ticket #251)', async () => {
+    const view = await renderRouted(demo(), 'unterschiede/Expenses:Auto-04/verlauf');
+    const field = screen.getByRole('searchbox', { name: 'Unterschiede durchsuchen' });
+    expect(screen.getByText('1 von 1 Unterschied')).toBeInTheDocument();
+    await userEvent.type(field, 'notiz:fehlt');
+    expect(window.location.hash).toBe('#bericht/unterschiede/Expenses:Auto-04/verlauf?q=notiz%3Afehlt');
+    expect(screen.getByText('1 von 1 Unterschied')).toBeInTheDocument();
+
+    view.unmount();
+    await renderRouted(demo(), currentSubPath());
+    expect(screen.getByRole('searchbox', { name: 'Unterschiede durchsuchen' })).toHaveValue('notiz:fehlt');
+    expect(screen.getByRole('heading', { name: /^Auto: .* unter Budget im April 2026$/, level: 1 })).toBeInTheDocument();
+    await userEvent.clear(screen.getByRole('searchbox', { name: 'Unterschiede durchsuchen' }));
+    await userEvent.type(screen.getByRole('searchbox', { name: 'Unterschiede durchsuchen' }), 'urlaub');
+    expect(await screen.findByRole('heading', { name: 'Keine Unterschiede gefunden' })).toBeInTheDocument();
+    expect(window.location.hash).toBe('#bericht/unterschiede/Expenses:Auto-04/verlauf?q=urlaub');
+  });
+
+  it('keeps the search text when the user opens a row and closes it', async () => {
+    await renderRouted(demo(), 'unterschiede');
+    await userEvent.type(screen.getByRole('searchbox', { name: 'Unterschiede durchsuchen' }), 'kategorie:auto');
+    await userEvent.click(within(differenceRows()[0]).getByRole('button', { name: 'Details ansehen' }));
+    expect(window.location.hash).toMatch(/^#bericht\/unterschiede\/[^?]+\?q=kategorie%3Aauto$/);
+    await waitFor(() => expect(document.querySelector('.euiFlyout')).not.toBeNull());
+    await userEvent.keyboard('{Escape}');
+    await waitFor(() => expect(document.querySelector('.euiFlyout')).toBeNull());
+    expect(window.location.hash).toBe('#bericht/unterschiede?q=kategorie%3Aauto');
+    expect(screen.getByRole('searchbox', { name: 'Unterschiede durchsuchen' })).toHaveValue('kategorie:auto');
+  });
+
+  it('keeps the search text for another year and drops it for another tab', async () => {
+    await renderRouted(twoYears(), 'unterschiede');
+    await userEvent.type(screen.getByRole('searchbox', { name: 'Unterschiede durchsuchen' }), 'auto');
+    // The tab of the page keeps the text in its link, the other tabs drop it.
+    expect(screen.getByRole('tab', { name: /Unterschiede/ })).toHaveAttribute('href', '#bericht/unterschiede?q=auto');
+    expect(screen.getByRole('tab', { name: 'Ausgaben' })).toHaveAttribute('href', '#bericht/ausgaben');
+    expect(screen.getByRole('tab', { name: 'Forecast' })).toHaveAttribute('href', '#bericht/prognose/zahlungen/6');
+    await userEvent.selectOptions(screen.getByLabelText('Jahr'), '2025');
+    expect(window.location.hash).toBe('#bericht/unterschiede?jahr=2025&q=auto');
+    expect(screen.getByRole('searchbox', { name: 'Unterschiede durchsuchen' })).toHaveValue('auto');
+  });
+
+  it('searches the year grid of "Ausgaben": rows, sum, count line and hash (spec #250)', async () => {
+    const view = await renderRouted(demo(), 'ausgaben');
+    const count = () => document.querySelector('[data-test-subj="monthGridCount"]')!.textContent;
+    expect(count()).toBe('14 Kategorien');
+    const total = 14;
+    await userEvent.type(screen.getByRole('searchbox', { name: 'Kategorien durchsuchen' }), 'unterschied>0');
+    expect(window.location.hash).toBe('#bericht/ausgaben?q=unterschied%3E0');
+    // The matching categories: each has a positive difference; the group rows stay.
+    const table = screen.getByRole('table');
+    const body = table.querySelector('tbody') as HTMLElement;
+    const categories = within(body)
+      .getAllByRole('row')
+      .filter((row) => row.getAttribute('data-test-subj') !== 'monthGridGroupRow');
+    expect(categories.length).toBeGreaterThan(0);
+    expect(categories.length).toBeLessThan(total);
+    for (const row of categories) expect(within(row).getAllByRole('cell').at(-1)!.textContent).toMatch(/^\+/);
+    expect(count()).toBe(`${categories.length} von ${total} Kategorien`);
+    // "Summe" is the sum of the matching rows: the column "Unterschied zum Budget".
+    const differences = categories.map((row) => {
+      const text = within(row).getAllByRole('cell').at(-1)!.textContent!;
+      return Number(text.replace(/[^\d]/g, ''));
+    });
+    const footer = within(table.querySelector('tfoot') as HTMLElement).getAllByRole('cell');
+    const sum = Number(footer.at(-1)!.textContent!.replace(/[^\d]/g, ''));
+    expect(Math.abs(sum - differences.reduce((a, b) => a + b, 0))).toBeLessThanOrEqual(categories.length);
+
+    // The view keeps the search, and a reload shows the same search.
+    await userEvent.click(within(screen.getByRole('group', { name: 'Werte der Tabelle' })).getByRole('button', { name: 'Budget' }));
+    expect(window.location.hash).toBe('#bericht/ausgaben/budget?q=unterschied%3E0');
+    view.unmount();
+    await renderRouted(demo(), currentSubPath());
+    expect(screen.getByRole('searchbox', { name: 'Kategorien durchsuchen' })).toHaveValue('unterschied>0');
+    expect(count()).toBe(`${categories.length} von ${total} Kategorien`);
+    // Another tab drops the search.
+    expect(screen.getByRole('tab', { name: 'Einnahmen' })).toHaveAttribute('href', '#bericht/einnahmen');
+  });
+
+  it('shows the filter "Status" only in the view "Ausgegeben" of the expenses (spec #250, V-8)', async () => {
+    const view = await renderRouted(demo(), 'ausgaben');
+    await userEvent.click(screen.getByRole('button', { name: /^Status/ }));
+    await userEvent.click(await screen.findByRole('option', { name: /Über Budget/ }));
+    expect(screen.getByRole('searchbox', { name: 'Kategorien durchsuchen' })).toHaveValue('status:"über budget"');
+    const body = screen.getByRole('table').querySelector('tbody') as HTMLElement;
+    const categories = within(body)
+      .getAllByRole('row')
+      .filter((row) => row.getAttribute('data-test-subj') !== 'monthGridGroupRow');
+    expect(categories.length).toBeGreaterThan(0);
+    for (const row of categories) expect(within(row).getAllByLabelText('Über Budget').length).toBeGreaterThan(0);
+    view.unmount();
+  });
+
+  // One test for each view: each renders the whole year grid, and one test for all of them takes
+  // too long on a slow runner.
+  it.each(['ausgaben/budget', 'ausgaben/unterschied', 'einnahmen'])(
+    'shows no filter "Status" in the view %s (spec #250, V-8)',
+    async (start) => {
+      const view = await renderRouted(demo(), start);
+      expect(screen.getByRole('searchbox', { name: 'Kategorien durchsuchen' })).toBeInTheDocument();
+      expect(screen.queryByRole('button', { name: /^Status/ })).not.toBeInTheDocument();
+      view.unmount();
+    },
+  );
+
+  it('keeps the search text of "Forecast" for the horizon and drops it for the other view', async () => {
+    await renderRouted(demo(), 'prognose/zahlungen/6');
+    await userEvent.type(screen.getByRole('searchbox', { name: 'Zahlungen durchsuchen' }), 'miete');
+    expect(window.location.hash).toBe('#bericht/prognose/zahlungen/6?q=miete');
+    await userEvent.click(
+      within(screen.getByRole('group', { name: 'Zeitraum des Forecasts' })).getByRole('button', { name: `Nächste 3${NBSP}Monate` }),
+    );
+    expect(window.location.hash).toBe('#bericht/prognose/zahlungen/3?q=miete');
+    expect(screen.getByRole('searchbox', { name: 'Zahlungen durchsuchen' })).toHaveValue('miete');
+    await userEvent.click(
+      within(screen.getByRole('group', { name: 'Ansicht des Forecasts' })).getByRole('button', {
+        name: 'Variable Ausgaben laut Budget',
+      }),
+    );
+    expect(window.location.hash).toBe('#bericht/prognose/variabel/3');
+    expect(screen.getByRole('searchbox')).toHaveValue('');
   });
 });

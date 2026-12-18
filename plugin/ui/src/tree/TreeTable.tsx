@@ -239,7 +239,7 @@ export function TreeTable({ rows, texts, selectedId, rowHref, onSelect }: TreeTa
         {texts.count}
       </EuiText>
       <EuiSpacer size="s" />
-      <EuiTable
+      <EuiTable /* ui-standard-ignore: TB-13 pending: #247 the tree of spec #133 came to main before TB-13; a follow-up ticket of spec #247 adds the toolbar */
         role="treegrid"
         aria-label={texts.label}
         tableLayout="auto"

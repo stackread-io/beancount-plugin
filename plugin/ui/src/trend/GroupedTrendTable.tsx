@@ -97,7 +97,7 @@ function EntryTable({
     toEuiColumn(column, undefined, colors),
   );
   return (
-    <EuiBasicTable<TrendEntry>
+    <EuiBasicTable<TrendEntry> /* ui-standard-ignore: TB-13 sub-table: the newest 5 entries of a group in an expanded row */
       tableCaption={`Neueste Einträge von ${group.name}`}
       items={newestEntries(group.entries)}
       itemId="id"

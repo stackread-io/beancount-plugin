@@ -58,17 +58,23 @@ export function EventPage({
       history={{
         title: 'Frühere Überschreitungen',
         columns: { period: 'Zeitraum', event: 'Ereignis', value: 'Über Plan' },
+        texts: {
+          singular: 'Überschreitung',
+          plural: 'Überschreitungen',
+          searchPlaceholder: 'Überschreitungen durchsuchen',
+        },
         items: (withoutHistory ? [] : DEMO_HISTORY).map((item) => ({
           id: item.id,
-          period: formatMonth(item.month),
+          period: item.month,
           event: 'Lebensmittel über Plan',
-          value: formatWholeAmount(item.overrun),
+          value: item.overrun,
         })),
         empty: {
           title: 'Keine früheren Überschreitungen',
           body: 'In keinem früheren Monat lagen die Ausgaben für Lebensmittel über dem Plan.',
           action: <EuiButtonEmpty href={eventTabHref('plan')}>Plan anzeigen</EuiButtonEmpty>,
         },
+        noResults: { title: 'Keine Überschreitungen gefunden', body: 'Keine Überschreitung passt zur Suche.' },
       }}
       tabs={[
         {
