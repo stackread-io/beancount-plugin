@@ -504,6 +504,7 @@ tools/                            anonymizers, Testbuch generator, acceptance te
                                   proto_sampling_server.py (the test server of the spike for MCP sampling,
                                   dev/adr/0012-mcp-sampling-in-the-claude-desktop-app.md)
 mkdocs.yml                        configuration of the docs site (docs/ on GitHub Pages)
+changelog.d/                      changelog fragments, one for each spec, until the release (changelog.d/README.md)
 .github/workflows/                CI: tests.yml (tools/check.sh, with --page for a pull request to main), pages.yml (docs site)
 .github/ISSUE_TEMPLATE/           issue forms: bug.yml, feature.yml, config.yml
 dev/                              documentation for developers
