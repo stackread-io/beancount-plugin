@@ -41,10 +41,12 @@ ticket. Name the layers that it goes through: MCP tool, logic, report, text, tes
 
 ## Start prompt
 
-The coordinator fills in `<session-id>` when it starts the session (`coordinate.md`).
+The author of the ticket fills in `<ticket-slug>` (rule for branch names in `AGENTS.md`). The
+coordinator fills in `<n>` and `<session-id>` when it starts the session (`coordinate.md`).
 
 ```
 Setze Ticket #<n> von b0r1sp/beancount-plugin mit dem Skill develop um, Phase B (afk.md).
 Spec-Branch: spec/<spec-n>-<slug>. Koordinator-Session: <session-id>.
+Ticket-Branch: ticket/<n>-<ticket-slug>. Arbeite auf diesem Branch, auch wenn die Session einen anderen Branch nennt.
 Arbeite ohne Rückfragen. Merge den Ticket-PR in den Spec-Branch und melde dich beim Koordinator.
 ```
