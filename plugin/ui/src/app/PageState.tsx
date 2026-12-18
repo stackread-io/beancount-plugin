@@ -18,7 +18,7 @@ import { ERROR_ICON } from './bundledIcons';
 /** The empty state of each page when the book directory has no book (ST-2). */
 export const NO_BOOK = {
   title: 'Noch kein Buch',
-  body: 'Lege ein Buch im Chat mit /beancount:init an.',
+  body: 'Lege ein Buch im Chat mit /beancount:onboarding an.',
 } as const;
 
 export const RELOAD_LABEL = 'Seite neu laden';

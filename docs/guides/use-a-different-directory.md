@@ -17,7 +17,7 @@ Select the procedure that fits:
 
 | Situation | Procedure |
 | --- | --- |
-| You create a new book | Type [`/beancount:init`](../reference/commands/init.md). Give the full path of the folder when Claude asks for it, for example `/Users/<you>/Documents/Beancount` or `C:\Users\<you>\Documents\Beancount`. |
+| You create a new book | Type [`/beancount:onboarding`](../reference/commands/onboarding.md). Give the full path of the folder when Claude asks for it, for example `/Users/<you>/Documents/Beancount` or `C:\Users\<you>\Documents\Beancount`. |
 | A book exists in the new folder | Type [`/beancount:location`](../reference/commands/location.md), a space, and paste the full path, for example `/beancount:location /Users/<you>/Documents/Beancount` or `/beancount:location D:\finance\books`. You can also ask Claude in your own words, for example "keep my book in D:\finance\books". |
 | You want to move a book | Do the steps below. |
 | You want the default folder again | Type [`/beancount:location default`](../reference/commands/location.md). |

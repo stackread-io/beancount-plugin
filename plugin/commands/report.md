@@ -9,8 +9,8 @@ tokens apply only to the workbook: second token = optional as-of date `YYYY-MM-D
 today; third token = optional first day of the income statement `YYYY-MM-DD`, default 1 January
 of the as-of year).
 
-1. Call `book_status`. If there is no book, tell the user to run `/beancount:init`. If the book
-   is empty, tell the user to import data with `/beancount:ingest`. In both cases, stop.
+1. Call `book_status`. If there is no book, tell the user to run `/beancount:onboarding`. If the
+   book is empty, tell the user to import data with `/beancount:ingest`. In both cases, stop.
 
 2. Select the branch from the first token:
    - `excel` or `xlsx`: go to step 4 (the Excel workbook).

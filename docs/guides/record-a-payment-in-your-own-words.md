@@ -6,7 +6,7 @@ Put a payment into the book from a sentence, without a statement or a receipt.
 
 - Learn: [The role of the LLM: a translator](../learn.md#the-role-of-the-llm-a-translator) and
   [Proposal and preview](../learn.md#proposal-and-preview).
-- A book. Create it with [`/beancount:init`](../reference/commands/init.md).
+- A book. Create it with [`/beancount:onboarding`](../reference/commands/onboarding.md).
 
 ## Steps
 

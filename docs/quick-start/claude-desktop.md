@@ -89,7 +89,7 @@ yet. The new Claude experience comes to the accounts in stages.
    example `EUR`.
 
    ```text
-   /beancount:init Household EUR
+   /beancount:onboarding Household EUR
    ```
 
 8. Claude asks where to keep the book. Give a folder that you can see, for example a folder

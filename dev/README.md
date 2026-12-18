@@ -109,7 +109,7 @@ a paste of many lines as one slash command, and the install fails.
 5. Create a test book:
 
    ```text
-   /beancount:init Test EUR
+   /beancount:onboarding Test EUR
    ```
 
    Give a directory that is not the directory of your real book, for example `/tmp/testbook`.

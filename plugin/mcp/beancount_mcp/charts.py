@@ -5,7 +5,7 @@ terms such as Abfertigung, ORF-Beitrag and Sonderzahlungen) and ``en``. One
 chart for each target group that has one: ``private`` is the ``de-AT``
 household chart, ``small-business`` is an Einnahmen-Ausgaben-Rechnung with
 the Kleinunternehmerregelung (no VAT accounts). ``project-manager`` has no
-chart yet. A chart is a starting point, not a rule: ``/beancount:init`` shows
+chart yet. A chart is a starting point, not a rule: ``/beancount:onboarding`` shows
 the chart and opens only what the person agrees to.
 
 Bank, card and loan accounts are pinned to the book's currency. Category

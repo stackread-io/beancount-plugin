@@ -9,7 +9,7 @@ Show or change where the user's book lives. Arguments: `$ARGUMENTS`
   book exists there.
 - **A path:** call `set_book_location(path="$ARGUMENTS")`. It needs a FULL path; if the user gave
   a relative one, ask for the full path instead of guessing. Relay the result. If it says there
-  is no book there yet, offer to create one with `create_book` (or `/beancount:init`).
+  is no book there yet, offer to create one with `create_book` (or `/beancount:onboarding`).
 - **`default`:** call `set_book_location(path="")` to go back to `~/.beancount/main`.
 
 Changing the location does not move or copy a book. To move an existing book, tell the user to
