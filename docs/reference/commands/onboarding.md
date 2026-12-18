@@ -1,14 +1,14 @@
-# /beancount:init
+# /beancount:onboarding
 
 ## What it does
 
-`/beancount:init` creates a local book and offers a starter chart of accounts. It asks you for
+`/beancount:onboarding` creates a local book and offers a starter chart of accounts. It asks you for
 the folder of the book before it creates the book.
 
 ## When to reach for it
 
-Type `/beancount:init [name] [currency]`. Use this once, when you start with the plugin, or when
-you want a second book in a different folder. For a book that already exists in a different
+Type `/beancount:onboarding [name] [currency]`. Use this once, when you start with the plugin, or
+when you want a second book in a different folder. For a book that already exists in a different
 folder, use [`/beancount:location`](location.md).
 
 | Argument | Meaning | Default |
@@ -34,7 +34,7 @@ folder, use [`/beancount:location`](location.md).
    Claude shows the accounts. You remove the accounts that you do not want. Then Claude opens
    the other accounts. You can decline the chart.
 
-`/beancount:init` does not overwrite files. If the folder already has files with the names of
+`/beancount:onboarding` does not overwrite files. If the folder already has files with the names of
 the files of a book, the command stops and shows the names.
 
 ## It's working if

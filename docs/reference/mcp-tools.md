@@ -67,7 +67,7 @@ the book does not change. If it passes, git records the change as a commit. Conc
 Each tool except `book_location`, `set_book_location`, `create_book`, `create_demo_book`,
 `book_status`, `starter_chart`, `set_user_name`, `scan_folder`, `propose_sort`, `book_version`
 and `working_state_version` needs a book. Without a book, the tool stops with the message
-"No book at <directory>. Create one with `create_book` (or the /beancount:init command)."
+"No book at <directory>. Create one with `create_book` (or the /beancount:onboarding command)."
 
 ### Prompt and resource
 

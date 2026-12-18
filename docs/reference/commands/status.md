@@ -15,7 +15,7 @@ gaps, use [`/beancount:assess`](assess.md).
 
 ## Prerequisites
 
-- A book. Without a book, Claude tells you to type [`/beancount:init`](init.md).
+- A book. Without a book, Claude tells you to type [`/beancount:onboarding`](onboarding.md).
 
 ## The summary
 

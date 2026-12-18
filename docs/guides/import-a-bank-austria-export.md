@@ -7,7 +7,7 @@ recognises the file by its content.
 
 - Learn: [Proposal and preview](../learn.md#proposal-and-preview) and
   [Categorisation rules](../learn.md#categorisation-rules).
-- A book. Create it with [`/beancount:init`](../reference/commands/init.md).
+- A book. Create it with [`/beancount:onboarding`](../reference/commands/onboarding.md).
 - The `.xls` file from Bank Austria on your computer.
 - Claude proposes the account of the statement. Check it.
 

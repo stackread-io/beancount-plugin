@@ -150,7 +150,7 @@ def _require(ledger: Ledger) -> Ledger:
     if not ledger.exists():
         raise LedgerError(
             f"No book at {ledger.root}. Create one with `create_book` "
-            f"(or the /beancount:init command)."
+            f"(or the /beancount:onboarding command)."
         )
     return ledger
 
