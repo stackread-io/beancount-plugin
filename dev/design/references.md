@@ -136,7 +136,7 @@ Read 2026-12-07.
   The user changes them afterwards. Undo on the web stops after a page reload
   (`support.ynab.com/en_us/how-to-fix-mistakes-with-undo-and-redo-HJzO5CfA9`).
 
-- **REF-Y8 Plan table, range report and account types**
+- **REF-Y15 Plan table, range report and account types**
   (`support.ynab.com/en_us/ynab-glossary-a-guide-BJd80SORq`,
   `support.ynab.com/en_us/spending-breakdown-H1H7YxmD0`,
   `support.ynab.com/en_us/account-types-an-overview-BkmGM0qCq`, `api.ynab.com/papi/open_api_spec.yaml`,
@@ -304,7 +304,7 @@ Source: `github.com/beancount/fava` at commit `9370388` and
 
 Source of REF-E14 to REF-E16: the EUI docs and their source in `github.com/elastic/eui`, read
 2026-12-14 for spec #236. Sources of the scale of headings
-([ADR 0017](../adr/0017-heading-scale.md), PG-16 to PG-22).
+([ADR 0236](../adr/0236-heading-scale.md), PG-16 to PG-22).
 
 - **REF-E14 Headings of the docs pages**
   (`https://eui.elastic.co/docs/components/navigation/pagination/`). The docs pages use `EuiTitle`
@@ -493,9 +493,6 @@ Read on 2026-12-13 for spec #129, through a fetch tool that summarises pages. Ch
 wording on the page before you cite a quote. The decisions are in
 [`dev/adr/0018-voice-of-claude.md`](../adr/0018-voice-of-claude.md).
 
-- **REF-V1** EUI writing guidelines (`eui.elastic.co/docs/content/writing/guidelines`): the voice is
-  "Clear and concise", "Consistent", "Conversational". "Friendly" is not an attribute; the page
-  uses the word for the direct address. At most one exclamation mark on a page, none in an error.
 - **REF-V2** Google conversation design, errors
   (`developers.google.com/assistant/conversation-design/errors`): when the user gives no usable
   answer, ask again in other words, then add options or examples. Stop after 2 attempts.
@@ -507,3 +504,6 @@ wording on the page before you cite a quote. The decisions are in
   split a sentence of more than 25 words. A paragraph has at most 5 sentences.
 - **REF-V5** Claude Code plugin components (`code.claude.com/docs/en/plugins/components.md`): a plugin
   gives instructions to Claude through a skill. A `CLAUDE.md` in the plugin root is not loaded.
+- **REF-V6** EUI writing guidelines (`eui.elastic.co/docs/content/writing/guidelines`): the voice is
+  "Clear and concise", "Consistent", "Conversational". "Friendly" is not an attribute; the page
+  uses the word for the direct address. At most one exclamation mark on a page, none in an error.

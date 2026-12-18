@@ -16,7 +16,7 @@ The sources of this file are in [`SKILL.md`](SKILL.md#sources-and-licence).
 | Skills | `.claude/skills/<name>/` | [Text for agents](#text-for-agents), [Skills](#skills) |
 | Agent instructions | `AGENTS.md` (the working rules), `CLAUDE.md` (imports `AGENTS.md`) | [Text for agents](#text-for-agents) |
 | Agent text of the plugin | `plugin/commands/*.md` (body), `plugin/skills/*/SKILL.md`, docstrings in `plugin/mcp/` | [Text for agents](#text-for-agents) |
-| ADRs | `dev/adr/<NNNN>-<slug>.md` | [ADRs](#adrs) |
+| ADRs | `dev/adr/<spec-n>-<slug>.md`, the spec number with 4 digits | [ADRs](#adrs) |
 | Diagrams | `dev/<name>.html` and `dev/<name>.png` | [Diagrams](#diagrams) |
 | Research and catalogs | `dev/design/` | [Research](#research) |
 | Community files | `CONTRIBUTING.md`, `SECURITY.md`, `CODE_OF_CONDUCT.md`, `THIRD_PARTY_LICENSES.md` | [Developer text](../../../dev/language-standard.md#developer-text). Link to the home of each fact in `dev/` and in the skills. |
@@ -141,8 +141,21 @@ The design standard and the language standard each have a core file and modules.
 
 ## ADRs
 
-Record each decision of a spec or a design in an ADR: `dev/adr/<NNNN>-<slug>.md`, with the next
-free number.
+Record each decision of a spec or a design in an ADR: `dev/adr/<spec-n>-<slug>.md`.
+
+- The number of the ADR is the number of its spec issue, with 4 digits: spec #336 gives
+  `dev/adr/0336-<slug>.md`. A change without a spec takes the number of its issue or its PR.
+  GitHub gives issues and PRs numbers from one sequence, so two parallel branches cannot take the
+  same number. Gaps in the sequence are acceptable. Do not take "the next free number".
+- A spec has one ADR. Write a second decision of the same spec into that ADR.
+- A new PT entry of `dev/design/patterns.md` or REF entry of `dev/design/references.md` takes the
+  next free number of its prefix.
+- `tests/test_design_docs.py` fails in these cases:
+  - Two files in `dev/adr/` have the same number.
+  - `dev/design/patterns.md` has a PT number two times.
+  - `dev/design/references.md` has a REF identifier two times.
+- After a merge of `main`, renumber the identifier that your spec added
+  ([`coordinate.md`](../develop/coordinate.md#open-the-spec-pr-step-12), step 12).
 
 - Use the template [`feature-design/templates/adr.md`](../feature-design/templates/adr.md):
   context, decision, alternatives, consequences, sources.

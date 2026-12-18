@@ -13,7 +13,7 @@ Labels: `spec`. Language: English. No personal data, no real book data.
 
 ## Design
 
-- K1 to K3: ADR `dev/adr/<NNNN>-<slug>.md`, prototype branch `proto/<YYYY-MM-DD>-<slug>`, run
+- K1 to K3: ADR `dev/adr/<spec-n>-<slug>.md` (the spec number with 4 digits), prototype branch `proto/<YYYY-MM-DD>-<slug>`, run
   folder `dev/design/runs/<YYYY-MM-DD>-<slug>/`.
 - K0: none.
 - Modules of the standards: design <…>, language <…>.
