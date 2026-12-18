@@ -185,6 +185,49 @@ Source: `github.com/beancount/fava`, branch `main`, read 2026-12-13.
   `freq`, `roll` and `final`; generated transactions in `rx.beancount`. The forecast plugin: the
   flag `#` and a tag in the narration, "[MONTHLY UNTIL 2019-12-31]".
 
+## Beancount tools: documents and filing
+
+Read 2026-12-13 for spec #130 (a folder of downloaded files,
+[ADR 0018](../adr/0018-onboarding-sorts-bank-files.md)). Spec #130 and its run folder name
+REF-BD1 to REF-BD3 as REF-B1 to REF-B3. REF-B1 is taken by beanahead.
+
+- **REF-BD1 Documents from a directory** (`beancount.github.io/docs/beancount_language_syntax/`,
+  sections "Documents" and "Documents from a Directory";
+  `beancount.github.io/docs/beancount_options_reference/`). `option "documents"` names a root
+  folder. Its sub-folders mirror the account names. Beancount picks up each file with a name that
+  starts with a date `YYYY-MM-DD`. Example: `stmts/Liabilities/CreditCard/2014-04-27.apr-2014.pdf`.
+  The option can occur more than once. A root is relative to the working directory.
+- **REF-BD2 beangulp archive** (`github.com/beancount/beangulp`, `beangulp/archive.py` and
+  `beangulp/__init__.py`; `beancount.github.io/docs/importing_external_data/`). The command files
+  a downloaded file to `<destination>/<Account/Parts>/<YYYY-MM-DD>.<name>`. The date comes from
+  the importer, else from the modification date. `--dry-run` only prints the targets. The command
+  checks all files first and moves all or nothing. It stops on a collision and on a target that
+  exists, unless `--overwrite` is set. It writes no move log and has no undo.
+- **REF-BD3 Fava upload** (`github.com/beancount/fava`, `src/fava/core/documents.py`,
+  `src/fava/json_api.py`, `src/fava/help/features.md`). An upload goes to
+  `<documents folder>/<account components>/<file name>`. Fava adds the current date as a prefix
+  when the name has none. It refuses a target that exists.
+
+## Paperless-ngx
+
+Source: `github.com/paperless-ngx/paperless-ngx`, folder `docs/`. Read 2026-12-13.
+
+- **REF-P1 File name handling** (`docs/advanced_usage.md`, `docs/usage.md`,
+  `docs/administration.md`). Paperless-ngx moves a consumed file out of the consumption folder.
+  The format of the path is a setting, for example `{{ created_year }}/{{ correspondent }}/{{ title }}`,
+  or a storage path for each kind of document. On a collision it adds `_01`, `_02`. It never
+  overwrites a file. The docs advise a backup before a mass rename.
+
+## hledger
+
+Source: `hledger.org/dev/hledger.html` (development manual). Read 2026-12-13.
+
+- **REF-H1 init and import archiving.** `hledger init` creates a layout with `data/` for
+  downloaded CSV files, `rules/` and `prices/`; the layout `years` gives one journal for each
+  year. `init --dry-run` exists, and `init` never changes a file that exists. With the `archive`
+  rule, `import` moves a data file to `data/archive/` after the import. `import --dry-run` moves
+  nothing. Two files of the same day can overwrite each other in the archive.
+
 ## GnuCash
 
 Source: `code.gnucash.org/docs/C/gnucash-guide`, read 2026-12-09.
