@@ -11,7 +11,7 @@ work, with the plugin and the book on the computer. This guide is not tested.
 - Learn: [Where the plugin works](../learn.md#where-the-plugin-works).
 - The plugin is installed in the Claude desktop app on your computer. See the
   [quick start](../quick-start/claude-desktop.md).
-- A book. See [`/beancount:init`](../reference/commands/init.md).
+- A book. See [`/beancount:onboarding`](../reference/commands/onboarding.md).
 - A paid Claude plan. Dispatch is not available on the free plan.
 - The Claude app on your phone (iOS or Android).
 

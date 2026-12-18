@@ -281,12 +281,12 @@ describe('Page "Kontenplan" (#konten/kontenplan)', { timeout: 30000 }, () => {
     expect(screen.getByRole('link', { name: 'Kontenplan öffnen' })).toHaveAttribute('href', KONTENPLAN_HASH);
   });
 
-  it('shows the empty state with /beancount:init for a book without accounts (ST-2, L-22)', async () => {
+  it('shows the empty state with /beancount:onboarding for a book without accounts (ST-2, L-22)', async () => {
     await renderPage(KONTENPLAN_HASH, { books: [{ ...demoHousehold(), accounts: [] }], isDemo: false });
     expect(screen.getByRole('heading', { name: 'Noch keine Konten', level: 2 })).toBeInTheDocument();
-    const command = screen.getByText('/beancount:init');
+    const command = screen.getByText('/beancount:onboarding');
     expect(command.closest('code')).not.toBeNull();
-    expect(command.closest('p')!.textContent).toBe('Ein Konto legst du im Chat mit /beancount:init an.');
+    expect(command.closest('p')!.textContent).toBe('Ein Konto legst du im Chat mit /beancount:onboarding an.');
     expect(screen.queryByRole('treegrid')).toBeNull();
   });
 

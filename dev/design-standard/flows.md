@@ -79,6 +79,10 @@ and Actual Budget import (see [`dev/design/references.md`](../design/references.
 - **FL-7** In a mapping of columns, show the interpreted value next to each field, so that the
   user sees an incorrect mapping before the import. Give options for frequent problems: "Vorzeichen
   umkehren", "Getrennte Spalten für Eingang und Ausgang", "Erste Zeile ist keine Überschrift".
+- **FL-10** A flow that moves or renames files of the user shows each move first (the old and the
+  new place of each file), checks all moves before the first one, moves all or nothing, overwrites
+  no file, deletes no file and gives an undo. Sources: REF-BD2, REF-BD3, REF-P1, REF-H1;
+  [ADR 0020](../adr/0020-onboarding-sorts-bank-files.md).
 
 ### Periods and filters
 
