@@ -2,6 +2,7 @@
 import { defineConfig, loadEnv } from 'vite';
 import react from '@vitejs/plugin-react';
 import { pageLicenses } from './scripts/pageLicenses.mjs';
+import { testWorkerArgs } from './scripts/testWorkerArgs.mjs';
 
 // The directory of the shipped page: package data of beancount_mcp (spec #71, Q10).
 const PAGE_DIR = '../mcp/beancount_mcp/webui';
@@ -30,6 +31,9 @@ const pageBuild = {
   },
 };
 
+// The test workers start without Web Storage on Node 25 and later (scripts/testWorkerArgs.mjs).
+const workerArgs = testWorkerArgs();
+
 export default defineConfig(({ mode }) => ({
   plugins: [react(), ...(mode === 'page' ? [pageLicenses()] : [])],
   build: {
@@ -52,5 +56,9 @@ export default defineConfig(({ mode }) => ({
     // On the macOS runner, more workers keep the main process too busy: after the last test, vitest
     // failed with `Timeout calling "onTaskUpdate"`. Two workers on CI.
     maxWorkers: loadEnv(mode, '.', 'CI').CI ? 2 : undefined,
+    poolOptions: {
+      forks: { execArgv: workerArgs },
+      threads: { execArgv: workerArgs },
+    },
   },
 }));
