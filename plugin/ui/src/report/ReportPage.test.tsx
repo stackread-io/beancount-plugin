@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { act, screen, waitFor, within } from '@testing-library/react';
+import { act, cleanup, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { ERROR_STATES, NO_BOOK, RELOAD_LABEL } from '../app/PageState';
 import { BookDataProvider } from '../data/BookData';
@@ -433,6 +433,8 @@ describe('ReportPage with the book of the data layer (spec #71)', () => {
   const skeleton = () => screen.queryByRole('progressbar', { name: 'Jahresbericht wird geladen' });
 
   afterEach(() => {
+    // Unmount first: a mounted provider calls the source when the tab shows again.
+    cleanup();
     setTabVisible(true);
     vi.restoreAllMocks();
   });
