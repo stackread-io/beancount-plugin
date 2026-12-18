@@ -1,11 +1,14 @@
 // Tests of the page "Berichte › Kennzahlen" (spec #135, ticket #278): the page header, the period
-// in the hash, the line chart and its threshold, the empty states and the states of the data.
+// in the hash, the line chart and its threshold, the empty states and the states of the data; the
+// rows of the period (ticket #279) and of the running month (ticket #280).
 import { describe, expect, it, vi } from 'vitest';
 import { screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { ERROR_STATES, NO_BOOK } from '../app/PageState';
 import { BookDataProvider } from '../data/BookData';
 import { demoHousehold } from '../demo/haushalt';
+import { demoBalances } from '../demo/plan';
+import { MINUS } from '../format';
 import type { Book, ReportData } from '../report/types';
 import { stubChartSize } from '../test/chartSize';
 import { FakeSource } from '../test/fakeSource';
@@ -86,6 +89,64 @@ describe('KennzahlenView: the row of the period (PT-17, ticket #279)', () => {
     const text = screen.getByRole('region', { name: 'Kennzahlen Dezember 2026' }).textContent ?? '';
     expect(text).toContain('Noch kein Monat abgeschlossen');
     expect(text).toContain('k. A.');
+  });
+});
+
+describe('KennzahlenView: the row of the running month (V8, ticket #280)', () => {
+  const row = () => screen.getByRole('region', { name: 'Kennzahlen im Dezember 2026' });
+
+  it('shows 4 cards in the period "Dieses Jahr" of the demo book', () => {
+    renderWithEui(<KennzahlenView data={demo()} plan={null} balances={demoBalances()} />);
+    const text = row().textContent ?? '';
+    for (const title of ['Ausgaben im Dezember', 'Unterschied zum Budget', 'Ausgaben pro Monat', 'Nettovermögen']) {
+      expect(text).toContain(title);
+    }
+    expect(text).toContain('Gebucht bis 7. Dezember 2026');
+    expect(text).toMatch(/[↑↓→] [+−±]\d+\s% zum 1\.–7\. November/);
+    expect(text).toContain('Durchschnitt September–November 2026');
+    expect(text).toContain('Vermögen minus Schulden');
+    expect(screen.getAllByRole('heading', { level: 2 }).map((heading) => heading.textContent)).toContain('Kennzahlen im Dezember 2026');
+  });
+
+  it('does not show the row for the period "Dezember 2026" alone or a period without the running month', () => {
+    for (const subPath of ['?von=2026-12&bis=2026-12', '?von=2026-01&bis=2026-06']) {
+      const { unmount } = renderWithEui(<KennzahlenView data={demo()} subPath={subPath} plan={null} balances={demoBalances()} />);
+      expect(screen.queryByRole('region', { name: 'Kennzahlen im Dezember 2026' })).toBeNull();
+      unmount();
+    }
+  });
+
+  it('shows "Kein Budget" without an active plan and opens "Plan › Neuer Plan" (Q16)', async () => {
+    const onNavigate = vi.fn();
+    renderWithEui(<KennzahlenView data={demo()} plan={null} balances={demoBalances()} onNavigate={onNavigate} />);
+    expect(row().textContent).toContain('Kein Budget');
+    expect(row().textContent).toContain('Kein Plan aktiv');
+    await userEvent.click(within(row()).getByRole('button', { name: 'Unterschied zum Budget' }));
+    expect(onNavigate).toHaveBeenCalledWith('#plan/neu');
+  });
+
+  it('makes the cards with a target buttons and opens their page (Q17, PG-12)', async () => {
+    const onNavigate = vi.fn();
+    renderWithEui(<KennzahlenView data={demo()} plan={null} balances={demoBalances()} onNavigate={onNavigate} />);
+    const names = within(row())
+      .getAllByRole('button')
+      .map((button) => button.textContent);
+    expect(names).toEqual(['Ausgaben im Dezember', 'Unterschied zum Budget', 'Nettovermögen']);
+    await userEvent.click(within(row()).getByRole('button', { name: 'Ausgaben im Dezember' }));
+    expect(onNavigate).toHaveBeenLastCalledWith('#budget/uebersicht?von=2026-12&bis=2026-12');
+    await userEvent.click(within(row()).getByRole('button', { name: 'Nettovermögen' }));
+    expect(onNavigate).toHaveBeenLastCalledWith('#konten/kontenplan');
+  });
+
+  it('shows the net worth of the balances of the accounts (Q5)', () => {
+    renderWithEui(<KennzahlenView data={demo()} plan={null} balances={demoBalances()} />);
+    // Demo: 2.340,18 € + 6.200,00 € on the asset accounts minus the debts gives −1.460 €.
+    expect(row().textContent).toContain(`${MINUS}1.460`);
+  });
+
+  it('shows "k. A." for the values whose data cannot load (C-30)', () => {
+    renderWithEui(<KennzahlenView data={demo()} />);
+    expect(row().textContent).toContain('k. A.');
   });
 });
 
@@ -186,6 +247,31 @@ describe('KennzahlenPage: states of the data (ST-4, E-15)', () => {
     expect(screen.getByRole('progressbar', { name: 'Kennzahlen werden geladen' })).toBeInTheDocument();
     expect(await screen.findByRole('heading', { name: CHART })).toBeInTheDocument();
     expect(screen.queryByRole('progressbar')).toBeNull();
+  });
+
+  it('shows a skeleton in the place of the row of the running month while it loads (ST-4)', () => {
+    renderWithEui(<KennzahlenView data={demo()} monthLoading />);
+    expect(screen.getByRole('progressbar', { name: 'Kennzahlen werden geladen' })).toBeInTheDocument();
+    expect(screen.queryByRole('region', { name: 'Kennzahlen im Dezember 2026' })).toBeNull();
+    expect(screen.getByRole('region', { name: 'Kennzahlen Jänner–Dezember 2026' })).toBeInTheDocument();
+  });
+
+  it('loads the active plan and the balances for the row of the running month (ticket #280)', async () => {
+    const source = new FakeSource();
+    renderPage(source);
+    const row = await screen.findByRole('region', { name: 'Kennzahlen im Dezember 2026' });
+    expect(row.textContent).toContain('Kein Budget');
+    expect(row.textContent).not.toContain('k. A.');
+    expect(source.calls.accountBalances).toBe(1);
+  });
+
+  it('shows "k. A." for the net worth when the balances cannot load (C-30)', async () => {
+    const source = new FakeSource();
+    source.balancesAnswer = 'tool';
+    renderPage(source);
+    const row = await screen.findByRole('region', { name: 'Kennzahlen im Dezember 2026' });
+    expect(row.textContent).toContain('k. A.');
+    expect(screen.getByRole('heading', { name: CHART })).toBeInTheDocument();
   });
 
   it('shows "Noch kein Buch" under the page header when the directory has no book', async () => {

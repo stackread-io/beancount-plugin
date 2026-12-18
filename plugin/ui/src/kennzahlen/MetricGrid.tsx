@@ -12,7 +12,12 @@
 // below), C-29 and V11 (each card 140 px high; 4 columns from the breakpoint "xl", 2 below, 1 below
 // "m"; no raw CSS grid, IM-2), C-21a, C-24 and C-24a (a plain background; the trend is a light gray
 // area), C-26 (the arrow of a negative value is the first character of the extra text; the caller
-// gives it in `extra.icon`), C-27a (no tooltip on a trend),
+// gives it in `extra.icon`), C-26a and HS-9 (only a comparison with a budget has a status: the
+// extra is then a badge in the named badge color of its severity from the one mapping
+// SEVERITY_BADGE_COLOR, with the colors of the base EuiBadge from `getEuiButtonColorValues` as
+// EuiBadge does, and its icon inside; components/display/badge/, ticket #280; known limit: the
+// library draws the icon as text without aria-hidden, so a screen reader reads it), C-27a (no
+// tooltip on a trend),
 // C-30 ("k. A."), PG-12, A-13 and Q12 (a card with a target has the arrow icon and sets the hash on
 // a click; a card without a target has no `onElementClick` and is not a button: each card has its
 // own chart), D-31 and D-33 (the row has the heading as its name and a description for screen
@@ -27,10 +32,14 @@ import {
   EuiScreenReaderOnly,
   EuiSpacer,
   EuiTitle,
+  getEuiButtonColorValues,
   useEuiTheme,
   useIsWithinBreakpoints,
+  type UseEuiTheme,
 } from '@elastic/eui';
 import { formatMetricAmount, NOT_AVAILABLE } from '../format';
+import { SEVERITY_BADGE_COLOR } from '../list/columns';
+import type { Severity } from '../list/types';
 
 /** The height of a card in pixels (C-29). */
 export const METRIC_CARD_HEIGHT = 140;
@@ -40,6 +49,18 @@ const METRIC_THEME: PartialTheme = { metric: { nonFiniteText: NOT_AVAILABLE } };
 
 /** The panel of a card cuts the chart at its round corners, as on the metric-chart page (IM-2 a). */
 const PANEL_STYLE = { overflow: 'hidden' } as const;
+
+/** The severity of a status badge of a card (HS-9). */
+export type MetricStatus = Exclude<Severity, 'unknown'>;
+
+/**
+ * The colors of the status badge of a card: the colors of the base `EuiBadge` in the named badge
+ * color of the severity (HS-9, one mapping: `SEVERITY_BADGE_COLOR`).
+ */
+export function metricBadgeColors(theme: UseEuiTheme, status: MetricStatus): { badgeColor: string; badgeTextColor: string } {
+  const values = getEuiButtonColorValues(theme, SEVERITY_BADGE_COLOR[status] as Exclude<(typeof SEVERITY_BADGE_COLOR)[Severity], 'default'>);
+  return { badgeColor: values.backgroundColor, badgeTextColor: values.color };
+}
 
 /** One card of a row. */
 export interface MetricCard {
@@ -55,7 +76,17 @@ export interface MetricCard {
   /** The format function of `plugin/ui/src/format.ts`. Default: `formatMetricAmount`. */
   format?: (value: number) => string;
   /** A second fact above the value, for example "Sparquote 23 %". `icon` is the arrow (C-26). */
-  extra?: { value: string; label?: string; icon?: string };
+  extra?: {
+    value: string;
+    label?: string;
+    icon?: string;
+    /**
+     * Only a comparison with a budget or a target (C-26a, HS-9): the extra is a status badge in the
+     * badge color of the severity (`SEVERITY_BADGE_COLOR`), with `icon` in it. HS-0 (`unknown`) has
+     * no named badge color and is not allowed here.
+     */
+    status?: MetricStatus;
+  };
   /** The values of the complete months for the trend in the background (C-24, C-27). */
   trend?: number[];
   /** The text of the trend for screen readers: it names the months (D-33). */
@@ -84,7 +115,8 @@ function TargetIcon({ color }: { color: string }) {
 }
 
 export function MetricGrid({ heading, description, cards, onNavigate = setLocationHash }: MetricGridProps) {
-  const { colorMode, euiTheme } = useEuiTheme();
+  const theme = useEuiTheme();
+  const { colorMode, euiTheme } = theme;
   const headingId = useId();
   const descriptionId = useId();
   const columns = useIsWithinBreakpoints(['xl']) ? 4 : 2;
@@ -98,7 +130,17 @@ export function MetricGrid({ heading, description, cards, onNavigate = setLocati
       subtitle: card.subtitle,
       // C-26: the arrow comes before the text of the extra. The library draws `extra.icon` only in a
       // badge (secondary_metric.js); a neutral extra has no badge, so the arrow is part of its text.
-      extra: card.extra
+      extra: card.extra?.status
+        ? {
+            // HS-9, CR-4: the colors of the base `EuiBadge` of the level, the icon before the text.
+            value: card.extra.value,
+            label: card.extra.label,
+            labelPosition: 'before' as const,
+            ...metricBadgeColors(theme, card.extra.status),
+            icon: card.extra.icon,
+            iconPosition: 'before' as const,
+          }
+        : card.extra
         ? {
             value: card.extra.icon ? `${card.extra.icon} ${card.extra.value}` : card.extra.value,
             label: card.extra.label,

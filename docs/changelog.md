@@ -59,6 +59,10 @@ The changes of the plugin that you can see, for each release. The newest release
   "Ausgaben", "Überschuss" and "Ausgaben pro Monat". Select the title of a card with an arrow to
   open the "Jahresbericht". Select the period next to the title; the default is the running year.
   See [See the key figures of your book](guides/see-the-key-figures-of-your-book.md).
+- The cards of the running month on the page "Kennzahlen": "Ausgaben im <Monat>" with the change to
+  the same days of the last month, "Unterschied zum Budget" of your active plan, "Ausgaben pro
+  Monat" of the last 3 complete months and "Nettovermögen". See
+  [The cards of the running month](guides/see-the-key-figures-of-your-book.md#the-cards-of-the-running-month).
 - A note on the page "Übersicht" for a period without a budget: it tells you when your plan
   starts, or that no plan is active. See
   [The page in the browser](learn.md#the-page-in-the-browser).
