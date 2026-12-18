@@ -333,3 +333,37 @@ export function largestPaymentBefore(payments: UpcomingPayment[], date: string):
   if (outflows.length === 0) return null;
   return outflows.reduce((largest, payment) => (payment.amount < largest.amount ? payment : largest));
 }
+
+/**
+ * The sum of the payments that take money from the account up to `date`, of the payments that are
+ * not paid, as a positive amount. The same payments as `largestPaymentBefore()`.
+ */
+export function plannedOutflowsUntil(payments: UpcomingPayment[], date: string): number {
+  return cents(
+    payments
+      .filter((payment) => payment.status !== 'paid' && payment.amount < 0 && payment.date <= date)
+      .reduce((total, payment) => total - payment.amount, 0),
+  );
+}
+
+/**
+ * The expected variable expenses from `from` to `to`, both included, as a positive amount.
+ * `variable` is the result of `variableBudget()`, and `from` is the first expected day (the day
+ * after `book.today`). The forecast spreads "Im Forecast" of a month over its days from `from`
+ * on, as the daily balance does.
+ */
+export function variableExpensesUntil(variable: VariableMonth[], from: string, to: string): number {
+  let total = 0;
+  for (const item of variable) {
+    const year = yearOf(item.month);
+    const month = monthOf(item.month);
+    const first = isoDay(year, month, 1);
+    const start = first > from ? first : from;
+    const last = isoDay(year, month, daysIn(year, month));
+    if (start > last || start > to) continue;
+    const spread = daysBetween(start, last).length;
+    const counted = daysBetween(start, to < last ? to : last).length;
+    total += (item.inForecast * counted) / spread;
+  }
+  return cents(total);
+}

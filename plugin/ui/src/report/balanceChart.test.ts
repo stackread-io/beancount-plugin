@@ -1,8 +1,16 @@
 import { describe, expect, it } from 'vitest';
 import { demoHousehold } from '../demo/haushalt';
 import { NBSP } from '../format';
-import { balanceChartConfig, balanceDomainOf, balanceWarning, overdraftBandLabel } from './balanceChart';
-import { dailyBalance, upcomingPayments, type Horizon } from './forecast';
+import { balanceChartConfig, balanceDomainOf, balanceWarning, overdraftBandLabel, VARIABLE_CAUSE } from './balanceChart';
+import {
+  dailyBalance,
+  firstLowBelowZero,
+  plannedOutflowsUntil,
+  upcomingPayments,
+  variableBudget,
+  variableExpensesUntil,
+  type Horizon,
+} from './forecast';
 import type { Book } from './types';
 
 /** The demo household without the single payment of 2027: the balance stays above zero. */
@@ -12,7 +20,9 @@ function calmBook(): Book {
 }
 
 const configOf = (book: Book, months: Horizon) => balanceChartConfig(book, months, dailyBalance(book, months));
-const warningOf = (book: Book, months: Horizon) => balanceWarning(dailyBalance(book, months), upcomingPayments(book, months));
+const warningOf = (book: Book, months: Horizon) =>
+  balanceWarning(dailyBalance(book, months), upcomingPayments(book, months), variableBudget(book, months));
+const RECOMMENDATION = 'Verschiebe eine Zahlung oder bring Geld auf das Girokonto.';
 
 describe('balanceChartConfig', () => {
   it('names measure, unit, period and split in the title; the period follows the horizon (D-7, F-10)', () => {
@@ -128,7 +138,33 @@ describe('balanceWarning (E-20a)', () => {
     const warning = warningOf(onlyVariable, 3)!;
     expect(warning.title).toMatch(/^Kontostand sinkt im März 2027 auf −/);
     expect(warning.body).toBe(
-      'Davor ist keine Zahlung geplant: Die variablen Ausgaben laut Budget senken den Kontostand. Verschiebe eine Zahlung oder bring Geld auf das Girokonto.',
+      'Bis dahin senken die variablen Ausgaben laut Budget den Kontostand mehr als die geplanten Zahlungen. Verschiebe eine Zahlung oder bring Geld auf das Girokonto.',
     );
+  });
+
+  it('names the variable expenses and no payment when they are the larger sum (spec #119, Q2)', () => {
+    const book = demoHousehold();
+    // Only the telephone is planned: 62 € a month against more than 1.000 € of variable expenses.
+    const schedules = book.schedules.filter((schedule) => schedule.account === 'Expenses:Wohnen:Telefon');
+    const mostlyVariable: Book = { ...book, openingBalance: book.openingBalance - 15500, schedules };
+    const days = dailyBalance(mostlyVariable, 3);
+    const payments = upcomingPayments(mostlyVariable, 3);
+    const variable = variableBudget(mostlyVariable, 3);
+    const low = firstLowBelowZero(days)!;
+    const from = days.find((day) => day.expected)!.date;
+    expect(plannedOutflowsUntil(payments, low.date)).toBeGreaterThan(0);
+    expect(variableExpensesUntil(variable, from, low.date)).toBeGreaterThan(plannedOutflowsUntil(payments, low.date));
+    expect(balanceWarning(days, payments, variable)!.body).toBe(`${VARIABLE_CAUSE} ${RECOMMENDATION}`);
+  });
+
+  it('names the largest payment when the planned payments are the larger sum (spec #119, Q2)', () => {
+    const book = demoHousehold();
+    const days = dailyBalance(book, 6);
+    const payments = upcomingPayments(book, 6);
+    const variable = variableBudget(book, 6);
+    const low = firstLowBelowZero(days)!;
+    const from = days.find((day) => day.expected)!.date;
+    expect(plannedOutflowsUntil(payments, low.date)).toBeGreaterThan(variableExpensesUntil(variable, from, low.date));
+    expect(balanceWarning(days, payments, variable)!.body).toMatch(/^Die größte Zahlung davor ist „Küche“/);
   });
 });
