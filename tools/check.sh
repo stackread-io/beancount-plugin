@@ -86,11 +86,12 @@ parallel=0
 if [ -z "$part" ] && [ "$serial" -eq 0 ]; then parallel=1; fi
 
 # Processes of pytest. In the parallel mode, pytest and Vitest share the CPUs. On 4 CPU, -n auto
-# was faster than -n 2 in the parallel mode (252 s against 258 s, PR of ticket #332).
+# and -n 2 took the same time in the parallel mode (165 s and 158 s against 160 s and 159 s, PR of
+# ticket #332). Vitest holds the time. -n auto also uses more CPUs where a computer has them.
 workers=auto
 
-# Each part writes the result of each step to its own file: status, seconds, name.
-results=main
+# Each part writes the result of each step to its own file: status, seconds, name. At its end, a
+# part writes the file done-<part>. A part without it ended early, and the summary names it.
 step() { printf '\n== %s\n' "$1"; }
 run() {  # run <name> <command...>
   local name="$1"; shift
@@ -119,6 +120,7 @@ part_python() {
   run "pytest" run_pytest
   step "python 2/2 Docs site"
   run "docs site" docs_site
+  : > "$tmp/done-python"
 }
 
 components=plugin/ui
@@ -129,14 +131,19 @@ test_components() {
 }
 part_ui() {
   results=ui
+  local missing="$components/package.json is not on this branch"
   step "ui 1/3 Build of plugin/ui"
   if [ -f "$components/package.json" ]; then
     run "plugin/ui build" build_components
-    step "ui 2/3 Tests of plugin/ui"
+  else
+    skip "plugin/ui build" "$missing"
+  fi
+  step "ui 2/3 Tests of plugin/ui"
+  if [ -f "$components/package.json" ]; then
     run "plugin/ui tests" test_components
     node tools/vitest_slowest.mjs "$tmp/vitest.json" 10
   else
-    skip "plugin/ui" "$components/package.json is not on this branch"
+    skip "plugin/ui tests" "$missing"
   fi
   step "ui 3/3 Shipped page"
   if [ "$page" -eq 1 ]; then
@@ -144,6 +151,7 @@ part_ui() {
   else
     skip "shipped page" "no --page"
   fi
+  : > "$tmp/done-ui"
 }
 
 if [ "$parallel" -eq 1 ]; then
@@ -153,9 +161,10 @@ if [ "$parallel" -eq 1 ]; then
   pid_python=$!
   part_ui > "$tmp/ui.log" 2>&1 &
   pid_ui=$!
-  trap 'kill "$pid_python" "$pid_ui" 2>/dev/null; exit 130' INT TERM
-  wait "$pid_python"
-  wait "$pid_ui"
+  # Ctrl-C stops the whole process group: the parts, pytest and its workers, npm and Vitest.
+  trap 'trap - INT; trap "" TERM; kill 0 2>/dev/null; exit 130' INT TERM
+  wait "$pid_python" || true
+  wait "$pid_ui" || true
   trap - INT TERM
   printf '\n######## Log of the part python\n'
   cat "$tmp/python.log"
@@ -189,6 +198,14 @@ for name in python ui look; do
     printf '%6s  %-4s  %s\n' "$seconds" "$status" "$step_name"
     if [ "$status" = "FAIL" ]; then failed+=("$step_name"); fi
   done < "$tmp/results-$name"
+done
+for name in python ui; do
+  if [ "$part" = "$name" ] || [ -z "$part" ]; then
+    if [ ! -f "$tmp/done-$name" ]; then
+      printf '%6s  %-4s  %s\n' "-" "FAIL" "part $name ended early"
+      failed+=("part $name")
+    fi
+  fi
 done
 echo "Total: $SECONDS s"
 
