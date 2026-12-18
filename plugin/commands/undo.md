@@ -16,9 +16,11 @@ lost, it's just a new commit that backs out the old one.
 ## The sort of the bank files
 
 `/beancount:onboarding` can sort the files of the folder of the book into sub-folders. The sort
-writes the record `sortierung.json` into the book; its commit message starts with "Sort" and names
-`sortierung.json`. If the history has such a commit and no later "Undo the sort" commit, offer the
-undo of the sort as the first change, in the same list as the other changes. If the user writes
+writes the record `sortierung.json` into the folder of the book; the undo of the last sort removes
+the file. The book has a sort to undo while `sortierung.json` is in the folder of the book. If you
+cannot read the folder, count in the history: the book has a sort to undo when it has more commits
+that start with "Sort" and name `sortierung.json` than commits that start with "Undo the sort".
+Then offer the undo of the sort as the first change, in the same list as the other changes. If the user writes
 „Mach das Sortieren rückgängig", undo the sort without the list.
 
 - Never call `revert` for a commit of a sort: `revert` takes away the record but leaves the files

@@ -135,37 +135,35 @@ Do the steps in this order.
 
      Option 1: go to step 5. Option 2: do steps 9, 11 and 13 with this folder. Option 3: do
      step 3 for route b, then step 4.
+   - If the field stopped_at_limit is true, do not go on. Say, then wait for a folder (step 5):
+
+     ```text
+     Im Ordner liegen mehr als 500 Dateien. Ich lese höchstens 500, nach dem Namen sortiert. Lege deine Bankdateien in einen eigenen Ordner und gib diesen Ordner an.
+     ```
+
    - Else tell the end user what the folder holds. Count the files of each kind from `counts`.
      Group the statements by `iban`; a statement without `iban` belongs to its group in
      `groups`. Give each account or group with its number of files and its period. Leave out a
-     line with the number 0. Name each `other` file.
+     line with the number 0, and use the singular for 1 („1 Bild"). Name each `other` file. If
+     the `reason` of an `other` file names an Office file or a file that cannot be read, give it
+     in the line of the files that Claude cannot read, not in the line of the other files (CR-5).
 
      ```text
      Im Ordner liegen <Anzahl> Dateien:
      - <Anzahl> Umsatzlisten: <Anzahl> vom Konto <IBAN kurz> (<Zeitraum>), <Anzahl> ohne Kontonummer (<Zeitraum>)
      - <Anzahl> PDF-Dateien und <Anzahl> Bilder
      - <Anzahl> andere Dateien: „<Datei>“, „<Datei>“
+     - <Anzahl> Dateien kann ich nicht lesen: „<Datei>“. Lade sie bei deiner Bank als CSV-Datei herunter.
      ```
 
-     Then go to step 7 in the same answer.
-   - If the field stopped_at_limit is true, add:
+     If the field book_in_folder is true, add this sentence (Q17):
 
      ```text
-     Im Ordner liegen mehr als 500 Dateien. Ich lese höchstens 500, nach dem Namen sortiert. Lege deine Bankdateien in einen eigenen Ordner und gib diesen Ordner an.
+     <Dein Buch> liegt schon in diesem Ordner, ich übernehme die Umsatzlisten dorthin.
      ```
 
-   - If the `reason` of an `other` file names an Office file or a file that cannot be read, add
-     (CR-5):
-
-     ```text
-     <Anzahl> Dateien kann ich nicht lesen: „<Datei>“, „<Datei>“. Sie bleiben, wo sie sind. Lade sie bei deiner Bank als CSV-Datei herunter und lies sie mit `/beancount:ingest` ein.
-     ```
-
-   - If the field book_in_folder is true, add (Q17):
-
-     ```text
-     <Dein Buch> liegt schon im Ordner „<Ordner>“. Ich übernehme die Umsatzlisten in <dein Buch>.
-     ```
+     Then go to step 7 in the same answer. The answer keeps at most 5 sentences outside the
+     lists and one question (BU-12, CH-4).
 
 7. **Route a: name the accounts.** Propose a short German name for each IBAN and for each group
    without an IBAN (Q12, Q24). Take the name from the file names or the kind of the file, for
@@ -180,6 +178,12 @@ Do the steps in this order.
    - If the scan found no statement, skip this step and go to step 8.
    - Keep the names as `account_names`: the IBAN of each account, or the `id` of the group
      (`grp_…`), mapped to the name.
+   - Give each name its account in the book, for step 11 and step 12. Call `list_accounts` if
+     the book exists. Use an open account or an account of the starter chart that fits, for
+     example `Assets:Bank:Giro` (`private`) or `Assets:Bank:Geschaeftskonto`
+     (`small-business`) for „Girokonto", and `Liabilities:Kreditkarte` for „Kreditkarte". Else
+     use a new account `Assets:Bank:<name>` (`Liabilities:` for a card or a loan), with the name
+     without spaces and „ä", „ö", „ü", „ß" as „ae", „oe", „ue", „ss".
 
 8. **Route a: propose the sort.** Call `propose_sort(path=<full folder>,
    account_names=<names>)`. It writes nothing.
@@ -200,6 +204,8 @@ Do the steps in this order.
 
      Option 1: go to step 9, and from there to step 11. Option 2: say „Gib mir Bescheid, wenn
      die Datei einen neuen Namen hat." Then call `propose_sort` again.
+   - For each other problem (two files with one target, a file where a folder must be), tell
+     its `message` in plain words with the next step (CR-5), and ask the same question.
    - Else show each folder of the targets with its files, the files that stay, and the
      consequence. Then ask (D5, FL-10):
 
@@ -251,12 +257,8 @@ Do the steps in this order.
     the accounts under `Income` and `Expenses` (`<Kategorien>`). Name the first accounts of each
     group with their German name, not with the Beancount path (F-12).
 
-    Give each account of step 7 its account in the book. Use the account of the chart that fits,
-    for example `Assets:Bank:Giro` (`private`) or `Assets:Bank:Geschaeftskonto`
-    (`small-business`) for „Girokonto", and `Liabilities:Kreditkarte` for „Kreditkarte". Else add
-    a new account `Assets:Bank:<name>` (`Liabilities:` for a card or a loan), with the name
-    without spaces and „ä", „ö", „ü", „ß" as „ae", „oe", „ue", „ss". Name the account in the list
-    with its short name. Ask:
+    Add each new account of step 7 to the list. Name each account of step 7 in the list with its
+    short name. Ask:
 
     ```text
     Für <Name der Zielgruppe> schlage ich diesen Kontenplan vor:
@@ -303,25 +305,34 @@ Do the steps in this order.
       without a category (Q16). Then give the preview of the next account in the same answer:
 
       ```text
-      <Anzahl> Buchungen vom <Kontoname> übernommen.
+      <Anzahl> Buchungen für „<Kontoname>“ übernommen.
       ```
 
     - If a proposal has no new transaction, do not call `commit_proposal` for it.
     - If a tool refuses, tell the cause and the next step from its message in plain words
       (CR-5), and go on with the next account. Never write the rows yourself.
+    - After the answer of the last account, go to step 13 in the same answer.
 
-13. **Tell the state and offer the app.** For route a, call `book_status`. Answer with the number
-    of transactions that step 12 took over (the field written of each result of
-    `commit_proposal`) and their period, and the next steps (Q3, Q16). Count the transactions
-    without a category from the field still_unclassified: a rule of an existing book can give a
-    category. Leave out the sentences of the categories if this number is 0. Leave out the
-    sentence of `/beancount:ingest` if the scan found no PDF file and no image.
+13. **Tell the state and offer the app.** Route b comes here with the question only. For route a,
+    call `book_status` and put the sentences of the state before the question, in the same
+    answer:
+    - Route a with an import: give the number of transactions that step 12 took over (the field
+      written of each result of `commit_proposal`) and their period, and the next steps (Q3,
+      Q16). Count the transactions without a category from the field still_unclassified: a rule
+      of an existing book can give a category. Leave out the sentences of the categories if this
+      number is 0. `<Dokumente>` names the PDF files and images of the scan with their numbers
+      and the singular for 1, for example „die 2 PDF-Dateien und das Bild". Leave out the
+      sentence of `/beancount:ingest` if the scan found no PDF file and no image.
 
-    ```text
-    <Dein Buch> hat jetzt <Anzahl> Buchungen von <Zeitraum>. <Anzahl> Buchungen sind noch ohne Kategorie. Kategorien ordnest du in der App oder im Chat zu. Die PDF-Dateien und Bilder übernimmst du später mit `/beancount:ingest`. Möchtest du in der App weitermachen?
-    1. App im Browser öffnen (empfohlen)
-    2. Im Chat bleiben
-    ```
+      ```text
+      <Dein Buch> hat jetzt <Anzahl> Buchungen von <Zeitraum>. <Anzahl> Buchungen sind noch ohne Kategorie. Kategorien ordnest du in der App oder im Chat zu. <Dokumente> übernimmst du später mit `/beancount:ingest`.
+      ```
+
+    - Route a without an import (no statement, or each account left out):
+
+      ```text
+      <Dein Buch> ist im Ordner `<full folder>` angelegt. Umsatzlisten deiner Bank übernimmst du später mit `/beancount:ingest`.
+      ```
 
     Both routes end with this choice (Q8):
 

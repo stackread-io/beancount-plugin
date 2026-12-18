@@ -99,7 +99,7 @@ files of the last sort back. The transactions stay in the book.
 - With the Testbuch: Claude names the folder of the Testbuch and its number of transactions.
 - With your own book: the folder of your files has the file `main.beancount` and a hidden
   `.git` folder. The `.git` folder holds the history. After the sort, the folder has the folders
-  `Umsatzlisten` and `Belege`, and the file `sortierung.json`.
+  of the sort, for example `Umsatzlisten` and `Belege`, and the file `sortierung.json`.
 - After the import: Claude names the number of transactions in the book and their period.
 - After „App im Browser öffnen“: the app "Haushaltsbuch" is open in the browser and shows the
   book.

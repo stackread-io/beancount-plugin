@@ -111,10 +111,11 @@ The plugin is saved to your account. Thus, it is also available in the **Code** 
 
 ## Result
 
-Your bank files are sorted, and your book holds the transactions of your accounts, without a
-category. The book is in the folder of your files. The folder holds the files of your book and
-their history. See [Location of your data](../learn.md#location-of-your-data). To undo the sort,
-write „Mach das Sortieren rückgängig“.
+Your book holds the transactions of your accounts, without a category. The book is in the folder
+of your files. The folder holds the files of your book and their history. See
+[Location of your data](../learn.md#location-of-your-data). If you sorted the files, they are in
+the new folders, for example `Umsatzlisten` and `Belege`. To undo the sort, write „Mach das
+Sortieren rückgängig“.
 
 Next steps:
 
