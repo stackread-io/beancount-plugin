@@ -1,7 +1,7 @@
 // Model of the page "Berichte › Kennzahlen" (spec #135, ADR 0018): the income and the expenses of
 // each month of a period, the TimeChart configuration (PT-12) of the line chart of the page, and the
-// key figures and the metric cards (PT-17) of the row of the period (ticket #279) and of the row of
-// the running month (ticket #280).
+// key figures and the metric cards (PT-17) of the row of the period (ticket #279), of the row of
+// the running month (ticket #280) and of the row "Ausblick" (ticket #281).
 // No EUI component (IM-1): pure functions; KennzahlenPage.tsx shows the page, src/chart/
 // TimeChart.tsx draws the chart, MetricGrid.tsx draws the cards. EUI pages (CR-15): none here.
 // Definitions (spec #135, Q7, Q11, V5): "Einnahmen" is the sum of the income categories, "Ausgaben"
@@ -22,7 +22,7 @@
 // message; it compares with `>`: an equal month is not "höher", review R12), F-10 (the period
 // through format.ts), V-11 and the glossary (the words of the target group "Private").
 import type { TimeChartProps } from '../chart/TimeChart';
-import type { AccountBalances, ActivePlan } from '../data/DataSource';
+import type { AccountBalances, ActivePlan, DebtList, UsualMonth } from '../data/DataSource';
 import {
   formatChangeWithArrow,
   formatCount,
@@ -32,13 +32,18 @@ import {
   formatMonthName,
   formatShare,
   formatSignedMetricAmount,
+  formatWholeAmount,
+  NBSP,
+  NOT_AVAILABLE,
 } from '../format';
 import { forecastRows, forecastSum, planPeriod, type ForecastPlan } from '../budget/forecast';
 import { cents, monthsOf, periodRows, type IsoMonth, type Period } from '../budget/model';
-import { BUDGET_STATUS, NO_PLAN_TITLE, OVERVIEW_HASH, periodText, planLaterTitle } from '../budget/overview';
+import { BUDGET_STATUS, FORECAST_HASH, NO_PLAN_TITLE, OVERVIEW_HASH, periodText, planLaterTitle } from '../budget/overview';
 import { addMonths, periodQuery } from '../budget/period';
-import { NEW_PLAN_HASH } from '../plan/PlanPages';
-import { REPORT_HASH, REPORT_HOME } from '../report/ReportPage';
+import { ACTIVE_PLAN_HASH, NEW_PLAN_HASH } from '../plan/PlanPages';
+import { dailyBalance, DEFAULT_HORIZON, hasForecast, lowestExpected, type BalanceDay } from '../report/forecast';
+import { DEFAULT_FORECAST_VIEW } from '../report/ForecastTab';
+import { forecastHash, REPORT_HASH, REPORT_HOME } from '../report/ReportPage';
 import { valueDomainOf } from '../report/monthChart';
 import type { Book } from '../report/types';
 import type { MetricCard } from './MetricGrid';
@@ -522,4 +527,267 @@ export function monthDescription(cards: MetricCard[]): string {
     })
     .join(', ')
     .concat('.');
+}
+
+// ---------------------------------------------------------------------------------------------
+// The row "Ausblick" (ticket #281, Q20, Q21): "Schuldenfrei in", "Ziel des aktiven Plans",
+// "Erwarteter Überschuss bis Jahresende" and "Tiefster Kontostand".
+// Rules: B-1 (the figures of the target group "Private"), BU-5 (4 cards), C-26 (a negative value
+// has an arrow that points down as second signal), C-30 ("k. A." for a value that the page cannot
+// load or calculate; the subtitle tells why), CR-4 (no status color: an outlook is not a
+// comparison with a budget, Q6), A-13, PG-12 and Q17 (a card opens the page that explains its
+// value; a card without a target is not a button), F-4 (a surplus and a balance with a sign), F-7
+// (a no-break space in "15 Monate"), F-9 (month names through format.ts), V-11 and the glossary
+// ("Forecast", "Plan", "Schulden").
+// "Schuldenfrei in" uses the arithmetic of dev/debt-plan.md, section "Simulation of the debts",
+// with the order "highest_rate", the default of the tool `plan_debt_payoff`. The payment of a
+// month is the term of the glossary: the minimum payments and the usual surplus of a month. It is
+// the capacity of dev/debt-plan.md ("Payment of a month", step 1) with the whole surplus: what the
+// usual month pays to the debts (its categories of the kind "debt", Q7) plus its surplus (income
+// minus each other category; a surplus below 0 lowers it), at least the sum of the minimum
+// payments. C-31a: the subtitle names the months of the usual month; without a complete month,
+// the value is "k. A.".
+
+/** The heading of the row (Q20). */
+export const OUTLOOK_HEADING = 'Ausblick';
+export const DEBT_FREE_TITLE = 'Schuldenfrei in';
+export const PLAN_GOAL_TITLE = 'Ziel des aktiven Plans';
+export const YEAR_SURPLUS_TITLE = 'Erwarteter Überschuss bis Jahresende';
+export const LOWEST_BALANCE_TITLE = 'Tiefster Kontostand';
+export const NO_DEBTS = 'Keine Schulden';
+export const NO_PLAN = 'Kein Plan';
+/** The text after the arrow of a negative balance or surplus (C-26). */
+export const BELOW_ZERO_TEXT = `Unter ${formatWholeAmount(0)}`;
+export const MORE_EXPENSES_TEXT = 'Mehr Ausgaben als Einnahmen';
+
+/** A plan has at most 600 months (dev/debt-plan.md, "Limits"). */
+export const MAX_DEBT_MONTHS = 600;
+
+/** One debt with the numbers of the simulation. */
+interface SimDebt {
+  account: string;
+  balance: number;
+  rate: number;
+  minimum: number;
+}
+
+/** The order "highest_rate": the highest rate first, then the smallest balance, then the account. */
+function byHighestRate(a: SimDebt, b: SimDebt): number {
+  return b.rate - a.rate || a.balance - b.balance || a.account.localeCompare(b.account);
+}
+
+/**
+ * The number of months until each debt is 0 when the household pays `payment` each month
+ * (dev/debt-plan.md, "Simulation of the debts"): the interest of a month, then each minimum
+ * payment, then the rest to the first debt of the order. 0 without a debt. `null` when
+ * `MAX_DEBT_MONTHS` months do not pay the debts.
+ */
+export function monthsToDebtFree(debts: SimDebt[], payment: number): number | null {
+  const order = [...debts].sort(byHighestRate);
+  const balances = order.map((debt) => cents(debt.balance));
+  for (let month = 0; month < MAX_DEBT_MONTHS; month++) {
+    if (balances.every((balance) => balance <= 0)) return month;
+    let left = cents(payment);
+    order.forEach((debt, i) => {
+      if (balances[i] <= 0) return;
+      balances[i] = cents(balances[i] + Math.round(((balances[i] * debt.rate) / 1200) * 100) / 100);
+      const amount = Math.min(balances[i], debt.minimum, left);
+      balances[i] = cents(balances[i] - amount);
+      left = cents(left - amount);
+    });
+    order.forEach((_, i) => {
+      const extra = Math.min(balances[i], left);
+      if (extra <= 0) return;
+      balances[i] = cents(balances[i] - extra);
+      left = cents(left - extra);
+    });
+  }
+  return balances.every((balance) => balance <= 0) ? MAX_DEBT_MONTHS : null;
+}
+
+/** "1 Monat", "15 Monate" (F-7). */
+export function formatMonths(value: number): string {
+  if (!Number.isFinite(value)) return NOT_AVAILABLE;
+  return `${formatCount(value)}${NBSP}${Math.round(value) === 1 ? 'Monat' : 'Monate'}`;
+}
+
+/** The result of "Schuldenfrei in". */
+export interface DebtFree {
+  /** The months until each debt is 0, NaN when the page cannot calculate them (C-30). */
+  months: number;
+  /** The payment of a month to the debts. */
+  payment: number;
+  /** The complete months of the usual month (C-31a). */
+  monthsOfAverage?: string[];
+  /** Why the value is NaN, for the subtitle (C-30). */
+  reason?: string;
+}
+
+export const DEBT_VALUES_MISSING = 'Zinssatz oder Mindestrate fehlt';
+export const NO_DEBT_PAYMENT = 'Keine Zahlung an die Schulden';
+export const DEBT_TOO_LONG = 'Mehr als 50 Jahre';
+
+/**
+ * "Schuldenfrei in" (Q20, glossary): the balances, the rates and the minimum payments of the
+ * debts, and the payment to the debts plus the surplus of the usual month (Q7). `null` without a
+ * debt ("Keine Schulden"). NaN without a complete month (C-31a).
+ */
+export function debtFree(debts: DebtList, usual: UsualMonth): DebtFree | null {
+  if (debts.debts.length === 0) return null;
+  if (usual.months.length === 0) return { months: Number.NaN, payment: Number.NaN, reason: NO_COMPLETE_MONTH };
+  if (debts.debts.some((debt) => debt.interest_rate === null || debt.minimum_payment === null)) {
+    return { months: Number.NaN, payment: Number.NaN, reason: DEBT_VALUES_MISSING };
+  }
+  const sim = debts.debts.map((debt) => ({
+    account: debt.account,
+    balance: Number(debt.balance),
+    rate: Number(debt.interest_rate),
+    minimum: Number(debt.minimum_payment),
+  }));
+  const minimums = cents(sim.reduce((total, debt) => total + debt.minimum, 0));
+  const usualPayment = cents(
+    usual.categories.filter((category) => category.kind === 'debt').reduce((total, category) => total + Number(category.amount), 0),
+  );
+  const surplus = cents(Number(usual.income) - Number(usual.expenses));
+  const payment = Math.max(minimums, cents(usualPayment + surplus));
+  if (payment <= 0) return { months: Number.NaN, payment, reason: NO_DEBT_PAYMENT };
+  const months = monthsToDebtFree(sim, payment);
+  return months === null ? { months: Number.NaN, payment, reason: DEBT_TOO_LONG } : { months, payment, monthsOfAverage: usual.months };
+}
+
+/** The progress of the active plan to its goal (Q21), in percent from 0 to 100. */
+export interface PlanProgress {
+  percent: number;
+  /** What the percent counts, for the subtitle (C-22). */
+  subtitle: string;
+}
+
+/**
+ * The progress of the active plan. A debt plan with its debts: the share of the debts at the start
+ * of the plan that the household paid since then. Each other plan: the share of the months of the
+ * plan before the running month.
+ *
+ * @param debts The debts of today. `undefined`: the page cannot load them; then the months count.
+ */
+export function planProgress(plan: ActivePlan, running: IsoMonth, debts: DebtList | undefined): PlanProgress {
+  const goal = `Ziel im ${formatMonth(plan.goal_month)}`;
+  const start = plan.debts ? plan.debts.reduce((total, debt) => total + Number(debt.balance), 0) : 0;
+  if (plan.goal_kind === 'schulden' && start > 0 && debts) {
+    const owed = debts.debts.reduce((total, debt) => total + Number(debt.balance), 0);
+    const percent = Math.min(100, Math.max(0, ((start - owed) / start) * 100));
+    return { percent, subtitle: `Schulden getilgt, ${goal}` };
+  }
+  const all = monthsOf({ from: plan.first_month, to: plan.goal_month }).length;
+  const done = running < plan.first_month ? 0 : monthsOf({ from: plan.first_month, to: addMonths(running, -1) }).length;
+  const percent = all > 0 ? Math.min(100, (done / all) * 100) : 0;
+  return { percent, subtitle: `Zeit vergangen, ${goal}` };
+}
+
+/**
+ * The expected surplus of the running year (Q20): the income minus the expenses of each month of
+ * the year, as the forecast of "Budget › Forecast" counts them (V22 of ADR 0014): booked before
+ * the running month, the budget or the higher booked amount in it, the plan after it. Whole euros.
+ */
+export function yearSurplus(books: Book[], plan: ForecastPlan, running: IsoMonth): number {
+  const year = { from: `${running.slice(0, 4)}-01`, to: `${running.slice(0, 4)}-12` };
+  const rows = forecastRows(books, plan, year, running);
+  const income = forecastSum(rows.filter((row) => row.kind === 'income'));
+  const expenses = forecastSum(rows.filter((row) => row.kind === 'expense'));
+  return income - expenses + 0;
+}
+
+/** The lowest expected balance of the current account (Q20), or `null` without a forecast. */
+export function lowestBalance(books: Book[]): BalanceDay | null {
+  const newest = [...books].sort((a, b) => b.year - a.year)[0];
+  if (!newest || !hasForecast(newest)) return null;
+  return lowestExpected(dailyBalance(newest, DEFAULT_HORIZON));
+}
+
+/** The target of "Tiefster Kontostand": the tab "Forecast" of the page "Jahresbericht" with the chart of the balance. */
+export const LOWEST_BALANCE_TARGET = forecastHash({ view: DEFAULT_FORECAST_VIEW, months: DEFAULT_HORIZON });
+
+/** The data of the row "Ausblick". `undefined`: the page cannot load it (C-30). */
+export interface OutlookRowData {
+  books: Book[];
+  /** The last booked day. Its month is the running month. */
+  bookedUntil: string;
+  /** The active plan, `null` without a plan. */
+  plan: ActivePlan | null | undefined;
+  /** The debts of today. */
+  debts: DebtList | undefined;
+  /** The usual month of the book (Q7). */
+  usual: UsualMonth | undefined;
+}
+
+/** The card "Schuldenfrei in" (Q20). */
+function debtFreeCard(debts: DebtList | undefined, usual: UsualMonth | undefined, plan: ActivePlan | null | undefined): MetricCard {
+  const target = plan ? { href: ACTIVE_PLAN_HASH } : {};
+  if (debts && debts.debts.length === 0) return { title: DEBT_FREE_TITLE, value: NO_DEBTS };
+  // C-30: the debts or the usual month cannot load.
+  if (!debts || !usual) return { title: DEBT_FREE_TITLE, value: Number.NaN, format: formatMonths, ...target };
+  const result = debtFree(debts, usual)!;
+  return {
+    title: DEBT_FREE_TITLE,
+    // C-22, C-31a: the payment and the complete months of the usual month.
+    subtitle: result.reason ?? `${formatMetricAmount(result.payment)} pro Monat, ${averageSubtitle(result.monthsOfAverage ?? [])}`,
+    value: result.months,
+    format: formatMonths,
+    ...target,
+  };
+}
+
+/** The card "Ziel des aktiven Plans" (Q21). */
+function planGoalCard(plan: ActivePlan | null | undefined, running: IsoMonth, debts: DebtList | undefined): MetricCard {
+  if (plan === undefined) return { title: PLAN_GOAL_TITLE, value: Number.NaN, format: formatShare };
+  // ST-2, Q16: without a plan, the card leads to a new plan.
+  if (plan === null) return { title: PLAN_GOAL_TITLE, subtitle: NO_PLAN_TITLE, value: NO_PLAN, href: NEW_PLAN_TARGET };
+  const progress = planProgress(plan, running, debts);
+  return {
+    title: PLAN_GOAL_TITLE,
+    subtitle: progress.subtitle,
+    value: progress.percent,
+    format: formatShare,
+    progress: { max: 100 },
+    href: ACTIVE_PLAN_HASH,
+  };
+}
+
+/** The card "Erwarteter Überschuss bis Jahresende" (Q20). */
+function yearSurplusCard(books: Book[], plan: ActivePlan | null | undefined, running: IsoMonth): MetricCard {
+  const year = running.slice(0, 4);
+  // The forecast needs the active plan (Q1a of spec #132): without it, the value is unknown (C-30).
+  if (!plan) {
+    return { title: YEAR_SURPLUS_TITLE, subtitle: plan === null ? NO_PLAN_TITLE : undefined, value: Number.NaN, format: formatSignedMetricAmount };
+  }
+  const value = yearSurplus(books, plan, running);
+  return {
+    title: YEAR_SURPLUS_TITLE,
+    subtitle: `Gebucht und Forecast, ${periodText({ from: `${year}-01`, to: `${year}-12` })}`,
+    value,
+    format: formatSignedMetricAmount,
+    // C-26: a negative surplus has an arrow that points down as second signal.
+    ...(Math.round(value) < 0 ? { extra: { value: MORE_EXPENSES_TEXT, icon: '↓' } } : {}),
+    href: `${FORECAST_HASH}${periodQuery({ from: `${year}-01`, to: `${year}-12` })}`,
+  };
+}
+
+/** The card "Tiefster Kontostand" (Q20). */
+function lowestBalanceCard(books: Book[]): MetricCard {
+  const low = lowestBalance(books);
+  if (!low) return { title: LOWEST_BALANCE_TITLE, value: Number.NaN, format: formatSignedMetricAmount };
+  return {
+    title: LOWEST_BALANCE_TITLE,
+    subtitle: `Erwartet im ${formatMonth(low.date)}, nächste ${formatCount(DEFAULT_HORIZON)}${NBSP}Monate`,
+    value: low.value,
+    format: formatSignedMetricAmount,
+    // C-26: a negative balance has an arrow that points down as second signal.
+    ...(Math.round(low.value) < 0 ? { extra: { value: BELOW_ZERO_TEXT, icon: '↓' } } : {}),
+    href: LOWEST_BALANCE_TARGET,
+  };
+}
+
+/** The 4 cards of the row "Ausblick" (Q20, Q21, ticket #281). */
+export function outlookCards({ books, bookedUntil, plan, debts, usual }: OutlookRowData): MetricCard[] {
+  const running = bookedUntil.slice(0, 7);
+  return [debtFreeCard(debts, usual, plan), planGoalCard(plan, running, debts), yearSurplusCard(books, plan, running), lowestBalanceCard(books)];
 }

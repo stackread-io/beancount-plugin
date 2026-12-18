@@ -97,7 +97,12 @@ const COLUMNS = { category: 'Kategorie', average: 'Durchschnitt', budget: 'Budge
 const NAME_MIN_WIDTH = '14em';
 const AMOUNT_MIN_WIDTH = '8em';
 
-const loadDebts = (source: DataSource) => source.debts();
+/** The keys of the debts and of the usual month in the provider. The page "Kennzahlen" uses them too. */
+export const DEBTS_KEY = 'debts';
+export const loadDebts = (source: DataSource) => source.debts();
+/** The key of the usual month with the saving accounts `saving`. */
+export const usualMonthKey = (saving: string[]) => `usualMonth:${saving.join(',')}`;
+export const USUAL_MONTH_KEY = usualMonthKey([]);
 /** The key of the balances of the accounts in the provider. The page "Kennzahlen" uses it too. */
 export const BALANCES_KEY = 'accountBalances';
 export const loadBalances = (source: DataSource) => source.accountBalances();
@@ -395,8 +400,8 @@ interface TodayData {
 function useTodayData(proposal: PlanProposal): BookData<TodayData> {
   const saving = savingAccounts(proposal);
   // The key has the saving accounts: 2 drafts with different saving accounts have 2 usual months.
-  const usual = useBookData(`usualMonth:${saving.join(',')}`, (source) => source.usualMonth(saving));
-  const debts = useBookData('debts', loadDebts);
+  const usual = useBookData(usualMonthKey(saving), (source) => source.usualMonth(saving));
+  const debts = useBookData(DEBTS_KEY, loadDebts);
   const balances = useBookData(BALANCES_KEY, loadBalances);
   const report = useBookData(REPORT_KEY, loadReportData);
   for (const state of [usual, debts, balances, report] as Array<BookData<unknown>>) {

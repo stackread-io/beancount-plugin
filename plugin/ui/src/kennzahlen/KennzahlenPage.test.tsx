@@ -1,13 +1,14 @@
 // Tests of the page "Berichte › Kennzahlen" (spec #135, ticket #278): the page header, the period
 // in the hash, the line chart and its threshold, the empty states and the states of the data; the
-// rows of the period (ticket #279) and of the running month (ticket #280).
+// rows of the period (ticket #279), of the running month (ticket #280) and "Ausblick" (ticket #281).
 import { describe, expect, it, vi } from 'vitest';
 import { screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { ERROR_STATES, NO_BOOK } from '../app/PageState';
 import { BookDataProvider } from '../data/BookData';
 import { demoHousehold } from '../demo/haushalt';
-import { demoBalances } from '../demo/plan';
+import { demoBalances, demoDebts, demoProposal, demoUsualMonth } from '../demo/plan';
+import type { ActivePlan } from '../data/DataSource';
 import { MINUS } from '../format';
 import type { Book, ReportData } from '../report/types';
 import { stubChartSize } from '../test/chartSize';
@@ -229,6 +230,63 @@ describe('KennzahlenView: a period without bookings (ST-1, ST-2)', () => {
     expect(screen.getByRole('heading', { name: /^Keine Buchungen im Zeitraum / })).toBeInTheDocument();
     expect(screen.getByText('Importiere im Chat einen Kontoauszug.')).toBeInTheDocument();
     expect(screen.queryByRole('button', { name: 'Dieses Jahr anzeigen' })).toBeNull();
+  });
+});
+
+describe('KennzahlenView: the row "Ausblick" (Q20, Q21, ticket #281)', () => {
+  const row = () => screen.getByRole('region', { name: 'Ausblick' });
+  /** The demo book with an approved debt plan, as the demo source gives it after an approval. */
+  const debtPlan = (): ActivePlan => ({
+    ...demoProposal('Schuldenfrei bis Ende 2028', '2028-12'),
+    name: 'Schulden 2028',
+    approved: '2026-12-07',
+    currency: 'EUR',
+    commit: null,
+  });
+  const outlook = { debts: demoDebts(), usual: demoUsualMonth(), balances: demoBalances() };
+
+  it('shows 4 cards below the row of the running month for the demo book with a debt plan', () => {
+    renderWithEui(<KennzahlenView data={demo()} plan={debtPlan()} {...outlook} />);
+    const rows = screen.getAllByRole('region').map((region) => region.getAttribute('aria-labelledby'));
+    const names = rows.map((id) => (id ? document.getElementById(id)?.textContent : null)).filter(Boolean);
+    expect(names.slice(-2)).toEqual(['Kennzahlen im Dezember 2026', 'Ausblick']);
+    const text = row().textContent ?? '';
+    for (const title of ['Schuldenfrei in', 'Ziel des aktiven Plans', 'Erwarteter Überschuss bis Jahresende', 'Tiefster Kontostand']) {
+      expect(text).toContain(title);
+    }
+    expect(within(row()).getAllByRole('button')).toHaveLength(4);
+    expect(text).toContain('Schulden getilgt, Ziel im');
+    expect(text).toContain('Gebucht und Forecast, Jänner–Dezember 2026');
+    // The progress bar of the plan has a German name for screen readers (L-1).
+    expect(within(row()).getByRole('meter')).toHaveAttribute('aria-valuetext');
+  });
+
+  it('opens the page of each card (Q17, PG-12)', async () => {
+    const onNavigate = vi.fn();
+    renderWithEui(<KennzahlenView data={demo()} plan={debtPlan()} {...outlook} onNavigate={onNavigate} />);
+    await userEvent.click(within(row()).getByRole('button', { name: 'Schuldenfrei in' }));
+    expect(onNavigate).toHaveBeenLastCalledWith('#plan/aktiv');
+    await userEvent.click(within(row()).getByRole('button', { name: 'Ziel des aktiven Plans' }));
+    expect(onNavigate).toHaveBeenLastCalledWith('#plan/aktiv');
+    await userEvent.click(within(row()).getByRole('button', { name: 'Erwarteter Überschuss bis Jahresende' }));
+    expect(onNavigate).toHaveBeenLastCalledWith('#budget/forecast?von=2026-01&bis=2026-12');
+    await userEvent.click(within(row()).getByRole('button', { name: 'Tiefster Kontostand' }));
+    expect(onNavigate).toHaveBeenLastCalledWith('#bericht/prognose/zahlungen/6');
+  });
+
+  it('shows "Kein Plan" without an active plan and opens "Plan › Neuer Plan"', async () => {
+    const onNavigate = vi.fn();
+    renderWithEui(<KennzahlenView data={demo()} plan={null} {...outlook} onNavigate={onNavigate} />);
+    expect(row().textContent).toContain('Kein Plan');
+    expect(within(row()).queryByRole('meter')).toBeNull();
+    await userEvent.click(within(row()).getByRole('button', { name: 'Ziel des aktiven Plans' }));
+    expect(onNavigate).toHaveBeenLastCalledWith('#plan/neu');
+  });
+
+  it('shows a skeleton in the place of the row while its data load (ST-4)', () => {
+    renderWithEui(<KennzahlenView data={demo()} plan={null} {...outlook} outlookLoading />);
+    expect(screen.queryByRole('region', { name: 'Ausblick' })).toBeNull();
+    expect(screen.getByRole('progressbar', { name: 'Kennzahlen werden geladen' })).toBeInTheDocument();
   });
 });
 
