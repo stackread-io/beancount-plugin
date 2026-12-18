@@ -30,6 +30,10 @@ example and is not checked.
 It finds only these patterns. It cannot judge the quality of a layout, the order of heading
 levels or a chart; the review in .claude/skills/feature-design/review.md does that.
 
+It also finds a table without the search toolbar (TB-13): a .tsx/.jsx file that renders `<EuiTable`
+or `<EuiBasicTable` and imports neither `ListTable` nor `TableToolbar`. The finding is on the line
+of the table.
+
 Usage:
     python3 tools/check_ui_standard.py FILE...          check these files
     python3 tools/check_ui_standard.py --all            check the default UI files of the repo
@@ -40,7 +44,9 @@ Findings in tools/ui_standard_baseline.txt are known and do not fail (use --no-b
 them). New or changed files must have no findings. To accept one finding in place, put
 "ui-standard-ignore: <RULE> <reason>" in a comment on the same line, or on any line of the JSX
 element for PG-16 and PG-17. For IM-2, the reason starts with the kind of the exception:
-"ui-standard-ignore: IM-2 c: the chart title wraps at 16em".
+"ui-standard-ignore: IM-2 c: the chart title wraps at 16em". For TB-13, the reason starts with
+"sub-table" or "pending": "ui-standard-ignore: TB-13 sub-table: the postings of one transaction
+in a flyout", "ui-standard-ignore: TB-13 pending: #250 adds the toolbar".
 
 Exit code: 0 without findings, 1 with findings, 2 for a usage error.
 """
@@ -179,6 +185,18 @@ TAG_NAME = re.compile(r"<([A-Za-z][\w.]*)")
 # The marker of IM-2 names the kind of the exception: "ui-standard-ignore: IM-2 c: <reason>".
 IM2_MARKER = re.compile(r"ui-standard-ignore:\s*IM-2\s+[a-e]:\s*\S")
 
+# TB-13: each table of a page or a tab has the search toolbar of PT-10. A .tsx/.jsx file that
+# renders EuiTable or EuiBasicTable must import ListTable or TableToolbar.
+TB13_SUFFIXES = {".tsx", ".jsx"}
+TB13_TABLE = re.compile(r"<(?:EuiTable|EuiBasicTable)(?=[\s>/<]|$)")
+TB13_IMPORT = re.compile(r"\bimport\b[^;]*?\b(?:ListTable|TableToolbar)\b[^;]*?\bfrom\b")
+TB13_MESSAGE = "Table without the search toolbar."
+TB13_REPAIR = ("Use ListTable, or TableToolbar with useTableSearch (TB-13, PT-10). For a sub-table in a flyout "
+               "or an expanded row, add `ui-standard-ignore: TB-13 sub-table: <reason>`.")
+# The marker of TB-13 names the kind and the reason: "sub-table" (the exception of TB-13) or
+# "pending" (an open issue adds the toolbar; the reason starts with its number "#250").
+TB13_MARKER = re.compile(r"ui-standard-ignore:\s*TB-13\s+(?:sub-table:\s*\S|pending:\s*#\d+)")
+
 
 def _mask_strings(text: str) -> str:
     """The text with the content of each string literal replaced by spaces. The length stays."""
@@ -285,6 +303,13 @@ def _im2_lines(code_lines: list[str]) -> set[int]:
 
 
 # --------------------------------------------------------------------------- extraction
+
+def _tb13_lines(code_lines: list[str]) -> set[int]:
+    """The numbers of the lines that render a table without the toolbar of TB-13."""
+    if TB13_IMPORT.search("\n".join(code_lines)):
+        return set()
+    return {i + 1 for i, line in enumerate(code_lines) if TB13_TABLE.search(line)}
+
 
 def _strip_js_comments(source: str) -> list[str]:
     """Return the lines of a JS/TS file with comments blanked out, strings kept.
@@ -633,12 +658,15 @@ def check_file(path: Path, rel: str) -> list[Finding]:
         return []
 
     im2_lines = _im2_lines(code_lines) if suffix in IM2_SUFFIXES else set()
+    tb13_lines = _tb13_lines(code_lines) if suffix in TB13_SUFFIXES else set()
     for lineno in range(1, len(raw_lines) + 1):
         raw = raw_lines[lineno - 1]
         code = code_lines[lineno - 1] if lineno - 1 < len(code_lines) else ""
         ignored = set(IGNORE.findall(raw))
         if "IM-2" in ignored and not IM2_MARKER.search(raw):
             ignored.discard("IM-2")  # the marker of IM-2 must name the kind and the reason
+        if "TB-13" in ignored and not TB13_MARKER.search(raw):
+            ignored.discard("TB-13")  # the marker of TB-13 must name the kind and the reason
         hits: list[tuple[str, str, str]] = []
         for text in texts_by_line.get(lineno, []):
             hits += _check_text(text)
@@ -648,6 +676,8 @@ def check_file(path: Path, rel: str) -> list[Finding]:
         hits += _check_buttons(code)
         if lineno in im2_lines:
             hits.append(("IM-2", IM2_MESSAGE, IM2_REPAIR))
+        if lineno in tb13_lines:
+            hits.append(("TB-13", TB13_MESSAGE, TB13_REPAIR))
         if not hex_allowed and HEX_COLOR.search(code):
             hits.append(("AP-15", "Fixed color value.",
                          "Use a token of the theme (D-2, HS-7), for example euiTheme.colors.primary."))
