@@ -89,7 +89,7 @@ The voice of Claude in the chat has its own module: the skill
 
 | Term | Meaning in this standard |
 | --- | --- |
-| UI text | All text that the user can see or hear in the product. This includes labels, titles, messages, help, alt text and accessible names. Chat answers and messages of the MCP tools are UI text. |
+| UI text | All text that the user can see or hear in the product. This includes labels, titles, messages, help, alt text and accessible names. Chat answers are UI text. Messages of the MCP tools are text for the agent (CH-7). |
 | Label | The short text on or next to a control: a button, a tab, a field, a menu item. |
 | Title | The heading of a page, a section, a panel, a dialog, a message or a chart. |
 | Description | One or more full sentences under a title or a label. |
@@ -104,7 +104,7 @@ load no module.
 
 | ID | Core rule | Full text |
 | --- | --- | --- |
-| **CR-1** | All UI text is German (Austria), in sentence case: "Jänner", "Konto anlegen". Do not mix languages. One exception: the term "Forecast" (L-1). | L-1, L-3 |
+| **CR-1** | All UI text is German (Austria), in sentence case: "Jänner", "Konto anlegen". Do not mix languages. Exceptions: the term "Forecast" (L-1); a chat answer of Claude in the language of the end user's message (CH-6). | L-1, L-3 |
 | **CR-2** | A button or an action has a verb and a noun: "Regel speichern". Do not use "OK", a verb alone or "Neu anlegen". | V-10, W-3, W-34 |
 | **CR-3** | Do not use the words of W-22 to W-34, Latin abbreviations or exclamation marks. Do not write "erfolgreich", "bitte", "einfach". | W-22 to W-34, L-9, L-20 |
 | **CR-5** | An error message tells the problem, the cause if it helps, and what the user can do. Select the error pattern by the type of error. | E-1 to E-4, E-12 to E-14 |
@@ -159,4 +159,4 @@ Always read this file. Then load the modules that the task needs. The UI classes
 | [`messages.md`](language-standard/messages.md) | 8 | E | Input, import, checks, each error message, each warning callout. Also class K1. |
 | [`help.md`](language-standard/help.md) | 6 | H | Forms, new terms, settings, syntax |
 | [`glossary.md`](language-standard/glossary.md) | Terms of the target groups, words of the tools | — | Each task that writes UI text with a term of the glossary |
-| [`beancount-voice`](../plugin/skills/beancount-voice/SKILL.md) | Skill of the plugin | CH | Each task of class K1, and each text that Claude writes for the end user |
+| [`beancount-voice`](../plugin/skills/beancount-voice/SKILL.md) | All | CH | Each task of class K1, and each text that Claude writes for the end user |

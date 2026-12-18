@@ -1,4 +1,4 @@
-# Language standard: Glossary of the target groups
+# Language standard: Glossary
 
 This file is a module of the language standard. Read the core rules in
 [`dev/language-standard.md`](../language-standard.md) first. The rules in this module are mandatory in the
@@ -93,6 +93,9 @@ because the installed plugin does not hold `dev/`. Change both tables together.
 1. Add one row to the table of terms of the target groups.
 2. Give a term in each column of a target group. Do not leave a cell empty.
 3. Name the thing of the book in the first column, in English.
+
+To add a word of the tools, add the row to the table "Words of the tools" of this file and of the
+skill `beancount-voice`. Then change the number of rows in `tests/test_design_docs.py`.
 
 Add a target group in the [table of target groups](../language-standard.md#target-groups) first.
 Then add its column here. `tests/test_design_docs.py` checks that the two tables agree.

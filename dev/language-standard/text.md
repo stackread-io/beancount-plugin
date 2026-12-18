@@ -102,6 +102,8 @@ The tone changes with the situation. Select one of the four tones for each text.
 
 - **L-1** Use one language and one regional variant for all UI text of a product. Do not mix
   them. This repository: German (Austria). Example: "Jänner", not "Januar".
+  - Exception: a chat answer of Claude is in the language of the end user's message (CH-6).
+    Text that a page of the app shows stays German (Austria).
   - Exception: the term "Forecast" of the [glossary](glossary.md#terms-of-the-target-groups) is
     English in the German UI. Use it for the page, the menu label, each tab and each UI text that
     names a forecast, and for the address `#budget/forecast`. Do not use a German word for it

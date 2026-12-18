@@ -413,17 +413,17 @@ Read on 2026-12-13 for spec #129, through a fetch tool that summarises pages. Ch
 wording on the page before you cite a quote. The decisions are in
 [`dev/adr/0018-voice-of-claude.md`](../adr/0018-voice-of-claude.md).
 
-- **EUI writing guidelines** (`eui.elastic.co/docs/content/writing/guidelines`): the voice is
+- **REF-V1** EUI writing guidelines (`eui.elastic.co/docs/content/writing/guidelines`): the voice is
   "Clear and concise", "Consistent", "Conversational". "Friendly" is not an attribute; the page
   uses the word for the direct address. At most one exclamation mark on a page, none in an error.
-- **Google conversation design, errors**
+- **REF-V2** Google conversation design, errors
   (`developers.google.com/assistant/conversation-design/errors`): when the user gives no usable
   answer, ask again in other words, then add options or examples. Stop after 2 attempts.
-- **Alexa design guide, errors**
+- **REF-V3** Alexa design guide, errors
   (`developer.amazon.com/en-US/alexa/alexa-haus/patterns-and-components/patterns-errors`): say
   again what is needed and why. Give an example format.
-- **GOV.UK clear language**
+- **REF-V4** GOV.UK clear language
   (`guidance.publishing.service.gov.uk/writing-to-gov-uk-standards/writing-guidelines/clear-language/`):
   split a sentence of more than 25 words. A paragraph has at most 5 sentences.
-- **Claude Code plugin components** (`code.claude.com/docs/en/plugins/components.md`): a plugin
+- **REF-V5** Claude Code plugin components (`code.claude.com/docs/en/plugins/components.md`): a plugin
   gives instructions to Claude through a skill. A `CLAUDE.md` in the plugin root is not loaded.
