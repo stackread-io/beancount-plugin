@@ -1,6 +1,6 @@
 // Model of the page "Berichte › Kennzahlen" (spec #135, ADR 0018): the income and the expenses of
 // each month of a period, the TimeChart configuration (PT-12) of the line chart of the page, and the
-// key figures and the metric cards (PT-17) of the row of the period (ticket #279), of the row of
+// key figures and the metric cards (PT-19) of the row of the period (ticket #279), of the row of
 // the running month (ticket #280) and of the row "Ausblick" (ticket #281).
 // No EUI component (IM-1): pure functions; KennzahlenPage.tsx shows the page, src/chart/
 // TimeChart.tsx draws the chart, MetricGrid.tsx draws the cards. EUI pages (CR-15): none here.
@@ -186,7 +186,7 @@ export function periodKeyFigures(figures: MonthFigures): PeriodKeyFigures {
 export const INCOME_TARGET = `${REPORT_HASH}/einnahmen`;
 export const EXPENSES_TARGET = `${REPORT_HASH}/ausgaben`;
 
-/** "Kennzahlen Jänner–Dezember 2026": the heading of the row names the period (V4, PT-17). */
+/** "Kennzahlen Jänner–Dezember 2026": the heading of the row names the period (V4, PT-19). */
 export function periodHeading(period: Period): string {
   return `Kennzahlen ${periodText(period)}`;
 }
@@ -308,7 +308,7 @@ export function showsMonthRow(period: Period, running: IsoMonth): boolean {
   return holdsRunningMonth(period, running) && monthsOf(period).length > 1;
 }
 
-/** "Kennzahlen im Dezember 2026" (V10, PT-17). */
+/** "Kennzahlen im Dezember 2026" (V10, PT-19). */
 export function monthHeading(running: IsoMonth): string {
   return `Kennzahlen im ${formatMonth(running)}`;
 }

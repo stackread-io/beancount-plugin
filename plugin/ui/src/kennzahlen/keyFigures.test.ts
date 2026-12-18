@@ -151,7 +151,7 @@ describe('periodKeyFigures (Q7, Q11, Q15, Q22)', () => {
   });
 });
 
-describe('periodCards (PT-17, Q9, Q14, Q15, Q17, Q22)', () => {
+describe('periodCards (PT-19, Q9, Q14, Q15, Q17, Q22)', () => {
   const YEAR3 = { from: '2026-01', to: '2026-03' };
   const card = (cards: ReturnType<typeof periodCards>, title: string) => cards.find((item) => item.title === title)!;
 

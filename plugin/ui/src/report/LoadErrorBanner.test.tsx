@@ -6,6 +6,7 @@ import { renderWithEui } from '../test/renderWithEui';
 import { BookDataProvider } from '../data/BookData';
 import type { DataSource } from '../data/DataSource';
 import { demoReportBook, demoSource } from '../data/demoSource';
+import { LoadErrorBanner } from './LoadErrorBanner';
 import { ReportPage } from './ReportPage';
 import type { Book } from './types';
 
@@ -26,6 +27,9 @@ const localBook: Book = {
   ],
   schedules: [],
   notes: [],
+  entries: [],
+  events: [],
+  accounts: [],
 };
 const fileText = `${JSON.stringify(localBook, null, 1)}\n`;
 
@@ -41,7 +45,7 @@ async function renderWithFile(text: string | null) {
   await waitFor(() => expect(screen.queryByRole('progressbar')).not.toBeInTheDocument());
 }
 
-const BANNER_TITLE = 'Der Bericht kann die Datei local.json nicht lesen';
+const BANNER_TITLE = 'Das Buch kann nicht gelesen werden';
 const ADVICE = 'Exportiere das Buch erneut. Bis dahin zeigt der Bericht das Testbuch.';
 
 describe('ReportPage with the demo source and a local book (local.json)', () => {
@@ -90,6 +94,13 @@ describe('ReportPage with the demo source and a local book (local.json)', () => 
       ),
     ).toBeInTheDocument();
     expect(screen.getByText('Testbuch')).toBeInTheDocument();
+  });
+
+  it('names what shows the demo household', () => {
+    renderWithEui(<LoadErrorBanner error={{ line: null }} shownBy="das Journal" />);
+    expect(
+      screen.getByText('Die Datei local.json hat einen Fehler. Exportiere das Buch erneut. Bis dahin zeigt das Journal das Testbuch.'),
+    ).toBeInTheDocument();
   });
 
   it('shows the banner without a line when the place of the error is not known', async () => {

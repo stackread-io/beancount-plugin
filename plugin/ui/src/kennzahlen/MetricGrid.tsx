@@ -1,4 +1,4 @@
-// MetricGrid: one row of metric cards with the heading of the row (pattern PT-17 "Metric grid",
+// MetricGrid: one row of metric cards with the heading of the row (pattern PT-19 "Metric grid",
 // spec #135, ADR 0018, ticket #279). Put it below the chart of an overview page (AP-1, B-3). The
 // component holds each use of the `@alpha` metric API of @elastic/charts.
 // EUI pages (read December 2026, CR-15, IM-1): dataviz/types/metric-chart/ (one `Metric` in a
@@ -7,7 +7,7 @@
 // components/layout/flex/ (EuiFlexGrid: `columns` 1 to 4, `gutterSize`, responsive by default: one
 // column on small screens), components/containers/panel/ (`hasBorder`, `paddingSize="none"`),
 // components/display/title/ (EuiTitle `size="m"` around an `h2`).
-// Rules: PT-17 and the IM-1 row "Metric card" (dev/design-standard/components.md, section 21),
+// Rules: PT-19 and the IM-1 row "Metric card" (dev/design-standard/components.md, section 21),
 // V10 and D-32 (the heading of the row is an h2 with EuiTitle "m", EuiSpacer "xxl" above and "m"
 // below), C-29 and V11 (each card 140 px high; 4 columns from the breakpoint "xl", 2 below, 1 below
 // "m"; no raw CSS grid, IM-2), C-21a, C-24 and C-24a (a plain background; the trend is a light gray
@@ -104,7 +104,7 @@ export interface MetricCard {
 }
 
 export interface MetricGridProps {
-  /** The heading of the row. It names the period (PT-17). */
+  /** The heading of the row. It names the period (PT-19). */
   heading: string;
   /** The main message of the row for screen readers (D-33). */
   description?: string;
@@ -120,7 +120,7 @@ function setLocationHash(hash: string): void {
 /** The labels of a progress bar for screen readers, in German (L-1). */
 const PROGRESS_VALUE_LABELS = { value: 'Fortschritt', target: 'Ziel' };
 
-/** The arrow in the upper-right corner of a card with a target (PT-17, metric-chart page "Grid"). */
+/** The arrow in the upper-right corner of a card with a target (PT-19, metric-chart page "Grid"). */
 function TargetIcon({ color }: { color: string }) {
   return <EuiIcon type="sortRight" color={color} aria-hidden />;
 }

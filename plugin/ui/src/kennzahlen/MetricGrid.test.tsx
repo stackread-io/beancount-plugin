@@ -1,4 +1,4 @@
-// Tests of the component MetricGrid (pattern PT-17, spec #135, ticket #279): the heading of the row,
+// Tests of the component MetricGrid (pattern PT-19, spec #135, ticket #279): the heading of the row,
 // the cards, the buttons of the cards with a target, the accessible text and the columns.
 import { describe, expect, it, vi } from 'vitest';
 import { screen } from '@testing-library/react';
@@ -23,7 +23,7 @@ function renderGrid(onNavigate = vi.fn()) {
   return { ...result, onNavigate };
 }
 
-describe('MetricGrid (PT-17)', () => {
+describe('MetricGrid (PT-19)', () => {
   it('names the row with its heading and its description (D-31, D-33)', () => {
     renderGrid();
     const heading = screen.getByRole('heading', { name: 'Kennzahlen Jänner–Dezember 2026', level: 2 });

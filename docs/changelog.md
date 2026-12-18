@@ -27,8 +27,8 @@ The changes of the plugin that you can see, for each release. The newest release
 - The guide [Try the plugin with a Testbuch](guides/try-the-plugin-with-a-testbuch.md): try
   the commands on example data, then go back to your own book.
 - The page "Haushaltsbuch": [`/beancount:report`](reference/commands/report.md) opens your book
-  in the browser, with the report "Jahresbericht", the list of transactions "Journal" and the list
-  "Regeln". The page stays
+  in the browser, with the report "Jahresbericht", the accounts with their balances "Kontenplan",
+  the list of all entries "Journal", the events "Ereignisse" and the list "Regeln". The page stays
   current while the Claude desktop app runs. See
   [The page in the browser](learn.md#the-page-in-the-browser).
 - The page "Übersicht" in the section "Budget" of the page "Haushaltsbuch": the categories of a
@@ -50,6 +50,8 @@ The changes of the plugin that you can see, for each release. The newest release
   them. See [The page in the browser](learn.md#the-page-in-the-browser).
 - A note on the page "Übersicht" when your last booking is older than today: it tells how many
   days ago it was. See [The page in the browser](learn.md#the-page-in-the-browser).
+- A period and a line chart on the page "Kontenplan". See
+  [The page in the browser](learn.md#the-page-in-the-browser).
 - The page "Forecast" in the section "Budget". It shows each category with the booked amount up
   to your last booking. It adds the amounts of your active plan up to the end of the plan. The
   chart shows this part as dashed lines. Without an active plan, the page leads you to "Plan
@@ -118,6 +120,12 @@ The changes of the plugin that you can see, for each release. The newest release
 
 ### Changed
 
+- The charts over time of the page "Haushaltsbuch" draw no gray band at the pointer any more.
+  Put the pointer on a date: a box shows the date and the value of each line at that date, in the
+  order of the legend. An expected value shows only from its first expected date. A budget is a
+  dashed line in steps, on top of the other lines.
+- The month charts of the tabs "Ausgaben" and "Einnahmen" of the page "Jahresbericht" are lines,
+  not bars. The running month is a dashed segment "Erwartet bis Monatsende".
 - The page "Haushaltsbuch" shows its headings in fewer, clearly different sizes. The title of a
   message such as "Noch keine Einnahmen" or "Keine Buchungen gefunden" is now as large as the
   title of a chart, not larger.

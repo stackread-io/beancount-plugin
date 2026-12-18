@@ -76,6 +76,13 @@ same way. The section numbers and rule identifiers are the same as in the origin
 - **D-18** If a different element on the page already tells which color is which series, remove
   the legend. Example: two metrics with the background colors of the two series ("Inbound" light
   blue, "Outbound" dark blue) next to a bar chart with these two series.
+- **D-38** Give each chart over time a rollover. When the pointer is on a date, the tooltip shows
+  the date (F-8, F-10) and the value of each series at that date in whole euros (F-5), in the
+  order of the legend. Highlight the points of the date. Do not draw a vertical line or a band at
+  the pointer: the pointer stays the normal pointer. The sparkline has no tooltip (C-20). The
+  rollover has no keyboard access: the accessible name and the description give the message
+  (D-31, D-33). Example: the pointer on "Juli 2026" shows "Juli 2026", "Ausgegeben 2.812 €" and
+  "Budget 2.600 €".
 
 ### Color
 
@@ -91,6 +98,10 @@ same way. The section numbers and rule identifiers are the same as in the origin
   series in one accent color. Examples: the average as a dark line, the single hosts as light
   lines of the same hue. One metric with an accent background and white text, the other metrics
   on white.
+  Show a budget or a plan as a dashed step line in a dark neutral color: one level for each
+  value, with the step halfway between two dates, 2.5 px wide, drawn on top of the other series. Then it differs in shape from an actual
+  line with the same values (CR-4). Where the values are equal, the lines still overlap: the
+  tooltip shows both values (D-38).
 - **D-24** If series belong to groups, give all series of a group the same color. Use different
   shapes or line styles in the group.
 - **D-25** If a brand needs different colors, use very few colors. Use the same colors in all
@@ -136,6 +147,10 @@ same way. The section numbers and rule identifiers are the same as in the origin
   projected bars a texture (D-35) and projected lines a dashed line. Give the projected values
   their own name in the legend: "Erwartet bis Monatsende". Do not use color as the only signal
   (CR-4).
+  A projected line starts with a joint: a dashed segment from the last actual value to the first
+  projected value. The joint has no tooltip and no legend entry: the tooltip shows a projected value only
+  from its first projected date. A projected part with one point and no actual value before it
+  shows its point.
 
 ## 10. Charts: types
 
@@ -155,7 +170,8 @@ same way. The section numbers and rule identifiers are the same as in the origin
 
 - **C-3** Use a time series to show data over a period: trends and comparisons between
   categories.
-- **C-4** For small changes, use a line chart, not a bar chart.
+- **C-4** Show each series over time as a line by default. Use bars only with a reason, for
+  example stacked parts (C-5, C-2a). Write the reason in a code comment.
 - **C-5** Do not stack line charts. Stacking shows accumulation, but it hides small differences.
   If you must show accumulation, use stacked bars.
 
@@ -252,7 +268,7 @@ same way. The section numbers and rule identifiers are the same as in the origin
   bars vertically for comparison. In a column, align them horizontally.
 - **C-29** Make the metric large enough. When it is small, it hides the subtitle and other
   secondary elements first. The title and the value always stay. A metric card in a grid is
-  140 px high (`Chart` with `size={{ height: 140 }}`, PT-17).
+  140 px high (`Chart` with `size={{ height: 140 }}`, PT-19).
 - **C-30** If the value cannot be calculated, show "N/A" (German: "k. A."). If the filter removes
   the metric completely, show an empty area.
 - **C-31** If the value uses a different period or filter than the page, tell this in the subtitle
