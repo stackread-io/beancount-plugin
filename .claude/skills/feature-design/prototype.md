@@ -38,7 +38,8 @@ and for each open question about logic. For class K1, write the texts into the p
   ["Show a local book"](../../../plugin/ui/README.md#show-a-local-book). The local book never goes
   into a commit.
 - Each variant follows the design standard and the language standard. A prototype is not an exception. Use the components of
-  section 21 (`dev/design-standard/components.md`).
+  section 21 (`dev/design-standard/components.md`) and, for a chart, of section 22
+  (`dev/design-standard/components-charts.md`).
 - Read the EUI page of each component before you use it (CR-15, IM-1). Use the props of the
   examples on the page. The plan, section "EUI pages", names the pages.
 

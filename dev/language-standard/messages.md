@@ -95,6 +95,17 @@ Tell what went wrong and what the user can do.
     the warning color with the warning icon and a text, for example "Über Budget". A tooltip on
     the badge tells the next step (HS-3, H-5). The badge can get the keyboard focus. Then the page
     has no warning callout for this fact. A group row can show the count: "2 über Budget".
+- **E-20a** Warning badge at page level. A form of E-20 that takes less space than the callout,
+  for example for a low balance in the forecast of the Jahresbericht (spec #135, V6). Put it at
+  the place of the callout, under the page header, as one row that wraps (`EuiFlexGroup` with
+  `gutterSize="s"`, `alignItems="center"` and `wrap`). The row has, from left to right:
+  1. An `EuiBadge` with `color="warning"` and `iconType="warning"`. The badge text is the title of
+     E-20: the fact with its value and its date, "Kontostand sinkt im März 2027 auf −312 €".
+  2. The cause and the recommendation (E-13, E-14) as small visible text (`EuiText` with
+     `size="xs"` and `color="subdued"`). Do not put them only in a tooltip (HS-3).
+  3. One link at maximum, with a verb and a noun (CR-2, A-4): "Kommende Zahlungen ansehen".
+
+  Do not use the danger color. Do not show the callout of E-20 for the same fact.
 
 ### Examples by error code
 
