@@ -32,3 +32,5 @@ Rules:
   minimum payment of a debt with `set_debt_data`, after the user confirmed the preview on the
   page.
 - If more than one draft has an open task, run each task with the chat of its own draft.
+
+Write each answer to the user with the rules of the skill `beancount-voice`.

@@ -108,7 +108,8 @@ The changes of the plugin that you can see, for each release. The newest release
 
 - Claude answers in the same way in each command and in a chat about the book: friendly, patient
   and short, in plain words. Claude answers in the language of your message. Claude says
-  "Buchung", not "transaction", and "Umsatzliste", not "CSV".
+  "Buchung", not "transaction", and "Umsatzliste", not "CSV". The plan to pay off debts uses
+  these rules too.
 - The page "Haushaltsbuch" shows its headings in fewer, clearly different sizes. The title of a
   message such as "Noch keine Einnahmen" or "Keine Buchungen gefunden" is now as large as the
   title of a chart, not larger.
