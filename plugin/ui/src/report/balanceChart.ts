@@ -135,7 +135,7 @@ export interface BalanceWarning {
 }
 
 /** The cause (E-13) when the variable expenses take more from the account than the planned payments. */
-export const VARIABLE_CAUSE = 'Bis dahin senken die variablen Ausgaben laut Budget den Kontostand mehr als die geplanten Zahlungen.';
+export const VARIABLE_CAUSE = 'Bis dahin senken die variablen Ausgaben laut Budget den Kontostand mehr als die kommenden Zahlungen.';
 
 /**
  * The warning when the expected balance goes below zero within the horizon, or `null`. `days`,

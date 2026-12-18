@@ -10,6 +10,9 @@
 //   of the horizon.
 // - variable budget: the budget of the expense categories without a schedule. The forecast takes
 //   the budget minus the booked expenses of the month and spreads it over the remaining days.
+// - the two sums for the cause of the warning (spec #119, Q2): the upcoming payments that are not
+//   paid and take money from the account (`plannedOutflowsUntil()`), and the variable budget of
+//   the days after `book.today` (`variableExpensesUntil()`), each up to a date.
 // The budget and the schedules of the year of the book apply to the next year too.
 // A book whose `today` is not in its year has no forecast: only the booked balance.
 import type { Book, Schedule, Transaction } from './types';

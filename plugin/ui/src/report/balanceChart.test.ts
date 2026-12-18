@@ -138,7 +138,7 @@ describe('balanceWarning (E-20a)', () => {
     const warning = warningOf(onlyVariable, 3)!;
     expect(warning.title).toMatch(/^Kontostand sinkt im März 2027 auf −/);
     expect(warning.body).toBe(
-      'Bis dahin senken die variablen Ausgaben laut Budget den Kontostand mehr als die geplanten Zahlungen. Verschiebe eine Zahlung oder bring Geld auf das Girokonto.',
+      'Bis dahin senken die variablen Ausgaben laut Budget den Kontostand mehr als die kommenden Zahlungen. Verschiebe eine Zahlung oder bring Geld auf das Girokonto.',
     );
   });
 
