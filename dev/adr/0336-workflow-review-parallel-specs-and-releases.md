@@ -62,8 +62,8 @@ and 3.
 2. **R3-Q8. Duplicate ADR numbers (part 1).** The file of each number that came to `main` first
    keeps its number. Each later file takes the number of its spec issue. Each link to it changes.
 3. **Q7. Changelog fragments (part 1).** Each spec writes `changelog.d/<spec-n>.md` with the
-   groups of `templates/changelog-entry.md`, not `docs/changelog.md`. The release puts the
-   fragments into `docs/changelog.md` and deletes them. This adds a rule to ADR 0004: an entry
+   groups of `.claude/skills/write-docs/templates/changelog-entry.md`, not
+   `docs/changelog.md`. The release puts the fragments into `docs/changelog.md` and deletes them. This adds a rule to ADR 0004: an entry
    goes into the fragment, not under "Unreleased".
 4. **Q14. Ticket branches (part 1).** A ticket session always uses `ticket/<n>-<slug>`. Branch
    names never contain "claude". The coordinator gives the branch to the cloud session
@@ -126,10 +126,13 @@ and 3.
 
 ### Release management
 
-18. **Q13. Release (part 1).** The developer starts it. The procedure collects the fragments and
-    the section "Unreleased" into `## <version> - <date>`, sets the version in `plugin.json` and
-    in `beancount_mcp.__version__`, builds the shipped page, and opens a release PR to `main`.
-    After the approval and the merge, the agent tags `v<version>` on the merge commit and creates
+18. **Q13. Release (part 1).** The developer starts it. The procedure has these steps:
+    1. It collects the fragments and the section "Unreleased" into `## <version> - <date>`.
+    2. It sets the version in `plugin.json` and in `beancount_mcp.__version__`.
+    3. It builds the shipped page.
+    4. It opens a release PR to `main`.
+
+    After the approval and the merge, the agent tags `v<version>` on the merge commit. It creates
     a GitHub release with the entries of the version. Each spec states "Release impact": none,
     patch, minor or major. Before 1.0, "minor" means a new feature. The procedure proposes the
     version from the highest impact.
@@ -193,13 +196,13 @@ and 3.
   (the CI checker and tests, about 3,500 rule identifiers in code comments, `CONTRIBUTING.md`, the
   shipped skill `beancount-voice`, `AGENTS.md`). A move saves no context.
 - **One merged skill instead of several.** Not selected: after a compaction, Claude Code attaches
-  only 5,000 tokens of a skill again. The guidance for `SKILL.md` is at most 500 lines. And
-  `write-docs` runs alone.
+  only the first 5,000 tokens of a skill again. The guidance for `SKILL.md` is at most 500 lines.
+  `write-docs` also runs without `develop`.
 - **Distribution as a plugin.** Not selected: repository marketplaces do not load in cloud
   sessions, other agents do not read plugins, and a repository cannot fix its version.
-- **Event-driven orchestration.** GitHub triggers (research preview, cloud sessions only) and
-  `claude-code-action` in runners (no app session to answer in). Not selected: they do not support
-  local sessions. Check again at version 1.0 of a generic package.
+- **Event-driven orchestration.** Not selected: GitHub triggers (research preview, cloud sessions
+  only) and `claude-code-action` in runners (no app session to answer in) do not support local
+  sessions. Check again at version 1.0 of a generic package.
 - **A generic package now.** Not selected: there is no second project. A wrong abstraction costs
   more than a later generalization.
 - **A `setup` skill now.** Not selected: only a second project needs it.
@@ -215,8 +218,9 @@ and 3.
 - Parts 2 and 3 are separate specs. Until part 3, the decisions without "part 1" are records only.
 - Running specs finish on the old rules (R6-Q2).
 - The developer sets the branch protection of `main` by hand (Q3).
-- ADR 0004 still says that an entry goes under "Unreleased". Q7 replaces this for new specs. The
-  release still collects old entries from "Unreleased".
+- ADR 0004 still says that an entry goes under "Unreleased". Q7 adds a rule for new specs: an
+  entry goes into `changelog.d/<spec-n>.md`. The release still collects old entries from
+  "Unreleased".
 
 ## Sources
 
