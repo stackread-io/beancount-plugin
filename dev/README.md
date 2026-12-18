@@ -208,12 +208,29 @@ Use this command in the root directory of the repository:
 uv run --project plugin --group test pytest tests
 ```
 
+This call runs pytest on one process, so `-s` and `--pdb` work. The repository has no pytest
+config. To run pytest on more processes, as `tools/check.sh` does, add `-n auto` (pytest-xdist
+of the group `test`):
+
+```bash
+uv run --project plugin --group test pytest tests -n auto
+```
+
 To run all checks (tests, UI standards checker, build and tests of `plugin/ui`, build of the
 docs site), use:
 
 ```bash
 tools/check.sh
 ```
+
+`tools/check.sh` runs two parts at the same time: `python` (pytest, docs site) and `ui` (build
+and tests of `plugin/ui`). The logs come after both parts end. The summary gives the seconds of
+each step. Each test suite prints its 10 slowest tests, so a new slow test shows itself. Flags:
+
+- `--part python` or `--part ui` runs only one part.
+- `--serial` runs the parts one after the other, with direct output. Use it for debugging.
+
+`tools/check.sh --help` lists the steps and all flags.
 
 GitHub Actions runs `tools/check.sh` on Linux for each pull request and each push to `main` or
 `spec/**`. It also runs on macOS for a push to `main` and a pull request to `main`
@@ -254,7 +271,8 @@ Two checks keep the layers of the browser page apart
 ([ADR 0011](adr/0011-browser-ui-on-the-mcp-server.md)):
 
 - `tools/gen_ui_types.py --check` fails when `plugin/ui/src/api/types.gen.ts` is older than the
-  schemas of the tools of `HTTP_TOOLS`. `tools/check.sh` runs it in step 1. After a change of
+  schemas of the tools of `HTTP_TOOLS`. `tests/test_gen_ui_types.py` runs it in the pytest step of
+  `tools/check.sh`. After a change of
   such a tool, write the file again:
   `uv run --project plugin python tools/gen_ui_types.py`.
 - `plugin/ui/src/layers.test.ts` fails when a file of `plugin/ui/src/` outside `src/api/` calls
@@ -500,7 +518,8 @@ tools/                            anonymizers, Testbuch generator, acceptance te
                                   local book for `npm run dev` of plugin/ui, see plugin/ui/README.md,
                                   "Show a local book"),
                                   UI standard checks, check.sh (all checks of the CI; --page checks the shipped
-                                  page), mkdocs_hooks.py (docs site),
+                                  page), vitest_slowest.mjs (the 10 slowest Vitest tests for check.sh),
+                                  mkdocs_hooks.py (docs site),
                                   proto_sampling_server.py (the test server of the spike for MCP sampling,
                                   dev/adr/0012-mcp-sampling-in-the-claude-desktop-app.md)
 mkdocs.yml                        configuration of the docs site (docs/ on GitHub Pages)
