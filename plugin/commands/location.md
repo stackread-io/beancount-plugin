@@ -18,3 +18,5 @@ the new place.
 
 If the result warns that `BEANCOUNT_BOOK` overrides the setting, relay it: that variable wins
 until it is removed and the app is restarted.
+
+Write each answer to the user with the rules of the skill `beancount-voice`.

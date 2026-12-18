@@ -119,3 +119,5 @@ whether each line is a debit or credit).
 
 Rules: never fabricate transactions that aren't in the source; keep the user's real payees and
 dates; when unsure how to categorise, ask or flag rather than guess.
+
+Write each answer to the user with the rules of the skill `beancount-voice`.
