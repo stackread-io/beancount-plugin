@@ -21,15 +21,18 @@ export interface YearGridTabProps {
   view: GridView;
   /** Called when the user selects a view. The page puts the view into the hash. */
   onSelectView: (view: GridView) => void;
+  /** The heading level of the empty state (PG-21). Default: 2, the first heading in a tab (PG-20). */
+  emptyTitleLevel?: 2 | 3 | 4;
 }
 
-export function YearGridTab({ book, kind, rows, view, onSelectView }: YearGridTabProps) {
+export function YearGridTab({ book, kind, rows, view, onSelectView, emptyTitleLevel }: YearGridTabProps) {
   // Each option needs an id that is unique on the page: the catalog shows two grids.
   const prefix = `reportGridView-${kind}-`;
   const config = useMemo(() => monthGridConfig(book, kind, rows, view), [book, kind, rows, view]);
   return (
     <MonthGrid
       config={config}
+      emptyTitleLevel={emptyTitleLevel}
       controls={
         <EuiButtonGroup
           legend="Werte der Tabelle"

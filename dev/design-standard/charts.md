@@ -32,6 +32,7 @@ same way. The section numbers and rule identifiers are the same as in the origin
   see and must not be too strong for the balance of the page.
 - **D-6** Charts that have their own title (for example a metric) and charts that get a title from
   the panel (for example a line chart) must look the same when they are next to each other.
+  - Exception: the title of a metric tile keeps the size of the library (C-21a, PG-22).
 - **D-6a** Panel header layout: the title in the upper-left corner in bold text. An optional
   subtitle directly under the title in regular text, for example "Based on the selected time
   range". An optional value or an icon in the upper-right corner. The chart starts under the

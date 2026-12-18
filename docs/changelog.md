@@ -93,6 +93,16 @@ The changes of the plugin that you can see, for each release. The newest release
   a chart of each debt for each month of the plan, and 3 tabs with your numbers of today next to
   the proposal. If the goal is not reachable, a message names the month that you wanted and the
   earliest month. See [The page in the browser](learn.md#the-page-in-the-browser).
+- The page "Einstellungen > Allgemein" of the page "Haushaltsbuch": the name, the folder and the
+  currency of the book, the number of accounts and transactions, the first and the last
+  transaction, the last change, and your name. The header of the page shows the name of the book
+  and your name. Tell Claude your name in the chat, for example "Nenn mich Alex"
+  ([`set_user_name`](reference/mcp-tools.md#set_user_name)).
+- The page "Einstellungen > Daueraufträge" of the page "Haushaltsbuch": each payment that comes
+  back, with its next date, its status ("Überfällig", "Fällig", "Geplant", "Bezahlt",
+  "Beendet"), its amount and how often it comes. When the book has no schedule, the page shows
+  the monthly payments that the plugin found in the transactions
+  ([`list_schedules`](reference/mcp-tools.md#list_schedules)).
 
 ### Changed
 
@@ -102,6 +112,9 @@ The changes of the plugin that you can see, for each release. The newest release
   dashed line in steps, on top of the other lines.
 - The month charts of the tabs "Ausgaben" and "Einnahmen" of the page "Jahresbericht" are lines,
   not bars. The running month is a dashed segment "Erwartet bis Monatsende".
+- The page "Haushaltsbuch" shows its headings in fewer, clearly different sizes. The title of a
+  message such as "Noch keine Einnahmen" or "Keine Buchungen gefunden" is now as large as the
+  title of a chart, not larger.
 - The tab "Prognose" of the page "Jahresbericht" is now "Forecast", as the new page.
 - The syntax reference of each list opens from the button "Suchsyntax anzeigen" under the search
   field. You can change its width. Close it with the button at the upper right or with Escape.

@@ -33,10 +33,12 @@ const STATE_OPTIONS: Array<{ id: DemoState; label: string }> = [
 export function DemoStateControl({ state, onChange }: { state: DemoState; onChange: (state: DemoState) => void }) {
   return (
     <EuiPageTemplate.Section color="subdued">
-      <EuiTitle size="xxs">
+      {/* PG-16, PG-19: an h2 on a page is a section heading, with xxl space above and m under it. */}
+      <EuiSpacer size="xxl" />
+      <EuiTitle size="m">
         <h2>Zustand im Katalog</h2>
       </EuiTitle>
-      <EuiSpacer size="s" />
+      <EuiSpacer size="m" />
       <EuiButtonGroup
         legend="Zustand im Katalog"
         options={STATE_OPTIONS}
