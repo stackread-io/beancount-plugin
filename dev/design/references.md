@@ -196,7 +196,7 @@ Source: `github.com/beancount/fava`, branch `main`, read 2026-12-13.
 ## Beancount tools: documents and filing
 
 Read 2026-12-13 for spec #130 (a folder of downloaded files,
-[ADR 0020](../adr/0020-onboarding-sorts-bank-files.md)). Spec #130 and its run folder name
+[ADR 0130](../adr/0130-onboarding-sorts-bank-files.md)). Spec #130 and its run folder name
 REF-BD1 to REF-BD3 as REF-B1 to REF-B3. REF-B1 is taken by beanahead.
 
 - **REF-BD1 Documents from a directory** (`beancount.github.io/docs/beancount_language_syntax/`,
