@@ -466,8 +466,10 @@ function ReportContent({
         <TimeChart {...chart} titleLevel={2} />
       ) : (
         <EuiPanel hasBorder>
+          {/* PG-17: in place of the chart title, so h2 and 16 px as a panel title (D-6a). */}
           <EuiEmptyPrompt
             hasBorder={false}
+            titleSize="xs"
             title={<h2>{NO_BOOKED[kind].title}</h2>}
             body={<p>{NO_BOOKED[kind].body}</p>}
           />
