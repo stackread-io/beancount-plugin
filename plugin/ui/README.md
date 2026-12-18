@@ -60,7 +60,7 @@ of `src/**/*.ts` and `src/**/*.tsx`.
 | `src/event/ThresholdChart.tsx` | `ThresholdChart` (PT-9): actual and plan over time, a band above the threshold and a marker. A configuration of `TimeChart`. |
 | `src/chart/TimeChart.tsx` | `TimeChart` (PT-12): a panel with a header, one chart over time, a legend from 2 entries and a text line. One configuration object sets the series, the bands, the reference lines and the markers. Each series has its own hue with a contrast of 3:1 on the panel (`seriesColor()`), and a month axis of more than one calendar year shows the years (`yearMarks()`). |
 | `src/chart/ChartStyles.tsx` | `ChartStyles`: loads the CSS file of `@elastic/charts` for the active color mode. `DisplayProvider` renders it. |
-| `src/grid/MonthGrid.tsx` | `MonthGrid` (PT-13): a grid of rows × the 12 months of one year on a custom `EuiTable`, with year columns, group rows with sums, a footer row, a count line and an optional popover with terms. `sumRows()` gives the sums of some rows. `TermsPopover` is the link with the popover of the terms (H-25 to H-27); the page "Übersicht" uses it too. |
+| `src/grid/MonthGrid.tsx` | `MonthGrid` (PT-13): a grid of rows × the 12 months of one year on a custom `EuiTable`, with year columns, group rows with sums, a footer row, a count line, an optional popover with terms and, with the prop `search`, the search toolbar (TB-13). `monthGridSearch()` gives the `SearchSchema` and the items of the search. `sumRows()` gives the sums of some rows. `TermsPopover` is the link with the popover of the terms (H-25 to H-27); the page "Übersicht" uses it too. |
 | `src/budget/GroupedPeriodTable.tsx` | `GroupedPeriodTable` (PT-16): a table of rows by group with one set of amount columns for a period, on a custom `EuiTable`. A group row collapses its rows and shows the count, the sums and an optional warning badge. A row can have a status badge. An optional footer row has the sums. See [Use GroupedPeriodTable](#use-groupedperiodtable). |
 | `src/budget/` | The pages "Budget > Übersicht" and "Budget > Forecast" and their models (PT-0). See [The budget folder](#the-budget-folder). |
 | `src/format.ts` | Shared format functions for amounts, whole amounts, signed differences (`formatSignedAmount()`), amounts in a different currency (`formatCurrencyAmount()`, F-6), amounts on an axis (`formatAxisAmount()`), counts, count ranges, changes, changes or "Neu", dates, long dates, months, month names without the year (`formatMonthName()`), short months (`formatShortMonth()`) and ranges of months (F-13), and `dayTimestamp()` for the x values of a time chart. |
@@ -164,7 +164,7 @@ year. It reads the book through the data layer ([Data of the book](#data-of-the-
 | `LoadErrorBanner.tsx` | `LoadErrorBanner`: the error banner "Der Bericht kann die Datei local.json nicht lesen" (E-16). Only the demo source gives this error. |
 | `monthChart.ts` | `monthChartConfig()`: the `TimeChart` configuration of the tabs "Ausgaben" and "Einnahmen", with the title (D-7) and the description (D-33). |
 | `monthGrid.ts` | `monthGridConfig()`: the `MonthGrid` configuration of the tabs "Ausgaben" and "Einnahmen" for one view. `gridViews()`, `parseGridView()` and `gridViewPath()` give the views and their part of the hash. The comment of `monthGridConfig()` tells when a month has no value, an arrow or a note. |
-| `YearGridTab.tsx` | `YearGridTab`: the button group "Werte der Tabelle" and `MonthGrid`. It is the content of the tabs "Ausgaben" and "Einnahmen". |
+| `YearGridTab.tsx` | `YearGridTab`: the button group "Werte der Tabelle" and `MonthGrid` with the search toolbar. It is the content of the tabs "Ausgaben" and "Einnahmen". `query` and `onQueryChange` keep the search text in the hash. |
 | `differences.ts` | `differences()`: the differences to the budget of the complete months, the largest first. The comment at the top of the file defines which month is in the list. `monthTransactions()` gives the transactions of one category in one month. |
 | `differenceText.ts` | The UI texts of one difference: the titles, the sentence about the difference and the note, the statuses "Notiz fehlt" and "Mit Notiz". |
 | `differenceChart.ts` | `differenceChartConfig()`: the `TimeChart` configuration of the event page of one difference, with the sum of the expenses up to each day, the budget, the band and the marker. |
@@ -776,9 +776,18 @@ writes the configuration of the page "Jahresbericht", and `src/report/YearGridTa
    list (H-25 to H-27).
 8. Optional: give `controls`, for example a button group that selects the values. Keep the
    selected view in the hash (PG-3).
+9. Give `search` for the search toolbar of each table of a page or a tab (TB-13). Give
+   `search.label`, the name of the search field ("Kategorien durchsuchen"), and
+   `search.noResults`, the empty state when no row matches ("Keine Kategorie gefunden"). Give
+   `search.query` and `search.onQueryChange` to keep the search text in the hash (PG-3); without
+   them, the grid keeps it. `GRID_SEARCH_TEXTS` in `src/report/monthGrid.ts` has the texts of the
+   categories. Give a `searchName` to a year column with a
+   long title, for example `erwartet` for "Erwartet bis Jahresende" (H-28). With `search`,
+   `controls` must be one React element: the toolbar shows it at the left of the search field.
 
 The grid shows all rows on one page and has no pagination (PG-13). It scrolls horizontally in its
-panel, and the first column stays visible.
+panel, and the first column stays visible. During a search, it shows the matching rows, the group
+rows of these rows and their sums ([PT-13](../../dev/design/patterns.md#pt-13-year-grid)).
 
 ## Use GroupedPeriodTable
 

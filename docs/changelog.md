@@ -93,12 +93,17 @@ The changes of the plugin that you can see, for each release. The newest release
   a chart of each debt for each month of the plan, and 3 tabs with your numbers of today next to
   the proposal. If the goal is not reachable, a message names the month that you wanted and the
   earliest month. See [The page in the browser](learn.md#the-page-in-the-browser).
+- A search and filters on the tabs "Ausgaben" and "Einnahmen" of the page "Jahresbericht":
+  search the categories with the search syntax of the list "Journal", for example
+  `unterschied>0`, or select the filter "Status › Über Budget". The row "Summe" and the group
+  rows add only the categories of the result. "Spalten auswählen" hides a year column. See
+  [The page in the browser](learn.md#the-page-in-the-browser).
 
 ### Changed
 
-- The page "Jahresbericht" keeps the search of the tabs "Unterschiede" and "Forecast" in its
-  address. A reload or a link shows the same search. The search stays when you select another year
-  and drops when you select another tab. See
+- The page "Jahresbericht" keeps the search of the tabs "Ausgaben", "Einnahmen", "Unterschiede"
+  and "Forecast" in its address. A reload or a link shows the same search. The search stays when
+  you select another year and drops when you select another tab. See
   [The page in the browser](learn.md#the-page-in-the-browser).
 - The tab "Prognose" of the page "Jahresbericht" is now "Forecast", as the new page.
 - The syntax reference of each list opens from the button "Suchsyntax anzeigen" under the search

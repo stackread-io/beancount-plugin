@@ -185,7 +185,10 @@ table layout, health and badge (eui.elastic.co/docs/components, read December 20
 - **PG-13** A grid of categories × periods (for example categories × months) shows all rows on
   one page, without pagination. This is an exception to TB-7 to TB-9 and CR-9: pagination cuts
   the groups apart. The grid has these parts:
-  - a count line above the grid: "24 Kategorien",
+  - the search toolbar above the grid (TB-13), with "Spalten auswählen" for the year columns
+    only,
+  - a count line above the grid: "24 Kategorien"; during a search "5 von 14 Kategorien", without
+    a range,
   - a group row with the sum of each group,
   - a footer row "Summe" (PG-8),
   - a first column that stays visible on horizontal scroll,
