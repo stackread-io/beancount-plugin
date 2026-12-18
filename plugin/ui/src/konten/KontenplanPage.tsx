@@ -75,7 +75,7 @@ export const SHOW_CLOSED = 'Geschlossene Konten anzeigen';
 export const CLOSED_BADGE = 'Geschlossen';
 
 /** The empty state of a book without accounts (ST-2, "Action only in the chat"; L-22). */
-export const NO_ACCOUNTS = { title: 'Noch keine Konten', before: 'Ein Konto legst du im Chat mit ', command: '/beancount:init', after: ' an.' };
+export const NO_ACCOUNTS = { title: 'Noch keine Konten', before: 'Ein Konto legst du im Chat mit ', command: '/beancount:onboarding', after: ' an.' };
 
 /** The hash of a row: the account stays readable, "#konten/kontenplan/Assets:Bank:Giro". */
 export function kontenplanHash(id?: string): string {

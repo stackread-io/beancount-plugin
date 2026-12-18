@@ -9,7 +9,7 @@ or copy a book.
 
 Type `/beancount:location [path | default]`, or ask Claude in your own words, for example "keep
 my book in D:\finance\books". Use this when you want to see where the book is, or when you keep
-the book in a different folder. To create a new book, use [`/beancount:init`](init.md).
+the book in a different folder. To create a new book, use [`/beancount:onboarding`](onboarding.md).
 
 | Argument | Result |
 | --- | --- |
@@ -37,8 +37,8 @@ is set, Claude tells you.
 
 ## Where it fits
 
-A command for any time. [`/beancount:init`](init.md) sets the folder when it creates a book.
-See [Use a different folder for the book](../../guides/use-a-different-directory.md).
+A command for any time. [`/beancount:onboarding`](onboarding.md) sets the folder when it creates
+a book. See [Use a different folder for the book](../../guides/use-a-different-directory.md).
 
 Details for the curious (MCP tools): [`book_location`](../mcp-tools.md#book_location),
 [`set_book_location`](../mcp-tools.md#set_book_location).

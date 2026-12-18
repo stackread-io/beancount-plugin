@@ -125,9 +125,35 @@ The changes of the plugin that you can see, for each release. The newest release
   "Beendet"), its amount and how often it comes. When the book has no schedule, the page shows
   the monthly payments that the plugin found in the transactions
   ([`list_schedules`](reference/mcp-tools.md#list_schedules)).
+- Claude can read a folder of downloaded bank files and tell what is in it: the bank exports with
+  their account and period, the PDF files, the images and the other files. The folder does not
+  change ([`scan_folder`](reference/mcp-tools.md#scan_folder)).
+- Claude can sort the files of a folder after your yes: bank exports go to
+  `Umsatzlisten/<account>/<year>/`, PDF files and images to `Belege/`. No file gets a new name,
+  and no file is overwritten or deleted. You can undo the sort
+  ([`propose_sort`](reference/mcp-tools.md#propose_sort),
+  [`sort_files`](reference/mcp-tools.md#sort_files),
+  [`undo_sort`](reference/mcp-tools.md#undo_sort)).
 
 ### Changed
 
+- The command `/beancount:init` is now
+  [`/beancount:onboarding`](reference/commands/onboarding.md). Type the new name. The old name
+  does not work any more.
+- [`/beancount:onboarding`](reference/commands/onboarding.md) first asks how you start:
+  „Eigene Umsatzlisten übernehmen“ or „Testbuch ansehen“. Then it asks for the target group,
+  „Kleinunternehmen“ or „Private“. With „Testbuch ansehen“, Claude creates the Testbuch at once.
+  Your own book gets the name and the starter chart of your target group, in euro. The command
+  has no arguments any more. At the end, Claude offers to open the app "Haushaltsbuch" in the
+  browser. The guide [Try the plugin with a Testbuch](guides/try-the-plugin-with-a-testbuch.md)
+  starts with `/beancount:onboarding`.
+- With „Eigene Umsatzlisten übernehmen“,
+  [`/beancount:onboarding`](reference/commands/onboarding.md) asks for the folder of your bank
+  files and creates the book in that folder. Claude reads the folder, proposes a name for each
+  account and shows the sort of the files. After your yes, Claude sorts the files, offers the
+  starter chart and takes over the transactions of each account after one preview. The
+  transactions come in without a category. To undo the sort, write „Mach das Sortieren
+  rückgängig“ or use [`/beancount:undo`](reference/commands/undo.md).
 - The page "Jahresbericht" keeps the search of the tabs "Ausgaben", "Einnahmen", "Unterschiede"
   and "Forecast" in its address. A reload or a link shows the same search. The search stays when
   you select another year and drops when you select another tab. See
@@ -151,8 +177,8 @@ The changes of the plugin that you can see, for each release. The newest release
   gives the date as "15. März 2027" and the amount in whole euros.
 - The syntax reference of each list opens from the button "Suchsyntax anzeigen" under the search
   field. You can change its width. Close it with the button at the upper right or with Escape.
-- [`/beancount:init`](reference/commands/init.md) recommends `/beancount:report` to see the book in
-  the browser, in place of Fava. The guide
+- To see the book in the browser, the plugin recommends the app "Haushaltsbuch"
+  ([`/beancount:report`](reference/commands/report.md)) in place of Fava. The guide
   [Examine the book in Fava](guides/examine-the-book-in-fava.md) stays.
 - You do not install the git program any more. The plugin keeps the history of the book itself, in the same
   hidden `.git` folder. Books that you made before keep their history and their undo. See
@@ -189,8 +215,8 @@ The changes of the plugin that you can see, for each release. The newest release
   [Proposed accounts](reference/mcp-tools.md#propose_transactions).
 - The summary of an import shows the source of each account. See
   [Proposed accounts](reference/mcp-tools.md#propose_transactions).
-- Starter charts of accounts in German (Austria) and English. `/beancount:init` offers them. See
-  the MCP tool `starter_chart` in the [MCP tools](reference/mcp-tools.md#starter_chart).
+- Starter charts of accounts in German (Austria) and English. `/beancount:init` offers
+  them. See the MCP tool `starter_chart` in the [MCP tools](reference/mcp-tools.md#starter_chart).
 - The skill `beancount-accounting` has conventions for a household book, for example loans,
   children and sinking funds.
 

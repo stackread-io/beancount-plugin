@@ -9,7 +9,7 @@ CSV, OFX or QFX file. For the Bank Austria "Umsatzliste", see
 - Learn: [Double-entry bookkeeping](../learn.md#double-entry-bookkeeping),
   [Proposal and preview](../learn.md#proposal-and-preview) and
   [Categorisation rules](../learn.md#categorisation-rules).
-- A book. Create it with [`/beancount:init`](../reference/commands/init.md).
+- A book. Create it with [`/beancount:onboarding`](../reference/commands/onboarding.md).
 - The statement file on your computer. Save it from the website of your bank, for example in
   your `Downloads` folder.
 - Claude proposes the account of the statement. Check it.

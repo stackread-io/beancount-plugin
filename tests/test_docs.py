@@ -351,7 +351,7 @@ def _write(path: Path, text: str) -> Path:
 @pytest.fixture
 def commands(tmp_path: Path) -> tuple[Path, Path]:
     cmd, pages = tmp_path / "commands", tmp_path / "pages"
-    for name in ("init", "status"):
+    for name in ("onboarding", "status"):
         _write(cmd / f"{name}.md", "---\ndescription: x\n---\n")
         _write(pages / f"{name}.md", f"# /beancount:{name}\n\nText.\n")
     return cmd, pages
@@ -375,7 +375,7 @@ def test_commands_fail_for_a_page_without_a_command(commands: tuple[Path, Path])
 
 def test_commands_fail_for_a_page_with_a_wrong_title(commands: tuple[Path, Path]) -> None:
     cmd, pages = commands
-    _write(pages / "status.md", "# /beancount:init\n")
+    _write(pages / "status.md", "# /beancount:onboarding\n")
     assert any("must start with '# /beancount:status'" in g for g in command_gaps(cmd, pages))
 
 
