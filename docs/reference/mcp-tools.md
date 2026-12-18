@@ -1,6 +1,6 @@
 # MCP tools
 
-The MCP server of the plugin has 46 tools. Claude calls them for you. You select a command or
+The MCP server of the plugin has 47 tools. Claude calls them for you. You select a command or
 ask in your own words. You do not call a tool yourself.
 
 Each tool that changes the book first checks the result with `bean-check`. If the check fails,
@@ -18,6 +18,7 @@ the book does not change. If it passes, git records the change as a commit. Conc
 | Book | [`book_status`](#book_status) | No |
 | Book | [`starter_chart`](#starter_chart) | No |
 | Book | [`set_user_name`](#set_user_name) | No. It changes `~/.beancount/config.json`. |
+| Folder of files | [`scan_folder`](#scan_folder) | No. It only reads a folder of your files. |
 | Write | [`add_transactions`](#add_transactions) | Yes |
 | Write | [`open_accounts`](#open_accounts) | Yes |
 | Write | [`add_directives`](#add_directives) | Yes |
@@ -61,8 +62,8 @@ the book does not change. If it passes, git records the change as a commit. Conc
 | Browser page | [`report_book`](#report_book) | No |
 
 Each tool except `book_location`, `set_book_location`, `create_book`, `create_demo_book`,
-`book_status`, `starter_chart`, `set_user_name`, `book_version` and `working_state_version` needs a
-book. Without a book, the tool stops with the message
+`book_status`, `starter_chart`, `set_user_name`, `scan_folder`, `book_version` and
+`working_state_version` needs a book. Without a book, the tool stops with the message
 "No book at <directory>. Create one with `create_book` (or the /beancount:init command)."
 
 ### Prompt and resource
@@ -194,6 +195,41 @@ The saved book location does not change. The page "Haushaltsbuch" shows the name
 "Kein Name" and the user menu shows "Benutzer".
 
 Concept: [The page in the browser](../learn.md#the-page-in-the-browser)
+
+## `scan_folder`
+
+Reads a folder of downloaded files on your computer and tells what is in it: bank exports, PDF
+files, images and other files. It writes nothing. It does not move or rename a file. It needs no
+book.
+
+| Parameter | Meaning | Default |
+| --- | --- | --- |
+| `path` | The full path of the folder, for example `/Users/<you>/Documents/Bank`. `~` is expanded. | Required |
+
+The tool reads the folder and its sub-folders in name order (capital and small letters are
+equal), at most 500 files. It does not read hidden files, hidden folders or symbolic links. If
+the folder has a book, the tool does not list the files of the book: `main.beancount`, the files
+that it includes, `.gitignore` and `sortierung.json`.
+
+Each file has one kind:
+
+| Kind | Meaning |
+| --- | --- |
+| `statement` | A bank export that [`propose_transactions`](#propose_transactions) reads: CSV, OFX, QFX or a Bank Austria export. The result gives the IBAN of the account, if the file name, the first lines or a column of the own account name it, the first and the last date and the number of rows. |
+| `pdf` | A PDF file. The tool does not read its content. |
+| `image` | A photo or a scan. The tool does not read its content. |
+| `other` | Each other file, with the reason. Example: a table without a date and an amount in one row. |
+
+Returns the folder, the files with their kind, whether the file is directly in the folder, the
+number of files of each kind, the number of skipped hidden entries, and whether the folder has a
+book. Statements without an IBAN come in groups: files with the same columns and the same file
+name pattern, for example `kreditkarte-2025-11.csv` and `kreditkarte-2025-12.csv`. With more
+than 500 files, the result says that the tool stopped after 500 files.
+
+Errors: the path is empty or not a full path; no folder is at the path; the path is a file; the
+path is your home folder; the path is the root of a drive.
+
+Concept: [Location of your data](../learn.md#location-of-your-data)
 
 ## `add_transactions`
 
