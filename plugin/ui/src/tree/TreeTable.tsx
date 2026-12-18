@@ -14,10 +14,10 @@
 //   components/navigation/tree-view/ (only for the look of a compressed tree: small icons, an
 //     arrow before each parent, a blank slot before a row without children).
 // Not EuiTreeView: a node has one label, so the amounts do not align, and a click always toggles
-// the node (ADR 0017).
+// the node (ADR 0019).
 // Rules: N-5 (roles of a tree grid, one tab stop, arrow keys, only a row gets the focus), PG-4 to
 // PG-7 (amounts right, not cut, tabular numerals), PG-12 (the focus is visible on the row), PG-13
-// and TB-2 (all rows, a count line), PG-16 (an empty amount cell), A-11 (the arrow button has a
+// and TB-2 (all rows, a count line), PG-23 (an empty amount cell), A-11 (the arrow button has a
 // tooltip with its accessible name), CR-4 and A-10 (the selected row has a line at its start and
 // `aria-current`, not only a color), AP-15 (spacing and colors from the theme), ST-1 (empty
 // state), F-1, F-2 and F-13 (each amount through src/format.ts).
@@ -51,7 +51,7 @@ export interface TreeTableRow {
   name: string;
   /** The rows below this row. A row with children is a parent: it has an arrow button. */
   children?: TreeTableRow[];
-  /** The amount in euro. Not set or `null`: an empty cell (PG-16), for example a group without a sum. */
+  /** The amount in euro. Not set or `null`: an empty cell (PG-23), for example a group without a sum. */
   amount?: number | null;
   /** A second line under the amount, already formatted: the units of an account, "12 FONDS" (F-6). */
   amountNote?: string;
@@ -153,7 +153,7 @@ export function TreeTable({ rows, texts, selectedId, rowHref, onSelect }: TreeTa
   const tabStopId = has(focusedId) ? focusedId : has(selectedId) ? selectedId : visible[0]?.row.id;
 
   if (rows.length === 0) {
-    return <EuiEmptyPrompt hasBorder={false} title={<h3>{texts.empty.title}</h3>} body={<p>{texts.empty.body}</p>} />;
+    return <EuiEmptyPrompt hasBorder={false} titleSize="xs" title={<h3>{texts.empty.title}</h3>} body={<p>{texts.empty.body}</p>} />;
   }
 
   const setOpen = (id: string, open: boolean) =>

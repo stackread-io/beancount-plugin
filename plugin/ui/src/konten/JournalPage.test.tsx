@@ -121,7 +121,7 @@ describe('Page "Journal" (#konten/journal)', { timeout: 30000 }, () => {
     const rows = bodyRows();
     expect(rows).toHaveLength(OPENED);
     rows.forEach((row) => expect(cellsOf(row)[1]).toBe('Konto eröffnet'));
-    // The amount cell and the status cell of an opened account are empty (PG-16).
+    // The amount cell and the status cell of an opened account are empty (PG-23).
     expect(cellsOf(rows[0]).slice(4)).toEqual(['', '']);
     fireEvent.click(screen.getByRole('button', { name: 'Filter zurücksetzen' }));
     expect(screen.getByText(`1–25 von ${SHOWN_AT_FIRST} Einträgen`)).toBeInTheDocument();
@@ -139,7 +139,7 @@ describe('Page "Journal" (#konten/journal)', { timeout: 30000 }, () => {
     bodyRows().forEach((row) => expect(cellsOf(row)[4]).toBe('Offen'));
   });
 
-  it('shows an empty amount cell and an empty status cell for a balance check (PG-16)', async () => {
+  it('shows an empty amount cell and an empty status cell for a balance check (PG-23)', async () => {
     await renderJournal(`${JOURNAL_HASH}?q=art%3Asaldopr%C3%BCfung`);
     const rows = bodyRows();
     expect(rows).toHaveLength(11);

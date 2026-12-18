@@ -6,7 +6,7 @@
 // an account with a balance always shows; "Saldo" is the value in euro of the data, the units in a
 // second line), F-3 (the amounts of a category are positive; the amounts of an account have the
 // sign of the money that moves), F-6 (no conversion: only an amount in euro counts), F-12 (short
-// name), PG-8 (a sum only where it has a meaning), PG-16 (`null`: an empty amount cell).
+// name), PG-8 (a sum only where it has a meaning), PG-23 (`null`: an empty amount cell).
 // Ticket #173: the sums of the categories are the sums of the period of the page (FL-8); the
 // balance of an account stays the balance of the last booked day. `balanceAtMonthEnd()` and
 // `categoryMonthAmount()` give the values of the line chart (PT-12).
@@ -281,7 +281,7 @@ export function entriesOfNode(entries: readonly Entry[], node: AccountNode): Ent
  * - A row of an account: the change of the row in euro. Money that leaves is negative (F-3).
  * - A row of a category: the amount of the row in euro, positive for the usual direction (F-3).
  * - A group: `undefined`. The group mixes the accounts, so the amount of the journal fits.
- * `null`: the transaction has no posting in euro in the row (F-6, PG-16).
+ * `null`: the transaction has no posting in euro in the row (F-6, PG-23).
  */
 export function amountInNode(entry: Entry, node: AccountNode): number | null | undefined {
   if (node.isGroup) return undefined;

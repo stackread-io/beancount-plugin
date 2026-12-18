@@ -126,7 +126,7 @@ describe('TreeTable (PT-17)', () => {
     expect(within(row('Altes Sparbuch')).getByText('Geschlossen')).toHaveClass('euiBadge__text');
   });
 
-  it('shows a row of the first level in bold, and an empty cell for a row without an amount (PG-16)', () => {
+  it('shows a row of the first level in bold, and an empty cell for a row without an amount (PG-23)', () => {
     renderTree();
     expect(row('Kategorien').querySelector('td')).toHaveTextContent('');
     expect(row('Kategorien').querySelector<HTMLElement>('[data-tree-name]')!.style.fontWeight).toBe('600');

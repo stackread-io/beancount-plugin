@@ -42,7 +42,7 @@ PT-16 is complete: the table, the page, the period control, the search, the char
 the forecast mode (spec #132,
 [ADR 0014](../adr/0014-budget-pages-grouped-period-table-and-forecast.md)).
 PT-17 and PT-18 come from spec #133
-([ADR 0017](../adr/0017-accounts-tree-journal-events.md)). Both are built.
+([ADR 0019](../adr/0019-accounts-tree-journal-events.md)). Both are built.
 The reference IDs are in [`references.md`](references.md). They show where an earlier run saw the
 pattern. They are examples, not a model to copy.
 
@@ -542,7 +542,7 @@ one page: pagination cuts the groups apart (PG-13).
   mapping of the account types to their tokens. The steps are in
   [Use TreeTable](../../plugin/ui/README.md#use-treetable). The catalog page "Baumtabelle" shows
   it. The first use in the app is the chart of accounts in `plugin/ui/src/konten/` (spec #133,
-  [ADR 0017](../adr/0017-accounts-tree-journal-events.md)). Not `EuiTreeView`: a node has one
+  [ADR 0019](../adr/0019-accounts-tree-journal-events.md)). Not `EuiTreeView`: a node has one
   label, so the amounts do not align, and a click always toggles the node (REF-E13). Model:
   REF-B5.
 - **Rules:** `status` (N-5, HS-7), `pages` (PG-3 to PG-8, PG-12 to PG-14, TB-2), `numbers` (F-1 to
@@ -573,7 +573,7 @@ or that needs a search or more filters, uses PT-10 (TB-7 to TB-9).
   An icon that carries a meaning has an accessible name, and the text of the item tells the same
   meaning (CR-4, A-10).
 - **Base:** `EreignissePage` in `plugin/ui/src/konten/EreignissePage.tsx` (spec #133,
-  [ADR 0017](../adr/0017-accounts-tree-journal-events.md)). Model: REF-B3. The EUI page of the
+  [ADR 0019](../adr/0019-accounts-tree-journal-events.md)). Model: REF-B3. The EUI page of the
   timeline points to `EuiCommentList` for logged actions (REF-E13): an event of the book is not
   a logged action.
 - **Rules:** `pages` (PG-1, PG-3, PG-9, TB-2, TB-7 to TB-9), `numbers` (F-8), `text` (A-10), `flows`

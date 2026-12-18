@@ -1,5 +1,5 @@
 // Contrast of the tokens of the account types, computed from the styles that EuiToken renders
-// (PG-12, PG-14, HS-7: the recorded exception of ADR 0017). A token is a mark that carries a
+// (PG-12, PG-14, HS-7: the recorded exception of ADR 0019). A token is a mark that carries a
 // meaning: its icon needs 3:1 against the fill of the token, and the token needs 3:1 against the
 // row. Both in each of the four display modes, in the way of src/list/statusContrast.test.tsx.
 import { describe, expect, it } from 'vitest';
