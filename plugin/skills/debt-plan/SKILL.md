@@ -20,8 +20,9 @@ no budget. Only an approval of the user makes it the budget of the book.
   recommend first and write "(empfohlen)" after it. The user can always answer in own words.
 - **Do not ask what you know.** Read the messages of the user first. Do not ask for a fact that
   a message already gives.
-- **Write to the user in German (Austria), in the "du" form.** No exclamation mark, no praise,
-  no "bitte", no "leider". Write "Jänner". Put a no-break space before "€" and "%".
+- **Write to the user in German (Austria), in the "du" form.** Write "Jänner". Put a no-break
+  space before "€" and "%". The proposal is an exception to the budget BU-12 of the skill
+  `beancount-voice`. A question and a message follow BU-12.
 - **The plan is arithmetic on the book. It is not financial advice.** Each proposal tells this
   limit in one sentence. Do not recommend a credit product, a refinancing offer, a bank, an
   investment or a tax decision. [Limit of the plan](#limit-of-the-plan) has the answer for
@@ -307,3 +308,5 @@ Then make a proposal without the steps above, through the same tools:
 3. Store the proposal with `save_plan_proposal`. Its `goal_kind` is one German word for the
    goal, for example `sparen`. The tool checks each account and the sum of each month.
 4. Tell the limit of the plan in the answer text, as in step 9.
+
+Write each answer to the user with the rules of the skill `beancount-voice`.

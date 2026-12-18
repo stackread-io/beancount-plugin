@@ -34,6 +34,7 @@ SERVER_INSTRUCTIONS = (
     "convert inside run_query with convert(), or write the rate exactly as "
     "the source gives it. When unsure which account, ask, or flag the entry "
     "with '!'. Never invent rows. Statements go through propose_transactions "
-    "and commit_proposal, not retyped. The full rules are the "
+    "and commit_proposal, not retyped. Write each answer to the person with "
+    "the rules of the skill beancount-voice. The full rules are the "
     f"'{PROMPT_NAME}' prompt and the {RESOURCE_URI} resource."
 )
