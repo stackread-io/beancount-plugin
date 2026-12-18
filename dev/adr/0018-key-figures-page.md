@@ -55,7 +55,7 @@ AP-2, D-7, F-1, F-4, F-7, FL-8, IM-2, PG-3, PG-12, A-13.
 
 - Ticket #277 records the standards of this decision: the pattern
   [PT-19 "Metric grid"](../design/patterns.md#pt-19-metric-grid), the row "Metric card" for the
-  metric chart in the [table of IM-1](../design-standard/components.md#21-components-for-the-patterns-of-this-standard),
+  metric chart in the [table of IM-1](../design-standard/components-charts.md#22-components-for-charts),
   the rules C-26, C-26a, C-27a, C-29 and C-31a in [`charts.md`](../design-standard/charts.md#metric-one-large-value),
   the badge form E-20a in [`messages.md`](../language-standard/messages.md#warnings-that-are-not-errors),
   and the terms "Überschuss", "Sparquote", "Nettovermögen", "Fixkosten", "Schuldenfrei in" and

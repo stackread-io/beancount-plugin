@@ -628,7 +628,7 @@ of the book. A click on a card opens the page that explains the number
   `plugin/ui/src/kennzahlen/keyFigures.ts` (the cards of a row as data). How to use it:
   [Use MetricGrid](../../plugin/ui/README.md#use-metricgrid). The
   components and props are in the row "Metric card" of the
-  [table of IM-1](../design-standard/components.md#21-components-for-the-patterns-of-this-standard).
+  [table of IM-1](../design-standard/components-charts.md#22-components-for-charts).
 - **Rules:** core (AP-1, B-3, B-6, BU-5, CR-4), `charts` (C-21 to C-31a, D-31 to D-33), `pages`
   (PG-12), `numbers` (F-1, F-4, F-7, F-13), `status` (HS-3), `text` (A-13), `implementation`
   (CR-15, IM-1, IM-2).
