@@ -30,7 +30,10 @@
 // (`ACTIVE_PLAN_KEY`, as "Budget › Übersicht") and the balances of the accounts (`BALANCES_KEY`, as
 // the proposal of a plan). ST-4: while they load, a skeleton of the height of a card stands in the
 // place of the row, so the cards do not change after the first view; the chart and the row of the
-// period do not wait. C-30: a value whose data cannot load is "k. A.".
+// period do not wait. C-30: a value whose data cannot load is "k. A.". The row "Ausblick" (Q20,
+// Q21, ticket #281) is below the row of the running month, with the same MetricGrid. It reads the
+// debts (`DEBTS_KEY`) and the usual month without saving accounts (`USUAL_MONTH_KEY`), as the
+// proposal of a plan, and has its own skeleton while they or the plan load (ST-4).
 import { useMemo } from 'react';
 import { EuiBadge, EuiButton, EuiContext, EuiEmptyPrompt, EuiPageTemplate, EuiSkeletonRectangle, EuiSpacer } from '@elastic/eui';
 import { hasNoData, PageState } from '../app/PageState';
@@ -39,10 +42,10 @@ import { actualRanges, parsePeriod, periodQuery, samePeriod } from '../budget/pe
 import { PeriodControl } from '../budget/PeriodControl';
 import { TimeChart } from '../chart/TimeChart';
 import { useBookData, useWorkingData } from '../data/BookData';
-import type { AccountBalances, ActivePlan } from '../data/DataSource';
+import type { AccountBalances, ActivePlan, DataSource, DebtList, UsualMonth } from '../data/DataSource';
 import { formatLongDate } from '../format';
 import { ACTIVE_PLAN_KEY, loadActivePlan } from '../plan/PlanPages';
-import { BALANCES_KEY, loadBalances } from '../plan/ProposalView';
+import { BALANCES_KEY, DEBTS_KEY, loadBalances, loadDebts, USUAL_MONTH_KEY } from '../plan/ProposalView';
 import { LoadErrorBanner } from '../report/LoadErrorBanner';
 import { loadReportData, REPORT_KEY } from '../report/loadBook';
 import type { ReportData } from '../report/types';
@@ -60,6 +63,8 @@ import {
   NO_BOOKINGS_HOME_TEXT,
   NO_BOOKINGS_TEXT,
   noBookingsTitle,
+  OUTLOOK_HEADING,
+  outlookCards,
   periodCards,
   periodDescription,
   periodHeading,
@@ -77,6 +82,20 @@ export const KENNZAHLEN_SKELETON_MAPPING = {
 /** The height of the plot of the chart in pixels (D-27). */
 const CHART_HEIGHT = 260;
 
+const loadUsualMonth = (source: DataSource) => source.usualMonth([]);
+
+/** ST-4: the skeleton of a row of cards, in the place and the height of the row. */
+function RowSkeleton() {
+  return (
+    <>
+      <EuiSpacer size="xxl" />
+      <EuiContext i18n={{ mapping: KENNZAHLEN_SKELETON_MAPPING }}>
+        <EuiSkeletonRectangle isLoading contentAriaLabel={LOADING_LABEL} width="100%" height={METRIC_CARD_HEIGHT} borderRadius="m" />
+      </EuiContext>
+    </>
+  );
+}
+
 function setLocationHash(hash: string): void {
   window.location.hash = hash;
 }
@@ -93,6 +112,8 @@ export function KennzahlenPage({ subPath, onNavigate }: KennzahlenPageProps) {
   const report = useBookData(REPORT_KEY, loadReportData);
   const plan = useWorkingData(ACTIVE_PLAN_KEY, loadActivePlan);
   const balances = useBookData(BALANCES_KEY, loadBalances);
+  const debts = useBookData(DEBTS_KEY, loadDebts);
+  const usual = useBookData(USUAL_MONTH_KEY, loadUsualMonth);
   if (report.status === 'loading') {
     return (
       <>
@@ -119,6 +140,9 @@ export function KennzahlenPage({ subPath, onNavigate }: KennzahlenPageProps) {
       plan={plan.status === 'ready' ? plan.data : undefined}
       balances={balances.status === 'ready' ? balances.data : undefined}
       monthLoading={plan.status === 'loading' || balances.status === 'loading'}
+      debts={debts.status === 'ready' ? debts.data : undefined}
+      usual={usual.status === 'ready' ? usual.data : undefined}
+      outlookLoading={plan.status === 'loading' || debts.status === 'loading' || usual.status === 'loading'}
       subPath={subPath}
       onNavigate={onNavigate}
     />
@@ -137,10 +161,26 @@ export interface KennzahlenViewProps extends KennzahlenPageProps {
   balances?: AccountBalances;
   /** True while the plan or the balances load: the row of the running month shows a skeleton (ST-4). */
   monthLoading?: boolean;
+  /** The debts of today (Q20). `undefined`: "Schuldenfrei in" shows "k. A." (C-30). */
+  debts?: DebtList;
+  /** The usual month of the book (Q7, Q20). `undefined`: "Schuldenfrei in" shows "k. A." (C-30). */
+  usual?: UsualMonth;
+  /** True while the plan, the debts or the usual month load: the row "Ausblick" shows a skeleton (ST-4). */
+  outlookLoading?: boolean;
 }
 
 /** The page for loaded data. `KennzahlenPage` shows it. */
-export function KennzahlenView({ data, plan, balances, monthLoading = false, subPath, onNavigate = setLocationHash }: KennzahlenViewProps) {
+export function KennzahlenView({
+  data,
+  plan,
+  balances,
+  monthLoading = false,
+  debts,
+  usual,
+  outlookLoading = false,
+  subPath,
+  onNavigate = setLocationHash,
+}: KennzahlenViewProps) {
   // Q11 of ADR 0014: the running month is the month of the last booked day. The default period is
   // the running year up to the running month. The month fields start in Jänner of the oldest book.
   const thisYear = useMemo(() => runningYearPeriod(data.books), [data]);
@@ -167,6 +207,10 @@ export function KennzahlenView({ data, plan, balances, monthLoading = false, sub
         ? monthCards({ books: data.books, bookedUntil, plan, balances })
         : null,
     [data, period, running, bookedUntil, plan, balances],
+  );
+  const outlook = useMemo(
+    () => (bookedUntil ? outlookCards({ books: data.books, bookedUntil, plan, debts, usual }) : null),
+    [data, bookedUntil, plan, debts, usual],
   );
 
   // PG-3: the default period has no query, so the address of the menu link stays the same.
@@ -228,16 +272,13 @@ export function KennzahlenView({ data, plan, balances, monthLoading = false, sub
               onNavigate={onNavigate}
             />
           )}
-          {month && running && monthLoading && (
-            <>
-              <EuiSpacer size="xxl" />
-              <EuiContext i18n={{ mapping: KENNZAHLEN_SKELETON_MAPPING }}>
-                <EuiSkeletonRectangle isLoading contentAriaLabel={LOADING_LABEL} width="100%" height={METRIC_CARD_HEIGHT} borderRadius="m" />
-              </EuiContext>
-            </>
-          )}
+          {month && running && monthLoading && <RowSkeleton />}
           {month && running && !monthLoading && (
             <MetricGrid heading={monthHeading(running)} description={monthDescription(month)} cards={month} onNavigate={onNavigate} />
+          )}
+          {outlook && outlookLoading && <RowSkeleton />}
+          {outlook && !outlookLoading && (
+            <MetricGrid heading={OUTLOOK_HEADING} description={monthDescription(outlook)} cards={outlook} onNavigate={onNavigate} />
           )}
         </EuiPageTemplate.Section>
       )}
