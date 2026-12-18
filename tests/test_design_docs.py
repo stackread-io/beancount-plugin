@@ -440,7 +440,8 @@ def test_write_docs_has_its_templates() -> None:
                             "## It's working if", "## Where it fits"],
         "guide.md": ["## Before you start", "## Steps", "## Result"],
         "reference-entry.md": ["Concept:"],
-        "changelog-entry.md": ["## Unreleased"],
+        "changelog-entry.md": ["changelog.d/<spec-n>.md", "### Added", "### Changed",
+                               "### Removed", "### Fixed"],
     }
     router = WRITE_DOCS.read_text(encoding="utf-8") + (WRITE_DOCS_DIR / "end-user.md").read_text(
         encoding="utf-8")
