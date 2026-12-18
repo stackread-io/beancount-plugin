@@ -727,6 +727,9 @@ writes the configuration of the page "Jahresbericht", and `src/report/YearGridTa
    list (H-25 to H-27).
 8. Optional: give `controls`, for example a button group that selects the values. Keep the
    selected view in the hash (PG-3).
+9. Give `MonthGrid` (or `YearGridTab`) the prop `emptyTitleLevel` when the heading above the grid
+   is not the `h1` of the page or a tab label. The title of the empty state is one level under that heading, for example `3` under a
+   panel title `h2` (PG-18, PG-21). The default is `2`, the first heading in a tab (PG-20).
 
 The grid shows all rows on one page and has no pagination (PG-13). It scrolls horizontally in its
 panel, and the first column stays visible.
