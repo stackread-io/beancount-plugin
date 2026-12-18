@@ -33,7 +33,7 @@ const MENU: Array<[string, Array<[string, string]>]> = [
   ['Budget', [['Übersicht', '#budget/uebersicht'], ['Forecast', '#budget/forecast']]],
   ['Konten', [['Kontenplan', '#konten/kontenplan'], ['Journal', '#konten/journal'], ['Ereignisse', '#konten/ereignisse']]],
   ['Plan', [['Neuer Plan', '#plan/neu'], ['Aktiver Plan', '#plan/aktiv']]],
-  ['Berichte', [['Jahresbericht', '#bericht/ausgaben']]],
+  ['Berichte', [['Kennzahlen', '#berichte/kennzahlen'], ['Jahresbericht', '#bericht/ausgaben']]],
   [
     'Einstellungen',
     [['Allgemein', '#einstellungen/allgemein'], ['Regeln', '#regeln'], ['Daueraufträge', '#einstellungen/dauerauftraege']],
@@ -70,10 +70,10 @@ describe('App "Haushaltsbuch": frame', () => {
     expect(within(banner()).queryByRole('textbox')).toBeNull();
   });
 
-  it('shows the 5 sections with an icon and the 11 links in the order of the spec', () => {
+  it('shows the 5 sections with an icon and the 12 links in the order of the spec', () => {
     renderApp('#regeln');
     expect(appMenu.groups.map((group) => group.title)).toEqual(MENU.map(([title]) => title));
-    expect(LINKS).toHaveLength(11);
+    expect(LINKS).toHaveLength(12);
     expect(
       within(nav())
         .getAllByRole('link')
@@ -253,6 +253,21 @@ describe('App "Haushaltsbuch": pages', () => {
     expect(currentLinks()).toEqual(['Jahresbericht']);
   });
 
+  it('opens the page "Kennzahlen" from its link of the side menu and marks the link (spec #135)', async () => {
+    renderApp('#budget/uebersicht');
+    goTo(within(nav()).getByRole('link', { name: 'Kennzahlen' }).getAttribute('href')!);
+    expect(await screen.findByRole('heading', { name: /^Einnahmen und Ausgaben je Monat/ })).toBeInTheDocument();
+    expect(screen.getByRole('heading', { name: 'Kennzahlen', level: 1 })).toBeInTheDocument();
+    expect(currentLinks()).toEqual(['Kennzahlen']);
+  });
+
+  it('shows the period of the hash on the page "Kennzahlen" after a reload (PG-3)', async () => {
+    renderApp('#berichte/kennzahlen?von=2026-01&bis=2026-03');
+    expect(await screen.findByRole('heading', { name: 'Einnahmen und Ausgaben je Monat in €, Jänner–März 2026' })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: /^Zeitraum auswählen, / })).toHaveTextContent('Jänner–März 2026');
+    expect(currentLinks()).toEqual(['Kennzahlen']);
+  });
+
   it('splits the hash into the page and the rest, also with a year and no tab', () => {
     expect(splitHash('#bericht')).toEqual({ page: '#bericht', subPath: undefined });
     expect(splitHash('#bericht/einnahmen?jahr=2025')).toEqual({ page: '#bericht', subPath: 'einnahmen?jahr=2025' });
@@ -332,6 +347,15 @@ describe('App "Haushaltsbuch": pages', () => {
     expect(resolveHash('#budget/forecast').planned).toBeUndefined();
     expect(resolveHash('#budget/forecast/2027')).toMatchObject({ link: undefined, hasPage: false });
     expect(resolveHash('#budget/prognose')).toMatchObject({ link: undefined, hasPage: false });
+    // Spec #135: "Kennzahlen" is a page under the section "Berichte", as "Übersicht".
+    expect(resolveHash('#berichte/kennzahlen?von=2026-11&bis=2026-11')).toMatchObject({
+      link: { label: 'Kennzahlen' },
+      page: '#berichte/kennzahlen',
+      subPath: '?von=2026-11&bis=2026-11',
+      hasPage: true,
+    });
+    expect(resolveHash('#berichte/kennzahlen/2027')).toMatchObject({ link: undefined, hasPage: false });
+    expect(resolveHash('#berichte')).toMatchObject({ link: undefined, hasPage: false });
     // Spec #136: "Allgemein" and "Daueraufträge" are pages under the section "Einstellungen".
     expect(resolveHash('#einstellungen/allgemein')).toMatchObject({
       link: { label: 'Allgemein' },

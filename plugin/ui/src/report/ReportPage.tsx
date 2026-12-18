@@ -10,10 +10,10 @@
 // page uses EuiPageTemplate.EmptyPrompt without a page header), components/layout/page-header/
 // (pageTitle, description, rightSideItems: the first item is at the right end),
 // components/containers/tabs/ (EuiTab with href for primary page content; the selected tab follows
-// the URL hash), components/display/badge/ (default color), components/display/callout/ (always a
-// title; title and text, the text can hold an EuiLink; the default icon of the color; the warning
-// color for something that needs attention but stopped nothing; stack a warning before an info
-// callout), components/navigation/link/, components/display/empty-prompt/,
+// the URL hash), components/display/badge/ (default color; one line that truncates at the width of
+// its parent and puts its text into the title attribute; icons on the left side), components/display/text/
+// (size "xs", color "subdued", only text in a <p>), components/layout/flex/ (wrap),
+// components/display/callout/ (always a title), components/navigation/link/, components/display/empty-prompt/,
 // components/display/skeleton/ (EuiSkeletonRectangle with isLoading and contentAriaLabel),
 // components/forms/selection/basic-select/ (EuiSelect in EuiFormRow with a label),
 // components/containers/panel/; see src/chart/TimeChart.tsx for the chart and
@@ -22,8 +22,9 @@
 // PG-1 (title and a description of one sentence), PG-2 (no breadcrumbs; the event page of a difference has the link "Zurück zu Jahresbericht"), V-11 (the title is the menu label, spec #131, R5), PG-3 (tabs of
 // size "m", the tab and the view of its button group in the hash "#bericht/<tab>/<view>"), FL-8 (the year in the page header, a select only
 // for more years, the selected year in the hash; the horizon of the forecast in the chart panel,
-// exception Q7 of spec #73), E-20, T-2, CR-2 and A-4 (warning callout on each tab when the expected
-// balance goes below zero: fact, cause, recommendation and one link of verb and noun), CR-10 and
+// exception Q7 of spec #73), E-20a, T-2, CR-2, A-4 and HS-3 (warning badge on each tab when the
+// expected balance goes below zero, spec #135, V6: the fact in the badge, the cause and the
+// recommendation as small visible text, one link of verb and noun; no warning callout), CR-10 and
 // ST-1 to ST-4 (empty states without a
 // button: the action is only in the chat; a skeleton with a label while the data loads), HS-7 and
 // CR-13 (the badge "Testbuch" has the default color, not a severity color), D-32 (the chart is the
@@ -47,6 +48,8 @@ import {
   EuiCallOut,
   EuiContext,
   EuiEmptyPrompt,
+  EuiFlexGroup,
+  EuiFlexItem,
   EuiFormRow,
   EuiLink,
   EuiPageTemplate,
@@ -56,6 +59,7 @@ import {
   EuiSpacer,
   EuiTab,
   EuiTabs,
+  EuiText,
 } from '@elastic/eui';
 import { hasNoData, PageState } from '../app/PageState';
 import { TimeChart } from '../chart/TimeChart';
@@ -463,7 +467,7 @@ function ReportContent({
     return monthChartConfig(kind, book.year, monthTotals(rows), tabHasBudget);
   }, [rows, kind, book.year]);
 
-  // The forecast of the horizon: the warning shows on each tab (B-3, E-20).
+  // The forecast of the horizon: the warning shows on each tab (B-3, E-20a).
   const days = useMemo(() => dailyBalance(book, forecast.months), [book, forecast.months]);
   const payments = useMemo(() => upcomingPayments(book, forecast.months), [book, forecast.months]);
   const variable = useMemo(() => variableBudget(book, forecast.months), [book, forecast.months]);
@@ -477,19 +481,31 @@ function ReportContent({
     <>
       {warning && (
         <>
-          {/* E-20: the warning color and its default icon, the warning icon. Not the danger color. */}
-          <EuiCallOut
-            color="warning"
-            title={warning.title}
-            text={
-              <p>
-                {warning.body}{' '}
-                <EuiLink href={forecastHref({ view: DEFAULT_FORECAST_VIEW, months: forecast.months })}>
-                  Kommende Zahlungen ansehen
-                </EuiLink>
-              </p>
-            }
-          />
+          {/* E-20a (spec #135, V6): one row that wraps, under the page header. The badge in the
+              warning color with the warning icon has the fact. Not the danger color, no callout. */}
+          <EuiFlexGroup gutterSize="s" alignItems="center" responsive={false} wrap>
+            <EuiFlexItem grow={false}>
+              <EuiBadge color="warning" iconType="warning">
+                {warning.title}
+              </EuiBadge>
+            </EuiFlexItem>
+            {/* E-13, E-14 and HS-3: the cause and the recommendation are visible text, not a tooltip. */}
+            <EuiFlexItem grow={false}>
+              <EuiText size="xs" color="subdued">
+                <p>{warning.body}</p>
+              </EuiText>
+            </EuiFlexItem>
+            {/* CR-2 and A-4: one link with a verb and a noun. */}
+            <EuiFlexItem grow={false}>
+              <EuiText size="xs">
+                <p>
+                  <EuiLink href={forecastHref({ view: DEFAULT_FORECAST_VIEW, months: forecast.months })}>
+                    Kommende Zahlungen ansehen
+                  </EuiLink>
+                </p>
+              </EuiText>
+            </EuiFlexItem>
+          </EuiFlexGroup>
           <EuiSpacer size="l" />
         </>
       )}

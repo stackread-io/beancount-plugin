@@ -48,5 +48,7 @@ Lead with the window and one honest sentence about what the data can support. Th
 - **Gaps** — `data_quality`. These are the findings the user can act on immediately, and
   uncategorised spending makes every category figure above it less trustworthy, so say so.
 
-Keep it short. A table beats a paragraph. If the book is nearly empty, say that in two lines and
+A table beats a paragraph. If the book is nearly empty, say that in two lines and
 suggest `/beancount:ingest` rather than padding a report out of four transactions.
+
+Write each answer to the user with the rules of the skill `beancount-voice`.
