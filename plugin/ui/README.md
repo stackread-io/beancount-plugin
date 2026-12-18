@@ -31,7 +31,7 @@ Run these commands in `plugin/ui/`:
 | `npm run build` | Runs the type check, then builds `index.html` and `katalog.html` into `dist/`. |
 | `npm run build:page` | Runs the type check, then builds the shipped page into `plugin/mcp/beancount_mcp/webui/` ([The shipped page](#the-shipped-page)). |
 
-`tools/check.sh` runs `npm run build` and `npm test` in step 3
+`tools/check.sh` runs `npm run build` and `npm test` in its part `ui`
 ([Tests](../../dev/README.md#tests)). `tools/check_ui_standard.py --all` checks the text and the custom CSS (IM-2)
 of `src/**/*.ts` and `src/**/*.tsx`.
 
