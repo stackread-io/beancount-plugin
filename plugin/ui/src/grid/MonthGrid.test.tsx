@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
+import { titleSize } from '../test/headings';
 import { renderWithEui } from '../test/renderWithEui';
 import { MonthGrid, sumRows, type MonthGridCell, type MonthGridConfig, type MonthGridRow } from './MonthGrid';
 
@@ -171,12 +172,37 @@ describe('MonthGrid (PT-13)', () => {
       for (const cell of cells) {
         expect(isRight(cell)).toBe(true);
         const amount = within(cell).getByText(/€/);
-        expect(amount.style.fontVariantNumeric).toBe('tabular-nums');
-        expect(amount.style.whiteSpace).toBe('nowrap');
+        // EUI utility classes (IM-2): tabular numerals and no line break.
+        expect(amount).toHaveClass('eui-textNumber', 'eui-textNoWrap');
       }
     }
     expect(isRight(screen.getByRole('rowheader', { name: 'Miete' }))).toBe(false);
     expect(isRight(within(footer).getByText('Summe').closest('td')!)).toBe(false);
+  });
+
+  it('shows the sums bold with <strong>: the group row and the footer row', () => {
+    renderWithEui(<MonthGrid config={config()} />);
+    const footer = document.querySelector('tfoot') as HTMLElement;
+    expect(within(footer).getByText('Summe').tagName).toBe('STRONG');
+    expect(screen.getByText('Fixkosten').tagName).toBe('STRONG');
+    const groupRow = screen.getByRole('rowheader', { name: 'Fixkosten' }).closest('tr')!;
+    for (const cell of within(groupRow).getAllByRole('cell')) {
+      expect(within(cell).getByText(/€/).tagName).toBe('STRONG');
+    }
+    const row = screen.getByRole('rowheader', { name: 'Miete' }).closest('tr')!;
+    expect(within(within(row).getAllByRole('cell')[0]).getByText(/€/).tagName).toBe('SPAN');
+  });
+
+  it('keeps the sticky first column above the icons that scroll under it', () => {
+    renderWithEui(<MonthGrid config={config()} />);
+    const footer = document.querySelector('tfoot') as HTMLElement;
+    const sticky = [
+      screen.getAllByRole('columnheader')[0],
+      screen.getByRole('rowheader', { name: 'Miete' }),
+      screen.getByRole('rowheader', { name: 'Fixkosten' }),
+      within(footer).getByText('Summe').closest('td')!,
+    ];
+    for (const cell of sticky) expect(cell.style.zIndex).toBe('1');
   });
 
   it('formats a signed column and signed months with formatSignedAmount (F-4)', () => {
@@ -235,8 +261,14 @@ describe('MonthGrid (PT-13)', () => {
 
   it('shows the empty state in place of the table without rows (ST-1)', () => {
     renderWithEui(<MonthGrid config={config({ groups: [] })} />);
-    expect(screen.getByRole('heading', { name: 'Noch keine Kategorien' })).toBeInTheDocument();
+    // PG-17, PG-20: 16 px, and h2 as the first heading in a tab.
+    expect(titleSize(screen.getByRole('heading', { name: 'Noch keine Kategorien', level: 2 }))).toBe('xs');
     expect(screen.getByText('Lege im Chat ein Budget an.')).toBeInTheDocument();
     expect(screen.queryByRole('table')).not.toBeInTheDocument();
+  });
+
+  it('takes the heading level of the empty state from the caller (PG-21)', () => {
+    renderWithEui(<MonthGrid config={config({ groups: [] })} emptyTitleLevel={3} />);
+    expect(screen.getByRole('heading', { name: 'Noch keine Kategorien', level: 3 })).toBeInTheDocument();
   });
 });

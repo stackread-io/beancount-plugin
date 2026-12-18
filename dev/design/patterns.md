@@ -25,11 +25,24 @@ The workflow that uses this catalog: `.claude/skills/feature-design/SKILL.md`.
 | PT-11 | App frame | The frame of each page: one header, side menu with sections | `plugin/ui/src/frame/AppFrame.tsx` | REF-E8, REF-E9 |
 | PT-12 | Time chart | Each chart over time: amounts per month against a budget, a balance with a forecast, a value and its average | `plugin/ui/src/chart/TimeChart.tsx` | REF-E5 |
 | PT-13 | Year grid | A grid of categories × the months of one year: booked amounts, budget and differences, with sums | `plugin/ui/src/grid/MonthGrid.tsx` | — |
+| PT-14 | Chat with Claude in a page | A task that the end user gives Claude in own words, with the result in the page: a plan for a goal | `plugin/ui/src/chat/Chat.tsx`, `plugin/ui/src/plan/PlanPages.tsx` | REF-E10, REF-U1 to REF-U5 |
+| PT-15 | Facts of one object | Facts of the book that the end user cannot change in the app: name, location, content, user | none yet: spec #136 builds the first page | REF-FV1, REF-A10, REF-E11 |
+| PT-16 | Grouped table for a period | An overview page of a period of whole months: the categories by group with the budget, the booked amount and the remaining amount, with a chart and a search | `plugin/ui/src/budget/GroupedPeriodTable.tsx` | REF-A9, REF-Y8, REF-E12 |
+| PT-17 | Tree table | A hierarchy of rows with an amount for each row: the chart of accounts with balances | `plugin/ui/src/tree/TreeTable.tsx` | REF-B5, REF-A11, REF-Y13 |
+| PT-18 | Timeline of events | A short list of dated events, the newest first: the `event` directives of the book | `plugin/ui/src/konten/EreignissePage.tsx` (spec #133) | REF-B3, REF-E13 |
 
-PT-7 to PT-13 are reusable components in the package [`plugin/ui/`](../../plugin/ui/README.md)
+PT-7 to PT-14 are reusable components in the package [`plugin/ui/`](../../plugin/ui/README.md)
 (spec #41, [ADR 0005](../adr/0005-eui-component-library.md); PT-12 and PT-13: spec #73,
 [ADR 0007](../adr/0007-report-in-plugin-ui.md)). PT-7 to PT-13 are built. The lists of PT-2, PT-4,
-PT-5 and PT-6 use PT-10.
+PT-5 and PT-6 use PT-10. PT-14 is built in parts: spec #134 builds it
+([ADR 0013](../adr/0013-plan-from-a-chat-with-claude.md)). Its chat component, the read part of
+its pages, the input of the chat (the goal, an answer, a message and the hand-over to Claude) and
+the results below the chat are built.
+PT-16 is complete: the table, the page, the period control, the search, the chart, the states and
+the forecast mode (spec #132,
+[ADR 0014](../adr/0014-budget-pages-grouped-period-table-and-forecast.md)).
+PT-17 and PT-18 come from spec #133
+([ADR 0019](../adr/0019-accounts-tree-journal-events.md)). Both are built.
 The reference IDs are in [`references.md`](references.md). They show where an earlier run saw the
 pattern. They are examples, not a model to copy.
 
@@ -48,6 +61,8 @@ pattern. They are examples, not a model to copy.
 - **Structure:** page header with title, period (FL-8) and one primary action (PG-1). Row 1: the
   chart that answers the primary goal, full width (B-3, B-4, D-27). Row 2: a card with tabs that
   holds the detail tables (PG-3). Metrics only if they answer a question of B-1 (AP-1, BU-5).
+  An overview page of a period that shows categories by group uses PT-16 in place of the card
+  with tabs.
 - **Base:** `ReportPage.tsx` (one chart at full width, then one card with tabs; the chart follows
   the tab), `balanceChart.ts` (daily balance with forecast, overdraft limit, today),
   `YearGridTab.tsx`, all in `plugin/ui/src/report/`.
@@ -182,14 +197,14 @@ The base for all lists. The data type sets the content with one configuration ob
 filters, statuses and actions.
 
 - **Structure:** `ListPage` has the page header (title, optional description of one sentence,
-  actions with one primary button at the right end, CR-8, PG-1), an optional metric row and
-  `ListTable`. `ListTable` has, from top to bottom:
+  actions with one primary button at the right end, CR-8, PG-1), an optional callout, an optional
+  metric row and `ListTable`. `ListTable` has, from top to bottom:
   1. Toolbar: search field, filter buttons with the count of options, "Filter zurücksetzen" when
      the search is not empty (FL-9), "Spalten auswählen". The search field reads the search syntax
      `feld:wert`, for example `empfänger:supermarkt betrag<-50` (H-28 to H-34,
-     [ADR 0009](../adr/0009-list-query-syntax.md)). Under the field, the link "Suchsyntax
+     [ADR 0009](../adr/0009-list-query-syntax.md)). Under the field, the button "Suchsyntax
      anzeigen" opens the syntax reference in a push flyout (H-21). `ListPage` keeps the search
-     text in the URL hash (`#buchungen?q=…`, PG-3; see
+     text in the URL hash (`#konten/journal?q=…`, PG-3; see
      [`plugin/ui/README.md`](../../plugin/ui/README.md#search-text-in-the-url)).
   2. Count line: "1–25 von 45 Buchungen" (TB-2), or the bulk actions "2 ausgewählt" (TB-4 to TB-6).
   3. Table: check boxes on the left (TB-1), row actions on the right, 2 visible at maximum (PG-10,
@@ -197,6 +212,11 @@ filters, statuses and actions.
   4. Pagination: "Zeilen pro Seite: 25" and the options 10, 25, 50, 100 (TB-7 to TB-9). The
      number of rows is saved in `localStorage` (TB-10).
   5. Empty state in place of the table (ST-1, ST-2).
+
+  A list without any item is a fully empty page: `ListPage` shows only
+  `EuiPageTemplate.EmptyPrompt` with the empty state of the first use, without the page header
+  and its buttons (ST-3, PG-1, spec #136 R9). An optional callout for the whole list stands
+  between the page header and the list (spec #136 Q9), for example "Aus den Buchungen erkannt".
 
   A tab of a page uses `ListTable` without the page header.
 - **Optional parts:** each list can add a trend column (the column type `sparkline`), a change
@@ -272,16 +292,24 @@ panel header, the axes, the legend and the accessible text are the same in each 
   plan is a dark neutral dashed line. Bands above or below a threshold, from a date. Reference
   lines at a value or at a date with a label ("0 €", "Jahreswechsel"). Markers with an icon, a
   label and an optional count as text ("8 Kategorien", A-10). The time unit is a day (two levels on
-  the time axis, D-12) or a month ("Jän.", F-9).
+  the time axis, D-12) or a month ("Jän.", F-9). A month axis that covers more than one
+  calendar year has the year as its second level: a darker line at the first month of each
+  year, and the year under the month labels (D-12, D-12a). The first level keeps the short month
+  names of F-9. A first year with fewer than 3 months on the axis gets no year label: at a small
+  width, its label touches the label of the next year (D-15). The title names the first month
+  with its year (D-7), so the axis keeps its context. Each series has its own hue with a contrast of 3:1 on the panel in each display
+  mode (PG-12, D-20), 5 series at maximum (BU-1).
 - **Base:** `TimeChart` in `plugin/ui/src/chart/`. Use it as
   [`plugin/ui/README.md`](../../plugin/ui/README.md#use-timechart) tells. Model: the four chart
   panels of REF-E5 (`research.md` of the run `2026-12-11-report-rebuild`, section "Model of
   TimeChart"). Demo: `#zeitverlauf` on the catalog page. `ThresholdChart` (PT-9) is a
   configuration of it.
 - **Rules:** `charts` (D-1 to D-3, D-6a, D-7, D-12, D-14, D-17, D-23, D-24, D-27, D-29, D-31 to
-  D-33, D-35 to D-37, C-3, C-4), `numbers` (F-1 to F-5, F-9, F-13), `implementation` (CR-15, IM-1).
-- **Typical decisions:** Bars or a line (C-4: a line for small changes)? Which value is projected
-  and from which date? Does the chart need a band, or is a reference line enough? Which link
+  D-33, D-35 to D-38, C-3, C-4), `numbers` (F-1 to F-5, F-9, F-13), `implementation` (CR-15, IM-1).
+  The rollover: the tooltip shows the date and each series at that date, without a crosshair line
+  or band (D-38, [ADR 0015](../adr/0015-charts-over-time-use-lines-and-a-rollover.md)).
+- **Typical decisions:** Does a series need bars (C-4: a line by default, bars only with a
+  reason)? Which value is projected and from which date? Does the chart need a band, or is a reference line enough? Which link
   goes into the header? Do not put a metric row into the panel: a page puts metrics into their own
   panel (B-6, BU-5).
 
@@ -316,6 +344,246 @@ shows all rows on one page: pagination cuts the groups apart (PG-13, an exceptio
   the button group offer? Which year columns? Which value does a future month show? When is a
   month over the budget?
 
+## PT-14: Chat with Claude in a page
+
+A page where the end user gives Claude a task in own words and gets a result that the page shows.
+The page has no model. Each message is a task that Claude runs in the Claude desktop app
+([ADR 0013](../adr/0013-plan-from-a-chat-with-claude.md)).
+
+- **Structure:** from top to bottom:
+  1. Page header: the title, a status badge with the state of the draft, the actions (PG-1). The
+     action that applies the result is the one primary action (BU-4).
+  2. A warning callout directly under the page header, if the result needs attention (E-20).
+  3. Panel "Chat mit Claude" at the top of the page, not in a flyout (B-3). The panel is an
+     `EuiResizableContainer` with `direction="vertical"` and a fixed height. It has two parts
+     and a handle between them:
+     - The messages: an `EuiCommentList` with its own scroll. It shows its end after each
+       message. The names are "Du" and "Claude" (V-1).
+     - The input: a subdued area with a line at its upper edge. It has a field with a label, the
+       limit of the content (V-18) and the send action as a text button with a verb and a noun
+       (CR-2). No icon button. When a result exists, the send button has no fill: the action
+       that applies the result is the primary button in view (S-9).
+
+     The fixed height of the panel is a size. No token of the theme fits it: record the value
+     in the plan.
+  4. The results below the chat, and only when a result exists: facts, a chart (PT-12), tables
+     in tabs (PG-3, PT-13). A draft without a result shows an empty state there (ST-1).
+- **Start state:** the page shows only the page header and the panel. The panel has one
+  sentence, a combo box with examples, the text area and the first button. A selected example
+  goes into the text area, and the end user can change it. No chart and no table: these come
+  from a calculation of Claude (P-2).
+- **States of a draft:** each state is a badge with a text (PG-11) at the level of HS-11.
+
+  | State | Meaning | Shows in the chat |
+  | --- | --- | --- |
+  | "Wartet auf Claude" | The task is stored. Claude did not take it yet. | The box "Claude antwortet in der Claude-App" with "Chat öffnen" and "Nachricht kopieren" |
+  | "Claude antwortet" | Claude runs the task. | An `EuiLoadingSpinner` and "Claude antwortet…". One comment is a small area, so a spinner replaces the progress bar of ST-5 (ST-4, L-8) |
+  | "Claude fragt" | Claude stored a question. | The question with numbered answers and one button for each answer (V-16, V-17) |
+  | "Vorschlag liegt vor" | Claude stored a result. | The answer text. The results show below the chat. |
+
+- **Hand-over to Claude:** the page cannot start Claude. While a task waits, the chat tells this
+  and gives two actions: "Chat öffnen" (the link `claude://claude.ai/new?q=<prompt>`, REF-M3) and
+  "Nachricht kopieren" (the fallback).
+- **Messages:** the page shows a whole message when it is stored. No streaming of text and no
+  animation that types a text (D-3).
+- **Base:** `Chat.tsx` in `plugin/ui/src/chat/` (`ChatPanel`, `Chat`, `ChatStateBadge`, on
+  `EuiCommentList` and `EuiResizableContainer`), `PlanPages.tsx` in `plugin/ui/src/plan/` (the
+  page "Neuer Plan" and the page of a draft) and `PlanChat.tsx` next to it (the input of each
+  state). See [Use Chat](../../plugin/ui/README.md#use-chat). Spec #134 builds the results and
+  the approval. EUI has no chat component (REF-E10). Do not copy the prototype (`plugin/ui/src/plan/`
+  on the branch `proto/2026-12-13-plan-with-claude`).
+- **Rules:** `pages` (B-3, PG-1, PG-3, PG-11, PG-12, S-9), `charts` (D-3, and the rules of PT-12), `flows` (ST-1, ST-4 to ST-6, FL-1,
+  FL-6), `status` (HS-9, HS-11), `prevention` (P-2, P-3), `implementation` (CR-15, IM-1:
+  `EuiCommentList`, `EuiResizableContainer`, `EuiComboBox`, `EuiTextArea`, `EuiLoadingSpinner`,
+  `EuiDescriptionList`), `text` (CR-2, V-1, V-16 to V-18, L-8), `help` (H-16 to H-18, H-20b),
+  `messages` (E-12 to E-14, E-20), `numbers`, `glossary`.
+- **Typical decisions:** Which task does Claude do, and which tool calculates and checks the
+  result (PT-0)? Which examples does the combo box offer? Which results show below the chat?
+  Which action applies the result, and how does the end user undo it (FL-1)?
+## PT-15: Facts of one object
+
+A page that shows the facts of one object, for example the open book. The end user cannot change
+the facts in the app. The end user changes a group of facts in the chat, or not at all
+([ADR 0015](../adr/0015-settings-pages-read-only.md)).
+
+- **Structure:** the page header (title and a description of one sentence, no primary action,
+  PG-1, BU-4). Then one `EuiPanel` (`hasBorder`) for each group of facts, from top to bottom.
+  Each panel has, from top to bottom:
+  1. The name of the group as an `h2` in `EuiTitle` (`size="xs"`): a panel title on a page
+     without section headings (PG-16, D-6a).
+  2. An `EuiDescriptionList` with `type="responsiveColumn"` and `columnWidths={[1, 3]}`: the name of each fact on the left,
+     its value on the right. On a small screen, the list returns to rows.
+  3. Under a value, a hint in subdued small text only when it adds a fact about the value, for
+     example the source of the value: "Du hast diesen Ort im Chat festgelegt." (H-20c; the place
+     under the value as H-16 for a field). No hint that only repeats the name of the fact.
+  4. One sentence in subdued text under the list when the end user changes the group in the chat.
+     The sentence tells the chat action. No button (BU-4; as the row "Action only in the chat" of
+     ST-2): "Einen anderen Ort legst du im
+     Chat mit `/beancount:location` fest." A slash command stands in `EuiCode` inside the
+     sentence (L-22).
+- **Values:** a date in the list has the table format (F-8): "07.12.2026". A date with a time:
+  "07.12.2026, 18:42" in the time zone of the browser (F-8, F-16: no "Uhr" in a list). All dates of one list have the same format. A count and an amount come
+  from `plugin/ui/src/format.ts` (F-1, F-13). A path stands in `EuiCode` with an `EuiCopy` icon
+  button "Pfad kopieren" after it. The icon button has a tooltip with its accessible name (A-11).
+- **Not:** no read-only form fields: they look like inputs that the end user can change (ADR 0015,
+  variant B). No panel inside a panel. No metric row (AP-1).
+- **Base:** none in `plugin/ui` yet. The page "Allgemein" of spec #136 builds the first one. Use
+  `plugin/ui/src/proto/settings/AllgemeinPage.tsx` (variant A) on the branch
+  `proto/2026-12-13-settings` as a reference only. Do not copy it. Model: the read-only tables of
+  REF-FV1, not their code.
+- **Rules:** core (BU-4, AP-1), `pages` (PG-1), `flows` (ST-2), `numbers` (F-1, F-8, F-13),
+  `help` (H-20c, H-16), `text` (A-11, L-22), `implementation` (CR-15, IM-1).
+- **Typical decisions:** Which groups, and which facts in each group? Which facts does the end
+  user change in the chat, and with which sentence? Does a value need a hint with its source?
+
+## PT-16: Grouped table for a period
+
+An overview page for a period of whole months. It shows one row for each category, grouped by
+category group, with one set of amount columns for the period. The page has two modes: the actual
+state up to the last booked day, and a forecast that adds the amounts of the active plan
+([ADR 0014](../adr/0014-budget-pages-grouped-period-table-and-forecast.md)).
+
+- **Structure:** from top to bottom:
+  1. Page header: the title, one sentence that tells the last booked day, and the period control
+     on the right side (PG-1, FL-8). The period control is a button with the period as text. It
+     opens a popover with ranges and the fields "Erster Monat" and "Letzter Monat". No primary
+     action when the page does not write (ST-2).
+  2. Optional blocks, directly below the page header: in the forecast mode, a block that tells
+     the plan that the forecast uses, with a link to the plan. Then the information callouts, for
+     example for data that are older than today or for a period without a plan.
+  3. Search with a filter group: the search field of PT-10 (`querySyntax.ts`, H-28 to H-34) and,
+     under it, the button "Suchsyntax anzeigen" (H-21). Next to the field, one filter group:
+     toggles for a status, for example "Über Budget (5)" and "Ohne Budget", and a menu for the
+     groups. Each filter writes one clause into the search text and removes it again (H-34). The
+     toolbar has no button "Filter zurücksetzen" (FL-9). The search is above the chart and the
+     table, because it controls both.
+  4. Line chart in its own panel (PT-12): the booked amount of each month. Without a search: one
+     line for each group. With a search or a filter: one line for each category of the result, 5
+     at maximum (BU-1). The title then tells that the chart shows the 5 largest categories (D-7).
+     No budget lines. No chart for a period of 1 month. In the forecast mode, the expected part of
+     a line is dashed and has its own name in the legend (D-37).
+  5. Count line and legend: "18 Kategorien in 4 Gruppen" (TB-2) and the link "Begriffe anzeigen"
+     (H-25 to H-27).
+  6. Two tables in one panel, with aligned columns. The first table has the income, with its own
+     column titles (F-3). The second table has the expense groups and the footer row "Summe
+     Ausgaben" (PG-8). All rows are on one page (PG-13). Two tables and a footer for the expenses
+     only are an exception to PG-13, which asks for one grid with one footer row "Summe" (V3 of
+     ADR 0014): a sum of income and expenses has no meaning.
+  7. Group row: a button that collapses the group, the group name, the count of its categories
+     "(5)", the sums of the group and the count of its categories over the budget, for example
+     "2 über Budget". The button has `aria-expanded` and a label that names the action: "Gruppe
+     Fixkosten einklappen", "Gruppe Fixkosten ausklappen" (A-11, A-12).
+  8. Text line under the tables, if a column does not count each month of the period.
+  9. Empty state in place of the tables (ST-1, ST-2): no data for the period, or no result of the
+     search. The empty state "no result" has the action "Filter zurücksetzen" (FL-9).
+- **Marks:** a category over its budget has a warning badge with a warning icon, the text "Über
+  Budget" and a tooltip that tells the next step (E-20, HS-3). A category without budget entries
+  has the status "Ohne Budget". Income rows have no status. No mark uses color alone (CR-4, A-10).
+- **Base:** `plugin/ui/src/budget/`:
+  - `GroupedPeriodTable.tsx`: the table with group rows that collapse, on a custom `EuiTable`, on
+    the model of `MonthGrid` (PT-13). EUI has no table with row grouping (REF-E12). Use it as
+    [`plugin/ui/README.md`](../../plugin/ui/README.md#use-groupedperiodtable) tells.
+  - `model.ts`: the rows and the sums of a period of whole months across the books (PT-0).
+  - `overview.ts`: the UI texts and the two table configurations of the page.
+  - `OverviewPage.tsx`: the pages "Budget > Übersicht" and "Budget > Forecast", one view in two
+    modes (`BudgetLayout`), with the page header, the search, the chart, the count line, the link
+    "Begriffe anzeigen", the two tables and the empty states. It reads its period from the hash
+    (`von`, `bis`). The default period of "Übersicht" is the running year up to the running month.
+  - `forecast.ts`: the model of the forecast against the active plan (V21, V22).
+  - `PeriodControl.tsx` and `period.ts`: the period control of the page header and the ranges,
+    the hash and the month fields of a period (FL-8). Use it as
+    [`plugin/ui/README.md`](../../plugin/ui/README.md#use-periodcontrol) tells.
+  - Demo: `#zeitraumtabelle` on the catalog page.
+- **Rules:** `pages` (PG-1, PG-3 to PG-9, PG-11 to PG-14, TB-2), `flows` (FL-8, FL-9, ST-1, ST-2,
+  ST-4), `charts` (D-7, D-37), the budget BU-1, `numbers` (F-1 to F-5, F-9 to F-11, F-13),
+  `messages` (E-17, E-20), `help` (H-4, H-21, H-25 to H-34), `text` (A-10 to A-12), `status`
+  (HS-3, HS-9), `implementation` (CR-15, IM-1). More rules of this pattern:
+  - The period, the search text and the collapsed groups are in the URL hash, for example
+    `#budget/uebersicht?von=2026-01&bis=2026-12&q=…&zu=…` (PG-3).
+  - The remaining amount ("Übrig" in the [glossary](../language-standard/glossary.md)) has no "+"
+    (F-4).
+  - A row rounds its amount to whole euros (F-5). A group sum and the footer add the rounded
+    rows, so that each sum agrees with the rows that the user sees.
+  - A period without budget entries shows only the booked amounts: no budget columns, no status
+    and no filter for a status. The search and the legend offer only the columns that show.
+  - A sticky first column has an edge and the background of its row, also in the footer (PG-13).
+  - The name of a category is indented under its group row by the width of the button of the
+    group row.
+- **Typical decisions:** Which ranges does the period control offer, and where does the period
+  end? How does the running month count? Which columns does each mode show? Which status filters
+  does the filter group offer? What does the page show without a budget or without an active
+  plan? Does the page tell that the data are older than today?
+
+## PT-17: Tree table
+
+A table that shows a hierarchy of rows with an amount for each row. The tree shows all rows on
+one page: pagination cuts the groups apart (PG-13).
+
+- **Structure:** from top to bottom:
+  1. Count line: "15 Konten und Kategorien" (TB-2).
+  2. Table: a compressed custom `EuiTable`. The first column has the name of the row. It is the
+     row header. Each level has an indent. A parent row has an arrow button before its name. A
+     row can have a token for its type before its name. The amount column is right-aligned with
+     tabular numerals, and no amount is cut (PG-4 to PG-7). A group row has the sum of its group
+     only if the sum has a meaning (PG-8).
+  3. An optional text line that tells which amount a row shows (F-11).
+  4. Empty state in place of the table (ST-1).
+- **Keyboard and roles:** the roles of a tree grid, one tab stop and the arrow keys (N-5).
+- **Arrow button:** an icon button with a tooltip (A-11). Its accessible name tells the action and
+  the row: "Bank zuklappen", "Bank aufklappen". The row has `aria-expanded`, not the button. The
+  button is not a tab stop: the arrow keys open and close a row (N-5).
+- **Selected row:** a click on a row or the Enter key selects it. The selected row has
+  `aria-current="true"` and a second signal that is not a color and not bold text, for example a
+  thick line at the start of the row (CR-4, A-10). The address keeps the selection.
+- **Token for the type:** an `EuiToken` of size `s`. The icon and the shape tell the type, not
+  only the color (CR-4, A-10). The token has the type as its `title`. The colors of the tokens of
+  the account types are a recorded exception to HS-7. A test computes the contrast of each token
+  in each display mode (PG-12, PG-14).
+- **Base:** `TreeTable` in `plugin/ui/src/tree/TreeTable.tsx`, on a custom `EuiTable` as
+  `MonthGrid` (PT-13). `AccountToken` in `plugin/ui/src/tree/accountToken.tsx` has the one
+  mapping of the account types to their tokens. The steps are in
+  [Use TreeTable](../../plugin/ui/README.md#use-treetable). The catalog page "Baumtabelle" shows
+  it. The first use in the app is the chart of accounts in `plugin/ui/src/konten/` (spec #133,
+  [ADR 0019](../adr/0019-accounts-tree-journal-events.md)). Not `EuiTreeView`: a node has one
+  label, so the amounts do not align, and a click always toggles the node (REF-E13). Model:
+  REF-B5.
+- **Rules:** `status` (N-5, HS-7), `pages` (PG-3 to PG-8, PG-12 to PG-14, TB-2), `numbers` (F-1 to
+  F-6, F-11, F-13), `text` (A-10, A-11), `flows` (ST-1), `implementation` (CR-15, IM-1, AP-15:
+  spacing from `euiTheme.size`).
+- **Typical decisions:** Which rows are open at first? Which groups have a sum? Does a parent
+  row show its own amount or the sum with the rows below it? Which rows are hidden at first, and
+  which filter shows them? What does the selection show next to the tree?
+
+## PT-18: Timeline of events
+
+A short list of dated events. The timeline shows all items on one page. It has no pagination and
+no search. Its only filter is the filter for the type of the event. A list that can become long,
+or that needs a search or more filters, uses PT-10 (TB-7 to TB-9).
+
+- **Structure:** from top to bottom:
+  1. Page header with the title and a description of one sentence (PG-1).
+  2. Optional: the filter "Art" with the types of the events and "Filter zurücksetzen" (FL-9),
+     when the list has more than one type. The address keeps the filter (PG-3).
+  3. Count line: "12 Ereignisse" (TB-2). With a filter: "2 von 12 Ereignissen".
+  4. `EuiTimeline` with an accessible name. One `EuiTimelineItem` for each event, the newest
+     first (PG-9). An item has an icon on the left side and the event on the right side: the date
+     (F-8), the type and the description.
+  5. Empty state in place of the timeline (ST-1). A list without an event: the empty state
+     replaces the whole page (ST-3).
+- **Icons and content:** the size of an icon and the wrapper of the content are in the row
+  "Timeline of events" of [section 21](../design-standard/components.md#21-components-for-the-patterns-of-this-standard) (IM-1).
+  An icon that carries a meaning has an accessible name, and the text of the item tells the same
+  meaning (CR-4, A-10).
+- **Base:** `EreignissePage` in `plugin/ui/src/konten/EreignissePage.tsx` (spec #133,
+  [ADR 0019](../adr/0019-accounts-tree-journal-events.md)). Model: REF-B3. The EUI page of the
+  timeline points to `EuiCommentList` for logged actions (REF-E13): an event of the book is not
+  a logged action.
+- **Rules:** `pages` (PG-1, PG-3, PG-9, TB-2, TB-7 to TB-9), `numbers` (F-8), `text` (A-10), `flows`
+  (FL-9, ST-1 to ST-3), `implementation` (CR-15, IM-1).
+- **Typical decisions:** Can the list become long? Then use PT-10. Does the icon tell the type of
+  the event, or is it the same for each item? Which text tells the difference to a different
+  list of the same book?
+
 ## Examples: from a request to patterns
 
 These examples show how a request leads to patterns and to the first question. They are not a
@@ -327,3 +595,4 @@ fixed list. Classify each request on its own (`classify.md`).
 | "Erstelle eine Funktion, die regelmäßig Daten prüft" | K1 or K2 | PT-0, PT-6, PT-4 | Who starts the checks, and where does the result appear? |
 | "Erstelle eine Übersicht eines Kontos" | K3, or K2 as a tab of the report | PT-1, PT-4 | Is the primary goal the balance, the upcoming payments or the spending? |
 | "Füge eine Seite für die Kategorisierungsregeln hinzu" | K3 | PT-5, PT-2 | Does the end user edit rules, or only check the proposals of the rules? |
+| "Erstelle eine Seite, auf der Claude einen Plan für ein Ziel vorschlägt" | K3 | PT-14, PT-0, PT-12 | Which tool calculates the result, and which action applies it? |

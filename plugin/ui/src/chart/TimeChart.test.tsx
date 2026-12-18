@@ -1,8 +1,25 @@
+import { StrictMode } from 'react';
 import { describe, expect, it } from 'vitest';
 import { render, screen, within } from '@testing-library/react';
-import { EuiProvider } from '@elastic/eui';
+import { EuiProvider, useEuiTheme, type EuiThemeColorModeStandard, type EuiThemeComputed } from '@elastic/eui';
+import { DARK_THEME, LIGHT_THEME } from '@elastic/charts';
 import { stubChartSize } from '../test/chartSize';
-import { TimeChart, legendEntries, type TimeChartProps } from './TimeChart';
+import { contrastRatio } from '../test/contrast';
+import {
+  SERIES_CONTRAST,
+  TimeChart,
+  drawOrder,
+  legendEntries,
+  lineStyle,
+  seriesParts,
+  seriesColor,
+  seriesHues,
+  yearMarks,
+  type SeriesColorTheme,
+  type SeriesTone,
+  type TimeChartProps,
+  type TimeSeries,
+} from './TimeChart';
 
 stubChartSize();
 
@@ -130,6 +147,14 @@ describe('TimeChart', () => {
     });
     expect(screen.getByText('Heute').closest('.euiText')).toHaveStyle({ transform: 'translateX(calc(-50% - 4px))' });
     expect(screen.getByText('Jahreswechsel').closest('.euiText')).toHaveStyle({ transform: 'translateX(calc(50% + 4px))' });
+    // The label does not wrap: an EUI utility class, not custom CSS (IM-2).
+    expect(screen.getByText('Heute').closest('.euiText')).toHaveClass('eui-textNoWrap');
+    expect(screen.getByText('Jahreswechsel').closest('.euiText')).toHaveClass('eui-textNoWrap');
+  });
+
+  it('gives the chart its height with the size prop of Chart (D-27, IM-2)', () => {
+    const { container } = renderChart({ height: 320 });
+    expect(container.querySelector('.echChart')).toHaveStyle({ height: '320px', width: '100%' });
   });
 
   it('shows a control of the chart in its header (FL-8)', () => {
@@ -186,5 +211,196 @@ describe('TimeChart', () => {
     unmount();
     const second = renderChart({ panel: false });
     expect(second.container.querySelector('.euiPanel')).toBeNull();
+  });
+
+  it('draws new series after a change of the series, also in StrictMode (ticket #205)', () => {
+    const chartOf = (ids: string[]) => (
+      <StrictMode>
+        <EuiProvider colorMode="light">
+          <TimeChart
+            title={TITLE}
+            description={DESCRIPTION}
+            unit="day"
+            series={ids.map((id) => ({ id, label: id, type: 'line' as const, data: DAYS }))}
+          />
+        </EuiProvider>
+      </StrictMode>
+    );
+    const { container, rerender } = render(chartOf(['Fixkosten', 'Variabel']));
+    // The chart has parsed its specs: it renders the canvas and the summary of the chart type.
+    expect(container.querySelector('.echChart canvas')).not.toBeNull();
+    rerender(chartOf(['Lebensmittel', 'Urlaub', 'Auto']));
+    expect(container.querySelector('.echChart canvas')).not.toBeNull();
+    expect(container.querySelector('.echChart')).toHaveTextContent(/line chart/i);
+    rerender(chartOf(['Lebensmittel']));
+    expect(container.querySelector('.echChart canvas')).not.toBeNull();
+    // The same series with other values keep the chart: it does not mount again.
+    const chart = container.querySelector('.echChart');
+    rerender(chartOf(['Lebensmittel']));
+    expect(container.querySelector('.echChart')).toBe(chart);
+  });
+});
+
+const SPENT: TimeSeries = {
+  id: 'spent',
+  label: 'Ausgegeben',
+  data: [
+    { date: '2026-10', value: 2800 },
+    { date: '2026-11', value: 2470 },
+    { date: '2026-12', value: 2600 },
+  ],
+  projected: { from: '2026-12', label: 'Erwartet bis Monatsende' },
+};
+
+describe('the projected line and the rollover (D-37, D-38, ticket #273)', () => {
+  it('draws a series without type as a line chart (C-4)', () => {
+    const { container } = renderChart({ series: [{ id: 'balance', label: 'Gebucht', data: DAYS }] });
+    expect(container.querySelector('.echChart')).toHaveTextContent(/line chart/i);
+    expect(container.querySelector('.echChart')).not.toHaveTextContent(/bar/i);
+  });
+
+  it('connects the actual and the projected part with a joint that has no tooltip', () => {
+    const parts = seriesParts(SPENT);
+    expect(parts.map((part) => [part.id, part.inTooltip])).toEqual([
+      ['spent', true],
+      ['spent-projected', true],
+      ['spent-joint', false],
+    ]);
+    expect(parts[2].points.map((point) => point.date)).toEqual(['2026-11', '2026-12']);
+  });
+
+  it('shows no projected value at the last actual date, and the projected value at the first projected date', () => {
+    // The library shows a part in the tooltip when the part has a point at the date and its
+    // filterSeriesInTooltip returns true (TimeChartSpecs.test.tsx).
+    const shown = (date: string) =>
+      seriesParts(SPENT)
+        .filter((part) => part.inTooltip && part.points.some((point) => point.date === date))
+        .map((part) => part.name);
+    expect(shown('2026-11')).toEqual(['Ausgegeben']);
+    expect(shown('2026-12')).toEqual(['Erwartet bis Monatsende']);
+  });
+
+  it('shows the point of a projected part with one point and no actual point', () => {
+    const january: TimeSeries = { ...SPENT, data: [{ date: '2027-01', value: 900 }], projected: { from: '2027-01', label: 'Erwartet bis Monatsende' } };
+    const parts = seriesParts(january);
+    expect(parts.map((part) => part.id)).toEqual(['spent', 'spent-projected']);
+    expect(lineStyle(january, parts[1], parts).points).toBe('always');
+    // With a joint, the projected part is a dashed line without points.
+    const linked = seriesParts(SPENT);
+    expect(lineStyle(SPENT, linked[1], linked).points).toBe('never');
+    expect(lineStyle(SPENT, linked[1], linked).dashed).toBe(true);
+  });
+
+  it('draws a bar series without a joint', () => {
+    expect(seriesParts({ ...SPENT, type: 'bar' }).map((part) => part.id)).toEqual(['spent', 'spent-projected']);
+  });
+
+  it('draws a budget as a step line of 2.5 px after the other series (D-23)', () => {
+    const budget: TimeSeries = { id: 'budget', label: 'Budget', type: 'dashedLine', tone: 'neutral', data: SPENT.data };
+    const [part] = seriesParts(budget);
+    expect(lineStyle(budget, part, [part])).toEqual({ step: true, strokeWidth: 2.5, dashed: true, points: 'never' });
+    const [actual] = seriesParts({ ...SPENT, projected: undefined });
+    expect(lineStyle(SPENT, actual, [actual])).toEqual({ step: false, strokeWidth: 2, dashed: false, points: 'theme' });
+    expect(drawOrder([budget, SPENT, { ...SPENT, id: 'average', tone: 'dark' }])).toEqual([1, 2, 0]);
+  });
+});
+
+/** One value for each month from `from`, for `count` months. */
+function monthSeries(from: string, count: number): TimeSeries[] {
+  const start = Number(from.slice(0, 4)) * 12 + Number(from.slice(5, 7)) - 1;
+  const data = Array.from({ length: count }, (_, index) => {
+    const month = start + index;
+    return { date: `${Math.floor(month / 12)}-${String((month % 12) + 1).padStart(2, '0')}`, value: 100 * (count - index) };
+  });
+  return [{ id: 'debt', label: 'Kredit', type: 'line', data }];
+}
+
+describe('the second level of a month axis (D-12, review R8)', () => {
+  it('has one mark for each year of a period of more than 12 months, at its first month', () => {
+    // Dezember 2026 to Dezember 2028: the first year has 1 month and no mark of its own.
+    expect(yearMarks(monthSeries('2026-12', 25))).toEqual([
+      { year: 2027, date: '2027-01' },
+      { year: 2028, date: '2028-01' },
+    ]);
+  });
+
+  it('marks the first year when it has 3 months or more', () => {
+    expect(yearMarks(monthSeries('2026-10', 6))).toEqual([
+      { year: 2026, date: '2026-10' },
+      { year: 2027, date: '2027-01' },
+    ]);
+  });
+
+  it('has no mark for one calendar year: the title names the year (D-14)', () => {
+    expect(yearMarks(monthSeries('2026-01', 12))).toEqual([]);
+    expect(yearMarks([])).toEqual([]);
+  });
+
+  it('draws the marks only on a month axis', () => {
+    const month = renderChart({ unit: 'month', series: monthSeries('2026-12', 25) });
+    // jsdom has no canvas: the chart gets the marks as annotations, and the function above is their source.
+    expect(month.container.querySelector('.echChart')).not.toBeNull();
+    month.unmount();
+    expect(yearMarks([{ id: 'balance', label: 'Gebucht', type: 'line', data: DAYS }])).toEqual([]);
+  });
+});
+
+const MODES = [
+  { name: 'light', colorMode: 'light', highContrast: false },
+  { name: 'dark', colorMode: 'dark', highContrast: false },
+  { name: 'light high contrast', colorMode: 'light', highContrast: true },
+  { name: 'dark high contrast', colorMode: 'dark', highContrast: true },
+] as const;
+const TONES: SeriesTone[] = ['normal', 'light', 'dark', 'neutral'];
+
+/** The colors that TimeChart gives `seriesColor()` in a display mode. */
+function colorTheme(mode: (typeof MODES)[number]): SeriesColorTheme {
+  let theme: EuiThemeComputed | undefined;
+  let colorMode: EuiThemeColorModeStandard | undefined;
+  function Probe() {
+    ({ euiTheme: theme, colorMode } = useEuiTheme());
+    return null;
+  }
+  const { unmount } = render(
+    <EuiProvider colorMode={mode.colorMode} highContrastMode={mode.highContrast}>
+      <Probe />
+    </EuiProvider>,
+  );
+  unmount();
+  return {
+    colorMode: colorMode!,
+    palette: (colorMode === 'DARK' ? DARK_THEME : LIGHT_THEME).colors.vizColors ?? [],
+    background: theme!.colors.backgroundBasePlain,
+    neutral: theme!.colors.darkShade,
+    fallback: theme!.colors.primary,
+  };
+}
+
+describe.each(MODES)('colors of the series in the $name mode (PG-12, PG-14, D-20, review R7)', (mode) => {
+  it('uses the theme of the display mode', () => {
+    const theme = colorTheme(mode);
+    expect(theme.colorMode).toBe(mode.colorMode === 'dark' ? 'DARK' : 'LIGHT');
+    expect(seriesHues(theme.palette)).toHaveLength(5);
+  });
+
+  it('gives each of the 5 series a contrast of 3:1 on the panel, in each tone', () => {
+    const theme = colorTheme(mode);
+    for (const tone of TONES) {
+      for (let index = 0; index < 5; index++) {
+        const ratio = contrastRatio(seriesColor({ tone }, index, theme), theme.background);
+        expect(ratio, `series ${index + 1}, tone ${tone}`).toBeGreaterThanOrEqual(SERIES_CONTRAST);
+      }
+    }
+  });
+
+  it('gives each of the 5 series its own hue, not the light color of a different series', () => {
+    const theme = colorTheme(mode);
+    const colors = [0, 1, 2, 3, 4].map((index) => seriesColor({}, index, theme));
+    expect(new Set(colors).size).toBe(5);
+    // The light colors of the palette are not the hue of a series (D-20).
+    const light = theme.palette.filter((_, index) => index % 2 === 1);
+    expect(seriesHues(theme.palette).some((hue) => light.includes(hue))).toBe(false);
+    // `hue` selects the hue. Without it, the position of the series selects it.
+    expect(seriesColor({ hue: 2 }, 0, theme)).toBe(colors[2]);
   });
 });

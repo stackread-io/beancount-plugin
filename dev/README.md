@@ -59,11 +59,11 @@ builds the part.
 | Diagram | Shows | State |
 | --- | --- | --- |
 | [Architecture](architecture-v4.png) ([source](architecture.html)) | The parts of the plugin and the flow of a request. | Spec #71 |
-| [Components and interfaces](architecture-interfaces.png) ([source](architecture-interfaces.html)) | The two entry points, the one process and the interfaces I1 to I4. A table gives the contract, the callers and the credentials of each interface. | Spec #71. I3 (tasks for Claude): planned |
+| [Components and interfaces](architecture-interfaces.png) ([source](architecture-interfaces.html)) | The two entry points, the one process and the interfaces I1 to I4. A table gives the contract, the callers and the credentials of each interface. | Spec #71. I3 (tasks for Claude): built in part (spec #134) |
 | [Sequence: open the page and read the book](sequence-open-and-read.png) ([source](sequence-open-and-read.html)) | `/beancount:report` calls `open_ui`, the browser gets a session cookie, the page reads with the MCP tools over HTTP. | Spec #71 |
 | [Sequence: a change in the chat](sequence-change-in-chat.png) ([source](sequence-change-in-chat.html)) | Claude writes after a yes, the page polls `book_version` and loads its data again. | Spec #71 |
-| [Sequence: write from the browser](sequence-write-from-browser.png) ([source](sequence-write-from-browser.html)) | A click writes one commit, and the toast offers the undo. | Planned: a later spec (spec #71, Q7) |
-| [Sequence: an action that needs Claude](sequence-claude-task.png) ([source](sequence-claude-task.html)) | The page stores a task, and Claude runs it in the chat with the login of the end user. | Planned: a later spec (spec #71, Q15) |
+| [Sequence: write from the browser](sequence-write-from-browser.png) ([source](sequence-write-from-browser.html)) | A click writes one commit, and the toast offers the undo. | Planned: a later spec (spec #71, Q7). The XSRF check is built (spec #134) |
+| [Sequence: an action that needs Claude](sequence-claude-task.png) ([source](sequence-claude-task.html)) | The page stores a task, and Claude runs it in the chat with the login of the end user. | Built in part (spec #134): the page stores a task for a draft of a plan. The example of the diagram, a receipt, is planned |
 
 ## Install for development
 
@@ -163,9 +163,42 @@ To get the address without a browser, set
 [`BEANCOUNT_UI_NO_BROWSER`](../docs/reference/environment.md#beancount_ui_no_browser). The tests in
 `tests/test_webui.py` do this.
 
-A tool that the page calls must be in the list `HTTP_TOOLS` of `server.py`. The list holds only
-tools that read. Each tool in the list returns a Pydantic model and needs an entry in
-`HTTP_TOOL_ARGUMENTS` of `tests/test_webui.py`.
+A tool that the page calls must be in the list `HTTP_TOOLS` of `server.py`. Each tool in the list
+returns a Pydantic model and needs an entry in `HTTP_TOOL_ARGUMENTS` of `tests/test_webui.py`.
+
+`webui.py` protects each request in this order (ADR 0011, Q22 and Q25;
+[ADR 0013](adr/0013-plan-from-a-chat-with-claude.md)):
+
+1. The header `Host` is the address of the endpoint. If not, the answer is 421.
+2. The request has the session cookie `beancount_ui_<port>`. A URL with a token sets it.
+3. A request that is not GET, HEAD or OPTIONS has the XSRF value in the header `X-XSRF-Token`.
+   So each tool call needs it: a tool call is a POST. The URL with a token sets the value as the
+   cookie `beancount_ui_xsrf_<port>`. This cookie is not `HttpOnly`: `callTool()` of
+   `plugin/ui/src/api/client.ts` reads it and sends the header. The endpoint compares the header
+   with its own value, not with the cookie.
+4. The MCP SDK checks `Host` and `Origin` of each request to `/mcp`.
+
+A request that fails check 2 or 3 gets 403. The page shows this as the error kind `refused`.
+
+Most tools of the list read only. To add a tool that writes:
+
+1. Add the tool to `HTTP_TOOLS` and to `HTTP_WRITE_TOOLS` of `server.py`, and its name to
+   `HTTP_WRITE_TOOLS` of `tests/test_webui.py`. The test
+   `test_each_http_tool_reads_only_or_is_a_known_write_tool` fails without the two entries.
+2. A tool that changes the book follows I4 of
+   [ADR 0011](adr/0011-browser-ui-on-the-mcp-server.md): the page shows a preview or asks for a
+   confirmation before the call (CR-11), and the result has the commit for the undo (FL-1). A tool
+   with the annotation `destructive` (`approve_plan`, `revert`, `delete_plan_draft`) also goes into
+   `HTTP_DESTRUCTIVE_TOOLS` of `tests/test_webui.py`. Give it to the page only with a confirmation
+   or an undo in the page.
+3. Add a test that proves: without the XSRF value, the server refuses the call and nothing
+   changes. The model is `test_a_write_without_the_xsrf_value_is_refused_and_stores_no_task`.
+4. In the page, add a method to `DataSource` and call it with `useBookWrite()`
+   ([Data of the book](../plugin/ui/README.md#data-of-the-book)).
+
+The first tool that writes is `request_claude_task`. It changes the working state (`.plugin/`),
+not the entries of the book. One exception: a book without the ignore rule for `.plugin/` gets one commit that adds the rule to `.gitignore`. A new
+book has the rule from `init`.
 
 ## Tests
 
@@ -182,7 +215,33 @@ docs site), use:
 tools/check.sh
 ```
 
-GitHub Actions runs `tools/check.sh` on Linux and macOS for each push.
+GitHub Actions runs `tools/check.sh` on Linux for each pull request and each push to `main` or
+`spec/**`. It also runs on macOS for a push to `main` and a pull request to `main`
+([ADR 0016](adr/0016-ci-macos-only-for-main.md)).
+
+`tools/check.sh --look <url>` also renders a page and looks for defects with `tools/ui_look.mjs`.
+The script needs Playwright and its Chromium. Playwright is a dev dependency of `plugin/ui`, with
+an exact version. To run the look step:
+
+1. Install Playwright and Chromium in `plugin/ui`. Do this once on each computer, and again after
+   a change of the version of Playwright:
+
+   ```bash
+   npm ci
+   npx playwright install chromium
+   ```
+
+2. Start the page with `npm run dev` in `plugin/ui`.
+3. Run the check with the URL of the page, for example:
+
+   ```bash
+   tools/check.sh --look "http://localhost:5173/"
+   ```
+
+4. Open the screenshot. `tools/check.sh` prints its path.
+
+GitHub Actions does not run the look step,
+because it needs a running page ([ADR 0003](adr/0003-develop-workflow-afk.md)).
 
 `tools/check.sh --page` also checks that the shipped page in `plugin/mcp/beancount_mcp/webui/` is
 not older than its sources in `plugin/ui/`. GitHub Actions uses `--page` for a pull request to
@@ -317,6 +376,49 @@ To read a Testbuch in Fava, use this command:
 uvx fava plugin/mcp/beancount_mcp/demo/small-business/main.beancount
 ```
 
+## Files of a book
+
+A new book has the files `main.beancount`, `accounts.beancount`, `transactions.beancount`,
+`prices.beancount` and `rules.beancount` (`Ledger.init`). `main.beancount` includes the other
+files. The plugin adds these files later:
+
+| File | Content | Written by | Module |
+| --- | --- | --- | --- |
+| `plan.beancount` | The approved plan: one `custom "plan-goal"` entry and one `custom "plan"` entry for each account and month | The first approval of a draft (`approve_plan`), with the `include` in `main.beancount`, in one commit | `Ledger.edit_plan` in `plugin/mcp/beancount_mcp/ledger.py`, `plugin/mcp/beancount_mcp/approval.py` |
+
+`tools/export_report_ui.py` reads the budget of the report from the `custom "plan"` entries of
+all files of the book. The decision is in
+[ADR 0013](adr/0013-plan-from-a-chat-with-claude.md), paragraph "Storage".
+
+## Working state of a book
+
+The working state of a book is the folder `.plugin/` in the book folder. It holds files of the
+plugin that are not data of the book. The `.gitignore` of the book names `.plugin/`, so the
+history of the book does not save it. The decision is in
+[ADR 0013](adr/0013-plan-from-a-chat-with-claude.md), section "Storage".
+
+| Path in the book folder | Content | Module | Contract |
+| --- | --- | --- | --- |
+| `.plugin/plans/<id>.json` | One draft of a plan: the chat and the proposal | `plugin/mcp/beancount_mcp/plans.py` | The Pydantic model `PlanDraft` |
+| `.plugin/tasks/<id>.json` | One task for Claude: a message of the end user on a draft | `plugin/mcp/beancount_mcp/tasks.py` | The Pydantic model `ClaudeTask` |
+
+Rules for a new kind of file:
+
+- Put it into a folder of its own in `.plugin/`.
+- Use a Pydantic model as the contract of the file.
+- Call `Ledger.ignore_working_state()` before the first write. A book from before the ignore
+  rule gets the rule in one commit of its own.
+- Replace a file with `os.replace` of a temporary file whose name starts with a dot. The tool
+  `working_state_version` then changes its value: it reads the inode, the time and the size of
+  each file in `.plugin/`, and it skips each name that starts with a dot.
+
+## Debt plan
+
+The tool `plan_debt_payoff` calculates the goal "pay off debts by a date". The arithmetic is in
+pure functions without access to the book (`plugin/mcp/beancount_mcp/debt_plan.py`). The page
+[`debt-plan.md`](debt-plan.md) explains the usual month, the payment of a month, the order of
+the debts, the rounding and the limits.
+
 ## Test data from real exports
 
 `tools/anonymize_bank_austria.py` makes test data from real Bank Austria exports. Run it on your
@@ -389,7 +491,7 @@ plugin/mcp/beancount_mcp/reportbook.py the book of the report: the tool report_b
 plugin/mcp/beancount_mcp/demo/    Testbücher, one directory for each target group
 plugin/mcp/beancount_importers/   bank importers (Bank Austria), also as beangulp importers
 plugin/commands/                  slash commands
-plugin/skills/                    the beancount-accounting skill
+plugin/skills/                    the skills beancount-accounting and debt-plan
 plugin/ui/                        the app "Haushaltsbuch", reusable EUI components and their catalog page (plugin/ui/README.md)
 tests/                            tests and anonymized test data (tests/fixtures/)
 tools/                            anonymizers, Testbuch generator, acceptance test for real exports,
@@ -410,6 +512,7 @@ dev/design-standard.md            design standard (core rules), modules in dev/d
 dev/language-standard.md          language standard for all text, modules in dev/language-standard/
 dev/design/                       pattern catalog and research references of the design workflow
 dev/adr/                          architecture decision records
+dev/debt-plan.md                  arithmetic of a debt plan and its limits
 dev/architecture.html             source of the architecture diagram (dev/architecture-v4.png)
 dev/architecture-interfaces.html  source of the diagram of the components and interfaces (dev/architecture-interfaces.png)
 dev/sequence-*.html               sources of the sequence diagrams, one for each use case (dev/sequence-*.png)

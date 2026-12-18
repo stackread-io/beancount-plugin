@@ -1,7 +1,8 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { act, fireEvent, screen, waitFor, within } from '@testing-library/react';
+import { titleSize } from '../test/headings';
 import { renderWithEui } from '../test/renderWithEui';
-import { ListTable, QUERY_ERROR_DELAY_MS } from './ListTable';
+import { ListTable, QUERY_ERROR_DELAY_MS, listedItems } from './ListTable';
 import { PAGE_SIZE_STORAGE_KEY } from './pageSize';
 import type { ItemAction, ListConfig } from './types';
 
@@ -378,6 +379,48 @@ describe('ListTable filters (FL-9)', () => {
   });
 });
 
+describe('ListTable values that a filter hides at first (spec #133, Q5)', () => {
+  // 15 of the 45 items have the status "check" ("Offen").
+  const hiding = makeConfig({ filters: [{ field: 'status', label: 'Status', hiddenValues: ['check'] }] });
+  const searchBox = () => screen.getByRole('searchbox', { name: 'Einträge durchsuchen' });
+
+  it('does not show and does not count the items with a hidden value, and keeps the option', () => {
+    renderWithEui(<ListTable config={hiding} items={items} />);
+    expect(screen.getByText('1–25 von 30 Einträge')).toBeInTheDocument();
+    expect(screen.queryByText('Offen')).toBeNull();
+    expect(screen.queryByRole('button', { name: 'Filter zurücksetzen' })).toBeNull();
+    // The filter button keeps the hidden value as an option: 2 options.
+    expect(screen.getByRole('button', { name: /^Status.*2 Filter verfügbar/ })).toBeInTheDocument();
+  });
+
+  it('does not find a hidden item with a word or with a clause of a different field', () => {
+    renderWithEui(<ListTable config={hiding} items={items} />);
+    fireEvent.change(searchBox(), { target: { value: '"Eintrag 01"' } });
+    expect(screen.getByRole('heading', { name: 'Keine Einträge gefunden' })).toBeInTheDocument();
+    fireEvent.change(searchBox(), { target: { value: 'anzahl<=300' } });
+    expect(screen.getByText('1–2 von 2 Einträge')).toBeInTheDocument();
+  });
+
+  it('shows the items when the search text has a clause of the field of the filter', () => {
+    renderWithEui(<ListTable config={hiding} items={items} />);
+    fireEvent.change(searchBox(), { target: { value: 'status:offen' } });
+    expect(screen.getByText('1–15 von 15 Einträge')).toBeInTheDocument();
+    fireEvent.change(searchBox(), { target: { value: 'status:(offen ODER gebucht)' } });
+    expect(screen.getByText('1–25 von 45 Einträge')).toBeInTheDocument();
+    fireEvent.change(searchBox(), { target: { value: '-status:gebucht' } });
+    expect(screen.getByText('1–15 von 15 Einträge')).toBeInTheDocument();
+  });
+
+  it('shows all items of a list in which each item has a hidden value (ST-1)', () => {
+    const onlyHidden = items.filter((item) => item.status === 'check');
+    renderWithEui(<ListTable config={hiding} items={onlyHidden} />);
+    expect(screen.getByText('1–15 von 15 Einträge')).toBeInTheDocument();
+    expect(listedItems(hiding, onlyHidden, [])).toBe(onlyHidden);
+    expect(listedItems(makeConfig(), items, [])).toBe(items);
+    expect(listedItems(hiding, items, [])).toHaveLength(30);
+  });
+});
+
 describe('ListTable search syntax feld:wert (spec #81, ADR 0009)', () => {
   const searchBox = () => screen.getByRole('searchbox', { name: 'Einträge durchsuchen' }) as HTMLInputElement;
   const type = (value: string) => fireEvent.change(searchBox(), { target: { value } });
@@ -552,9 +595,27 @@ describe('ListTable search syntax feld:wert (spec #81, ADR 0009)', () => {
     type('status:offen');
     const toolbar = searchBox().closest('.euiFlexGroup')!;
     expect(toolbar.className).toMatch(/flexStart-flexStart/);
-    const height = screen.getByRole('button', { name: 'Spalten auswählen' }).closest<HTMLElement>('.euiFlexItem')!.style.minHeight;
-    expect(height).not.toBe('');
-    expect(screen.getByRole('button', { name: 'Filter zurücksetzen' }).closest<HTMLElement>('.euiFlexItem')!.style.minHeight).toBe(height);
+    // Each button sits in an EuiFormRow with display="center": the row is as high as the field.
+    for (const name of ['Spalten auswählen', 'Filter zurücksetzen']) {
+      const row = screen.getByRole('button', { name }).closest<HTMLElement>('.euiFormRow')!;
+      expect(row.className).toMatch(/euiFormRow-center/);
+      expect(row.closest('.euiFlexGroup')).toBe(toolbar);
+    }
+  });
+
+  it('keeps the buttons in line with the field when the error line opens (E-17)', () => {
+    vi.useFakeTimers();
+    renderWithEui(<ListTable config={makeConfig()} items={items} />);
+    type('betrag>12x');
+    act(() => {
+      vi.advanceTimersByTime(QUERY_ERROR_DELAY_MS);
+    });
+    expect(screen.getByText(numberError, { selector: '.euiFormErrorText' })).toBeInTheDocument();
+    for (const name of ['Spalten auswählen', 'Filter zurücksetzen']) {
+      const row = screen.getByRole('button', { name }).closest<HTMLElement>('.euiFormRow')!;
+      expect(row.className).toMatch(/euiFormRow-center/);
+      expect(row.querySelector('.euiFormErrorText')).toBeNull();
+    }
   });
 });
 
@@ -583,6 +644,16 @@ describe('ListTable empty states and loading (ST-1, ST-2, ST-4)', () => {
     const reset = screen.getAllByRole('button', { name: 'Filter zurücksetzen' });
     fireEvent.click(reset[reset.length - 1]);
     expect(screen.getByText('1–25 von 45 Einträge')).toBeInTheDocument();
+  });
+
+  it('shows the titles of both empty states as h2 at 16 px, under the h1 of the page (PG-17, PG-18)', () => {
+    const { unmount } = renderWithEui(<ListTable config={makeConfig()} items={[]} />);
+    const firstUse = screen.getByRole('heading', { name: 'Noch keine Einträge', level: 2 });
+    expect(titleSize(firstUse)).toBe('xs');
+    unmount();
+    renderWithEui(<ListTable config={makeConfig()} items={items} />);
+    fireEvent.change(screen.getByRole('searchbox', { name: 'Einträge durchsuchen' }), { target: { value: 'xyz' } });
+    expect(titleSize(screen.getByRole('heading', { name: 'Keine Einträge gefunden', level: 2 }))).toBe('xs');
   });
 
   it('shows a skeleton with an accessible label while loading', () => {

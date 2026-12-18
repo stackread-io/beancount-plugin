@@ -29,6 +29,19 @@ The full rules for all text of this repository, with the language for each audie
   path of the end user once. The CI runs the same command.
 - Before every commit, run `git status --short --ignored` to check that git ignores no needed file.
 
+## Shell commands
+
+Each of these rules prevents a permission prompt for the developer.
+
+- Run one command in each shell call. Do not chain commands with `;` or `&&`.
+- Pipe only into read-only filters: `grep`, `head`, `tail`, `wc`, `sort`.
+- Do not use `cd` in a command. Use paths from the working directory.
+- Use no shell variables and no command substitution (`$(…)`, backticks). Write the values out.
+  Example: `git diff origin/main...<branch>`, not `MB=$(git merge-base …)`.
+- Do not run Python from a heredoc or `-c`. Write the script to a temporary file, then run the file.
+- If your agent has a sandbox, run each command in it. Leave the sandbox only after a command
+  failed because of the sandbox. Never leave it for diagnosis.
+
 ## Skills
 
 The skills of this repository are folders in `.claude/skills/`. Each `SKILL.md` has the steps.
@@ -78,5 +91,7 @@ its `SKILL.md` and follow the steps.
 - Starting a page with a row of metric tiles (AP-1).
 - Writing a design without loading the modules of the two load matrices.
 - Using an EUI component without reading its page on eui.elastic.co (CR-15).
+- Writing an inline `style` or a `css` prop where EUI has a prop (IM-2).
 - Copying a prototype into `main`. Write the code again in phase B of `develop`.
 - Building before the release of the tickets, or asking and waiting during an AFK session.
+- Stopping after the release instead of starting phase B in the same turn.

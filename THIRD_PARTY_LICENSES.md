@@ -20,6 +20,7 @@ else the licence classifier. The project link is the source repository, else `Ho
 | Package | Licence | Project |
 | --- | --- | --- |
 | `mcp` | MIT | <https://github.com/modelcontextprotocol/python-sdk> |
+| `pydantic` | MIT | <https://github.com/pydantic/pydantic> |
 | `uvicorn` | BSD-3-Clause | <https://github.com/Kludex/uvicorn> |
 | `starlette` | BSD-3-Clause | <https://github.com/Kludex/starlette> |
 | `beancount` | GPL-2.0-only | <https://github.com/beancount/beancount> |

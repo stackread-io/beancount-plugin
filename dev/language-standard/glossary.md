@@ -12,11 +12,21 @@ This module gives the German term for each target group.
   [table of target groups](../language-standard.md#target-groups).
 - When UI text names a thing of this glossary, use the term in the column of that target group.
 - Use the same term in all UI text for one target group (V-11).
-- Write the terms in German (Austria), in sentence case (CR-1, L-1).
+- Write the terms in German (Austria), in sentence case (CR-1, L-1). The term "Forecast" is the
+  one exception ([L-1](text.md#language-and-spelling)).
 
 "Plan for a period" and "Way to a goal" are two things. For "Private" and "Projektmanager", the
 first is "Budget" and the second is "Plan". Do not use "Plan" for the amounts of a period in
 their UI text.
+
+"Notiz" is the note on a transaction or a difference. The `note` directive of the book is a
+different thing: its term is "Kontonotiz". Do not use "Notiz" for it (V-11).
+
+The chart of accounts has two groups. The label of a group is the plural of the term of the
+target group. For "Private": "Konten" for the accounts under `Assets` or `Liabilities`,
+"Kategorien" for the accounts under `Expenses` or `Income`. In a compound word and in the name
+of the menu section, "Konto" is each account of the book: "Kontenplan", "Konto eröffnet",
+"Kontonotiz", "Konten".
 
 The UI does not select a term yet. Spec #12 brings the terms into the UI.
 
@@ -28,6 +38,7 @@ Its heading is the German name of the target group.
 | Term (Beancount) | Private | Projektmanager | Kleinunternehmen |
 | --- | --- | --- | --- |
 | Account under `Expenses` or `Income` | Kategorie | Kategorie | Buchungskonto |
+| Account under `Assets` or `Liabilities` | Konto | Konto | Bestandskonto |
 | `Expenses` | Ausgaben | Kosten | Aufwand |
 | `Income` | Einnahmen | Einnahmen | Erlöse |
 | Plan for a period | Budget | Budget | Plan |
@@ -38,13 +49,25 @@ Its heading is the German name of the target group.
 | Actual amount of `Income` in a period | Eingenommen | Ist-Einnahmen | Ist-Erlöse |
 | Projected amount at the end of the month | Erwartet bis Monatsende | Hochrechnung Monat | Hochrechnung Monat |
 | Projected amount at the end of the year | Erwartet bis Jahresende | Hochrechnung Jahr | Hochrechnung Jahr |
-| Forecast of a balance | Prognose | Prognose | Prognose |
+| Forecast of a balance or of the amounts of a period | Forecast | Forecast | Forecast |
+| Amount of a category in a period: booked up to the last booked day plus the plan for the remaining months of the period | Forecast | Forecast | Forecast |
 | Actual amount minus the budget | Unterschied zum Budget | Abweichung | Plan-Abweichung |
+| Budget of `Expenses` minus the actual amount: the remaining amount (no "+", F-4) | Übrig | Restbudget | Plan-Rest |
+| Category that has booked amounts and no budget entries in the period | Ohne Budget | Ohne Budget | Ohne Plan |
 | Balance of the booked transactions | Gebucht | Gebucht | Gebucht |
 | Note on a transaction or a difference (`narration`, metadata) | Notiz | Kommentar | Anmerkung |
 | Kinds of a rule: the rule matches the IBAN, the payee or the note (`narration`) | IBAN, Empfänger, Notiz | IBAN, Lieferant, Kommentar | IBAN, Lieferant, Anmerkung |
 | Way to a goal: steps and amounts over more than one period | Plan | Plan | Zielplan |
-| List of all transactions in the order of their dates | Journal | Journal | Journal |
+| List of all entries of the book in the order of their dates: transactions, balance checks, account notes, documents | Journal | Journal | Journal |
+| Entry of the type `transaction` | Buchung | Buchung | Buchung |
+| Entry of the type `balance`: a check of the balance of an account on a date | Saldoprüfung | Saldoprüfung | Saldoprüfung |
+| Entry of the type `note`: a dated note on an account | Kontonotiz | Kontonotiz | Kontonotiz |
+| Entry of the type `document`: a file that belongs to an account | Dokument | Dokument | Dokument |
+| Entry of the type `open` | Konto eröffnet | Konto eröffnet | Konto eröffnet |
+| Entry of the type `close` | Konto geschlossen | Konto geschlossen | Konto geschlossen |
+| Way to a goal that is not approved yet. It is in the working state, not in the book | Entwurf | Entwurf | Entwurf |
+| Message of the end user on a draft that Claude has not answered yet (a task for Claude) | Aufgabe | Aufgabe | Aufgabe |
+| Approval of a draft: the way to a goal becomes the budget of the book | Freigabe | Freigabe | Freigabe |
 | List of all accounts of the book (`open`) | Kontenplan | Kontenplan | Kontenplan |
 | Dated events of the book that are not transactions (`event`) | Ereignisse | Ereignisse | Ereignisse |
 | Payment that repeats at a fixed interval | Dauerauftrag | Dauerauftrag | Dauerauftrag |

@@ -27,6 +27,33 @@ const localBook = (): Book => ({
     { account: 'Expenses:Wohnen:Miete', payee: 'Hausverwaltung', amount: 300, day: 15, months: [7], year: 2025 },
   ],
   notes: [{ account: 'Expenses:Wohnen:Miete', month: 3, text: 'Miete mit Nachzahlung' }],
+  entries: [
+    { id: 'a1', date: '2024-01-01', type: 'open', payee: '', text: '', postings: [{ account: 'Assets:Bank:Giro' }] },
+    {
+      id: 'a2',
+      date: '2025-03-03',
+      type: 'transaction',
+      flag: '*',
+      payee: 'Hausverwaltung',
+      text: 'Miete März',
+      postings: [
+        { account: 'Expenses:Wohnen:Miete', amount: 900, currency: 'EUR' },
+        { account: 'Assets:Bank:Giro', amount: -900, currency: 'EUR' },
+      ],
+    },
+    { id: 'a3', date: '2025-03-10', type: 'transaction', flag: '!', payee: '', text: 'Sparplan', postings: [{ account: 'Assets:Depot', amount: 1.5, currency: 'FONDS' }] },
+    { id: 'a4', date: '2025-04-01', type: 'balance', payee: '', text: '', postings: [{ account: 'Assets:Bank:Giro', amount: 300.5, currency: 'EUR' }] },
+    { id: 'a5', date: '2025-04-02', type: 'note', payee: '', text: 'Zähler abgelesen', postings: [{ account: 'Expenses:Wohnen:Miete' }] },
+    { id: 'a6', date: '2025-04-03', type: 'document', payee: '', text: 'Mietvertrag.pdf', postings: [{ account: 'Expenses:Wohnen:Miete' }] },
+    { id: 'a7', date: '2025-04-04', type: 'close', payee: '', text: '', postings: [{ account: 'Assets:Depot' }] },
+  ],
+  events: [{ date: '2025-02-01', type: 'Wohnort', description: 'Graz' }],
+  accounts: [
+    { account: 'Assets:Bank:Giro', type: 'assets', open: '2024-01-01', close: null, balance: 300.5, units: [] },
+    { account: 'Assets:Depot', type: 'assets', open: '2024-01-01', close: '2025-04-04', balance: null, units: [{ amount: 1.5, currency: 'FONDS' }] },
+    { account: 'Expenses:Wohnen:Miete', type: 'expenses', open: '2024-01-01', close: null, balance: 900, units: [] },
+    { account: 'Income:Gehalt', type: 'income', open: '2024-01-01', close: null, balance: -2000, units: [] },
+  ],
 });
 
 /** The JSON text as the export writes it: one entry in each line. */
@@ -46,8 +73,20 @@ describe('parseLocalBook', () => {
 
   it('reads the demo household and a book with empty lists', () => {
     expect(parseLocalBook(fileText(demoHousehold()))).toEqual({ book: demoHousehold() });
-    const empty = { ...localBook(), categories: [], transactions: [], schedules: [], notes: [] };
+    const empty = { ...localBook(), categories: [], transactions: [], schedules: [], notes: [], entries: [], events: [], accounts: [] };
     expect(parseLocalBook(fileText(empty))).toEqual({ book: empty });
+  });
+
+  it('reads a file of the old shape: the lists of entries, events and accounts are empty', () => {
+    const { entries: _entries, events: _events, accounts: _accounts, ...old } = localBook();
+    expect(parseLocalBook(fileText(old))).toEqual({ book: { ...old, entries: [], events: [], accounts: [] } });
+    // A file can have some of the three lists.
+    const { events, ...withEntries } = localBook();
+    expect(parseLocalBook(fileText(withEntries))).toEqual({ book: { ...withEntries, events: [] } });
+    expect(events).toHaveLength(1);
+    const { accounts, ...withoutAccounts } = localBook();
+    expect(parseLocalBook(fileText(withoutAccounts))).toEqual({ book: { ...withoutAccounts, accounts: [] } });
+    expect(accounts).toHaveLength(4);
   });
 
   it('gives the line of a syntax error', () => {
@@ -88,6 +127,38 @@ describe('parseLocalBook', () => {
     ['schedules[0].months', (book: Record<string, any>) => (book.schedules[0].months = [0])],
     ['notes[0].month', (book: Record<string, any>) => (book.notes[0].month = 13)],
     ['notes', (book: Record<string, any>) => delete book.notes],
+    ['entries', (book: Record<string, any>) => (book.entries = null)],
+    ['entries[0].id', (book: Record<string, any>) => delete book.entries[0].id],
+    ['entries[1].type', (book: Record<string, any>) => (book.entries[1].type = 'pad')],
+    ['entries[1].flag', (book: Record<string, any>) => (book.entries[1].flag = 'P')],
+    ['entries[3].date', (book: Record<string, any>) => (book.entries[3].date = '1.4.2025')],
+    ['entries[4].payee', (book: Record<string, any>) => delete book.entries[4].payee],
+    ['entries[5].postings', (book: Record<string, any>) => delete book.entries[5].postings],
+    ['entries[0].id', (book: Record<string, any>) => (book.entries[0].id = '')],
+    ['entries[2].flag', (book: Record<string, any>) => delete book.entries[2].flag],
+    ['entries[4].flag', (book: Record<string, any>) => (book.entries[4].flag = '*')],
+    ['entries[4].postings', (book: Record<string, any>) => (book.entries[4].postings = [])],
+    ['entries[6].postings', (book: Record<string, any>) => book.entries[6].postings.push({ account: 'Assets:Bank:Giro' })],
+    ['entries[1].postings[1].account', (book: Record<string, any>) => delete book.entries[1].postings[1].account],
+    ['entries[1].postings[0].amount', (book: Record<string, any>) => (book.entries[1].postings[0].amount = '900,00')],
+    ['entries[2].postings[0].currency', (book: Record<string, any>) => delete book.entries[2].postings[0].currency],
+    ['entries[4].postings[0].currency', (book: Record<string, any>) => (book.entries[4].postings[0].currency = 'EUR')],
+    ['entries[6].postings[0]', (book: Record<string, any>) => (book.entries[6].postings[0] = 'Assets:Depot')],
+    ['events', (book: Record<string, any>) => (book.events = {})],
+    ['events[0].description', (book: Record<string, any>) => delete book.events[0].description],
+    ['accounts', (book: Record<string, any>) => (book.accounts = {})],
+    ['accounts[0].account', (book: Record<string, any>) => (book.accounts[0].account = '')],
+    ['accounts[2].type', (book: Record<string, any>) => (book.accounts[2].type = 'equity')],
+    ['accounts[3].type', (book: Record<string, any>) => (book.accounts[3].type = 'expense')],
+    ['accounts[0].open', (book: Record<string, any>) => delete book.accounts[0].open],
+    ['accounts[0].close', (book: Record<string, any>) => delete book.accounts[0].close],
+    ['accounts[1].close', (book: Record<string, any>) => (book.accounts[1].close = '4.4.2025')],
+    ['accounts[0].balance', (book: Record<string, any>) => (book.accounts[0].balance = '300,50')],
+    ['accounts[2].balance', (book: Record<string, any>) => delete book.accounts[2].balance],
+    ['accounts[0].units', (book: Record<string, any>) => (book.accounts[0].units = null)],
+    ['accounts[1].units[0].amount', (book: Record<string, any>) => (book.accounts[1].units[0].amount = '1,5')],
+    ['accounts[1].units[0].currency', (book: Record<string, any>) => delete book.accounts[1].units[0].currency],
+    ['accounts[1].units[0]', (book: Record<string, any>) => (book.accounts[1].units[0] = '1.5 FONDS')],
   ])('names the entry "%s" that does not match the type', (entry, change) => {
     expect(parseLocalBook(changed(change))).toEqual({ error: { line: null, entry } });
   });
@@ -186,9 +257,27 @@ describe('one contract for the tool report_book and the file local.json (ADR 001
   it('has the generated type of the tool: each key of the page type is a key of the result', () => {
     // A compile-time check: the result of the tool is a book of the page after bookOfResult().
     const book: Book = bookOfResult(result);
-    const keys: Array<keyof ReportBook> = ['account', 'year', 'today', 'openingBalance', 'overdraftLimit', 'categories', 'transactions', 'schedules', 'notes'];
+    const keys: Array<keyof ReportBook> = [
+      'account', 'year', 'today', 'openingBalance', 'overdraftLimit', 'categories', 'transactions', 'schedules', 'notes',
+      'entries', 'events', 'accounts',
+    ];
     expect(Object.keys(result).sort()).toEqual([...keys].sort());
     expect(book.account).toBe(result.account);
+  });
+
+  it('gives an entry that is not a transaction no `flag` and a posting without an amount no `amount`: the tool gives null', () => {
+    const open = result.entries.find((entry) => entry.type === 'open')!;
+    expect(open.flag).toBeNull();
+    expect(open.postings[0]).toEqual({ account: open.postings[0].account, amount: null, currency: null });
+    const { entries } = bookOfResult(result);
+    const opened = entries.find((entry) => entry.id === open.id)!;
+    expect('flag' in opened).toBe(false);
+    expect(opened.postings[0]).toEqual({ account: open.postings[0].account });
+    const transaction = entries.find((entry) => entry.type === 'transaction')!;
+    expect(transaction.flag).toMatch(/^[*!]$/);
+    expect(transaction.postings.every((posting) => typeof posting.amount === 'number' && typeof posting.currency === 'string')).toBe(true);
+    expect(result.events.length).toBeGreaterThanOrEqual(0);
+    expect(result.accounts.length).toBeGreaterThan(0);
   });
 
   it('names a year of a schedule that is not a year and not null', () => {

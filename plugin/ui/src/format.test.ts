@@ -10,6 +10,10 @@ import {
   formatCount,
   formatCountRange,
   formatDate,
+  formatDateTime,
+  formatRate,
+  formatTime,
+  formatUnits,
   formatWholeAmount,
   formatLongDate,
   dayTimestamp,
@@ -24,6 +28,29 @@ describe('formatMonthName', () => {
   it('gives the Austrian month name without the year (F-9)', () => {
     expect(formatMonthName('2026-01')).toBe('Jänner');
     expect(formatMonthName('2026-10-18')).toBe('Oktober');
+  });
+});
+
+describe('formatUnits (F-6, F-7)', () => {
+  it('writes an amount in euro as formatAmount', () => {
+    expect(formatUnits(-1234.5, 'EUR')).toBe(formatAmount(-1234.5));
+  });
+  it('writes the code of a different currency after the number, with a no-break space', () => {
+    expect(formatUnits(1234.56, 'USD')).toBe(`1.234,56${NBSP}USD`);
+    expect(formatUnits(450.5, 'USD')).toBe(`450,50${NBSP}USD`);
+    expect(formatUnits(-450, 'USD')).toBe(`${MINUS}450${NBSP}USD`);
+  });
+  it('keeps the decimal places of units, 6 at maximum, and shows a whole number without them', () => {
+    expect(formatUnits(12, 'FONDS')).toBe(`12${NBSP}FONDS`);
+    expect(formatUnits(0.125, 'FONDS')).toBe(`0,125${NBSP}FONDS`);
+    expect(formatUnits(-0.0000001, 'FONDS')).toBe(`0${NBSP}FONDS`);
+  });
+  it('shows a number with a rest of the floating point as a whole number', () => {
+    expect(formatUnits(3.0000000000000004, 'FONDS')).toBe(`3${NBSP}FONDS`);
+    expect(formatUnits(0.1 + 0.2, 'FONDS')).toBe(`0,30${NBSP}FONDS`);
+  });
+  it('keeps a hyphen in the code', () => {
+    expect(formatUnits(-2, 'BRK-B')).toBe(`${MINUS}2${NBSP}BRK-B`);
   });
 });
 
@@ -50,6 +77,20 @@ describe('formatCount (F-1)', () => {
   });
   it('uses the minus sign U+2212', () => {
     expect(formatCount(-12)).toBe(`${MINUS}12`);
+  });
+});
+
+describe('formatRate (F-15, F-7, review R14)', () => {
+  it('writes an interest rate with 1 decimal place at minimum and 2 at maximum', () => {
+    expect(formatRate(4)).toBe(`4,0${NBSP}%`);
+    expect(formatRate(12.9)).toBe(`12,9${NBSP}%`);
+    expect(formatRate(7.25)).toBe(`7,25${NBSP}%`);
+    expect(formatRate(7.254)).toBe(`7,25${NBSP}%`);
+    expect(formatRate(0)).toBe(`0,0${NBSP}%`);
+  });
+  it('uses the minus sign and no negative zero', () => {
+    expect(formatRate(-0.5)).toBe(`${MINUS}0,5${NBSP}%`);
+    expect(formatRate(-0.001)).toBe(`0,0${NBSP}%`);
   });
 });
 
@@ -209,5 +250,20 @@ describe('formatCurrencyAmount (F-6)', () => {
     expect(formatCurrencyAmount(1234.5, 'USD')).toBe(`1.234,50${NBSP}USD`);
     expect(formatCurrencyAmount(-20, 'USD')).toBe(`${MINUS}20,00${NBSP}USD`);
     expect(formatCurrencyAmount(-0.001, 'CHF')).toBe(`0,00${NBSP}CHF`);
+  });
+});
+
+describe('formatTime and formatDateTime (F-8, F-16)', () => {
+  it('writes the time of day with a colon in the 24-hour form, without "Uhr"', () => {
+    expect(formatTime(new Date(2026, 11, 13, 14, 5))).toBe('14:05');
+    expect(formatTime(new Date(2026, 11, 13, 0, 0))).toBe('00:00');
+  });
+  it('writes the date and the time of an ISO value in the time zone of the browser', () => {
+    const value = new Date(2026, 11, 3, 9, 15);
+    expect(formatDateTime(value)).toBe('03.12.2026, 09:15');
+    expect(formatDateTime(value.toISOString())).toBe('03.12.2026, 09:15');
+  });
+  it('rejects a value that is not a date', () => {
+    expect(() => formatDateTime('gestern')).toThrow();
   });
 });

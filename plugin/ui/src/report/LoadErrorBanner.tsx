@@ -5,7 +5,7 @@
 // Only the demo source gives this error (src/data/demoSource.ts): `npm run dev` with a local.json.
 // Rules: CR-5, E-2 (the page can show: it shows the demo household), E-11 and L-15 (active voice),
 // E-12 (the title is the problem), E-13 (the cause: the line or the entry), E-14 (the recommendation), E-16 and
-// implementation.md (danger color with the warning icon), ST-2 (error while loading), E-8 (no
+// components.md (danger color with the warning icon), ST-2 (error while loading), E-8 (no
 // "ungültig"), F-13 (the line number through format.ts). The export is a command outside the app,
 // so the banner has no button.
 import { EuiCallOut, EuiSpacer } from '@elastic/eui';
@@ -19,14 +19,20 @@ function cause({ line, entry }: LoadError): string {
   return 'Die Datei local.json hat einen Fehler.';
 }
 
-export function LoadErrorBanner({ error }: { error: LoadError }) {
+export interface LoadErrorBannerProps {
+  error: LoadError;
+  /** The subject of the last sentence: what shows the demo household (V-11). Default: the report. */
+  shownBy?: string;
+}
+
+export function LoadErrorBanner({ error, shownBy = 'der Bericht' }: LoadErrorBannerProps) {
   return (
     <>
       <EuiCallOut
         color="danger"
         iconType="warning"
-        title="Der Bericht kann die Datei local.json nicht lesen"
-        text={`${cause(error)} Exportiere das Buch erneut. Bis dahin zeigt der Bericht das Testbuch.`}
+        title="Das Buch kann nicht gelesen werden"
+        text={`${cause(error)} Exportiere das Buch erneut. Bis dahin zeigt ${shownBy} das Testbuch.`}
       />
       <EuiSpacer size="l" />
     </>

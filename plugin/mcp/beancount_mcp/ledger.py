@@ -104,6 +104,10 @@ RULES_FILE_HEADER = (
     "; text beats iban beats payee; within a kind the newer rule wins.\n"
 )
 
+# The approved plan (`custom "plan"` and `custom "plan-goal"` entries, see
+# approval.py). Written only by the approval of a draft.
+PLAN_FILE = "plan.beancount"
+
 _OPEN_PREFIXES = ("open ", "close ", "commodity ", "note ", "document ")
 
 # What a book will accept from a write tool. This is an ALLOW-list on purpose:
@@ -204,7 +208,12 @@ _VALIDATION_ENV = {"BEANCOUNT_DISABLE_LOAD_CACHE": "1"}
 # tree-clean invariant false on exactly the books nobody tests. The
 # glob matches the leading-dot `.main.beancount.picklecache`: gitignore globs,
 # unlike the shell's, do not treat a leading dot specially.
-GITIGNORE_LINES = ("*.xlsx", "*.html", "__pycache__/", "*.picklecache")
+GITIGNORE_LINES = ("*.xlsx", "*.html", "__pycache__/", "*.picklecache", ".plugin/")
+
+# The working state of a book: drafts of a plan and other files of the plugin
+# that are not data of the book. The folder is in the book folder and outside
+# its history (ADR 0013).
+WORKING_STATE_DIR = ".plugin"
 
 # One lock object per book root, shared by every Ledger instance in the process.
 # Ledger is constructed per tool call, so the lock cannot live on the instance.
@@ -1179,6 +1188,63 @@ class Ledger:
                 "created_rules_file": not existed, "added_include": not included,
             }
 
+    def edit_files(self, plan, message: str, check=None) -> CommitResult:
+        """Replace files of the book under the write lock, validate, commit.
+
+        ``plan()`` runs INSIDE the lock, so the text it reads is the text it
+        replaces; it returns ``{file name relative to the book: new text}``.
+        The caller composes the new text from checked values, never from
+        caller text, which is why this bypasses the configuration gate.
+        ``check()`` runs after bean-check and before the commit. If it raises,
+        the files are restored, as after a failed bean-check.
+        """
+        with self.write_lock():
+            changes = plan()
+            backups = {name: (self.root / name).read_text() for name in changes}
+            try:
+                for name, content in changes.items():
+                    self._write_atomic(self.root / name, content)
+                self.validate()
+                if check is not None:
+                    check()
+                return self._commit(message, sorted(changes))
+            except BaseException:
+                self._restore(backups)
+                raise
+
+    def edit_plan(self, compose: Callable[[str | None], str], message: str) -> CommitResult:
+        """Replace ``plan.beancount`` under the write lock, validate, commit.
+
+        ``compose(old_text)`` runs INSIDE the lock and returns the new text of
+        the file; ``old_text`` is None for a book without the file. It composes
+        the entries from checked values, never from caller text, which is why
+        this bypasses the gate that refuses ``custom`` (the model of
+        ``edit_rules``). A book without the file gets it, and an ``include`` of
+        it at the end of ``main.beancount``, in the same commit.
+        """
+        with self.write_lock():
+            path = self.root / PLAN_FILE
+            old = path.read_text() if path.exists() else None
+            main_text = self.main.read_text()
+            changes = {PLAN_FILE: compose(old)}
+            if not re.search(
+                r'^include\s+"' + re.escape(PLAN_FILE) + r'"', main_text, re.MULTILINE
+            ):
+                sep = "" if main_text.endswith("\n") or not main_text else "\n"
+                changes["main.beancount"] = main_text + sep + f'include "{PLAN_FILE}"\n'
+            try:
+                for name, content in changes.items():
+                    self._write_atomic(self.root / name, content)
+                self.validate()
+                return self._commit(message, sorted(changes))
+            except BaseException:
+                if old is None:
+                    path.unlink(missing_ok=True)
+                    self._restore({"main.beancount": main_text})
+                else:
+                    self._restore({PLAN_FILE: old, "main.beancount": main_text})
+                raise
+
     def upgrade_template(self) -> CommitResult | None:
         """Bring an existing book up to the template ``init`` writes today.
 
@@ -1271,6 +1337,36 @@ class Ledger:
                     if original is None:
                         (self.root / name).unlink(missing_ok=True)
                 self._restore({n: o for n, o in backups.items() if o is not None})
+                raise
+
+    def ignore_working_state(self) -> CommitResult | None:
+        """Add the ignore rule for ``.plugin/`` to a book that does not have it.
+
+        A new book has the rule from ``init``. A book from before the rule
+        gets it here, in one commit of its own, before the first file of the
+        working state. Returns None when the rule is already there.
+        """
+        rule = WORKING_STATE_DIR + "/"
+        with self.write_lock():
+            gitignore = self.root / ".gitignore"
+            text = gitignore.read_text() if gitignore.exists() else ""
+            if rule in {line.strip() for line in text.splitlines()}:
+                return None
+            if text and not text.endswith("\n"):
+                text += "\n"
+            existed = gitignore.exists()
+            original = gitignore.read_text() if existed else ""
+            try:
+                self._write_atomic(gitignore, text + rule + "\n")
+                return self._commit(
+                    "Ignore the working state of the plugin (.plugin/)", [".gitignore"]
+                )
+            except BaseException:
+                # A failed commit must not leave a changed file in the book.
+                if existed:
+                    self._restore({".gitignore": original})
+                else:
+                    gitignore.unlink(missing_ok=True)
                 raise
 
     def _posting_numbers(self) -> list[tuple[str, str, str, Decimal]]:
@@ -1432,6 +1528,33 @@ class Ledger:
                     "message": _subject(commit.message),
                 })
             return out
+
+        return self._git(walk, "log")
+
+    def last_change(self) -> str | None:
+        """The author time of the last commit, as an ISO time in the author's own time zone,
+        for example "2026-12-07T18:42:05+01:00". None in a repository without commits."""
+        def head_time(repo: Repo) -> str | None:
+            head = _head(repo)
+            if head is None:
+                return None
+            commit = repo[head]
+            zone = timezone(timedelta(seconds=commit.author_timezone))
+            return datetime.fromtimestamp(commit.author_time, zone).isoformat(timespec="seconds")
+
+        return self._git(head_time, "log")
+
+    def commit_messages(self, n: int = 500) -> list[tuple[str, str]]:
+        """The last ``n`` commits, newest first: the full hash and the full message."""
+        def walk(repo: Repo) -> list[tuple[str, str]]:
+            head = _head(repo)
+            if head is None or n <= 0:
+                return []
+            return [
+                (entry.commit.id.decode("ascii"),
+                 entry.commit.message.decode("utf-8", "replace"))
+                for entry in repo.get_walker(include=[head], max_entries=n)
+            ]
 
         return self._git(walk, "log")
 

@@ -1,10 +1,12 @@
 // Shared format functions for all components of plugin/ui (CR-6, F-13).
-// No EUI page: this module has no EUI component (dev/design-standard/implementation.md, IM-1).
+// No EUI page: this module has no EUI component (dev/design-standard/components.md, section 21; IM-1).
 //
 // Rules: F-1 (amount "1.234,56 €"), F-2 (minus sign U+2212), F-4 (sign of a change),
-// F-5 (whole euros, "Tsd." and "Mio." on axes), F-7 (no-break space before the unit),
-// F-8 (date "07.12.2026"), F-9 ("Jänner", "Jän."),
+// F-5 (whole euros, "Tsd." and "Mio." on axes), F-6 (the code of a different currency after the
+// number), F-7 (no-break space before the unit),
+// F-8 (date "07.12.2026", date and time "07.12.2026, 18:42 Uhr"), F-9 ("Jänner", "Jän."),
 // F-13 (one function for each type of value), F-14 (no de-AT number format),
+// F-15 (percent: "4,0 %"), F-16 (time of day: "14:05"),
 // F-6 (the ISO code after the number for a currency that is not the euro).
 
 /** Minus sign U+2212 (F-2). */
@@ -59,6 +61,28 @@ function noNegativeZero(value: number, digits: number): number {
 /** Amount in euro: "1.234,56 €", "−1.234,56 €" (F-1, F-2, F-7). */
 export function formatAmount(value: number): string {
   return withMinusSign(amountFormat.format(noNegativeZero(value, 2)));
+}
+
+/** The currency of a book. An amount in it shows with the euro sign (F-1). */
+export const BOOK_CURRENCY = 'EUR';
+
+// F-6: a number of units keeps its decimal places, 6 at maximum.
+const unitsFormat = new Intl.NumberFormat('de-DE', { minimumFractionDigits: 0, maximumFractionDigits: 6 });
+const unitsWithCentsFormat = new Intl.NumberFormat('de-DE', { minimumFractionDigits: 2, maximumFractionDigits: 6 });
+
+/**
+ * Units of a posting with their currency or commodity (F-6, F-7): "1.234,56 €" for euro, else the
+ * number, a no-break space and the code: "1.234,56 USD", "450 USD", "12 FONDS", "−0,125 FONDS".
+ * A whole number has no decimal places; each other number has 2 at minimum. The UI does not
+ * convert a currency.
+ */
+export function formatUnits(value: number, currency: string): string {
+  if (currency === BOOK_CURRENCY) return formatAmount(value);
+  // Round first, so that a rest of the floating point ("3.0000000000000004") is a whole number.
+  const units = noNegativeZero(Math.round(value * 1e6) / 1e6, 6);
+  const format = Number.isInteger(units) ? unitsFormat : unitsWithCentsFormat;
+  // The minus sign only for the number: a code can have a hyphen ("BRK-B").
+  return `${withMinusSign(format.format(units))}${NBSP}${currency}`;
 }
 
 /**
@@ -117,6 +141,17 @@ export function formatChange(percent: number): string {
   return `${sign}${countFormat.format(Math.abs(rounded))}${NBSP}%`;
 }
 
+// F-15: an interest rate has 1 decimal place at minimum and 2 at maximum.
+const rateFormat = new Intl.NumberFormat('de-DE', { minimumFractionDigits: 1, maximumFractionDigits: 2 });
+
+/**
+ * Percent value of an interest rate: "4,0 %", "7,25 %", "12,9 %" (F-15, F-7). `percent` is the
+ * rate in percent: 4 gives "4,0 %". For a change with a sign, use `formatChange()`.
+ */
+export function formatRate(percent: number): string {
+  return `${withMinusSign(rateFormat.format(noNegativeZero(percent, 2)))}${NBSP}%`;
+}
+
 /**
  * Change of a group against the last period, or "Neu" for a group without a value in the last
  * period: "+105 %", "−12 %", "±0 %", "Neu" (F-4, F-7, L-3). `null` means new.
@@ -144,6 +179,22 @@ const pad = (n: number): string => String(n).padStart(2, '0');
 export function formatDate(value: string | Date): string {
   const { year, month, day } = dateParts(value);
   return `${pad(day)}.${pad(month)}.${year}`;
+}
+
+/** Time of day in the 24-hour form, in the time zone of the browser: "14:05" (F-16). */
+export function formatTime(value: Date): string {
+  return `${pad(value.getHours())}:${pad(value.getMinutes())}`;
+}
+
+/**
+ * Date and time of day of an event, for example in the header of a message: "13.12.2026, 09:15"
+ * (F-8, F-16). Accepts an ISO date with a time and a time zone, or a `Date`. The result is in the
+ * time zone of the browser.
+ */
+export function formatDateTime(value: string | Date): string {
+  const date = typeof value === 'string' ? new Date(value) : value;
+  if (Number.isNaN(date.getTime())) throw new Error(`Not an ISO date with a time: ${String(value)}`);
+  return `${formatDate(date)}, ${formatTime(date)}`;
 }
 
 /** Date in running text and titles: "18. November 2026" (F-8, F-9). */

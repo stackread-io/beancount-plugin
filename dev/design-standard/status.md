@@ -32,6 +32,12 @@ Use the same six levels and colors for both, everywhere in the product.
 
 - **HS-7** Do not use these colors for other meanings near a status. Use the severity colors of the
   theme, not your own values.
+  - Recorded exception ([ADR 0019](../adr/0019-accounts-tree-journal-events.md)): the
+    tokens of the account types in the tree of accounts keep their colors of the chart palette
+    next to the status badge "Geschlossen". The token of a closed account is gray. The developer
+    decided it. The icon and the shape of
+    a token also tell the type (CR-4). A test computes a contrast of 3:1 for each token in each
+    display mode (PG-12, PG-14). Do not use this exception for a different view.
 - **HS-8** Do not use the severity colors of HS-0 to HS-5 for text. Their contrast on a light
   background is too low. For text in a status color, use the text tokens: `colors.textSubdued`,
   `.textSuccess`, `.textNeutral`, `.textWarning`, `.textRisk`, `.textDanger`. For a light status
@@ -56,13 +62,41 @@ Use the same six levels and colors for both, everywhere in the product.
     error banner (E-16) that tells that the page shows the last data. Show the banner only while
     the page shows data.
   - When the first load fails, show an error page (E-15), not the banner.
+- **HS-11** A workflow state tells where an object is in a process. It is not good and not
+  bad. Show it as a status badge with a text (PG-11), at one of two levels:
+  - HS-0 while the object waits or is in work. Examples: "Wartet auf Claude", "Claude
+    antwortet", "Claude fragt".
+  - HS-2 when a result is ready for the user. Example: "Vorschlag liegt vor".
+
+  Do not use the primary color or the levels HS-1 and HS-3 to HS-5 for a workflow state. A
+  problem of the object is a different status at the level of its severity, or a warning
+  callout (E-20).
 
 ## 15. Trees and nested drag and drop
 
 - **N-1** For simple lists, use the drag-and-drop components of the component library.
 - **N-2** To move items between levels of a tree, use a drag-and-drop library that supports nested
   levels and good performance.
-- **N-3** Build the tree from nested accordions. Use one tab stop for the tree and move the focus
+- **N-3** Build the tree from nested accordions. A tree of rows with amounts follows N-5. Use one tab stop for the tree and move the focus
   with the arrow keys (roving tab index), as in the usual tree view pattern.
+- **N-5** A tree of rows with amounts is a table, not nested accordions (exception to N-3):
+  the amounts need a column (PG-4, PG-7). Pattern:
+  [PT-17](../design/patterns.md#pt-17-tree-table). The tree shows all rows on one page, as the
+  grid of PG-13: an exception to TB-7 to TB-9 and CR-9. Give it the roles of the tree grid
+  pattern of the WAI-ARIA Authoring Practices. Only a row gets the focus, not a cell. The arrow
+  keys work as in the tree view pattern:
+  - The table has `role="treegrid"` and an accessible name.
+  - Each row has `aria-level`, from 1. A parent row has `aria-expanded`. A row without children
+    does not have it.
+  - The cell with the name is the row header.
+  - The tree has one tab stop: the row that had the focus last, or the selected row, or the first
+    row (roving tab index). The focus is visible on the row (PG-12).
+  - Down arrow and Up arrow move the focus to the next and the previous visible row. Home and
+    End move it to the first and the last visible row.
+  - Right arrow opens a closed parent row. On an open parent row, it moves the focus to the
+    first child row. Left arrow closes an open parent row. On each other row, it moves the focus
+    to the parent row.
+  - Enter does the action of the row, for example it selects the row. The selected row has
+    `aria-current` and a second signal that is not a color (CR-4).
 - **N-4** Do not copy mouse dragging to the keyboard. Give each item a "Move" action in a context
   menu. The menu opens from a button at the end of the item.

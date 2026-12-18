@@ -1,7 +1,10 @@
 name: tests
 
+# A push to main or to a spec branch starts a run. Other branches run through their PR: a push
+# to a branch with an open PR would otherwise start two runs.
 on:
   push:
+    branches: [main, 'spec/**']
   pull_request:
 
 jobs:
@@ -9,8 +12,14 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        os: [ubuntu-latest, macos-latest]
+        # macOS runs only for a push to main and a pull request to main. GitHub has few hosted
+        # macOS runners: when many runs wait, GitHub cancels a macOS job after about 15 minutes
+        # without a runner ("The job was not acquired by Runner of type hosted"). Ubuntu runs
+        # for each run.
+        os: ${{ fromJSON((github.ref == 'refs/heads/main' || github.base_ref == 'main') && '["ubuntu-latest", "macos-latest"]' || '["ubuntu-latest"]') }}
     runs-on: ${{ matrix.os }}
+    # A run takes 5 to 15 minutes. The limit stops a run that hangs.
+    timeout-minutes: 30
     steps:
       - uses: actions/checkout@v4
       - uses: astral-sh/setup-uv@v6

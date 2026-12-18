@@ -21,8 +21,8 @@ export type Severity = 'unknown' | 'good' | 'neutral' | 'warning' | 'risk' | 'da
  *   (F-5).
  * - `signedAmount`: right, `formatSignedAmount` in whole euros, tabular numerals: a difference
  *   (F-4, F-5).
- * - `number`: right, `formatCount`, tabular numerals.
- * - `date`: left, `formatDate`, tabular numerals.
+ * - `number`: right, `formatCount`, tabular numerals. A cell without a value (`null`) is empty.
+ * - `date`: left, `formatDate`, tabular numerals. A cell without a value (`null`) is empty.
  * - `month`: left, `formatMonth`: "Oktober 2026" (F-9, F-10). The field holds an ISO month
  *   ("2026-10"), so the column sorts by time.
  * - `status`: `EuiHealth` or `EuiBadge` with the text and the severity color (PG-11, HS-7).
@@ -106,6 +106,11 @@ export interface StatusValue {
    * for example "Schreib die Notiz im Chat." Fewer than 40 words (H-5).
    */
   tooltip?: string;
+  /**
+   * An icon of EUI before the text of a status badge, for example "warning" for a warning status
+   * in a table row (E-20, CR-4). Only the display `badge` shows it.
+   */
+  icon?: string;
 }
 
 /**
@@ -134,6 +139,14 @@ export interface StatusConfig<T> {
 export interface ListFilter<T> {
   field: keyof T & string;
   label: string;
+  /**
+   * Values of the field that the list does not show at first, for example the type "Konto
+   * eröffnet" in a list of entries. The filter button has them as options. An item with one of
+   * these values shows when the search text has a clause of this field: the user selected the
+   * option, or typed `art:"konto eröffnet"`. Without such a clause, the count line and the search
+   * do not have these items. A list in which each item has such a value shows all items.
+   */
+  hiddenValues?: string[];
 }
 
 /** The result of an action that changed the items. ListTable shows it in a toast (ST-6). */
@@ -250,7 +263,11 @@ export interface ListConfig<T> {
    * uses it only together with `onOpenItem`.
    */
   linkField?: keyof T & string;
-  /** The sort order when the list opens (PG-9): transactions by date, the newest first. */
+  /**
+   * The sort order when the list opens (PG-9): transactions by date, the newest first. In each
+   * sort, also after a click on a column title, an item without a value in the sort field (`null`)
+   * stands at the end in each direction. An empty text (`''`) is a value.
+   */
   defaultSort?: { field: keyof T & string; direction: 'asc' | 'desc' };
   rowActions?: Array<ItemAction<T>>;
   /** Without bulk actions, the table has no check boxes. */

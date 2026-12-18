@@ -1,6 +1,6 @@
 # MCP tools
 
-The MCP server of the plugin has 28 tools. Claude calls them for you. You select a command or
+The MCP server of the plugin has 46 tools. Claude calls them for you. You select a command or
 ask in your own words. You do not call a tool yourself.
 
 Each tool that changes the book first checks the result with `bean-check`. If the check fails,
@@ -17,6 +17,7 @@ the book does not change. If it passes, git records the change as a commit. Conc
 | Book | [`create_demo_book`](#create_demo_book) | No. It creates a Testbuch in its own directory and changes `~/.beancount/config.json`. |
 | Book | [`book_status`](#book_status) | No |
 | Book | [`starter_chart`](#starter_chart) | No |
+| Book | [`set_user_name`](#set_user_name) | No. It changes `~/.beancount/config.json`. |
 | Write | [`add_transactions`](#add_transactions) | Yes |
 | Write | [`open_accounts`](#open_accounts) | Yes |
 | Write | [`add_directives`](#add_directives) | Yes |
@@ -25,12 +26,29 @@ the book does not change. If it passes, git records the change as a commit. Conc
 | Read | [`run_query`](#run_query) | No |
 | Read | [`list_transactions`](#list_transactions) | No |
 | Read | [`balances`](#balances) | No |
+| Read | [`account_balances`](#account_balances) | No |
 | Read | [`assess_book`](#assess_book) | No |
 | Statement import | [`propose_transactions`](#propose_transactions) | No |
 | Statement import | [`commit_proposal`](#commit_proposal) | Yes |
 | Rules | [`list_rules`](#list_rules) | No |
 | Rules | [`add_rule`](#add_rule) | Yes |
 | Rules | [`remove_rule`](#remove_rule) | Yes |
+| Debts | [`list_debts`](#list_debts) | No |
+| Debts | [`set_debt_data`](#set_debt_data) | The first call: no. The second call: yes. |
+| Debts | [`plan_debt_payoff`](#plan_debt_payoff) | No |
+| Debts | [`usual_month`](#usual_month) | No |
+| Plan drafts | [`list_plan_drafts`](#list_plan_drafts) | No |
+| Plan drafts | [`get_plan_draft`](#get_plan_draft) | No |
+| Plan drafts | [`save_plan_proposal`](#save_plan_proposal) | No. It writes a draft to `<book>/.plugin/plans/`. A book without the ignore rule for `.plugin/` gets one commit that adds the rule. |
+| Plan drafts | [`delete_plan_draft`](#delete_plan_draft) | No. It deletes a draft in `<book>/.plugin/plans/`. |
+| Tasks for Claude | [`request_claude_task`](#request_claude_task) | No. It writes a task to `<book>/.plugin/tasks/` and a message to a draft. A book without the ignore rule for `.plugin/` gets one commit that adds the rule. |
+| Tasks for Claude | [`list_claude_tasks`](#list_claude_tasks) | No |
+| Tasks for Claude | [`start_claude_task`](#start_claude_task) | No. It changes a task and its draft in `<book>/.plugin/`. |
+| Tasks for Claude | [`ask_plan_question`](#ask_plan_question) | No. It changes a draft in `<book>/.plugin/plans/`. |
+| Tasks for Claude | [`complete_claude_task`](#complete_claude_task) | No. It changes a task in `<book>/.plugin/tasks/`. |
+| Tasks for Claude | [`working_state_version`](#working_state_version) | No |
+| Plan | [`approve_plan`](#approve_plan) | The first call: no. The second call: yes. |
+| Plan | [`active_plan`](#active_plan) | No |
 | Receipt import | [`stage_receipt`](#stage_receipt) | No. It stores the file outside the book. |
 | Receipt import | [`propose_receipt_transaction`](#propose_receipt_transaction) | No |
 | Report | [`generate_report`](#generate_report) | No. It writes a file to `<book>/reports/`. |
@@ -38,11 +56,13 @@ the book does not change. If it passes, git records the change as a commit. Conc
 | History | [`revert`](#revert) | Yes |
 | Browser page | [`open_ui`](#open_ui) | No |
 | Browser page | [`book_version`](#book_version) | No |
+| Browser page | [`book_info`](#book_info) | No |
+| Browser page | [`list_schedules`](#list_schedules) | No |
 | Browser page | [`report_book`](#report_book) | No |
 
 Each tool except `book_location`, `set_book_location`, `create_book`, `create_demo_book`,
-`book_status`, `starter_chart` and `book_version` needs a book. Without a book, the tool stops
-with the message
+`book_status`, `starter_chart`, `set_user_name`, `book_version` and `working_state_version` needs a
+book. Without a book, the tool stops with the message
 "No book at <directory>. Create one with `create_book` (or the /beancount:init command)."
 
 ### Prompt and resource
@@ -159,6 +179,22 @@ opens the rest.
 
 Concept: [Double-entry bookkeeping](../learn.md#double-entry-bookkeeping)
 
+## `set_user_name`
+
+Saves your name in `~/.beancount/config.json`, outside the book. Claude calls it when you tell
+your name in the chat, for example "Nenn mich Alex". The name stays on your computer. No commit
+records it.
+
+| Parameter | Meaning | Default |
+| --- | --- | --- |
+| `name` | Your name. Spaces at the start and at the end are removed. More than one space between words becomes one space. An empty value removes the saved name. | Required |
+
+The saved book location does not change. The page "Haushaltsbuch" shows the name on the page
+"Einstellungen > Allgemein" and in the user menu. Without a name, the page "Allgemein" shows
+"Kein Name" and the user menu shows "Benutzer".
+
+Concept: [The page in the browser](../learn.md#the-page-in-the-browser)
+
 ## `add_transactions`
 
 Adds one or more transactions in Beancount syntax to the book, as one commit.
@@ -237,7 +273,7 @@ Concept: [Beancount does the bookkeeping, not the LLM](../learn.md#beancount-doe
 ## `list_transactions`
 
 Lists the transactions of the book as data, one entry for each transaction with its postings.
-The list "Journal" of the page "Haushaltsbuch" calls this tool. For a sum, a count, a balance
+For a sum, a count, a balance
 or a filter on an account, [`run_query`](#run_query) gives a shorter answer.
 
 | Parameter | Meaning | Default |
@@ -278,6 +314,31 @@ Shows the balance of each account.
 | `account_filter` | A regular expression for the account names, for example `Assets` or `Expenses:Food`. | All accounts |
 
 Returns one account and its balance in each line, or "(no balances)".
+
+Concept: [Beancount does the bookkeeping, not the LLM](../learn.md#beancount-does-the-bookkeeping-not-the-llm)
+
+## `account_balances`
+
+Gives the balance of today of each open account below `Assets` and `Liabilities`. The browser
+page of a plan draft shows these balances in the tab "Konten und Schulden".
+
+No parameters.
+
+| Field | Meaning |
+| --- | --- |
+| `as_of` | The date of the balances: today. |
+| `currency` | The operating currency of the book. |
+| `accounts` | One item for each account, in the order of the account names. |
+
+| Field of an account | Meaning |
+| --- | --- |
+| `account` | The account, for example `Assets:Bank:Giro`. |
+| `name` | The short name of the account, for example `Giro`. |
+| `kind` | `asset` for an account below `Assets`, `liability` for an account below `Liabilities`. |
+| `balance` | The balance in the operating currency, with the sign of the book: a debt is below 0. |
+
+The tool does not convert a currency. An account that has amounts only in a different currency
+is not in the list. For the other accounts and currencies, use [`balances`](#balances).
 
 Concept: [Beancount does the bookkeeping, not the LLM](../learn.md#beancount-does-the-bookkeeping-not-the-llm)
 
@@ -422,7 +483,7 @@ Returns four values:
 | Value | Meaning |
 | --- | --- |
 | `rules_file` | `exists` tells whether `rules.beancount` exists. `included` tells whether `main.beancount` includes it. |
-| `rules` | The rules that the book uses. Each rule has `kind`, `pattern`, `account`, `date` and `where` (the file and the line). |
+| `rules` | The rules that the book uses, in the order in which the book applies them. Each rule has `kind`, `pattern`, `account`, `date` and `where` (the file and the line). |
 | `problems` | One English sentence for each rule that the book skips, for example for an account that is not open. |
 | `skipped` | The rules that the book skips, in the order of `problems`. Each rule has `where`, `kind`, `pattern` and `account` as the book has them, and `reason`. |
 
@@ -437,8 +498,8 @@ Returns four values:
 | `unknown_kind` | The kind is not `iban`, `payee` or `text`. |
 | `other` | A different cause, for example a missing value. `problems` tells it. |
 
-The page "Haushaltsbuch" calls this tool for its list "Regeln". The list shows a skipped rule with
-the status "Fehler".
+The page "Haushaltsbuch" calls this tool for its list "Regeln". The column "Reihenfolge" shows the
+place of each rule in this order. The list shows a skipped rule with the status "Fehler".
 
 Concept: [Categorisation rules](../learn.md#categorisation-rules)
 
@@ -489,6 +550,450 @@ A rule in a different file of the book is named, not removed. Remove it in that 
 Error: no rule with this kind and pattern is in the book.
 
 Concept: [Categorisation rules](../learn.md#categorisation-rules)
+
+## `list_debts`
+
+Lists each debt of the book with its balance, its interest rate and its minimum payment. A debt
+is an open account below `Liabilities` that owes an amount today. An account with a balance of 0
+is not in the list.
+
+No parameters.
+
+`as_of` is the date of the balances: today. `debts` has one item for each debt:
+
+| Field | Meaning |
+| --- | --- |
+| `account` | The account, for example `Liabilities:Bank:Kredit`. |
+| `name` | The short name of the account, for example `Kredit`. |
+| `balance`, `currency` | The amount that the account owes, as a positive number, in the currency of the account. If the account owes nothing in that currency: the first currency in which it owes an amount. |
+| `interest_rate` | The interest rate of a year in percent. `null` if the book does not have it. |
+| `minimum_payment` | The minimum payment of a month. `null` if the book does not have it. |
+| `missing` | The values that the book does not have: `interest_rate`, `minimum_payment`. |
+| `text` | The balance and the two values in the German format, for example `4,5 % pro Jahr`. |
+| `problems` | Each value in the book that is not usable, for example text in place of a number. The tool handles such a value as missing. Empty: each value is usable. |
+| `other_currencies` | Each other currency in which the account has a balance. The tool does not add it to `balance`. Empty: the account has one currency. |
+
+`message` is a summary in German. Claude asks you for a missing value and writes it with
+[`set_debt_data`](#set_debt_data). The browser page of a plan draft shows the interest rate and
+the minimum payment of each debt in the tab "Konten und Schulden".
+
+Concept: [Beancount does the bookkeeping, not the LLM](../learn.md#beancount-does-the-bookkeeping-not-the-llm)
+
+## `set_debt_data`
+
+Sets the interest rate and the minimum payment of one debt. The tool needs two calls. The first
+call shows the change and writes nothing. The second call writes the change as one commit.
+
+| Parameter | Meaning | Default |
+| --- | --- | --- |
+| `account` | The account of the debt, for example `Liabilities:Bank:Kredit`. It must be an open account below `Liabilities`. An account with a balance of 0 is accepted: the preview tells that it owes nothing today. | Required in the first call |
+| `interest_rate` | The interest rate of a year in percent, from 0 to 100, with 2 decimal places at maximum. For example `4,5`. | Empty: the value does not change |
+| `minimum_payment` | The minimum payment of a month in the currency of the account, 0 or more, with 2 decimal places at maximum. For example `150`. | Empty: the value does not change |
+| `proposal_id` | The id (`dbt_…`) from the first call. Give only this parameter in the second call. | None |
+
+The first call needs one value or both values. A comma or a point is the decimal sign. It returns
+JSON with a `proposal_id`, the `changes`, the `open` entry before and after the change
+(`entry_before`, `entry_after`) and a `message` in German. Claude shows you the message and waits
+for your answer.
+
+The second call writes the values as metadata of the `open` entry of the account:
+
+```beancount
+2024-01-01 open Liabilities:Bank:Kredit EUR
+  zinssatz: 4.5
+  mindestrate: 150.00
+```
+
+It returns JSON with the commit and the two values of the account. To remove the values again,
+undo the commit with [`revert`](#revert).
+
+Errors: an interest rate below 0 or above 100; a minimum payment below 0; a value that is not a
+number, has more than 2 decimal places or has a different unit; no value; an account that is not an open account below
+`Liabilities`; an `open` entry in a file outside the folder of the book; an unknown `proposal_id`
+or one that the tool already wrote; an `open` entry that changed after the first call;
+`bean-check` rejects the result. After an error, the book does not change.
+
+Concept: [Proposal and preview](../learn.md#proposal-and-preview)
+
+## `plan_debt_payoff`
+
+Calculates a plan that pays all debts of the book by a month. The tool does the arithmetic:
+Claude does not calculate an amount of a debt plan itself. The tool writes nothing.
+
+| Parameter | Meaning | Default |
+| --- | --- | --- |
+| `goal_month` | The month in which the last debt must be paid, `YYYY-MM`. | Required |
+| `first_month` | The first month of the plan, `YYYY-MM`. Not before the month after today. | The month after today |
+| `order` | Which debt gets the rest of the payment after each minimum payment. `highest_rate`: the highest interest rate first. `smallest_balance`: the smallest balance first. | `highest_rate` |
+| `surplus_share` | The largest part of the surplus that the plan can use, in percent, a whole number from 0 to 100. The surplus is the income minus the expenses of a usual month. | `0`: the plan does not use the surplus |
+| `saving_share` | The largest part of the saving amount that the plan can use, in percent, from 0 to 100. | `0` |
+| `saving_accounts` | The open accounts below `Assets` that you save to. Their deposits of a month, minus the withdrawals, are the saving amount. | None |
+| `variable_share` | The largest part of the variable expenses that the plan can use, in percent, from 0 to 100. | `0` |
+| `variable_accounts` | The accounts below `Expenses` that you can lower. | None |
+
+The three parts are the sources of extra money for the debts. Claude asks you which sources the
+plan can use.
+
+The tool reads these numbers from the book:
+
+- The debts, as [`list_debts`](#list_debts) shows them: the balance of today, the interest rate
+  and the minimum payment.
+- The usual month: the average of the last 3 complete months for each category of income and
+  expenses. A book with fewer complete months uses the months that it has. A category with a
+  booked amount in some of these months and not in each one is "not each month". It is in no sum
+  and not in the plan. A payment to a debt and a deposit to a saving account are also categories. A transaction
+  with a posting to an `Equity` account, for example an opening balance, is no payment and no
+  deposit.
+
+The tool calculates each month of the plan in this sequence:
+
+1. The interest of a debt is its balance × interest rate / 12, rounded to the cent.
+2. Each debt gets its minimum payment.
+3. The rest of the payment goes to the first debt of the `order`. When a debt is paid, its
+   payment goes to the next debt.
+
+The payment of a month is the smallest amount, in steps of 10, that pays all debts by
+`goal_month`. It is never more than the debt payments of the usual month plus the parts that
+you allowed. The plan takes the extra amount first from the surplus, then from the saving
+amount, then from the variable expenses. The plan does not count a new purchase on a debt
+account.
+
+Returns JSON:
+
+| Field | Meaning |
+| --- | --- |
+| `reachable` | `false` if the allowed amounts do not pay all debts by the `goal_month` that you gave. |
+| `first_month`, `wanted_month`, `goal_month`, `months` | The first month, the month that you gave, the month in which the plan pays the last debt, and each month of the plan. If `reachable` is `false`, `goal_month` is the earliest possible month and the plan is the plan for that month. |
+| `payment` | The sum of the debt payments of a month. The last month can have less. |
+| `usual_payment`, `extra` | The debt payments of the usual month, and the part of `payment` above them. |
+| `sources` | Where the extra amount comes from: `surplus`, `saving`, `variable`, each with its amount of a month. |
+| `debts` | Each debt in the order of the payments: for each month the `interest`, the `payment` and the `balance` at the end of the month; the month of the last payment (`paid_off_month`); the sums `payments_total` and `interest_total`. |
+| `interest_total` | The interest of all debts until the goal. |
+| `usual_month` | The `months` of the average, the `categories` with their amounts, the categories that are `not_each_month`, and the sums `income` and `expenses`. |
+| `amounts` | The amount of each category for each month of the plan, in the form that [`save_plan_proposal`](#save_plan_proposal) needs. No amount is below 0. The amounts of a month outside `Income` are never more than the income of the usual month. |
+| `message` | A summary in German, with the amounts in whole euros. |
+
+Errors: a debt without an interest rate or a minimum payment (the message names the account;
+set the values with [`set_debt_data`](#set_debt_data)); a debt in a currency that is not the
+currency of the book; no debt; no complete month with transactions; a month that does not have
+the form `YYYY-MM`; a `goal_month` before `first_month`; a `first_month` that is not after the
+month of today; an unknown `order`; a part that is not a whole number from 0 to 100; a saving
+account that is not an open account below `Assets`; a variable account without a booked amount
+in each month of the average; minimum payments that are more than the usual month allows;
+payments that do not pay the debts in 50 years.
+
+Concept: [Beancount does the bookkeeping, not the LLM](../learn.md#beancount-does-the-bookkeeping-not-the-llm)
+
+## `usual_month`
+
+Gives the usual month of the book: the average of each category of income and expenses.
+[`plan_debt_payoff`](#plan_debt_payoff) calculates with the same numbers. The browser page of a
+plan draft shows them in the column "Durchschnitt", next to the proposal. The tool writes nothing.
+
+| Parameter | Meaning | Default |
+| --- | --- | --- |
+| `saving_accounts` | The open accounts below `Assets` that you save to. Their deposits of a month, minus the withdrawals, are a category. | None: a transfer to an account below `Assets` is no category |
+
+| Field | Meaning |
+| --- | --- |
+| `months` | The complete months of the average, the oldest first: the last 3 complete months, or the complete months that the book has. |
+| `categories` | Each category with a booked amount in each of these months: the `account`, the short `name`, the `kind` (`income`, `expense`, `saving`, `debt`), the `amount` of a month and the number of `booked_months`. A payment to a debt of [`list_debts`](#list_debts) has the kind `debt`. |
+| `not_each_month` | Each category with a booked amount in some of these months and not in each one. It is in no sum. |
+| `income`, `expenses` | The sum of the `income` categories, and the sum of all other categories. |
+
+Errors: a saving account that is not an open account below `Assets`.
+
+Concept: [Beancount does the bookkeeping, not the LLM](../learn.md#beancount-does-the-bookkeeping-not-the-llm)
+
+## `list_plan_drafts`
+
+Lists the drafts of a plan of the book, in the order of their names. A draft is a plan that you
+did not approve yet. It changes no report and no budget.
+
+No parameters.
+
+Returns JSON with the list `drafts`. Each draft has these fields:
+
+| Field | Meaning |
+| --- | --- |
+| `id` | The identifier of the draft. The other tools use it. |
+| `name` | The name of the draft. |
+| `state` | `wartet`: a message waits for Claude. `rechnet`: Claude works on it. `frage`: Claude asked a question. `vorschlag`: the draft has a proposal. |
+| `messages` | The chat of the draft. Each message has `author` (`du` or `claude`), `time`, `text` and, for a question of Claude, at most 3 `answers`. |
+| `proposal` | The proposal, or `null`. See [`save_plan_proposal`](#save_plan_proposal). |
+
+Concept: [Location of your data](../learn.md#location-of-your-data)
+
+## `get_plan_draft`
+
+Reads one draft of a plan: its chat and its proposal.
+
+| Parameter | Meaning | Default |
+| --- | --- | --- |
+| `draft_id` | The `id` of the draft, as `list_plan_drafts` shows it. | Required |
+
+Returns JSON with the fields of a draft. See [`list_plan_drafts`](#list_plan_drafts). Error: the
+book has no draft with this `id`.
+
+Concept: [Location of your data](../learn.md#location-of-your-data)
+
+## `save_plan_proposal`
+
+Checks a proposal for a plan and stores it on a draft, with the answer text of Claude. The tool
+does not change the budget of the book.
+
+| Parameter | Meaning | Default |
+| --- | --- | --- |
+| `proposal` | The proposal. See the table below. | Required |
+| `answer` | The text of Claude that explains the proposal. The tool adds it to the chat of the draft. | Required |
+| `draft_id` | The `id` of an existing draft. Empty: the tool creates a draft. | Empty |
+| `name` | The name of a new draft. With `draft_id`: the new name of the draft. | Empty |
+
+| Field of `proposal` | Meaning |
+| --- | --- |
+| `goal_kind` | The kind of goal, for example `schulden`. |
+| `goal_text` | The goal in your words. |
+| `first_month` | The first month of the plan, `YYYY-MM`. |
+| `goal_month` | The month in which the plan reaches the goal, `YYYY-MM`. |
+| `reachable` | `false`: the numbers do not reach the goal by the month that you wanted. |
+| `amounts` | For each account, the amount of each month: `{"Expenses:Wohnen:Miete": {"2027-01": "950.00"}}`. |
+| `wanted_month` | The month of the goal that you wanted, `YYYY-MM`. A proposal with `reachable` `false` needs it. Optional for each other proposal. |
+| `payment`, `interest_total`, `debts` | Optional, for a debt plan: the values of the same names in the result of [`plan_debt_payoff`](#plan_debt_payoff). The page of the draft shows them: the payment of a month, the interest until the goal and the chart of the debts. |
+
+The tool refuses a proposal with one of these problems. The message names the problem and the
+repair. No draft changes.
+
+- An account that the book does not have, in `amounts` or in `debts`.
+- `reachable` is `false`, and `wanted_month` is missing.
+- An amount below 0.
+- A month before `first_month`.
+- A `goal_month` before `first_month`.
+- A month whose amounts are more than the income of a usual month. The amounts of the accounts
+  under `Income` do not count. The income of a usual month is the average of the last 3 complete
+  months. A book with fewer complete months uses the months that it has. An income account
+  without an amount in each of these months does not count.
+
+Returns a message with the name and the `id` of the draft. The draft gets the state `vorschlag`.
+
+A book from before this tool gets the ignore rule for `.plugin/` in one commit, on the first
+draft. The location of the drafts is in [Location of your data](../learn.md#location-of-your-data).
+
+Concept: [Location of your data](../learn.md#location-of-your-data)
+
+## `delete_plan_draft`
+
+Deletes one draft of a plan, with its chat and its proposal. Claude asks you first.
+
+| Parameter | Meaning | Default |
+| --- | --- | --- |
+| `draft_id` | The `id` of the draft, as `list_plan_drafts` shows it. | Required |
+
+The tool also deletes each task for Claude of the draft. The book and each other draft do not
+change. [`revert`](#revert) does not bring a deleted draft
+back, because the history does not save a draft. Returns JSON with the fields `id` and `name` of
+the deleted draft and `result`, one line of text for you. Error: the book has no draft with this
+`id`.
+
+Concept: [Location of your data](../learn.md#location-of-your-data)
+
+## `request_claude_task`
+
+Stores a message that you wrote on a page of the app as a task for Claude. The page calls this
+tool. Claude runs the task with [`/beancount:inbox`](commands/inbox.md).
+
+| Parameter | Meaning | Default |
+| --- | --- | --- |
+| `kind` | The kind of task. `plan`: a message on a draft of a plan. | Required |
+| `text` | Your message. | Required |
+| `draft_id` | The `id` of an existing draft. Empty: the tool creates a draft. Its name is the start of the message, at most 28 characters. | Empty |
+
+The draft gets the message and the state `wartet`. Returns JSON with the fields of the task:
+
+| Field | Meaning |
+| --- | --- |
+| `id` | The identifier of the task. The other tools use it. |
+| `kind` | The kind of task: `plan`. |
+| `draft_id` | The `id` of the draft that has the message. |
+| `text` | Your message. |
+| `message_index` | The position of your message in `messages` of the draft, from 0. |
+| `state` | `wartet`: the task waits for Claude. `rechnet`: Claude works on it. `erledigt`: the task is done. |
+| `time` | The time when the tool stored the task. |
+| `prompt` | The sentence that you send in the Claude desktop app to start the task. It names the draft and `/beancount:inbox`. |
+
+Errors: a `kind` that the tool does not know, an empty `text`, a `draft_id` that the book does not
+have. No file changes.
+
+A book from before this tool gets the ignore rule for `.plugin/` in one commit, as with
+[`save_plan_proposal`](#save_plan_proposal).
+
+Concept: [Location of your data](../learn.md#location-of-your-data)
+
+## `list_claude_tasks`
+
+Lists the open tasks for Claude, the oldest first. A task is open in the states `wartet` and
+`rechnet`. The task of a deleted draft is not in the list.
+
+No parameters.
+
+Returns JSON with the list `tasks`. Each task has the fields of
+[`request_claude_task`](#request_claude_task).
+
+Concept: [Location of your data](../learn.md#location-of-your-data)
+
+## `start_claude_task`
+
+Sets a task and its draft to the state `rechnet`: the draft shows that Claude works on the
+message.
+
+| Parameter | Meaning | Default |
+| --- | --- | --- |
+| `task_id` | The `id` of the task, as `list_claude_tasks` shows it. | Required |
+
+Returns JSON with the fields of the task. A task in the state `rechnet` starts again without a
+change: [`working_state_version`](#working_state_version) keeps its value. A draft that already
+has the answer of Claude to the message keeps its state. Errors: the book has no task with this
+`id`, the task is done, or its draft is deleted.
+
+Concept: [Location of your data](../learn.md#location-of-your-data)
+
+## `ask_plan_question`
+
+Stores one question of Claude in the chat of a draft. You answer on the page of the draft.
+
+| Parameter | Meaning | Default |
+| --- | --- | --- |
+| `draft_id` | The `id` of the draft. | Required |
+| `text` | The question. | Required |
+| `answers` | At most 3 answers that you can select. The answer that Claude recommends is first. Empty: the question needs a text from you, for example an amount. | Empty |
+
+The draft gets the state `frage`. Returns a message with the name of the draft. Errors: more than
+3 answers, an empty question or answer, a `draft_id` that the book does not have. The draft does
+not change.
+
+Concept: [Location of your data](../learn.md#location-of-your-data)
+
+## `complete_claude_task`
+
+Ends a task: sets it to the state `erledigt`. The draft does not change.
+
+| Parameter | Meaning | Default |
+| --- | --- | --- |
+| `task_id` | The `id` of the task, as `list_claude_tasks` shows it. | Required |
+
+Returns a message with the `id` of the task. A task is done one time. Errors:
+
+- The book has no task with this `id`.
+- The task is already done.
+- The chat of the draft has no question and no proposal of Claude after the message of the task.
+
+Concept: [Location of your data](../learn.md#location-of-your-data)
+
+## `working_state_version`
+
+Gives a value that changes with each change of a draft or a task. A page of the app calls this
+tool at an interval and loads its data again after a change.
+
+No parameters.
+
+Returns JSON with these fields:
+
+| Field | Meaning |
+| --- | --- |
+| `has_book` | `false`: no book exists at the location. This is not an error. |
+| `version` | A short text. It changes when a file in `<book>/.plugin/` changes. A change of the book does not change it. Empty without a book. |
+
+Concept: [Location of your data](../learn.md#location-of-your-data)
+
+## `approve_plan`
+
+Approves a draft of a plan: the proposal of the draft becomes the budget of the book. The tool
+works in 2 calls. The first call shows a preview and changes nothing. The second call writes.
+
+| Parameter | Meaning | Default |
+| --- | --- | --- |
+| `draft_id` | The `id` of the draft, as `list_plan_drafts` shows it. | Required |
+| `preview_id` | The id (`pln_…`) from the first call. Empty: the tool returns the preview. | Empty |
+
+The preview tells the goal, the first month, the month of the goal, the count of categories,
+accounts and months, and the plan that the approval replaces. Claude shows you the preview and
+asks you first. The second call needs the `preview_id` of the preview.
+
+The write is one commit. It writes these entries into the file `plan.beancount` of the book:
+
+```beancount
+2026-12-13 custom "plan-goal" "Ich will in 2 Jahren schuldenfrei sein."
+  name: "Schuldenfrei in 2 Jahren"
+  goal-kind: "schulden"
+  first-month: "2027-01"
+  goal-month: "2028-12"
+  reachable: TRUE
+2027-01-01 custom "plan" Expenses:Wohnen:Miete "2027-01" 950.00 EUR
+```
+
+- The `plan-goal` entry has the date of the approval, the goal and the name of the draft.
+- Each `plan` entry is the budget of one account in one month.
+- If the book has no `plan.beancount`, the tool creates it and adds `include "plan.beancount"` to
+  `main.beancount`, in the same commit.
+- The book has one active plan. An approval replaces the `plan-goal` entry and the `plan` entries
+  from the first month of the new plan. The months before keep their entries.
+- After the write, the tool deletes the draft.
+
+The tool refuses a draft with one of these problems. The message names the problem and the
+repair. The book and the draft do not change.
+
+- The draft has no proposal, or the proposal has no amount.
+- The draft or the plan of the book changed after the preview. Read the new preview.
+- The proposal is already the plan of the book, with the same name and the same date.
+- The first month of the proposal is not after the current month. A plan applies from the month
+  after the approval. Ask Claude for a new proposal.
+- The proposal does not pass the checks of [`save_plan_proposal`](#save_plan_proposal) on the day
+  of the approval, for example because the book closed an account.
+- A different file of the book has `custom "plan"` entries from the first month of the proposal.
+  The report would add them to the plan. Remove them from that file in a text editor first.
+
+Returns JSON with these fields:
+
+| Field | Meaning |
+| --- | --- |
+| `written` | `false`: a preview. `true`: the plan is in the book. |
+| `message` | The text for you: the preview, or the result with the id of the commit. |
+| `draft_id`, `name` | The draft. |
+| `first_month`, `last_month`, `goal_month` | The first month, the last month with an amount and the month of the goal, `YYYY-MM`. |
+| `preview_id` | The id of the preview, for the second call. |
+| `categories` | The count of accounts under `Expenses` or `Income` with an amount. |
+| `accounts` | The count of the other accounts with an amount, for example a debt. |
+| `months` | The count of months with an amount. |
+| `replaces` | The `name` and the date `approved` of the plan that the approval replaces, or `null`. |
+| `commit` | The id of the commit, or `null` for a preview. |
+
+To undo an approval, use [`revert`](#revert) with the `commit`. An undo does not bring the draft
+back.
+
+Concept: [Git history and undo](../learn.md#git-history-and-undo)
+
+## `active_plan`
+
+Reads the active plan of the book: the plan that you approved with
+[`approve_plan`](#approve_plan).
+
+No parameters.
+
+Returns JSON with the fields `plan` and `message`. `plan` is `null` if the book has no approved
+plan. `message` is one line of text for you. `plan` has these fields:
+
+| Field | Meaning |
+| --- | --- |
+| `name` | The name of the draft that you approved. |
+| `goal_kind`, `goal_text` | The kind of goal and the goal in your words. |
+| `approved` | The date of the approval. |
+| `first_month`, `goal_month` | The first month of the plan and the month of the goal, `YYYY-MM`. |
+| `reachable` | `false`: the numbers do not reach the goal by the month that you wanted. |
+| `currency` | The currency of the amounts. |
+| `amounts` | For each account, the budget of each month from `first_month`. |
+| `commit` | The id of the commit of the approval. Give it to [`revert`](#revert) to undo the approval. `null` if the history does not show it. |
+| `wanted_month`, `payment`, `interest_total`, `debts` | For a plan to pay off debts: the month that you wanted, the monthly payment, the sum of the interest and the path of each debt. `null` if the plugin did not keep a copy of the proposal. |
+
+Concept: [The book](../learn.md#the-book)
 
 ## `stage_receipt`
 
@@ -576,7 +1081,8 @@ Reverts a commit with a new commit. The old commit stays in the history.
 | `commit` | The id of the commit. | Required |
 
 After the revert, the plugin checks the book with `bean-check`. If the book is not valid, the
-plugin cancels the revert. Returns the id of the new commit. Errors: an unknown commit; a revert
+plugin cancels the revert. Returns JSON with the fields `reverted` (the commit that you gave),
+`commit` (the id of the new commit) and `message` (one line of text for you). Errors: an unknown commit; a revert
 with a conflict (the plugin cancels it); the book is not valid after the revert. After an error,
 the book does not change.
 
@@ -584,7 +1090,12 @@ Concept: [Git history and undo](../learn.md#git-history-and-undo)
 
 ## `open_ui`
 
-Opens the page "Haushaltsbuch" in the browser of your computer. The page only reads the book.
+Opens the page "Haushaltsbuch" in the browser of your computer. The page reads the book. In the
+section "Plan", it stores your messages for Claude with
+[`request_claude_task`](#request_claude_task). It also approves a draft with
+[`approve_plan`](#approve_plan), undoes an approval with [`revert`](#revert) and deletes a draft
+with [`delete_plan_draft`](#delete_plan_draft). The page asks you before each of these changes,
+or shows the undo after it.
 
 No parameters.
 
@@ -623,11 +1134,60 @@ Returns three values:
 
 Concept: [The book](../learn.md#the-book)
 
+## `book_info`
+
+Gives the facts of the book and your name. The page "Haushaltsbuch" calls this tool for the page
+"Einstellungen > Allgemein" and for the name of the book in its header. To answer you, Claude
+uses [`book_status`](#book_status) and [`book_location`](#book_location).
+
+No parameters.
+
+Returns these values:
+
+| Value | Meaning |
+| --- | --- |
+| `title` | The name of the book: `option "title"` in `main.beancount`. `null` when the book has no title. |
+| `location` | The full path of the directory of the book. |
+| `locationSource` | What chose the directory: `env` for [`BEANCOUNT_BOOK`](environment.md#beancount_book), `config` for [`set_book_location`](#set_book_location), `default` for `~/.beancount/main`. |
+| `currency` | The first operating currency of the book, for example `EUR`. Empty when the book sets no operating currency. |
+| `accounts` | The number of open accounts. A closed account does not count. |
+| `transactions` | The number of transactions. |
+| `firstDate`, `lastDate` | The dates of the first and the last transaction. `null` without a transaction. |
+| `lastChange` | The time of the last commit of the book. `null` when the book has no commit. |
+| `user` | Your name from [`set_user_name`](#set_user_name). `null` without a name. |
+
+Concept: [The page in the browser](../learn.md#the-page-in-the-browser)
+
+## `list_schedules`
+
+Gives the payments that come back: the schedules of the book. The page "Haushaltsbuch" calls this
+tool for the page "Einstellungen > Daueraufträge". The page shows the next payment of each
+schedule and its status. To answer you, Claude uses [`report_book`](#report_book): it has the same
+schedules.
+
+No parameters.
+
+Returns these values:
+
+| Value | Meaning |
+| --- | --- |
+| `today` | The last booked day, as an ISO date: as `today` of [`report_book`](#report_book). For a book without a transaction on a bank account, the current date. |
+| `schedules` | The payments that come back. Each one has `account`, `payee`, `amount`, `day`, `months`, `year` and `source`. `year` is `null` for a payment of each year. `source` is `book` for a `custom "schedule"` entry, and `found` for a monthly payment that the tool found in the transactions. |
+| `transactions` | The transactions of the bank account on the accounts of the schedules, from 1 January of the year of `today` to `today`. Each item has `date`, `account`, `payee` and `amount`, as in [`report_book`](#report_book). |
+
+The schedules come from the `custom "schedule"` entries of the book. Without such an entry, the
+tool finds the monthly payments of the last 4 complete months, as [`report_book`](#report_book)
+does.
+
+Concept: [The page in the browser](../learn.md#the-page-in-the-browser)
+
 ## `report_book`
 
 Gives the data of the report "Jahresbericht" for one bank account and one year: the transactions of the
-bank account with their categories, the budget, the payments that come back and the notes. The
-page "Haushaltsbuch" calls this tool for its report "Jahresbericht". For a sum or a balance,
+bank account with their categories, the budget, the payments that come back and the notes. It
+also gives the entries, the events and the accounts of the whole book. The page "Haushaltsbuch"
+calls this tool for its pages "Übersicht", "Jahresbericht", "Kontenplan", "Journal" and
+"Ereignisse". For a sum or a balance,
 [`run_query`](#run_query) and [`balances`](#balances) give a shorter answer.
 
 | Parameter | Meaning | Default |
@@ -648,6 +1208,9 @@ Returns these values:
 | `transactions` | One item for each posting on a different account in a transaction of the bank account, from 1 January of `year` to `today`. Each item has `date`, `account`, `payee` and `amount`. The amount is positive for an expense on an expense category and for an income on an income category. A refund is negative. |
 | `schedules` | The payments that come back. Each one has `account`, `payee`, `amount`, `day`, `months` and `year`. `year` is `null` for a payment of each year. |
 | `notes` | The notes on a difference to the budget. Each one has `account`, `month` and `text`. |
+| `entries` | Each transaction, `balance`, `note`, `document`, `open` and `close` of the book, of all years and all accounts, in the order of the dates. Each one has `id`, `date`, `type`, `flag` (`*` or `!` for a transaction, else `null`), `payee`, `text` and `postings`. A posting has `account`, `amount` and `currency`, with the sign of the book; a posting without an amount has `null` for both. |
+| `events` | Each `event` of the book. Each one has `date`, `type` and `description`. |
+| `accounts` | Each account with an `open` entry, except Equity, in the order of the names. Each one has `account`, `type` (`assets`, `liabilities`, `income` or `expenses`), `open`, `close` (`null` for an open account), `balance` and `units`. `balance` is the balance at the end of `today` in the operating currency; a position in a different currency counts at the last price of the book. `balance` is `null` when a position has no price. `units` has each position in a different currency. |
 
 The tool uses these defaults:
 
