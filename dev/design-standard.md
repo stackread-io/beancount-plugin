@@ -21,7 +21,8 @@ The standard has two parts:
 - Read this file before you design or change a view.
 - Before you design, plan, build or review with an EUI component, read its page on
   `eui.elastic.co/docs` (CR-15). The page of each component is in section 21 of
-  [`components.md`](design-standard/components.md) (IM-1).
+  [`components.md`](design-standard/components.md), the page of each chart component in section 22
+  of [`components-charts.md`](design-standard/components-charts.md) (IM-1).
 - Load the modules that the [load matrix](#load-matrix) names for the task. In the plan, list the
   modules that you loaded.
 - Apply each rule that is applicable to the element.
@@ -69,7 +70,7 @@ load no module. The core rules for text (CR-1, CR-2, CR-3, CR-5, CR-6, CR-12) ar
 | **CR-4** | Do not use color as the only signal. Add text, an icon or a sign. | A-10, PG-11 |
 | **CR-7** | A chart uses the theme of the chart library. Its title tells the measure, the unit, the period and the split. | D-2, D-7 |
 | **CR-8** | One primary button for each group of buttons, at the right end. The save button is "(Objekt) speichern", filled, in the primary color, without an icon. | S-2 to S-9 |
-| **CR-9** | A table shows the count, 25 rows by default, and right-aligned amounts. A grid of categories × periods shows all rows (PG-13). | TB-2, TB-7, PG-4, PG-13 |
+| **CR-9** | A table shows the count, 25 rows by default, and right-aligned amounts. A grid of categories × periods shows all rows (PG-13). Each table of a page or a tab has the search toolbar. | TB-2, TB-7, TB-13, PG-4, PG-13 |
 | **CR-10** | Each area that can be empty has an empty state with an action. If only the chat can do the action, the description tells what to do in the chat. Content that loads shows a skeleton or a progress bar. | ST-1, ST-2, ST-4, ST-5, HS-10 |
 | **CR-11** | A flow that writes to the book shows a preview first. Before an action that the user cannot undo, ask for a confirmation. | FL-1, FL-6 |
 | **CR-13** | Status colors come from the theme. Text in a status color uses the text tokens. | HS-7, HS-8, HS-9 |
@@ -130,6 +131,7 @@ from its own load matrix.
 | [`status.md`](design-standard/status.md) | 14, 15 | HS, N | Status, health, severity, checks, data that changes outside the page, trees |
 | [`implementation.md`](design-standard/implementation.md) | 16 | IM | Each prototype and each code change in the UI |
 | [`components.md`](design-standard/components.md) | 21 | none | Each prototype and each code change in the UI |
+| [`components-charts.md`](design-standard/components-charts.md) | 22 | none | Each chart, metric or sparkline in a prototype or in the code of the UI |
 
 Typical combinations (modules of the language standard in brackets):
 
@@ -138,4 +140,4 @@ Typical combinations (modules of the language standard in brackets):
 | A message of a command or an MCP tool (K1) | none (`text`, `numbers`, `messages`) |
 | A new import flow | `prevention`, `flows`, `pages`, `implementation`, `components` (`text`, `numbers`, `messages`, `help`) |
 | A result list of data checks | `prevention`, `flows`, `pages`, `status`, `implementation`, `components` (`text`, `numbers`, `messages`) |
-| An overview page of an account | `charts`, `pages`, `flows`, `implementation`, `components` (`text`, `numbers`) |
+| An overview page of an account | `charts`, `pages`, `flows`, `implementation`, `components`, `components-charts` (`text`, `numbers`) |

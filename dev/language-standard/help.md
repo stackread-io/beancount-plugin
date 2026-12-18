@@ -108,8 +108,9 @@ All mechanisms in this section are optional.
 ### Legend of definitions for a chart or a table
 
 - **H-25** If a chart or a table uses acronyms or special terms, add a text link with a list icon
-  in the primary color. Put the link near the upper-right corner of the chart or the section.
-  Open a popover when the user clicks the link.
+  in the primary color. Put the link near the upper-right corner of the chart or the section. In
+  a table with the search toolbar (TB-13), the link is the last element at the right end of the
+  toolbar. Open a popover when the user clicks the link.
 - **H-26** The popover title uses the same words as the link text. The body is a definition list
   or a table with one term per row. Write each acronym as it shows in the chart, then its full
   form. Example: link "Definitions", popover title "Definitions", item "Largest contentful paint
@@ -125,7 +126,12 @@ These rules apply to a search field that reads conditions in the form `feld:wert
 
 - **H-28** Take the name of each field from the title of its column, in lowercase, without spaces:
   "Empfänger" gives `empfänger`. Do not invent a second name for a column (V-11). Accept any case
-  and the form without umlauts: `Empfänger`, `empfaenger` (P-6).
+  and the form without umlauts: `Empfänger`, `empfaenger` (P-6). Two cases have a different name:
+  - A long column title gets a short field name: one word of the title, for example `erwartet`
+    for "Erwartet bis Jahresende" and `unterschied` for "Unterschied zum Budget" (`searchName` of
+    the column). The syntax reference shows the field name and the full column title.
+  - A field of a filter without a column takes its name from the label of the filter, for
+    example `gruppe` for the filter "Gruppe" and `status` for the filter "Status".
 - **H-29** Use German keywords. Show `ODER`, and also accept `OR` (CR-1). The operators are signs:
   `:` contains, `=` is exactly, `>`, `>=`, `<`, `<=`, `-` before a condition for "not", `( )` for
   a group.

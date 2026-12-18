@@ -97,8 +97,15 @@ const COLUMNS = { category: 'Kategorie', average: 'Durchschnitt', budget: 'Budge
 const NAME_MIN_WIDTH = '14em';
 const AMOUNT_MIN_WIDTH = '8em';
 
-const loadDebts = (source: DataSource) => source.debts();
-const loadBalances = (source: DataSource) => source.accountBalances();
+/** The keys of the debts and of the usual month in the provider. The page "Kennzahlen" uses them too. */
+export const DEBTS_KEY = 'debts';
+export const loadDebts = (source: DataSource) => source.debts();
+/** The key of the usual month with the saving accounts `saving`. */
+export const usualMonthKey = (saving: string[]) => `usualMonth:${saving.join(',')}`;
+export const USUAL_MONTH_KEY = usualMonthKey([]);
+/** The key of the balances of the accounts in the provider. The page "Kennzahlen" uses it too. */
+export const BALANCES_KEY = 'accountBalances';
+export const loadBalances = (source: DataSource) => source.accountBalances();
 
 function Amount({ value, signed = false, bold = false }: { value: number; signed?: boolean; bold?: boolean }) {
   // PG-5 and PG-7: an amount stays on one line, with digits of equal width (EUI utility classes,
@@ -171,7 +178,7 @@ interface OverviewTableProps {
 function OverviewTable({ noun, caption, groups, sums }: OverviewTableProps) {
   const { euiTheme } = useEuiTheme();
   return (
-    <EuiTable tableLayout="auto" scrollableInline compressed responsiveBreakpoint={false}>
+    <EuiTable tableLayout="auto" scrollableInline compressed responsiveBreakpoint={false} /* ui-standard-ignore: TB-13 pending: #247 a table of a draft from spec #134, before TB-13; a follow-up ticket of spec #247 adds the toolbar */>
       <EuiScreenReaderOnly>
         <caption>{caption}</caption>
       </EuiScreenReaderOnly>
@@ -320,7 +327,7 @@ function AccountsTab({ proposal, source }: { proposal: PlanProposal; source: Tod
       <Section title="Konten" subtitle={`Stand ${formatLongDate(source.balances.as_of)}.`}>
         <Count count={accounts.length} one="Konto" other="Konten" />
         <EuiSpacer size="s" />
-        <EuiBasicTable<AccountRow>
+        <EuiBasicTable<AccountRow> /* ui-standard-ignore: TB-13 pending: #247 a table of a draft from spec #134, before TB-13; a follow-up ticket of spec #247 adds the toolbar */
           tableCaption="Konten mit Saldo in €, Zinssatz und Mindestrate"
           items={accounts}
           itemId="account"
@@ -343,7 +350,7 @@ function AccountsTab({ proposal, source }: { proposal: PlanProposal; source: Tod
           <Section title="Schulden im Plan">
             <Count count={debts.length} one="Schuld" other="Schulden" />
             <EuiSpacer size="s" />
-            <EuiBasicTable<DebtPlanRow>
+            <EuiBasicTable<DebtPlanRow> /* ui-standard-ignore: TB-13 pending: #247 a table of a draft from spec #134, before TB-13; a follow-up ticket of spec #247 adds the toolbar */
               tableCaption="Schulden im Plan: Schuld heute, Zinssatz, Zinsen im Plan und Monat der letzten Zahlung"
               items={debts}
               itemId="account"
@@ -394,9 +401,9 @@ interface TodayData {
 function useTodayData(proposal: PlanProposal): BookData<TodayData> {
   const saving = savingAccounts(proposal);
   // The key has the saving accounts: 2 drafts with different saving accounts have 2 usual months.
-  const usual = useBookData(`usualMonth:${saving.join(',')}`, (source) => source.usualMonth(saving));
-  const debts = useBookData('debts', loadDebts);
-  const balances = useBookData('accountBalances', loadBalances);
+  const usual = useBookData(usualMonthKey(saving), (source) => source.usualMonth(saving));
+  const debts = useBookData(DEBTS_KEY, loadDebts);
+  const balances = useBookData(BALANCES_KEY, loadBalances);
   const report = useBookData(REPORT_KEY, loadReportData);
   for (const state of [usual, debts, balances, report] as Array<BookData<unknown>>) {
     if (hasNoData(state)) return state;

@@ -5,7 +5,9 @@
 // amount of the year, the largest first), PG-13 (group rows, footer, count line), F-4 and F-5
 // (signed whole euros for a difference), F-10 (periods in full), H-25 to H-27 and BU-11 (one
 // definition list with the 4 terms), CR-4 and A-2 (texts of the icons and of the running month),
-// ST-1 and ST-2 (empty state: the action is only in the chat), V-11 and the glossary (Ausgegeben,
+// ST-1 and ST-2 (empty state: the action is only in the chat; "No results" of the search), H-18
+// (the name of the search field), H-28
+// (short field names of the long year columns), V-11 and the glossary (Ausgegeben,
 // Eingenommen, Budget, Erwartet bis Jahresende, Unterschied zum Budget, Notiz, Kategorie).
 import { formatMonth } from '../format';
 import type { MonthGridCell, MonthGridConfig, MonthGridGroup, MonthGridRow } from '../grid/MonthGrid';
@@ -25,6 +27,12 @@ export const BUDGET_LABEL = 'Budget';
 export const DIFFERENCE_LABEL = 'Unterschied';
 export const EXPECTED_YEAR_END_LABEL = 'Erwartet bis Jahresende';
 export const DIFFERENCE_TO_BUDGET_LABEL = 'Unterschied zum Budget';
+
+/** The texts of the search of the grid (TB-13, H-18, ST-2). */
+export const GRID_SEARCH_TEXTS = {
+  label: 'Kategorien durchsuchen',
+  noResults: { title: 'Keine Kategorie gefunden', body: 'Keine Kategorie passt zur Suche.' },
+} as const;
 
 /** The views in the order of the button group, with the label and the part of the hash. */
 export function gridViews(kind: CategoryKind): Array<{ id: GridView; label: string; path: string }> {
@@ -113,8 +121,9 @@ export function monthGridConfig(book: Book, kind: CategoryKind, rows: CategoryRo
     yearColumns: [
       { id: 'booked', name: words.booked, format: 'amount' },
       { id: 'budget', name: BUDGET_LABEL, format: 'amount' },
-      { id: 'expected', name: EXPECTED_YEAR_END_LABEL, format: 'amount' },
-      { id: 'difference', name: DIFFERENCE_TO_BUDGET_LABEL, format: 'signed' },
+      // Short field names of the long titles in the search syntax (H-28, spec #247 Q11).
+      { id: 'expected', name: EXPECTED_YEAR_END_LABEL, format: 'amount', searchName: 'erwartet' },
+      { id: 'difference', name: DIFFERENCE_TO_BUDGET_LABEL, format: 'signed', searchName: 'unterschied' },
     ],
     groups,
     texts: {

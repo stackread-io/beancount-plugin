@@ -30,6 +30,7 @@ The workflow that uses this catalog: `.claude/skills/feature-design/SKILL.md`.
 | PT-16 | Grouped table for a period | An overview page of a period of whole months: the categories by group with the budget, the booked amount and the remaining amount, with a chart and a search | `plugin/ui/src/budget/GroupedPeriodTable.tsx` | REF-A9, REF-Y8, REF-E12 |
 | PT-17 | Tree table | A hierarchy of rows with an amount for each row: the chart of accounts with balances | `plugin/ui/src/tree/TreeTable.tsx` | REF-B5, REF-A11, REF-Y13 |
 | PT-18 | Timeline of events | A short list of dated events, the newest first: the `event` directives of the book | `plugin/ui/src/konten/EreignissePage.tsx` (spec #133) | REF-B3, REF-E13 |
+| PT-19 | Metric grid | Rows of key figures below the chart of an overview page: one value for each card, with a trend or a progress bar, and a click to the page that explains the value | `plugin/ui/src/kennzahlen/MetricGrid.tsx` | REF-E17, REF-A12, REF-FD1, REF-LM1 |
 
 PT-7 to PT-14 are reusable components in the package [`plugin/ui/`](../../plugin/ui/README.md)
 (spec #41, [ADR 0005](../adr/0005-eui-component-library.md); PT-12 and PT-13: spec #73,
@@ -43,6 +44,9 @@ the forecast mode (spec #132,
 [ADR 0014](../adr/0014-budget-pages-grouped-period-table-and-forecast.md)).
 PT-17 and PT-18 come from spec #133
 ([ADR 0019](../adr/0019-accounts-tree-journal-events.md)). Both are built.
+PT-19 is built in parts: spec #135 builds it for the page "Berichte › Kennzahlen"
+([ADR 0018](../adr/0018-key-figures-page.md)). The component, the row of the period, the row of
+the running month and the row "Ausblick" are built.
 The reference IDs are in [`references.md`](references.md). They show where an earlier run saw the
 pattern. They are examples, not a model to copy.
 
@@ -176,7 +180,9 @@ pattern. They are examples, not a model to copy.
   badge and one primary action at maximum in the page header (PG-1, BU-4): none when the user can
   do the action only in the chat. Tabs (PG-3). A grid of facts:
   actual, expected, period, status. A panel with the threshold chart at full width (D-27). Then the
-  history panel. The threshold band and the marker have a text label (D-36, CR-4).
+  history panel: a table of the earlier events with the toolbar of PT-10 (TB-13, `TableToolbar`
+  and `TableCount`) and the count line "2 von 5 Unterschieden" (TB-2).
+  The threshold band and the marker have a text label (D-36, CR-4).
 - **Base:** `EventDetailPage` and `ThresholdChart` in `plugin/ui/src/event/`. `ThresholdChart` is a
   configuration of `TimeChart` (PT-12). Use them as
   [`plugin/ui/README.md`](../../plugin/ui/README.md#use-eventdetailpage-and-thresholdchart) tells.
@@ -203,8 +209,9 @@ filters, statuses and actions.
      the search is not empty (FL-9), "Spalten auswählen". The search field reads the search syntax
      `feld:wert`, for example `empfänger:supermarkt betrag<-50` (H-28 to H-34,
      [ADR 0009](../adr/0009-list-query-syntax.md)). Under the field, the button "Suchsyntax
-     anzeigen" opens the syntax reference in a push flyout (H-21). `ListPage` keeps the search
-     text in the URL hash (`#konten/journal?q=…`, PG-3; see
+     anzeigen" opens the syntax reference in a push flyout (H-21). `ListPage` and the tabs of the
+     page "Jahresbericht" keep the search text in the URL hash (`#konten/journal?q=…`,
+     `#bericht/unterschiede?jahr=2025&q=…`, PG-3; see
      [`plugin/ui/README.md`](../../plugin/ui/README.md#search-text-in-the-url)).
   2. Count line: "1–25 von 45 Buchungen" (TB-2), or the bulk actions "2 ausgewählt" (TB-4 to TB-6).
   3. Table: check boxes on the left (TB-1), row actions on the right, 2 visible at maximum (PG-10,
@@ -219,6 +226,13 @@ filters, statuses and actions.
   between the page header and the list (spec #136 Q9), for example "Aus den Buchungen erkannt".
 
   A tab of a page uses `ListTable` without the page header.
+
+  The toolbar and the count line are one shared part: `TableToolbar`, `useTableSearch` and
+  `TableCount` in `plugin/ui/src/list/TableToolbar.tsx`. `ListTable` uses them. A table without
+  `ListTable`, for example a grid with group rows, uses them with its own `SearchSchema`. Each
+  table of a page or a tab has this toolbar (TB-13,
+  [ADR 0017](../adr/0017-table-toolbar.md)). The steps are in
+  [`plugin/ui/README.md`](../../plugin/ui/README.md#search-on-a-page-without-listtable).
 - **Optional parts:** each list can add a trend column (the column type `sparkline`), a change
   column (the column type `change`) and an expanded row (`expandedRow`) in its `ListConfig`. A
   list does not need a second table component for a trend. PT-7 is a list with these three parts.
@@ -226,7 +240,7 @@ filters, statuses and actions.
   (`ListConfig`) for each data type. The steps are in
   [`plugin/ui/README.md`](../../plugin/ui/README.md#add-a-list-for-a-new-data-type). Model: the
   structure of REF-E6 and REF-E7, not their code.
-- **Rules:** `pages` (TB-1 to TB-12, PG-4 to PG-11, S-9), `flows` (FL-1 to FL-3, FL-9, ST-1 to
+- **Rules:** `pages` (TB-1 to TB-13, PG-4 to PG-11, S-9), `flows` (FL-1 to FL-3, FL-9, ST-1 to
   ST-6), `status` (HS-0 to HS-5), `numbers` (F-13), `help` (H-11, H-16, H-20b, H-21, H-22, H-24, H-28 to H-34), `messages` (E-12 to
   E-14, E-17), `prevention` (P-2, P-6).
 - **Typical decisions:** Which columns and which filters? Which bulk actions? Does the data type
@@ -321,16 +335,29 @@ A grid of rows × the 12 months of one year. One configuration object sets the c
 shows all rows on one page: pagination cuts the groups apart (PG-13, an exception to CR-9).
 
 - **Structure:** from top to bottom:
-  1. Controls at the upper left, for example a button group that selects the values of the grid.
-     One link with a list icon at the upper right opens a popover with the terms of the grid
-     (H-25 to H-27).
-  2. Count line: "24 Kategorien" (TB-2).
+  1. The search toolbar of PT-10 (TB-13): the controls at its left, for example a button group
+     that selects the values of the grid; the search field with "Suchsyntax anzeigen"; the
+     filters; "Filter zurücksetzen"; "Spalten auswählen"; at its right end one link with a list
+     icon that opens a popover with the terms of the grid (H-25 to H-27). A grid without rows
+     shows only the controls and the link, without the search.
+  2. Count line: "24 Kategorien"; during a search "5 von 14 Kategorien", without a range (TB-2).
   3. Table: a first column with the row name that stays visible on horizontal scroll, 12 month
      columns ("Jän." to "Dez.", F-9), then the year columns. A group row has the sums of its
      group. The footer row "Summe" has the sums of all rows (PG-8). Amounts are right-aligned
      with tabular numerals and are not cut (PG-4 to PG-7).
   4. A text line that names the running month.
-  5. Empty state in place of the table (ST-1).
+  5. Empty state in place of the table (ST-1). When no row matches the search: "Keine Kategorie
+     gefunden" with the action "Filter zurücksetzen" (ST-2).
+- **Search:** a word without a field searches the row name. The fields are the row name, the
+  group (only with more than 1 named group), the status "Über Budget" (only when a row has the
+  mark, V-8) and each year column as a number. A long column title has a short field name:
+  `erwartet`, `unterschied` (H-28). The months are no fields. The filters "Gruppe" and "Status"
+  have the same conditions and write a clause into the search text (FL-9). During a search, the
+  grid shows only the matching rows; a group row stays when 1 of its rows matches. The group rows
+  and "Summe" sum only the matching rows. During an error, the grid keeps the result of the last
+  valid search (FL-9). A page keeps the search text in the hash (PG-3).
+- **Hidden columns:** "Spalten auswählen" lists only the year columns. The row name and the months
+  stay. At least 1 year column stays. The grid does not save the hidden columns.
 - **Marks:** the column of the running month has a subdued background, a text in its column title
   for a screen reader and the text line under the grid. A month over the budget has an arrow icon
   with the text "Über Budget". A month with a note has a comment icon with the text "Mit Notiz";
@@ -340,8 +367,9 @@ shows all rows on one page: pagination cuts the groups apart (PG-13, an exceptio
   ([ADR 0007](../adr/0007-report-in-plugin-ui.md), Q3b). Use it as
   [`plugin/ui/README.md`](../../plugin/ui/README.md#use-monthgrid) tells. Use in the app:
   `plugin/ui/src/report/YearGridTab.tsx`. Demo: `#monatsraster` on the catalog page.
-- **Rules:** `pages` (PG-3 to PG-9, PG-13, TB-2), `numbers` (F-1 to F-5, F-9, F-13), `help` (H-4,
-  H-25 to H-27), `text` (A-2, A-10), `flows` (ST-1), `implementation` (CR-15, IM-1).
+- **Rules:** `pages` (PG-3 to PG-9, PG-13, TB-2, TB-13), `numbers` (F-1 to F-5, F-9, F-13), `help`
+  (H-4, H-21, H-22, H-25 to H-34), `text` (A-2, A-10), `flows` (FL-9, ST-1, ST-2), `messages`
+  (E-17), `implementation` (CR-15, IM-1, IM-2).
 - **Typical decisions:** Which groups, and does a single group need a group row? Which views does
   the button group offer? Which year columns? Which value does a future month show? When is a
   month over the budget?
@@ -585,6 +613,54 @@ or that needs a search or more filters, uses PT-10 (TB-7 to TB-9).
 - **Typical decisions:** Can the list become long? Then use PT-10. Does the icon tell the type of
   the event, or is it the same for each item? Which text tells the difference to a different
   list of the same book?
+
+## PT-19: Metric grid
+
+Rows of metric cards below the chart of an overview page (PT-1). Each card shows one key figure
+of the book. A click on a card opens the page that explains the number
+([ADR 0018](../adr/0018-key-figures-page.md)).
+
+- **Structure:** below the chart that answers the primary goal (AP-1, B-3), one block for each
+  row, from top to bottom:
+  1. The heading of the row, as `EuiTitle` with `size="m"`, an `EuiSpacer` of size `xxl` above
+     and `m` below. The heading names the period of the row: "Jänner–Dezember 2026". Follow the
+     heading sizes of spec #236 when it is merged.
+  2. The cards of the row in one `EuiFlexGrid` with `gutterSize="m"`: 4 columns from the
+     breakpoint `xl`, 2 below, 1 below `m` (C-28, C-29, BU-5: 4 cards in a row at maximum). No
+     panel around a row: each card is its own panel (B-6). No raw CSS grid (IM-2).
+  3. Each card: one `EuiPanel` (`hasBorder`, `paddingSize="none"`) with its own metric chart of
+     140 px (C-29). Title, subtitle, extra and value as C-21a. A plain background. A gray trend
+     (C-24a, REF-E17) or a progress bar (C-24), not both.
+- **Values:** the value is a number with `valueFormatter` from `plugin/ui/src/format.ts`, so that
+  the unit "€" is smaller than the number (F-1, F-13, C-21a). A value that cannot be calculated is
+  "k. A." (C-30). A negative value has an arrow as second signal (C-26). A change against a
+  different period is neutral (C-26a). Only the comparison with a budget has a status (HS-3). A
+  value of a period with the running month names the last booked day; an average counts only
+  complete months (C-31a).
+- **Click:** a card with a target page has an arrow icon in the upper-right corner. Its chart has
+  `onElementClick`, which sets the hash (PG-12, A-13). The library then makes the title a button.
+  A card without a target has no `onElementClick` and is not a button. So each card has its own
+  chart.
+- **Not:** no row of metric tiles as the first element of the page (AP-1). No status color for a
+  change against a different period (C-26a). No tooltip on the trend (C-27a). No outer panel
+  around the cards (B-6).
+- **Known limits:** the library renders the title of each card as an `h2` (C-27a, D-32). The arrow
+  icon of a card has no text; the title is a button with a name (spec #135, Q24). The library draws
+  the icon of a status badge as text without `aria-hidden`: a screen reader reads it before the
+  status text (ticket #280). The library names a progress bar "<value label> of <title>" and gives
+  it the title "0 to <max>", which shows at the pointer: the parts "of" and "to" stay English, also with German
+  labels. Without the labels, the name is "Percentage of <title>" (ticket #281).
+- **Base:** `plugin/ui/src/kennzahlen/MetricGrid.tsx` (the row of cards), `periodCards()`, `monthCards()` and `outlookCards()` in
+  `plugin/ui/src/kennzahlen/keyFigures.ts` (the cards of a row as data). How to use it:
+  [Use MetricGrid](../../plugin/ui/README.md#use-metricgrid). The
+  components and props are in the row "Metric card" of the
+  [table of IM-1](../design-standard/components-charts.md#22-components-for-charts).
+- **Rules:** core (AP-1, B-3, B-6, BU-5, CR-4), `charts` (C-21 to C-31a, D-31 to D-33), `pages`
+  (PG-12), `numbers` (F-1, F-4, F-7, F-13), `status` (HS-3), `text` (A-13), `implementation`
+  (CR-15, IM-1, IM-2).
+- **Typical decisions:** Which key figures answer a question of B-1? Which rows, and which period
+  does each row use? Which card has a trend, which a progress bar? Which page does a click on each
+  card open? What does a card show when the value cannot be calculated?
 
 ## Examples: from a request to patterns
 

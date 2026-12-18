@@ -10,10 +10,10 @@
 // page uses EuiPageTemplate.EmptyPrompt without a page header), components/layout/page-header/
 // (pageTitle, description, rightSideItems: the first item is at the right end),
 // components/containers/tabs/ (EuiTab with href for primary page content; the selected tab follows
-// the URL hash), components/display/badge/ (default color), components/display/callout/ (always a
-// title; title and text, the text can hold an EuiLink; the default icon of the color; the warning
-// color for something that needs attention but stopped nothing; stack a warning before an info
-// callout), components/navigation/link/, components/display/empty-prompt/,
+// the URL hash), components/display/badge/ (default color; one line that truncates at the width of
+// its parent and puts its text into the title attribute; icons on the left side), components/display/text/
+// (size "xs", color "subdued", only text in a <p>), components/layout/flex/ (wrap),
+// components/display/callout/ (always a title), components/navigation/link/, components/display/empty-prompt/,
 // components/display/skeleton/ (EuiSkeletonRectangle with isLoading and contentAriaLabel),
 // components/forms/selection/basic-select/ (EuiSelect in EuiFormRow with a label),
 // components/containers/panel/; see src/chart/TimeChart.tsx for the chart and
@@ -22,8 +22,9 @@
 // PG-1 (title and a description of one sentence), PG-2 (no breadcrumbs; the event page of a difference has the link "Zurück zu Jahresbericht"), V-11 (the title is the menu label, spec #131, R5), PG-3 (tabs of
 // size "m", the tab and the view of its button group in the hash "#bericht/<tab>/<view>"), FL-8 (the year in the page header, a select only
 // for more years, the selected year in the hash; the horizon of the forecast in the chart panel,
-// exception Q7 of spec #73), E-20, T-2, CR-2 and A-4 (warning callout on each tab when the expected
-// balance goes below zero: fact, cause, recommendation and one link of verb and noun), CR-10 and
+// exception Q7 of spec #73), E-20a, T-2, CR-2, A-4 and HS-3 (warning badge on each tab when the
+// expected balance goes below zero, spec #135, V6: the fact in the badge, the cause and the
+// recommendation as small visible text, one link of verb and noun; no warning callout), CR-10 and
 // ST-1 to ST-4 (empty states without a
 // button: the action is only in the chat; a skeleton with a label while the data loads), HS-7 and
 // CR-13 (the badge "Testbuch" has the default color, not a severity color), D-32 (the chart is the
@@ -36,12 +37,19 @@
 // The tab "Forecast" (src/report/ForecastTab.tsx) keeps its view and its horizon in the hash:
 // "#bericht/prognose/<view>/<months>". Panel 1 of the tab shows the balance chart with the control
 // of the horizon.
+// The search text of the table of a tab is in the hash after "q=", next to "jahr=" (PG-3, spec #247
+// Q4): "#bericht/unterschiede?jahr=2025&q=kategorie%3Aauto". A key replaces the hash
+// (list/hashQuery.ts). The text stays for a change of the year, of the view of the button group, of
+// the horizon and of the open row. It drops for a change of the tab and of the view of "Forecast":
+// the two lists of "Forecast" have other fields.
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import {
   EuiBadge,
   EuiCallOut,
   EuiContext,
   EuiEmptyPrompt,
+  EuiFlexGroup,
+  EuiFlexItem,
   EuiFormRow,
   EuiLink,
   EuiPageTemplate,
@@ -51,10 +59,12 @@ import {
   EuiSpacer,
   EuiTab,
   EuiTabs,
+  EuiText,
 } from '@elastic/eui';
 import { hasNoData, PageState } from '../app/PageState';
 import { TimeChart } from '../chart/TimeChart';
 import { useBookData } from '../data/BookData';
+import { replaceHash, withHashQuery } from '../list/hashQuery';
 import { formatCount, formatLongDate, formatWholeAmount } from '../format';
 import { euiI18nMapping } from '../i18n';
 import { balanceChartConfig, balanceWarning } from './balanceChart';
@@ -123,23 +133,32 @@ export const SKELETON_MAPPING = {
 };
 
 /**
- * "einnahmen/unterschied?jahr=2025" → the tab "einnahmen", the view "unterschied" of its button
- * group and the year 2025. An unknown tab gives "ausgaben". `view` is the part after the tab.
+ * "einnahmen/unterschied?jahr=2025&q=auto" → the tab "einnahmen", the view "unterschied" of its
+ * button group, the year 2025 and the search text "auto". An unknown tab gives "ausgaben". `view`
+ * is the part after the tab. Without "q=", `q` is undefined.
  */
-export function parseReportPath(subPath?: string): { tab: ReportTabId; view?: string; year?: number } {
+export function parseReportPath(subPath?: string): { tab: ReportTabId; view?: string; year?: number; q?: string } {
   const [path, query = ''] = (subPath ?? '').split('?');
   const [tabPart, viewPart] = path.split('/');
   const tab = TABS.find((item) => item.id === tabPart)?.id ?? TABS[0].id;
-  const year = Number(new URLSearchParams(query).get('jahr'));
-  return { tab, view: viewPart || undefined, year: Number.isInteger(year) && year > 0 ? year : undefined };
+  const params = new URLSearchParams(query);
+  const year = Number(params.get('jahr'));
+  return {
+    tab,
+    view: viewPart || undefined,
+    year: Number.isInteger(year) && year > 0 ? year : undefined,
+    q: params.get('q') || undefined,
+  };
 }
 
 /**
  * The hash of a tab. The newest year is the default and has no part in the hash (PG-3, FL-8).
  * `view` is the selected view of the button group of the tab; the default view has no part.
+ * `q` is the search text of the table of the tab; an empty text has no part.
  */
-export function reportHash(tab: ReportTabId, year?: number, view?: string): string {
-  return `${REPORT_HASH}/${tab}${view === undefined ? '' : `/${view}`}${year === undefined ? '' : `?jahr=${year}`}`;
+export function reportHash(tab: ReportTabId, year?: number, view?: string, q = ''): string {
+  const path = `${REPORT_HASH}/${tab}${view === undefined ? '' : `/${view}`}`;
+  return withHashQuery(year === undefined ? path : `${path}?jahr=${year}`, q);
 }
 
 /** A part of the hash as text: a browser can encode a letter of an account, for example "ü". */
@@ -164,10 +183,13 @@ export function reportSegments(subPath?: string): string[] {
     .map(decodeSegment);
 }
 
-/** The hash of the tab "Unterschiede" with the open row and, with `history`, its event page. */
-export function differenceHash(year: number | undefined, id?: string, history = false): string {
+/**
+ * The hash of the tab "Unterschiede" with the open row and, with `history`, its event page. `q` is
+ * the search text of the list.
+ */
+export function differenceHash(year: number | undefined, id?: string, history = false, q = ''): string {
   const parts = id === undefined ? [] : history ? [id, HISTORY_SEGMENT] : [id];
-  return reportHash('unterschiede', year, parts.length > 0 ? parts.join('/') : undefined);
+  return reportHash('unterschiede', year, parts.length > 0 ? parts.join('/') : undefined, q);
 }
 
 /**
@@ -183,9 +205,12 @@ export function parseForecastState(subPath?: string): ForecastState {
   };
 }
 
-/** The hash of the tab "Forecast" with its view and its horizon: "#bericht/prognose/zahlungen/6" (PG-3). */
-export function forecastHash({ view, months }: ForecastState, year?: number): string {
-  return reportHash(FORECAST_TAB, year, `${view}/${months}`);
+/**
+ * The hash of the tab "Forecast" with its view, its horizon and the search text of its list:
+ * "#bericht/prognose/zahlungen/6" (PG-3).
+ */
+export function forecastHash({ view, months }: ForecastState, year?: number, q = ''): string {
+  return reportHash(FORECAST_TAB, year, `${view}/${months}`, q);
 }
 
 export interface ReportPageProps {
@@ -196,6 +221,11 @@ export interface ReportPageProps {
    * Default: it sets `location.hash`.
    */
   onNavigate?: (hash: string) => void;
+  /**
+   * Called with the new hash for each change of the search text. Default: `replaceHash`, so the
+   * browser history gets no entry for each key.
+   */
+  onReplace?: (hash: string) => void;
 }
 
 function setLocationHash(hash: string): void {
@@ -208,7 +238,7 @@ function setLocationHash(hash: string): void {
  * After a change of the book, the page shows the new data without a skeleton and keeps its tab,
  * its view and its open row: they are in the hash (HS-10).
  */
-export function ReportPage({ subPath, onNavigate }: ReportPageProps) {
+export function ReportPage({ subPath, onNavigate, onReplace }: ReportPageProps) {
   const report = useBookData(REPORT_KEY, loadReportData);
 
   if (report.status === 'loading') {
@@ -231,7 +261,7 @@ export function ReportPage({ subPath, onNavigate }: ReportPageProps) {
       </>
     );
   }
-  return <ReportView data={report.data} subPath={subPath} onNavigate={onNavigate} />;
+  return <ReportView data={report.data} subPath={subPath} onNavigate={onNavigate} onReplace={onReplace} />;
 }
 
 export interface ReportViewProps extends ReportPageProps {
@@ -240,7 +270,7 @@ export interface ReportViewProps extends ReportPageProps {
 }
 
 /** The page "Bericht" for loaded data. `ReportPage` shows it. */
-export function ReportView({ data, subPath, onNavigate = setLocationHash }: ReportViewProps) {
+export function ReportView({ data, subPath, onNavigate = setLocationHash, onReplace = replaceHash }: ReportViewProps) {
   // Panel 1 of the tab "Unterschiede" shows the chart of the last selected tab with a kind.
   const parsed = parseReportPath(subPath);
   const tabKind: CategoryKind | undefined = TABS.find((item) => item.id === parsed.tab)?.kind;
@@ -256,14 +286,29 @@ export function ReportView({ data, subPath, onNavigate = setLocationHash }: Repo
   const newestYear = books[0]?.year;
   // The newest year has no part in the hash (FL-8).
   const hashYear = book && book.year !== newestYear ? book.year : undefined;
+  // The search text of the table of the tab (PG-3, spec #247 Q4). A key replaces the hash and
+  // fires no "hashchange", so the page keeps the text in its state. Each navigation gives a new
+  // sub path with the text that stays, or without a text: the page then takes the text of the
+  // sub path in the same render (no effect, so no render with the old text).
+  const [typed, setTyped] = useState<{ subPath?: string; text: string }>({ subPath, text: parsed.q ?? '' });
+  const search = typed.subPath === subPath ? typed.text : (parsed.q ?? '');
+  const setSearch = useCallback((text: string) => setTyped({ subPath, text }), [subPath]);
   const hashOf = useCallback(
     (tabId: ReportTabId, ofYear: number | undefined = book?.year, ofView?: string) =>
-      reportHash(tabId, ofYear === newestYear ? undefined : ofYear, ofView),
-    [book, newestYear],
+      // The search text stays on the same tab and drops on another tab: each tab has its own fields.
+      reportHash(tabId, ofYear === newestYear ? undefined : ofYear, ofView, tabId === parsed.tab ? search : ''),
+    [book, newestYear, parsed.tab, search],
+  );
+  const changeSearch = useCallback(
+    (text: string) => {
+      setSearch(text);
+      onReplace(reportHash(parsed.tab, hashYear, parsed.view === undefined ? undefined : reportSegments(subPath).join('/'), text));
+    },
+    [onReplace, setSearch, parsed.tab, parsed.view, hashYear, subPath],
   );
   const openDifference = useCallback(
-    (id?: string) => onNavigate(differenceHash(hashYear, id)),
-    [onNavigate, hashYear],
+    (id?: string) => onNavigate(differenceHash(hashYear, id, false, search)),
+    [onNavigate, hashYear, search],
   );
 
   // A row that the book does not have leaves the hash, so that the hash agrees with the page
@@ -271,8 +316,8 @@ export function ReportView({ data, subPath, onNavigate = setLocationHash }: Repo
   const wantedId = parsed.tab === 'unterschiede' ? reportSegments(subPath)[0] : undefined;
   const unknownId = wantedId !== undefined && !differenceItems.some((item) => item.id === wantedId);
   useEffect(() => {
-    if (unknownId) onNavigate(differenceHash(hashYear));
-  }, [unknownId, hashYear, onNavigate]);
+    if (unknownId) onNavigate(differenceHash(hashYear, undefined, false, search));
+  }, [unknownId, hashYear, onNavigate, search]);
 
   const { tab, view } = parsed;
   const segments = reportSegments(subPath);
@@ -297,8 +342,10 @@ export function ReportView({ data, subPath, onNavigate = setLocationHash }: Repo
         book={book}
         difference={eventDifference}
         differences={differenceItems}
-        hash={differenceHash(hashYear, eventDifference.id, true)}
+        hash={differenceHash(hashYear, eventDifference.id, true, search)}
         backLink={{ label: `Zurück zu ${REPORT_TITLE}`, href: differenceHash(hashYear, eventDifference.id) }}
+        query={search}
+        onQueryChange={changeSearch}
       />
     );
   }
@@ -345,12 +392,14 @@ export function ReportView({ data, subPath, onNavigate = setLocationHash }: Repo
           tabHref={hashOf}
           gridView={parseGridView(view)}
           onSelectGridView={(kind, next) => onNavigate(hashOf(tab, book.year, gridViewPath(kind, next)))}
+          search={search}
+          onSearch={changeSearch}
           differences={differenceItems}
           openDifferenceId={openId}
           onOpenDifference={openDifference}
           differenceHistoryHref={(id) => differenceHash(hashYear, id, true)}
           forecast={forecastState}
-          forecastHref={(state) => forecastHash(state, hashYear)}
+          forecastHref={(state, keepSearch = false) => forecastHash(state, hashYear, keepSearch ? search : '')}
           onNavigate={onNavigate}
         />
       </EuiPageTemplate.Section>
@@ -365,6 +414,8 @@ function ReportContent({
   tabHref,
   gridView,
   onSelectGridView,
+  search,
+  onSearch,
   differences: differenceItems,
   openDifferenceId,
   onOpenDifference,
@@ -381,13 +432,21 @@ function ReportContent({
   /** The view of the year grid of the tabs "Ausgaben" and "Einnahmen". */
   gridView: GridView;
   onSelectGridView: (kind: CategoryKind, view: GridView) => void;
+  /**
+   * The search text of the table of the tab and its change (PG-3). The text is in the hash after
+   * "q=". The tabs "Unterschiede" and "Forecast" give it to ListTable, the tabs "Ausgaben" and
+   * "Einnahmen" to MonthGrid.
+   */
+  search: string;
+  onSearch: (text: string) => void;
   differences: Difference[];
   openDifferenceId?: string;
   onOpenDifference: (id?: string) => void;
   differenceHistoryHref: (id: string) => string;
   /** The view and the horizon of the hash. They apply only on the tab "Forecast". */
   forecast: ForecastState;
-  forecastHref: (state: ForecastState) => string;
+  /** The hash of the tab "Forecast". With `keepSearch`, the hash keeps the search text. */
+  forecastHref: (state: ForecastState, keepSearch?: boolean) => string;
   onNavigate: (hash: string) => void;
 }) {
   const isForecast = tab === FORECAST_TAB;
@@ -408,7 +467,7 @@ function ReportContent({
     return monthChartConfig(kind, book.year, monthTotals(rows), tabHasBudget);
   }, [rows, kind, book.year]);
 
-  // The forecast of the horizon: the warning shows on each tab (B-3, E-20).
+  // The forecast of the horizon: the warning shows on each tab (B-3, E-20a).
   const days = useMemo(() => dailyBalance(book, forecast.months), [book, forecast.months]);
   const payments = useMemo(() => upcomingPayments(book, forecast.months), [book, forecast.months]);
   const variable = useMemo(() => variableBudget(book, forecast.months), [book, forecast.months]);
@@ -422,19 +481,31 @@ function ReportContent({
     <>
       {warning && (
         <>
-          {/* E-20: the warning color and its default icon, the warning icon. Not the danger color. */}
-          <EuiCallOut
-            color="warning"
-            title={warning.title}
-            text={
-              <p>
-                {warning.body}{' '}
-                <EuiLink href={forecastHref({ view: DEFAULT_FORECAST_VIEW, months: forecast.months })}>
-                  Kommende Zahlungen ansehen
-                </EuiLink>
-              </p>
-            }
-          />
+          {/* E-20a (spec #135, V6): one row that wraps, under the page header. The badge in the
+              warning color with the warning icon has the fact. Not the danger color, no callout. */}
+          <EuiFlexGroup gutterSize="s" alignItems="center" responsive={false} wrap>
+            <EuiFlexItem grow={false}>
+              <EuiBadge color="warning" iconType="warning">
+                {warning.title}
+              </EuiBadge>
+            </EuiFlexItem>
+            {/* E-13, E-14 and HS-3: the cause and the recommendation are visible text, not a tooltip. */}
+            <EuiFlexItem grow={false}>
+              <EuiText size="xs" color="subdued">
+                <p>{warning.body}</p>
+              </EuiText>
+            </EuiFlexItem>
+            {/* CR-2 and A-4: one link with a verb and a noun. */}
+            <EuiFlexItem grow={false}>
+              <EuiText size="xs">
+                <p>
+                  <EuiLink href={forecastHref({ view: DEFAULT_FORECAST_VIEW, months: forecast.months })}>
+                    Kommende Zahlungen ansehen
+                  </EuiLink>
+                </p>
+              </EuiText>
+            </EuiFlexItem>
+          </EuiFlexGroup>
           <EuiSpacer size="l" />
         </>
       )}
@@ -457,7 +528,7 @@ function ReportContent({
             hasForecast(book) ? (
               <HorizonControl
                 months={forecast.months}
-                onChange={(months) => onNavigate(forecastHref({ view: forecast.view, months }))}
+                onChange={(months) => onNavigate(forecastHref({ view: forecast.view, months }, isForecast))}
               />
             ) : undefined
           }
@@ -481,7 +552,7 @@ function ReportContent({
           {TABS.map((item) => (
             <EuiTab
               key={item.id}
-              href={item.id === FORECAST_TAB ? forecastHref(forecast) : tabHref(item.id)}
+              href={item.id === FORECAST_TAB ? forecastHref(forecast, isForecast) : tabHref(item.id)}
               isSelected={item.id === tab}
             >
               {item.id === 'unterschiede' ? `${item.label} (${formatCount(differenceItems.length)})` : item.label}
@@ -497,6 +568,8 @@ function ReportContent({
             payments={payments}
             variable={variable}
             onViewChange={(view) => onNavigate(forecastHref({ view, months: forecast.months }))}
+            query={search}
+            onQueryChange={onSearch}
           />
         ) : tab === 'unterschiede' ? (
           <DifferencesTab
@@ -505,6 +578,8 @@ function ReportContent({
             openId={openDifferenceId}
             onOpen={onOpenDifference}
             historyHref={differenceHistoryHref}
+            query={search}
+            onQueryChange={onSearch}
           />
         ) : (
           <YearGridTab
@@ -513,6 +588,8 @@ function ReportContent({
             rows={rows}
             view={gridView}
             onSelectView={(next) => onSelectGridView(kind, next)}
+            query={search}
+            onQueryChange={onSearch}
           />
         )}
       </EuiPanel>

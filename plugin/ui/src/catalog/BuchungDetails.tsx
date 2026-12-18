@@ -41,7 +41,7 @@ function RelatedTable({ items }: { items: Buchung[] }) {
       render: (value: number) => <span className="eui-textNumber eui-textNoWrap">{formatAmount(value)}</span>,
     },
   ];
-  return <EuiBasicTable tableCaption="Weitere Buchungen" items={items} columns={columns} compressed />;
+  return <EuiBasicTable tableCaption="Weitere Buchungen" items={items} columns={columns} compressed />; // ui-standard-ignore: TB-13 sub-table: other transactions of the payee in the detail flyout
 }
 
 export interface BuchungDetailsProps {
