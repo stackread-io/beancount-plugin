@@ -15,7 +15,7 @@ The plugin uses the first available value in this sequence:
 
 1. The variable `BEANCOUNT_BOOK`.
 2. The directory that you saved with [`/beancount:location`](commands/location.md) or
-   [`/beancount:init`](commands/init.md).
+   [`/beancount:onboarding`](commands/onboarding.md).
 3. The default directory `~/.beancount/main`.
 
 Set the variable before you start the Claude desktop app. You can also set it in the `env` block
