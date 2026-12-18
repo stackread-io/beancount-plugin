@@ -1,6 +1,6 @@
 // Page "Berichte › Kennzahlen" of the app "Haushaltsbuch" (spec #135, ADR 0018, ticket #278): the
 // page header with the period, then the line chart of the income and the expenses of the complete
-// months of the period, then the row of metric cards of the period (PT-17, ticket #279). Later
+// months of the period, then the row of metric cards of the period (PT-19, ticket #279). Later
 // tickets add the rows of the running month and "Ausblick". Put it into AppFrame (PT-11) as a child.
 // The page reads the book only through the data layer (ADR 0011, layer L6): the same data as the
 // pages "Jahresbericht" and "Übersicht" (`REPORT_KEY`). `KennzahlenPage` has the states of the data
@@ -23,7 +23,7 @@
 // empty state of a period without bookings with the action "Dieses Jahr anzeigen"), A-6 and W-8
 // (the text names the field "Zeitraum", not a direction, review R6), ST-4 ("Kennzahlen werden
 // geladen", review R8), CR-13 (the badge "Testbuch" has the default color), E-16 (the error
-// banner of local.json), F-8 (the date in running text through format.ts), PT-17 (MetricGrid below
+// banner of local.json), F-8 (the date in running text through format.ts), PT-19 (MetricGrid below
 // the chart; keyFigures.ts gives the cards, V10 the heading of the row with the period), V8 (the
 // row of the running month below the row of the period, only when the period holds the running
 // month and is longer than it; ticket #280). The row of the running month reads the active plan

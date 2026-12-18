@@ -24,10 +24,12 @@ import { AppFrame } from '../frame/AppFrame';
 import { menuLinks, type MenuConfig, type MenuLink } from '../frame/menu';
 import { KENNZAHLEN_HASH } from '../kennzahlen/keyFigures';
 import { KennzahlenPage } from '../kennzahlen/KennzahlenPage';
+import { EREIGNISSE_HASH, EreignissePage } from '../konten/EreignissePage';
+import { JOURNAL_HASH, JournalPage } from '../konten/JournalPage';
+import { KONTENPLAN_HASH, KontenplanPage } from '../konten/KontenplanPage';
 import { DRAFTS_KEY, isPlanPath, loadDrafts, menuWithDrafts, PLAN_HASH, PlanPages } from '../plan/PlanPages';
 import { REPORT_HASH, ReportPage } from '../report/ReportPage';
 import { ALLGEMEIN_HASH, AllgemeinPage, BOOK_INFO_KEY, loadBookInfo } from './AllgemeinPage';
-import { BUCHUNGEN_HASH, BuchungenPage } from './BuchungenPage';
 import { ConnectionBanner } from './ConnectionBanner';
 import { DAUERAUFTRAEGE_HASH, DauerauftraegePage } from './DauerauftraegePage';
 import { APP_HOME, appMenu } from './menu';
@@ -45,13 +47,19 @@ export const BOOK_NAME = 'Haushaltsbuch';
 export const USER_NAME = 'Benutzer';
 
 // The page of each first part of the hash. A page gets the rest of the hash as subPath (PG-3).
-// The pages "Journal" and "Regeln" show the transactions and the rules of the book (spec #71).
+// A page of a section has a key of 2 parts, for example "#konten/ereignisse": the section itself
+// has no page. A key of 2 parts wins against a key of 1 part.
+// The page "Regeln" shows the rules of the book (spec #71). The page "Journal" shows the entries
+// of the book (spec #133); it replaces the list of transactions at "#buchungen". The page
+// "Kontenplan" shows the tree of the accounts with the entries of the selected account.
 // A link of the menu without a page here or in sectionPages has an entry in plannedPages
 // (planned.ts) until its page exists.
 const appPages: Record<string, ComponentType<{ subPath?: string }>> = {
   [REPORT_HASH]: ReportPage,
-  [BUCHUNGEN_HASH]: BuchungenPage,
   '#regeln': RegelnPage,
+  [JOURNAL_HASH]: JournalPage,
+  [KONTENPLAN_HASH]: KontenplanPage,
+  [EREIGNISSE_HASH]: EreignissePage,
   // "Neuer Plan", the page of each draft and "Aktiver Plan" (spec #134).
   [PLAN_HASH]: PlanPages,
 };
@@ -68,6 +76,31 @@ const sectionPages: Record<string, ComponentType<{ subPath?: string }>> = {
   // "Berichte > Kennzahlen" (spec #135).
   [KENNZAHLEN_HASH]: KennzahlenPage,
 };
+
+/**
+ * The pages of 2 parts that have a path below them: the page "Journal" keeps the open row there,
+ * "#konten/journal/t-014", and the page "Kontenplan" the selected account,
+ * "#konten/kontenplan/Assets:Bank:Giro" (PG-3). The page gets the rest of the hash as subPath.
+ */
+const pagesWithSubPath: ReadonlySet<string> = new Set([JOURNAL_HASH, KONTENPLAN_HASH]);
+
+/**
+ * The key of `appPages` for a hash, and the rest of the hash for the page.
+ * "#konten/ereignisse?art=Wohnort" → the page "#konten/ereignisse" and the sub path "?art=Wohnort".
+ * A hash below a page of 2 parts has no page: "#konten/ereignisse/2026" (PG-15). The exception
+ * is a page of `pagesWithSubPath`: "#konten/journal/t-014?q=miete" → the page "#konten/journal"
+ * and the sub path "t-014?q=miete".
+ */
+function findPage(hash: string): { page: string; subPath?: string } | undefined {
+  const queryStart = hash.indexOf('?');
+  const path = queryStart < 0 ? hash : hash.slice(0, queryStart);
+  const query = queryStart < 0 ? '' : hash.slice(queryStart);
+  if (path.includes('/') && Object.hasOwn(appPages, path)) return { page: path, subPath: query === '' ? undefined : query };
+  const above = [...pagesWithSubPath].find((key) => path.startsWith(`${key}/`));
+  if (above !== undefined) return { page: above, subPath: path.slice(above.length + 1) + query };
+  const split = splitHash(hash);
+  return Object.hasOwn(appPages, split.page) ? split : undefined;
+}
 
 /**
  * "#bericht/einnahmen?jahr=2025" → the page "#bericht" and the sub path "einnahmen?jahr=2025".
@@ -98,10 +131,10 @@ export interface ResolvedHash {
  * planned page.
  * - A page under a section has only its own hash: "#budget/uebersicht" → "Übersicht", also with a
  *   query. `page` is the full hash, and `subPath` is the query.
- * - A hash that is a link, or that is below a link, has that link: "#buchungen/b-60" → "Journal".
+ * - A hash that is a link, or that is below a link, has that link: "#konten/journal/t-014" → "Journal".
  * - A page with tabs has one link for all its tabs: "#bericht/einnahmen" → "Jahresbericht".
- * - A planned page has only its own hash: "#konten/kontenplan" → "Kontenplan", also with a query.
- *   It has no page below it: "#konten/kontenplan/2027" → none (PG-15).
+ * - A planned page (planned.ts) has only its own hash, also with a query. It has no page below
+ *   it (PG-15). No link of the menu is a planned page today.
  * - Each other hash has no link, also under a section: "#budget/xyz" → none (PG-15).
  * - The section "Plan" has one page for each link: "#plan/entwurf/<id>" has the link of its draft
  *   in `menu`. Without that link, the page tells that the draft does not exist. "#plan/xyz" → none.
@@ -123,12 +156,13 @@ export function resolveHash(hash: string, menu: MenuConfig = appMenu): ResolvedH
   if (page === PLAN_HASH) {
     return { link: links.find((item) => item.hash === path), page, subPath, hasPage: isPlanPath(subPath) };
   }
-  const hasPage = Object.hasOwn(appPages, page);
-  const link = hasPage
+  const found = findPage(hash);
+  const link = found
     ? (links.find((item) => path === item.hash || path.startsWith(`${item.hash}/`)) ??
-      links.find((item) => splitHash(item.hash).page === page))
+      links.find((item) => splitHash(item.hash).page === found.page))
     : undefined;
-  return { link, page, subPath, hasPage: hasPage && link !== undefined };
+  if (found && link) return { link, page: found.page, subPath: found.subPath, hasPage: true };
+  return { link: undefined, page, subPath, hasPage: false };
 }
 
 function currentHash(): string {

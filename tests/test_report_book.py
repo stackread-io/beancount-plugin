@@ -7,6 +7,7 @@ from __future__ import annotations
 
 import datetime as dt
 import json
+import shutil
 from decimal import Decimal
 from pathlib import Path
 from types import SimpleNamespace
@@ -287,6 +288,212 @@ def test_later_schedule_replaces_the_earlier_schedule(write_book):
 def test_unknown_bank_account_is_an_error(write_book):
     with pytest.raises(reportbook.ReportBookError, match="Assets:Bank:Andere"):
         reportbook.build(write_book(household()), "Assets:Bank:Andere", today=TODAY)
+
+
+# ---- entries and events ---------------------------------------------------
+
+
+FIXTURE_BOOK = Path(__file__).resolve().parent / "fixtures" / "book_private" / "main.beancount"
+FIXTURE_BANK = "Assets:Bank:Musterbank:Giro"
+
+
+def entries_of(book: dict, kind: str) -> list[dict]:
+    return [item for item in book["entries"] if item["type"] == kind]
+
+
+def test_fixture_book_has_the_event_the_note_the_document_and_the_close_and_no_pad():
+    book = run(FIXTURE_BOOK, FIXTURE_BANK, today=None).book
+    assert book["events"] == [{"date": "2024-04-01", "type": "location", "description": "Musterstraße 5, Wien"}]
+    assert [(item["date"], item["text"], item["postings"]) for item in entries_of(book, "note")] == [
+        ("2024-03-02", "Anruf von Anna Beispiel", [{"account": FIXTURE_BANK}]),
+    ]
+    # A document has its file name without the folder.
+    assert [(item["date"], item["text"], item["postings"]) for item in entries_of(book, "document")] == [
+        ("2024-03-01", "2024-03-01.rechnung-anna.txt", [{"account": FIXTURE_BANK}]),
+    ]
+    assert [(item["date"], item["postings"]) for item in entries_of(book, "close")] == [
+        ("2025-02-28", [{"account": "Assets:Bank:Musterbank:Sparbuch"}]),
+    ]
+    assert {"date": "2022-01-02", "postings": [{"account": FIXTURE_BANK, "amount": 2500.0, "currency": "EUR"}]}.items() \
+        <= entries_of(book, "balance")[0].items()
+    assert {"Equity:Opening-Balances", FIXTURE_BANK} <= {item["postings"][0]["account"] for item in entries_of(book, "open")}
+    # The book has `2022-01-01 pad`: no entry of that type, and no entry of the transaction that
+    # Beancount makes for it.
+    assert {item["type"] for item in book["entries"]} == {"transaction", "balance", "note", "document", "open", "close"}
+    on_pad_day = [item for item in entries_of(book, "transaction") if item["date"] == "2022-01-01"]
+    assert [item["text"] for item in on_pad_day] == ["Eröffnung Sparbuch Max Muster"]
+    assert len({item["id"] for item in book["entries"]}) == len(book["entries"])
+
+
+def test_ids_stay_the_same_when_the_book_moves_to_another_folder(tmp_path):
+    copy = tmp_path / "copy"
+    shutil.copytree(FIXTURE_BOOK.parent, copy)
+    here = run(FIXTURE_BOOK, FIXTURE_BANK, today=None).book["entries"]
+    there = run(copy / "main.beancount", FIXTURE_BANK, today=None).book["entries"]
+    assert [item["id"] for item in there] == [item["id"] for item in here]
+    assert there == here
+
+
+def test_entries_of_one_day_have_the_order_of_beancount(write_book):
+    day = (
+        '2026-06-01 note Assets:Sparkonto "Zinsen"\n'
+        + txn("2026-06-01", "Kino", "Expenses:Freizeit", "12.00")
+        + "2026-06-01 balance Assets:Sparkonto 1000.00 EUR\n"
+        + "2026-06-01 open Assets:Bargeld EUR\n"
+    )
+    book = run(write_book(household(day))).book
+    types = [item["type"] for item in book["entries"] if item["date"] == "2026-06-01"]
+    # An opened account and a balance check are first. The other entries keep the order of the file.
+    assert types == ["open", "balance", "note", "transaction"]
+
+
+def test_fixture_book_keeps_the_currency_of_a_posting():
+    book = run(FIXTURE_BOOK, FIXTURE_BANK, today=None).book
+    trip = next(item for item in book["entries"] if item["text"].startswith("Urlaub USA"))
+    assert trip["payee"] == "Hotel Seeblick"
+    assert trip["postings"] == [
+        {"account": "Expenses:Urlaub", "amount": 450.0, "currency": "USD"},
+        {"account": FIXTURE_BANK, "amount": -419.04, "currency": "EUR"},
+    ]
+    fund = next(item for item in book["entries"] if item["text"].startswith("Weltfonds Sparplan"))
+    assert fund["postings"][0] == {"account": "Assets:Depot:Wertpapiere", "amount": 3.0, "currency": "FONDS"}
+
+
+def test_entry_of_a_transaction_has_each_posting_with_the_full_account(write_book):
+    split = (
+        '2026-03-05 ! "Supermarkt Nord" "Einkauf und Strom"\n'
+        "  Expenses:Lebensmittel  40.00 EUR\n"
+        "  Expenses:Wohnen:Energie:Strom  20.00 EUR\n"
+        f"  {BANK}  -60.00 EUR\n\n"
+    )
+    book = run(write_book(household(split))).book
+    entry = next(item for item in book["entries"] if item["text"] == "Einkauf und Strom")
+    assert entry["date"] == "2026-03-05" and entry["flag"] == "!" and entry["payee"] == "Supermarkt Nord"
+    # The account is not cut to 3 levels.
+    assert entry["postings"] == [
+        {"account": "Expenses:Lebensmittel", "amount": 40.0, "currency": "EUR"},
+        {"account": "Expenses:Wohnen:Energie:Strom", "amount": 20.0, "currency": "EUR"},
+        {"account": BANK, "amount": -60.0, "currency": "EUR"},
+    ]
+
+
+def test_entries_have_all_years_and_accounts_and_not_custom_price_commodity_query(write_book):
+    extra = (
+        "2024-01-01 commodity EUR\n"
+        "2026-02-01 price USD 0.92 EUR\n"
+        '2026-02-01 query "q" "SELECT account"\n'
+        '2027-01-05 note Assets:Sparkonto "Zinsen prüfen"\n'
+        '2026-05-01 event "Wohnort" "Graz"\n'
+        '2025-01-01 event "Wohnort" "Wien"\n'
+        # A transaction that is not on the bank account.
+        '2025-06-01 * "Umbuchung"\n  Assets:Sparkonto  -10.00 EUR\n  Expenses:Freizeit\n\n'
+    )
+    result = run(write_book(household(PLAN + extra)))
+    book = result.book
+    assert {item["type"] for item in book["entries"]} == {"transaction", "note", "open"}
+    assert len(entries_of(book, "open")) == 10
+    dates = [item["date"] for item in book["entries"]]
+    # The order of the dates. Neither the year nor today cuts the list.
+    assert dates == sorted(dates) and dates[0] == "2024-01-01" and dates[-1] == "2027-01-05"
+    assert any(item["text"] == "Umbuchung" for item in book["entries"])
+    assert book["events"] == [
+        {"date": "2025-01-01", "type": "Wohnort", "description": "Wien"},
+        {"date": "2026-05-01", "type": "Wohnort", "description": "Graz"},
+    ]
+
+
+def test_same_transaction_twice_has_two_ids_and_another_flag_is_open(write_book):
+    twice = txn("2026-04-04", "Kino", "Expenses:Freizeit", "12.00") * 2
+    other = '2026-04-05 # "Kino" ""\n  Expenses:Freizeit  9.00 EUR\n  ' + BANK + "\n\n"
+    result = run(write_book(household(twice + other)))
+    cinema = [item for item in result.book["entries"] if item["date"] == "2026-04-04"]
+    assert len(cinema) == 2 and cinema[1]["id"] == cinema[0]["id"] + "-2"
+    assert next(item for item in result.book["entries"] if item["date"] == "2026-04-05")["flag"] == "!"
+    assert any('not "*" or "!"' in note for note in result.notes)
+
+
+# ---- accounts -----------------------------------------------------------------
+
+
+def account_of(book: dict, name: str) -> dict:
+    return next(item for item in book["accounts"] if item["account"] == name)
+
+
+def test_fixture_book_has_each_opened_account_except_equity_with_open_and_close():
+    book = run(FIXTURE_BOOK, FIXTURE_BANK, today=None).book
+    accounts = book["accounts"]
+    names = [item["account"] for item in accounts]
+    assert names == sorted(names)
+    assert not any(name.startswith("Equity") for name in names)
+    assert len(names) == 13
+    savings = account_of(book, "Assets:Bank:Musterbank:Sparbuch")
+    assert (savings["open"], savings["close"], savings["balance"], savings["units"]) == ("2022-01-01", "2025-02-28", 0.0, [])
+    assert {item["type"] for item in accounts} == {"assets", "liabilities", "income", "expenses"}
+    assert account_of(book, "Liabilities:Darlehen:AnnaBeispiel")["type"] == "liabilities"
+    assert account_of(book, "Income:Kursgewinne")["close"] is None
+
+
+def test_fixture_book_values_units_at_the_last_price_up_to_today():
+    book = run(FIXTURE_BOOK, FIXTURE_BANK, today=dt.date(2025, 2, 28)).book
+    fund = account_of(book, "Assets:Depot:Wertpapiere")
+    # 7 purchases of 3 units, then a sale of 6 units: 15 units at 118.40 EUR (price of 2025-02-27).
+    assert fund["units"] == [{"amount": 15.0, "currency": "FONDS"}]
+    assert fund["balance"] == 15 * 118.40
+    # The account in EUR and USD: 120.00 EUR, and 450 USD at the price of 2024-07-01 (0.9312 EUR).
+    trip = account_of(book, "Expenses:Urlaub")
+    assert trip["units"] == [{"amount": 450.0, "currency": "USD"}]
+    assert trip["balance"] == pytest.approx(120.00 + 450 * 0.9312, abs=0.005)
+
+
+def test_fixture_book_balance_counts_the_pad():
+    from beancount import loader
+    from beancount.core import data
+
+    book = run(FIXTURE_BOOK, FIXTURE_BANK, today=dt.date(2025, 2, 28)).book
+    giro = account_of(book, FIXTURE_BANK)
+    entries = [item for item in book["entries"] if item["type"] == "transaction" and item["date"] <= "2025-02-28"]
+    without_pad = sum(posting["amount"] for item in entries for posting in item["postings"]
+                      if posting["account"] == FIXTURE_BANK)
+    loaded, _errors, _options = loader.load_file(str(FIXTURE_BOOK))
+    pads = [entry for entry in loaded if isinstance(entry, data.Transaction) and entry.flag == reportbook.PAD_FLAG
+            and entry.date == dt.date(2022, 1, 1)]
+    pad = sum(float(posting.units.number) for entry in pads for posting in entry.postings
+              if posting.account == FIXTURE_BANK)
+    assert pad != 0
+    assert giro["balance"] == pytest.approx(without_pad + pad, abs=0.005)
+
+
+def test_balance_is_at_the_end_of_today(write_book):
+    book = run(write_book(household())).book
+    # The book has a payment on 25 November, after today (18 November).
+    assert account_of(book, "Expenses:Freizeit")["balance"] == 24.0
+    assert account_of(book, "Income:Gehalt")["balance"] == -(12 * 2000.0 + 10 * 2100.0)
+    assert account_of(book, "Assets:Sparkonto")["balance"] == 11 * 200.0
+    assert account_of(book, "Expenses:Reisen")["balance"] == 0.0
+
+
+def test_position_without_a_price_has_no_balance_but_its_units(write_book):
+    extra = """\
+2024-01-01 open Assets:Depot
+2026-02-01 * "Kauf" ""
+  Assets:Depot  4 AKTIE {50.00 EUR}
+  Assets:Bank:Giro
+"""
+    depot = account_of(run(write_book(household(extra))).book, "Assets:Depot")
+    assert (depot["balance"], depot["units"]) == (None, [{"amount": 4.0, "currency": "AKTIE"}])
+
+
+def test_price_after_today_does_not_count(write_book):
+    extra = """\
+2024-01-01 open Assets:Depot
+2026-02-01 * "Kauf" ""
+  Assets:Depot  4 AKTIE {50.00 EUR}
+  Assets:Bank:Giro
+2026-03-01 price AKTIE 55.00 EUR
+2026-12-01 price AKTIE 70.00 EUR
+"""
+    depot = account_of(run(write_book(household(extra))).book, "Assets:Depot")
+    assert depot["balance"] == 220.0
 
 
 # ---- the default bank account -------------------------------------------------

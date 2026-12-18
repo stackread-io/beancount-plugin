@@ -335,14 +335,18 @@ expenses for each complete month of a period, and cards with the key figures of 
 of the running month, and an outlook. See
 [See the key figures of your book](guides/see-the-key-figures-of-your-book.md).
 
-The page also has the report "Jahresbericht", the list of transactions "Journal", the list
-"Regeln", the page "Allgemein" with the facts of the book, the list "Daueraufträge" and, in the
-section "Plan", the page "Neuer Plan", one page for each draft of a plan and the page "Aktiver
-Plan". When you approve a plan, the page
-"Forecast" in the section "Budget" shows your categories with the amounts of this plan after your
-last booking, up to the end of the plan. Without an active plan, it leads you to "Plan erstellen".
-Each other link of its menu shows "… ist noch nicht verfügbar": a later version of the plugin adds
-that page.
+The page also has the report "Jahresbericht", the accounts with their balances "Kontenplan", the
+list of all entries "Journal", the events "Ereignisse", the list "Regeln", the page "Allgemein"
+with the facts of the book, the list "Daueraufträge" and, in the section "Plan", the page "Neuer
+Plan", one page for each draft of a plan and the page "Aktiver Plan". When you approve a plan, the
+page "Forecast" in the section "Budget" shows your categories with the amounts of this plan after
+your last booking, up to the end of the plan. Without an active plan, it leads you to "Plan
+erstellen".
+
+"Kontenplan" has the same period control. The period applies to the entries and to the sums of
+the categories. An account always shows its balance on the day of your last booking. A line chart
+above the accounts shows the balance of each account at the end of each month, or the amount of
+each category in each month.
 
 Type [`/beancount:report`](reference/commands/report.md) in the chat. The browser opens the page
 with your book. When you change the book in the chat, the page shows the change after some

@@ -120,6 +120,23 @@ describe('ListPage header (PG-1, CR-8, S-9, BU-4)', () => {
     expect(screen.getByRole('table')).toBeInTheDocument();
   });
 
+  it('shows a badge in the header and a banner above the list', () => {
+    renderWithEui(
+      <EuiPageTemplate>
+        <ListPage config={config()} items={rows} headerBadge="Testbuch" banner={<p>Das Buch kann nicht gelesen werden</p>} />
+      </EuiPageTemplate>,
+    );
+    expect(document.querySelector('.euiPageHeader .euiBadge')).toHaveTextContent('Testbuch');
+    const banner = screen.getByText('Das Buch kann nicht gelesen werden');
+    const table = screen.getByRole('table');
+    expect(banner.compareDocumentPosition(table) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+  });
+
+  it('shows no badge without `headerBadge`', () => {
+    renderPage(config());
+    expect(document.querySelector('.euiPageHeader .euiBadge')).toBeNull();
+  });
+
   it('orders the buttons: empty, secondary, then the one primary button at the right end', () => {
     const onClick = () => undefined;
     renderPage(

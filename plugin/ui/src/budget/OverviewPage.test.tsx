@@ -261,7 +261,8 @@ describe('OverviewView: states', () => {
 
   it('shows the error banner of a local book that cannot be read (E-16)', () => {
     renderWithEui(<OverviewView data={{ ...demo(), loadError: { line: 3 } }} />);
-    expect(screen.getByText('Der Bericht kann die Datei local.json nicht lesen')).toBeInTheDocument();
+    expect(screen.getByText('Das Buch kann nicht gelesen werden')).toBeInTheDocument();
+    expect(screen.getByText(/Bis dahin zeigt die Seite „Übersicht“ das Testbuch\./)).toBeInTheDocument();
     expect(screen.getAllByRole('table')).toHaveLength(2);
   });
 });
@@ -450,6 +451,9 @@ describe('OverviewView: a period with budget entries only in some months (V20, F
     ],
     schedules: [],
     notes: [],
+    entries: [],
+    events: [],
+    accounts: [],
   };
   const data: ReportData = { books: [book], isDemo: false };
   const tableName = 'Ausgaben nach Gruppe und Kategorie, Jänner–März 2026';

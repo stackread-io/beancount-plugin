@@ -34,7 +34,7 @@ Variant D of the prototype (variant A and C combined, instruction of the develop
    `paddingSize="none"`, `overflow: hidden` as on the EUI page, IM-2 kind a), 140 px high, in an
    `EuiFlexGrid` (`gutterSize="m"`, 4 columns from the breakpoint `xl`, 2 below, 1 below `m`). The
    value is a number with `valueFormatter` (F-1). The trend is the gray area of the reference look
-   (REF-E13). A card with a target page shows an arrow icon; a click sets the hash (PG-12, A-13).
+   (REF-E17). A card with a target page shows an arrow icon; a click sets the hash (PG-12, A-13).
 7. The heading of a row is `EuiTitle size="m"`, the chart title `xs`. Spec #236 defines the
    heading hierarchy of the whole app; the build follows it when it is merged.
 
@@ -54,7 +54,7 @@ AP-2, D-7, F-1, F-4, F-7, FL-8, IM-2, PG-3, PG-12, A-13.
 ## Consequences
 
 - Ticket #277 records the standards of this decision: the pattern
-  [PT-17 "Metric grid"](../design/patterns.md#pt-17-metric-grid), the row "Metric card" for the
+  [PT-19 "Metric grid"](../design/patterns.md#pt-19-metric-grid), the row "Metric card" for the
   metric chart in the [table of IM-1](../design-standard/components.md#21-components-for-the-patterns-of-this-standard),
   the rules C-26, C-26a, C-27a, C-29 and C-31a in [`charts.md`](../design-standard/charts.md#metric-one-large-value),
   the badge form E-20a in [`messages.md`](../language-standard/messages.md#warnings-that-are-not-errors),
@@ -75,6 +75,6 @@ AP-2, D-7, F-1, F-4, F-7, FL-8, IM-2, PG-3, PG-12, A-13.
 - Prototype and run folder: branch `proto/2026-12-13-reports-key-figures`, folder
   `dev/design/runs/2026-12-13-reports-key-figures/` (brief, research, plan, review). The run
   folder stays only on the prototype branch.
-- References: REF-E13, REF-A11, REF-FV2, REF-FD1, REF-FF1, REF-Y13, REF-LM1 in
+- References: REF-E17, REF-A12, REF-FV2, REF-FD1, REF-FF1, REF-Y14, REF-LM1 in
   [`references.md`](../design/references.md#key-figures-and-report-dashboards). The run folder
   uses REF-E10, REF-A8, REF-FV1 and REF-Y8 for the first four; these IDs are taken on `main`.

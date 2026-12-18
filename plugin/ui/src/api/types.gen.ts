@@ -301,6 +301,22 @@ export interface ReplacedPlan {
   approved: string;
 }
 
+/** One account of the book with its balance at the end of `today`. */
+export interface ReportAccount {
+  /** The full Beancount account, for example "Assets:Bank:Giro". */
+  account: string;
+  /** The type of the account, from the first part of its name. */
+  type: "assets" | "liabilities" | "income" | "expenses";
+  /** The ISO date of the `open` directive. */
+  open: string;
+  /** The ISO date of the `close` directive, or null. */
+  close: string | null;
+  /** The balance at the end of `today` in the operating currency, with the sign of the book. A position in another currency counts at the last price of the book. Null when a position has no price. */
+  balance: number | null;
+  /** Each position that is not in the operating currency. */
+  units: Array<ReportUnits>;
+}
+
 /** The result of the tool `report_book`: one year of one bank account of the book. */
 export interface ReportBook {
   /** The bank account that the result is for. */
@@ -321,6 +337,12 @@ export interface ReportBook {
   schedules: Array<ReportSchedule>;
   /** The notes of `year`. */
   notes: Array<ReportNote>;
+  /** Each entry of the book, of all years and all accounts, in the order of the dates. On one day, an opened account and a balance check are before the transactions. */
+  entries: Array<ReportEntry>;
+  /** Each event of the book, in the order of the dates. */
+  events: Array<ReportEvent>;
+  /** Each account of the book with an `open` directive, of all years, except Equity, in the order of the account names. */
+  accounts: Array<ReportAccount>;
 }
 
 /** One category of the report: an account with a group and a budget. */
@@ -337,6 +359,34 @@ export interface ReportCategory {
   budget: Array<number>;
 }
 
+/** One entry of the book: a transaction, a balance check, a note, a document, an opened or a closed account. */
+export interface ReportEntry {
+  /** The key of the entry: a hash of the entry. Not empty. */
+  id: string;
+  /** The date, as an ISO date. */
+  date: string;
+  /** The type of the entry. */
+  type: "transaction" | "balance" | "note" | "document" | "open" | "close";
+  /** Only for a transaction: `*` is complete, `!` is open. Null for each other type. */
+  flag: ("*" | "!") | null;
+  /** The payee of a transaction, else "". */
+  payee: string;
+  /** The narration of a transaction, the comment of a note, the file name of a document, else "". */
+  text: string;
+  /** A transaction: each posting. Each other type: one posting with the account of the entry. */
+  postings: Array<ReportPosting>;
+}
+
+/** An `event` of the book, for example the type "Wohnort" with the description "Graz". */
+export interface ReportEvent {
+  /** The date, as an ISO date. */
+  date: string;
+  /** The type of the event. */
+  type: string;
+  /** The description of the event. */
+  description: string;
+}
+
 /** The note of the user on the difference of one category in one month. */
 export interface ReportNote {
   /** The account of the category. */
@@ -345,6 +395,16 @@ export interface ReportNote {
   month: number;
   /** The text of the note. */
   text: string;
+}
+
+/** One account of an entry, and for a transaction or a balance check its amount. */
+export interface ReportPosting {
+  /** The full Beancount account, for example "Expenses:Wohnen:Miete". */
+  account: string;
+  /** A transaction: the units of the posting, with the sign of the book. A balance check: the balance that the book must have. Null for each other type. */
+  amount: number | null;
+  /** The currency of the amount, for example "EUR" or "USD". Null without an amount. */
+  currency: string | null;
 }
 
 /** A payment that comes back on a day of some months. */
@@ -373,6 +433,14 @@ export interface ReportTransaction {
   payee: string;
   /** A positive amount. The kind of the category gives the direction. A refund is negative. */
   amount: number;
+}
+
+/** A number of units in a currency that is not the operating currency. */
+export interface ReportUnits {
+  /** The number of units. */
+  amount: number;
+  /** The currency, for example "FONDS". */
+  currency: string;
 }
 
 /** The result of the tool `revert`. */

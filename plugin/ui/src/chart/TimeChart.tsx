@@ -3,19 +3,25 @@
 // accessible text are set here once, so each chart over time looks and behaves the same (D-1).
 // EUI pages (read December 2026, CR-15, IM-1):
 //   dataviz/ (the charts are one system), dataviz/theming/ (Settings baseTheme with LIGHT_THEME or
-//   DARK_THEME), dataviz/types/time-series/ (xScaleType "time"; a line for small changes),
-//   dataviz/types/categorical/ (bars), dataviz/accessibility-features/ (ariaLabelledBy,
-//   ariaDescribedBy, ariaUseDefaultSummary={false}; ariaLabelHeadingLevel applies only to
-//   ariaLabel, so the visible heading gets its level here), dataviz/sizing/ (horizontal format,
+//   DARK_THEME), dataviz/types/time-series/ (xScaleType "time"; LineSeries; the tooltip with the
+//   values of all series at one date, Tooltip type "vertical"), dataviz/types/categorical/ (bars),
+//   dataviz/accessibility-features/ (ariaLabelledBy, ariaDescribedBy, ariaUseDefaultSummary={false};
+//   ariaLabelHeadingLevel applies only to ariaLabel, so the visible heading gets its level here; no
+//   keyboard access to the tooltip, no hidden data table for XY charts), dataviz/sizing/ (horizontal format,
 //   legend under the chart), dataviz/dashboard-good-practices/ (panel header, titles),
 //   components/display/title/, components/navigation/link/, components/display/icon/.
+// Elastic Charts 74.1.0 has no page on eui.elastic.co for these props; their source is the type
+// declarations of the library: Tooltip `sort` (SeriesCompareFn), `filterSeriesInTooltip` of a
+// series (FilterPredicate), LineSeries `curve` (CurveType), the theme `crosshair` (CrosshairStyle).
 // Rules: D-1 and D-1a (one system: the same panel, palette, fonts and grid), D-2 and CR-7 (theme of
 // the library, only the margins change), D-3 (no decoration: no axis titles, no time range bar),
 // D-6a (panel header: bold title, subtitle, a link with verb and noun and an arrow icon at the
 // upper right), D-7 and D-14 (the title tells measure, unit, period and split,
 // so the axes have no title), D-12 and D-12a (two levels on the time axis), D-15 and F-5 (short
 // amounts on the value axis through format.ts), D-17 (legend only from 2 entries), D-23 (the
-// average dark, its value light in the same hue; a budget or plan dark, neutral and dashed),
+// average dark, its value light in the same hue; a budget or plan dark, neutral, a dashed step
+// line on top), D-38 (the rollover: the date and each series at that date, no crosshair line and
+// no band), C-4 (a series over time is a line by default),
 // FL-8 (the control of a period that applies only to this chart is in its panel),
 // D-24 and D-37 (a projected part in the hue of its series, with a texture or a dash and its own
 // name in the legend), D-27 (horizontal format), D-29 (the legend stays under the
@@ -29,6 +35,7 @@ import {
   Axis,
   BarSeries,
   Chart,
+  CurveType,
   DARK_THEME,
   LIGHT_THEME,
   LineAnnotation,
@@ -39,7 +46,9 @@ import {
   Settings,
   TextureShape,
   Tooltip,
+  TooltipType,
   type RecursivePartial,
+  type SeriesIdentifier,
   type Theme,
 } from '@elastic/charts';
 import {
@@ -72,7 +81,9 @@ export interface TimePoint {
  * - `normal`: the color of the palette.
  * - `light`: a light line of the hue, for the values next to their average.
  * - `dark`: a dark line of the hue, for the average.
- * - `neutral`: a dark neutral color, for a budget or a plan. Use it with `dashedLine`.
+ * - `neutral`: a dark neutral color, for a budget or a plan. The line is a step line, one level for
+ *   each period, 2.5 px wide, and the chart draws it after the other series. Use it with
+ *   `dashedLine`.
  */
 export type SeriesTone = 'normal' | 'light' | 'dark' | 'neutral';
 
@@ -81,8 +92,11 @@ export interface TimeSeries {
   id: string;
   /** The name in the legend and in the tooltip, for example "Ausgegeben". */
   label: string;
-  /** `bar` for amounts per period, `line` for small changes (C-4), `dashedLine` for a plan. */
-  type: 'bar' | 'line' | 'dashedLine';
+  /**
+   * Default: `line`, for each series over time (C-4). `dashedLine` for a budget or a plan. `bar`
+   * only with a reason in a code comment at the caller, for example stacked parts (C-5).
+   */
+  type?: 'bar' | 'line' | 'dashedLine';
   /** The values in date order. */
   data: TimePoint[];
   /**
@@ -267,27 +281,94 @@ function isoDate(timestamp: number): string {
   return new Date(timestamp).toISOString().slice(0, 10);
 }
 
-interface Part {
+/** One drawn part of a series: its actual part, its projected part, or the joint between them. */
+export interface SeriesPart {
   id: string;
   name: string;
-  points: { x: number; y: number }[];
+  points: { date: string; x: number; y: number }[];
   projected: boolean;
+  /**
+   * `false` for the joint: the dashed segment from the last actual value to the first projected
+   * value of a line. It has no tooltip and no legend entry (D-37).
+   */
+  inTooltip: boolean;
 }
 
-/** Split a series into its actual part and its projected part (D-37). */
-function splitSeries(item: TimeSeries): Part[] {
+/**
+ * Split a series into its actual part and its projected part (D-37). A projected line also gets a
+ * joint from the last actual value to the first projected value, so that the two parts touch. The
+ * joint has no tooltip: the rollover shows a projected value only from its first projected date,
+ * not a second value at the last actual date.
+ */
+export function seriesParts(item: TimeSeries): SeriesPart[] {
   const points = item.data.map((point) => ({ date: point.date, x: dayTimestamp(point.date), y: point.value }));
-  if (!item.projected) return [{ id: item.id, name: item.label, points, projected: false }];
+  if (!item.projected) return [{ id: item.id, name: item.label, points, projected: false, inTooltip: true }];
   const from = dayTimestamp(item.projected.from);
   const actual = points.filter((point) => point.x < from);
-  let projected = points.filter((point) => point.x >= from);
-  // A projected line starts at the last actual value, so the two parts touch.
-  if (item.type !== 'bar' && actual.length > 0) projected = [actual[actual.length - 1], ...projected];
-  return [
-    { id: item.id, name: item.label, points: actual, projected: false },
-    { id: `${item.id}-projected`, name: item.projected.label, points: projected, projected: true },
+  const projected = points.filter((point) => point.x >= from);
+  const parts: SeriesPart[] = [
+    { id: item.id, name: item.label, points: actual, projected: false, inTooltip: true },
+    { id: `${item.id}-projected`, name: item.projected.label, points: projected, projected: true, inTooltip: true },
   ];
+  if (item.type !== 'bar' && actual.length > 0 && projected.length > 0) {
+    parts.push({
+      id: `${item.id}-joint`,
+      name: item.projected.label,
+      points: [actual[actual.length - 1], projected[0]],
+      projected: true,
+      inTooltip: false,
+    });
+  }
+  return parts;
 }
+
+/** How a part of a line series looks (D-23, D-37). */
+export interface LineStyle {
+  /**
+   * A step line: one level for each value, with the step halfway between two dates
+   * (`CurveType.CURVE_STEP`). For a budget or a plan (tone `neutral`).
+   */
+  step: boolean;
+  strokeWidth: number;
+  dashed: boolean;
+  /**
+   * `theme`: the library draws the points as in its theme. `never`: no points, for a dashed line.
+   * `always`: a projected part that is only one point.
+   */
+  points: 'theme' | 'never' | 'always';
+}
+
+/** The look of a part of a line series (D-23, D-37). */
+export function lineStyle(item: TimeSeries, part: SeriesPart, parts: SeriesPart[]): LineStyle {
+  const plan = item.tone === 'neutral';
+  const dashed = item.type === 'dashedLine' || part.projected;
+  // D-37: a projected part with one point and no joint is only a point. Without its point, it is
+  // invisible.
+  const alone = part.projected && part.inTooltip && part.points.length === 1 && !parts.some((other) => !other.inTooltip);
+  const points = alone ? 'always' : dashed || plan ? 'never' : 'theme';
+  return { step: plan, strokeWidth: plan ? 2.5 : 2, dashed, points };
+}
+
+/**
+ * The order in which the chart draws the series: each series in its order, a budget or a plan
+ * (tone `neutral`) after the others, so that its line is on top (D-23). The legend and the tooltip
+ * keep the order of `series`.
+ */
+export function drawOrder(series: TimeSeries[]): number[] {
+  const indexes = series.map((_, index) => index);
+  return [...indexes.filter((index) => series[index].tone !== 'neutral'), ...indexes.filter((index) => series[index].tone === 'neutral')];
+}
+
+/**
+ * The rollover (D-38): the tooltip shows the date and each series at that date
+ * (dataviz/types/time-series/). The theme hides the vertical line and the band of the crosshair:
+ * the pointer stays the normal pointer, and the highlighted points show the date.
+ */
+export const ROLLOVER_TOOLTIP = TooltipType.VerticalCursor;
+export const ROLLOVER_CROSSHAIR: RecursivePartial<Theme['crosshair']> = {
+  line: { visible: false },
+  band: { visible: false },
+};
 
 export function TimeChart({
   title,
@@ -325,6 +406,7 @@ export function TimeChart({
   const hasRightLabels = referenceLines.some((line) => line.axis === 'value');
   const theme: RecursivePartial<Theme> = {
     chartMargins: { top: hasTopLabels ? 28 : 0, right: hasRightLabels ? 56 : 0, bottom: years.length > 0 ? 20 : 0 },
+    crosshair: ROLLOVER_CROSSHAIR,
   };
 
   const colorTheme: SeriesColorTheme = {
@@ -352,15 +434,23 @@ export function TimeChart({
   // useSpecFactory). So the chart mounts again when its set of specs changes: a series, a part,
   // a band, a reference line or a marker. A change of the values only keeps the chart.
   const specKey = [
-    ...series.flatMap((item) => splitSeries(item).map((part) => part.id)),
+    ...series.flatMap((item) => seriesParts(item).map((part) => part.id)),
     `bands:${bands.length}`,
     `lines:${referenceLines.length}`,
     `markers:${markers.length}`,
   ].join('|');
 
-  const seriesElements = series.flatMap((item, index) => {
+  // D-38: the tooltip lists the series in the order of the legend, also when a budget is drawn
+  // last (drawOrder). The library sorts by the order of the specs without this function.
+  const legendRank = new Map(series.flatMap((item) => seriesParts(item)).map((part, rank) => [part.id, rank]));
+  const tooltipSort = (a: SeriesIdentifier, b: SeriesIdentifier) =>
+    (legendRank.get(a.specId) ?? 0) - (legendRank.get(b.specId) ?? 0);
+
+  const seriesElements = drawOrder(series).flatMap((index) => {
+    const item = series[index];
     const color = colorOf(item, index);
-    return splitSeries(item).map((part) => {
+    const parts = seriesParts(item);
+    return parts.map((part) => {
       const common = {
         id: part.id,
         name: part.name,
@@ -373,6 +463,8 @@ export function TimeChart({
         color,
         // F-5: the tooltip shows whole euros: "2.812 €", not the short value of the axis.
         tickFormat: formatWholeAmount,
+        // D-37: the joint of a projected line has no tooltip.
+        filterSeriesInTooltip: () => part.inTooltip,
       };
       if (item.type === 'bar') {
         return (
@@ -396,14 +488,17 @@ export function TimeChart({
           />
         );
       }
-      const dashed = item.type === 'dashedLine' || part.projected;
+      const style = lineStyle(item, part, parts);
       return (
         <LineSeries
           key={part.id}
           {...common}
+          // D-23: a budget or a plan is a step line, one level for each period, so it differs in
+          // shape from an actual line with the same values (CR-4).
+          curve={style.step ? CurveType.CURVE_STEP : undefined}
           lineSeriesStyle={{
-            line: { strokeWidth: 2, ...(dashed ? { dash: [6, 4] } : {}) },
-            ...(dashed || item.tone === 'neutral' ? { point: { visible: 'never' as const } } : {}),
+            line: { strokeWidth: style.strokeWidth, ...(style.dashed ? { dash: [6, 4] } : {}) },
+            ...(style.points === 'theme' ? {} : { point: { visible: style.points } }),
           }}
         />
       );
@@ -459,8 +554,9 @@ export function TimeChart({
           // The labels of the time axis in German: "November 2026" (F-9, F-10).
           locale="de-AT"
         />
-        {/* F-8, F-10: the date in the tooltip as "18.11.2026" or "November 2026". */}
-        <Tooltip headerFormatter={tooltipHeader} />
+        {/* D-38: the rollover shows each series at the date of the pointer. F-8, F-10: the date
+            in the tooltip as "18.11.2026" or "November 2026". */}
+        <Tooltip type={ROLLOVER_TOOLTIP} headerFormatter={tooltipHeader} sort={tooltipSort} />
         {bands.map((band, index) => (
           <RectAnnotation
             key={`band-${index}`}

@@ -52,7 +52,7 @@ describe('KennzahlenView: page header (PG-1, V4)', () => {
   });
 });
 
-describe('KennzahlenView: the row of the period (PT-17, ticket #279)', () => {
+describe('KennzahlenView: the row of the period (PT-19, ticket #279)', () => {
   const row = () => screen.getByRole('region', { name: 'Kennzahlen Jänner–Dezember 2026' });
 
   it('shows 4 cards with the key figures of the demo book in the period "Dieses Jahr"', () => {
