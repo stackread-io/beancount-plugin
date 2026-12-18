@@ -173,12 +173,22 @@ describe('monthChartConfig', () => {
   });
 
   it('keeps the dashed segment in the plot for a negative running month (D-37)', () => {
-    // Without a budget for the month, the expected amount of a negative running month is 0 €.
-    const config = monthChartConfig('expense', 2026, totals([900, 1412, 1100, -220], 4, 0), true);
-    const projected = seriesParts(config.series[0]).find((part) => part.id === 'booked-projected')!;
-    expect(projected.points.map((point) => [point.date, point.y])).toEqual([['2026-04', 0]]);
-    expect(config.valueDomain).toEqual({ min: 0, max: 1500 });
-    // The past month under zero gives the description of a month over or under the budget.
+    // With a budget of 1.000 €, the expected amount of the running month −220 € is 1.000 €.
+    const config = monthChartConfig('expense', 2026, totals([900, 1412, 1100, -220], 4), true);
+    const parts = seriesParts(config.series[0]);
+    const projected = parts.find((part) => part.id === 'booked-projected')!;
+    expect(projected.points.map((point) => [point.date, point.y])).toEqual([['2026-04', 1000]]);
+    const joint = parts.find((part) => part.id === 'booked-joint')!;
+    for (const point of joint.points) {
+      expect(point.y).toBeGreaterThanOrEqual(config.valueDomain!.min);
+      expect(point.y).toBeLessThanOrEqual(config.valueDomain!.max);
+    }
+    // With a budget of 0 €, the expected amount of a negative running month is 0 €.
+    const noBudget = monthChartConfig('expense', 2026, totals([900, 1412, 1100, -220], 4, 0), true);
+    const zero = seriesParts(noBudget.series[0]).find((part) => part.id === 'booked-projected')!;
+    expect(zero.points.map((point) => [point.date, point.y])).toEqual([['2026-04', 0]]);
+    expect(noBudget.valueDomain).toEqual({ min: 0, max: 1500 });
+    // A past month under zero is not over the budget.
     const past = monthChartConfig('expense', 2026, totals([900, -220], 3), true);
     expect(past.valueDomain).toEqual({ min: -500, max: 1500 });
     expect(past.description).toBe(

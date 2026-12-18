@@ -28,10 +28,11 @@ export type MonthChartConfig = Pick<TimeChartProps, 'title' | 'description' | 's
 const monthKey = (year: number, month: number): string => `${year}-${String(month).padStart(2, '0')}`;
 
 /**
- * The range of the value axis: from 0 to a round value above the largest amount, so that the
- * line does not touch the upper edge of the plot. 5.600 gives 6.000, 7.110 gives 7.500.
- * A negative month sum (money comes back, for example on a credit card) starts the axis at a round
- * value under the smallest amount, with the same step: 6.000 and −420 give −500 to 6.000. So the
+ * The range of the value axis: from 0, or from a round value under a negative amount, to a round
+ * value above the largest amount, so that the line does not touch the upper edge of the plot.
+ * 5.600 gives 6.000, 7.110 gives 7.500. A negative month sum (money comes back, for example on a
+ * credit card) starts the axis at a round value under the smallest amount, with the same step:
+ * 5.600 and −420 give −500 to 6.000. So the
  * point of that month is under the zero line and the line is not cut (C-4, Q4 of spec #119).
  * Without a negative amount the axis starts at 0. 0 is a multiple of the step, so it is a tick.
  */
