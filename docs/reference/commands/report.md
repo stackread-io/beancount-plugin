@@ -27,7 +27,7 @@ of the numbers to print or keep. For a short answer in the chat, use
 ## The page
 
 The page has the budget overview "Übersicht", the report "Jahresbericht", the list of transactions
-"Journal" and the list "Regeln" of your book. See
+"Journal", the list "Regeln", the page "Allgemein" and the list "Daueraufträge" of your book. See
 [The page in the browser](../../learn.md#the-page-in-the-browser).
 
 - The page reads the book. To change the book, use the chat. In the section "Plan", you can

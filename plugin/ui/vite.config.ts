@@ -1,5 +1,5 @@
 /// <reference types="vitest/config" />
-import { defineConfig } from 'vite';
+import { defineConfig, loadEnv } from 'vite';
 import react from '@vitejs/plugin-react';
 import { pageLicenses } from './scripts/pageLicenses.mjs';
 
@@ -49,5 +49,8 @@ export default defineConfig(({ mode }) => ({
     css: true,
     // EUI pages render slowly in jsdom. On the macOS runner one page test took 5.1 s, so 5 s is too short.
     testTimeout: 20000,
+    // On the macOS runner, more workers keep the main process too busy: after the last test, vitest
+    // failed with `Timeout calling "onTaskUpdate"`. Two workers on CI.
+    maxWorkers: loadEnv(mode, '.', 'CI').CI ? 2 : undefined,
   },
 }));
