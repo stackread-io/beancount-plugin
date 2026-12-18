@@ -224,7 +224,8 @@ describe('GroupedPeriodTable: group rows that collapse (A-11, A-12, PG-12)', () 
   ])('collapses and expands the group with the key %s, and keeps the focus on the button', async (_, key) => {
     const user = userEvent.setup();
     renderWithEui(<Harness />);
-    button('Gruppe Fixkosten einklappen').focus();
+    // Wrap the focus in act. The focus opens the tooltip of EUI and changes its state.
+    act(() => button('Gruppe Fixkosten einklappen').focus());
     await user.keyboard(key);
     expect(button('Gruppe Fixkosten ausklappen')).toHaveAttribute('aria-expanded', 'false');
     expect(within(table()).queryByRole('rowheader', { name: 'Miete' })).toBeNull();

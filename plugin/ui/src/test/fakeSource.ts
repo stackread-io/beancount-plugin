@@ -325,7 +325,10 @@ export function setTabVisible(visible: boolean): void {
 export function reportSource(data: ReportData | 'pending'): FakeSource {
   const source = new FakeSource();
   if (data === 'pending') {
-    source.reportBook = () => new Promise<ReportBookAnswer>(() => undefined);
+    source.reportBook = () => {
+      source.calls.reportBook++;
+      return new Promise<ReportBookAnswer>(() => undefined);
+    };
     return source;
   }
   const book = [...data.books].sort((a, b) => b.year - a.year)[0];

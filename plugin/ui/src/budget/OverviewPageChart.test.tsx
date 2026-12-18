@@ -1,7 +1,8 @@
 // Tests of the line chart of the page "Budget > Übersicht" (ticket #205 of spec #132: V4, V7 to V9).
 import { StrictMode } from 'react';
 import { describe, expect, it, vi } from 'vitest';
-import { fireEvent, screen, within } from '@testing-library/react';
+import { screen, within } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
 import { demoHousehold } from '../demo/haushalt';
 import type { ReportData } from '../report/types';
 import { stubChartSize } from '../test/chartSize';
@@ -46,14 +47,16 @@ describe('OverviewView: the line chart (V7 to V9)', () => {
     expect(legendLabels()).toHaveLength(5);
   });
 
-  it('draws the new lines after a change of the search, without a reload', () => {
+  it('draws the new lines after a change of the search, without a reload', async () => {
+    const user = userEvent.setup();
     const { container } = renderWithEui(
       <StrictMode>
         <OverviewView data={demo()} onReplace={vi.fn()} />
       </StrictMode>,
     );
     expect(container.querySelector('.echChart canvas')).not.toBeNull();
-    fireEvent.change(searchBox(), { target: { value: 'gruppe:fixkosten' } });
+    await user.click(searchBox());
+    await user.paste('gruppe:fixkosten');
     expect(screen.getByRole('heading', { name: /^Ausgegeben in € je Monat nach Kategorie/ })).toBeInTheDocument();
     expect(legendLabels()).not.toContain('Einnahmen');
     expect(container.querySelector('.echChart canvas')).not.toBeNull();
