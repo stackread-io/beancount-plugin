@@ -8,6 +8,8 @@ import { contrastRatio } from '../test/contrast';
 import {
   SERIES_CONTRAST,
   TimeChart,
+  dayAxisTickFormat,
+  dayAxisTicks,
   drawOrder,
   legendEntries,
   lineStyle,
@@ -315,7 +317,7 @@ function monthSeries(from: string, count: number): TimeSeries[] {
   return [{ id: 'debt', label: 'Kredit', type: 'line', data }];
 }
 
-describe('the second level of a month axis (D-12, review R8)', () => {
+describe('the second level of a time axis (D-12, review R8, #120)', () => {
   it('has one mark for each year of a period of more than 12 months, at its first month', () => {
     // Dezember 2026 to Dezember 2028: the first year has 1 month and no mark of its own.
     expect(yearMarks(monthSeries('2026-12', 25))).toEqual([
@@ -336,12 +338,57 @@ describe('the second level of a month axis (D-12, review R8)', () => {
     expect(yearMarks([])).toEqual([]);
   });
 
-  it('draws the marks only on a month axis', () => {
-    const month = renderChart({ unit: 'month', series: monthSeries('2026-12', 25) });
+  it('marks the first day of each year on a day axis (#120)', () => {
+    const days = (from: string, to: string) => {
+      const data = [];
+      for (let time = Date.UTC(+from.slice(0, 4), +from.slice(5, 7) - 1, +from.slice(8)); ; time += 86_400_000) {
+        const date = new Date(time).toISOString().slice(0, 10);
+        data.push({ date, value: 0 });
+        if (date === to) break;
+      }
+      return [{ id: 'balance', label: 'Gebucht', type: 'line' as const, data }];
+    };
+    // The first year starts in the middle of October: its mark is at its first day.
+    expect(yearMarks(days('2026-10-15', '2027-03-31'))).toEqual([
+      { year: 2026, date: '2026-10-15' },
+      { year: 2027, date: '2027-01-01' },
+    ]);
+    expect(yearMarks([{ id: 'balance', label: 'Gebucht', type: 'line', data: DAYS }])).toEqual([]);
+  });
+
+  it('renders a chart with year marks on each axis', () => {
     // jsdom has no canvas: the chart gets the marks as annotations, and the function above is their source.
+    const month = renderChart({ unit: 'month', series: monthSeries('2026-12', 25) });
     expect(month.container.querySelector('.echChart')).not.toBeNull();
     month.unmount();
-    expect(yearMarks([{ id: 'balance', label: 'Gebucht', type: 'line', data: DAYS }])).toEqual([]);
+    const day = renderChart({ unit: 'day', series: monthSeries('2026-12', 25) });
+    expect(day.container.querySelector('.echChart')).not.toBeNull();
+  });
+});
+
+describe('the ticks of a day axis (F-9, D-12, #120)', () => {
+  const line = (dates: string[]) => [{ id: 'a', label: 'A', type: 'line' as const, data: dates.map((date) => ({ date, value: 0 })) }];
+
+  it('asks for one tick for each month of a period of about 2 months or more', () => {
+    expect(dayAxisTicks(line(['2026-01-01', '2026-07-15', '2027-06-30']))).toEqual({ count: 18 });
+    expect(dayAxisTicks(line(['2026-10-15', '2026-12-13']))).toEqual({ count: 3 });
+  });
+
+  it('leaves the days to the library for a shorter period, also across the end of a month', () => {
+    expect(dayAxisTicks(line(['2026-11-25', '2026-12-09']))).toEqual({});
+    expect(dayAxisTicks(line(['2026-10-15', '2026-12-12']))).toEqual({});
+  });
+
+  it('writes the month names over a long period and the days over a short period', () => {
+    const march = Date.UTC(2027, 2, 1);
+    const day = Date.UTC(2026, 10, 8);
+    expect(dayAxisTickFormat(dayAxisTicks(line(['2026-01-01', '2027-06-30'])))(march)).toBe('März');
+    expect(dayAxisTickFormat(dayAxisTicks(line(['2026-11-01', '2026-11-21'])))(day)).toBe('08.11.');
+  });
+
+  it('has no tick count in one month and without data', () => {
+    expect(dayAxisTicks(line(['2026-11-01', '2026-11-30']))).toEqual({});
+    expect(dayAxisTicks([])).toEqual({});
   });
 });
 
