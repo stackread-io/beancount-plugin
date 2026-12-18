@@ -77,4 +77,8 @@ AP-2, D-7, F-1, F-4, F-7, FL-8, IM-2, PG-3, PG-12, A-13.
   folder stays only on the prototype branch.
 - References: REF-E17, REF-A12, REF-FV2, REF-FD1, REF-FF1, REF-Y14, REF-LM1 in
   [`references.md`](../design/references.md#key-figures-and-report-dashboards). The run folder
-  uses REF-E10, REF-A8, REF-FV1 and REF-Y8 for the first four; these IDs are taken on `main`.
+  uses REF-E10, REF-A8, REF-FV1 and REF-Y8 for REF-E17, REF-A12, REF-FV2 and REF-Y14; these IDs
+  are taken on `main`.
+- Note of 2026-12-18: the merge of `main` gave the items of this spec new IDs. The pattern
+  "Metric grid" is PT-19: PT-17 and PT-18 are the patterns of spec #133. The tickets #277 to #281
+  use PT-17, REF-E13, REF-A11 and REF-Y13. These are now PT-19, REF-E17, REF-A12 and REF-Y14.

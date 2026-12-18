@@ -216,8 +216,8 @@ Source: `github.com/beancount/fava`, folder `src/fava/`, read 2026-12-13.
 Source: `eui.elastic.co/docs`, read 2026-12-07. The design and language standards are based on these pages.
 
 - **REF-E1 Content, patterns, dataviz** (`/docs/content/`, `/docs/patterns/`, `/docs/dataviz/`,
-  31 pages). Sections 1 to 16 and 21 of the design and language standards cover them. Small differences: HS-8 (text tokens
-  for status), the note at C-14 (direction of slices), the sparkline settings in section 21.
+  31 pages). Sections 1 to 16, 21 and 22 of the design and language standards cover them. Small differences: HS-8 (text tokens
+  for status), the note at C-14 (direction of slices), the sparkline settings in section 22.
 - **REF-E2 Components** (`/docs/components/`: empty prompt, skeleton, progress, toast, modal,
   steps, super date picker, page template, page header, breadcrumbs, tabs, basic table, table
   layout guidelines, health, badge). Sources of sections 18 to 20 of the design standard.
@@ -321,7 +321,8 @@ Source of REF-E14 to REF-E16: the EUI docs and their source in `github.com/elast
 Read 2026-12-13 for spec #135 (run `2026-12-13-reports-key-figures` on the branch
 `proto/2026-12-13-reports-key-figures`). `docs.firefly-iii.org` and `help.monarchmoney.com`
 returned HTTP 403; the Firefly III facts come from its source repository. The run used other IDs
-for these entries; ticket #277 gave them the free IDs below.
+for these entries; ticket #277 gave them free IDs. The merge with spec #133 moved REF-E13,
+REF-A11 and REF-Y13 to REF-E17, REF-A12 and REF-Y14.
 
 - **REF-E17 Metric chart** (`eui.elastic.co/docs/dataviz/types/metric-chart/`, source
   `packages/website/docs/dataviz/types/metric-chart.mdx` in `github.com/elastic/eui`; API of
