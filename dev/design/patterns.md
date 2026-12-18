@@ -271,19 +271,14 @@ panel header, the axes, the legend and the accessible text are the same in each 
   (D-37). An average is a dark line, its values a light line of the same hue (D-23). A budget or a
   plan is a dark neutral dashed line. Bands above or below a threshold, from a date. Reference
   lines at a value or at a date with a label ("0 €", "Jahreswechsel"). Markers with an icon, a
-  label and an optional count as text ("8 Kategorien", A-10). The time unit is a day or a month. Both
-  time axes have one level with the short month names of F-9 ("Jän.", "März"): the chart library
-  writes the labels of a time axis with two levels itself and ignores the tick format of
-  `format.ts`. This is a difference from D-12 and D-12a (spec #119, Q1). On the day axis, the first
-  tick and each Jänner tell the year ("Jän. 2027"), and a period under 2 months shows days
-  ("08.11."). When the labels do not fit, the library shows fewer months; then the first tick can be
-  without the year. The title tells the period (D-7).
+  label and an optional count as text ("8 Kategorien", A-10). The time unit is a day (two levels on
+  the time axis, D-12) or a month ("Jän.", F-9).
 - **Base:** `TimeChart` in `plugin/ui/src/chart/`. Use it as
   [`plugin/ui/README.md`](../../plugin/ui/README.md#use-timechart) tells. Model: the four chart
   panels of REF-E5 (`research.md` of the run `2026-12-11-report-rebuild`, section "Model of
   TimeChart"). Demo: `#zeitverlauf` on the catalog page. `ThresholdChart` (PT-9) is a
   configuration of it.
-- **Rules:** `charts` (D-1 to D-3, D-6a, D-7, D-12 as a difference, D-14, D-17, D-23, D-24, D-27, D-29, D-31 to
+- **Rules:** `charts` (D-1 to D-3, D-6a, D-7, D-12, D-14, D-17, D-23, D-24, D-27, D-29, D-31 to
   D-33, D-35 to D-37, C-3, C-4), `numbers` (F-1 to F-5, F-9, F-13), `implementation` (CR-15, IM-1).
 - **Typical decisions:** Bars or a line (C-4: a line for small changes)? Which value is projected
   and from which date? Does the chart need a band, or is a reference line enough? Which link
