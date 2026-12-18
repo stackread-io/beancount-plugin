@@ -33,7 +33,11 @@ OPTION = re.compile(r"^\d+\. (.+)$")
 STEP_TOOLS = {
     "book_location", "create_demo_book", "set_book_location", "create_book", "starter_chart",
     "open_accounts", "book_status", "open_ui",
+    # Route a of ticket #308: scan, sort, import and the undo of the sort.
+    "scan_folder", "propose_sort", "sort_files", "undo_sort", "propose_transactions",
+    "commit_proposal",
 }
+UNDO = ROOT / "plugin" / "commands" / "undo.md"
 
 
 def _tools_and_parameters(server: Path) -> tuple[set[str], set[str]]:
@@ -165,3 +169,24 @@ def test_no_answer_puts_a_fixed_article_before_the_book_term() -> None:
 
 def test_the_command_has_answers() -> None:
     assert len(_text_blocks(COMMAND)) >= 10
+
+
+def test_the_undo_command_offers_the_undo_of_the_sort() -> None:
+    assert _unknown_names(UNDO, SERVER) == []
+    text = UNDO.read_text(encoding="utf-8")
+    assert "`undo_sort(" in text
+    assert "sortierung.json" in text
+
+
+def test_the_onboarding_names_the_undo_sentence_and_the_tool() -> None:
+    text = COMMAND.read_text(encoding="utf-8")
+    assert "Mach das Sortieren rückgängig" in text
+    assert "`undo_sort(" in text
+
+
+@pytest.mark.parametrize("line, text", _text_blocks(UNDO), ids=[f"line-{n}" for n, _ in _text_blocks(UNDO)])
+def test_each_answer_of_the_undo_keeps_the_budget_and_the_text_rules(line: int, text: str) -> None:
+    sentences = _sentences(text)
+    assert 1 <= len(sentences) <= MAX_SENTENCES, f"line {line}: {len(sentences)} sentences"
+    assert not [s for s in sentences if len(s.split()) > MAX_WORDS], f"line {line}"
+    assert not checker._check_text(text.replace("\n", " ")), f"line {line}"
