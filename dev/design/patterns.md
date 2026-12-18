@@ -45,8 +45,8 @@ the forecast mode (spec #132,
 PT-17 and PT-18 come from spec #133
 ([ADR 0019](../adr/0019-accounts-tree-journal-events.md)). Both are built.
 PT-19 is built in parts: spec #135 builds it for the page "Berichte › Kennzahlen"
-([ADR 0018](../adr/0018-key-figures-page.md)). The component, the row of the period and the row of
-the running month are built.
+([ADR 0018](../adr/0018-key-figures-page.md)). The component, the row of the period, the row of
+the running month and the row "Ausblick" are built.
 The reference IDs are in [`references.md`](references.md). They show where an earlier run saw the
 pattern. They are examples, not a model to copy.
 
