@@ -89,18 +89,25 @@ def test_the_test_finds_the_commands_and_skills() -> None:
     assert VOICE_SKILL not in _pointed_files()
 
 
+def _check_pointer(path: Path) -> None:
+    assert _last_line(path) == POINTER, (
+        f"{path.name}: the last line must be the pointer to the voice rules: {POINTER!r}")
+
+
 @pytest.mark.parametrize("path", _pointed_files(), ids=_rel)
 def test_each_command_and_skill_points_to_the_voice(path: Path) -> None:
-    assert _last_line(path) == POINTER, (
-        f"{_rel(path)}: the last line must be the pointer to the voice rules: {POINTER!r}")
+    _check_pointer(path)
 
 
 def test_a_file_without_the_pointer_fails(tmp_path: Path) -> None:
     command = PLUGIN / "commands" / "status.md"
-    text = command.read_text(encoding="utf-8").replace(POINTER, "")
+    text = command.read_text(encoding="utf-8")
     copy = tmp_path / "status.md"
     copy.write_text(text, encoding="utf-8")
-    assert _last_line(copy) != POINTER
+    _check_pointer(copy)
+    copy.write_text(text.replace(POINTER, ""), encoding="utf-8")
+    with pytest.raises(AssertionError):
+        _check_pointer(copy)
 
 
 @pytest.mark.parametrize("path", sorted((PLUGIN / "commands").glob("*.md")), ids=_rel)

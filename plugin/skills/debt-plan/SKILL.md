@@ -20,7 +20,7 @@ no budget. Only an approval of the user makes it the budget of the book.
   recommend first and write "(empfohlen)" after it. The user can always answer in own words.
 - **Do not ask what you know.** Read the messages of the user first. Do not ask for a fact that
   a message already gives.
-- **Write to the user in German (Austria), in the "du" form.** Write "Jänner". Put a no-break
+- **Write text on the page in German (Austria), in the "du" form.** Write "Jänner". Put a no-break
   space before "€" and "%". The proposal is an exception to the budget BU-12 of the skill
   `beancount-voice`. A question and a message follow BU-12.
 - **The plan is arithmetic on the book. It is not financial advice.** Each proposal tells this
