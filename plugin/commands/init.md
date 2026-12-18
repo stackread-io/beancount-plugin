@@ -39,4 +39,6 @@ Do this in order:
    `/beancount:ingest <file>` to import statements, and `/beancount:report` to open the book in
    the browser. The page shows the report and the lists of transactions and rules.
 
-Keep it brief and friendly. Never invent balances — only record what the user tells you.
+Never invent balances — only record what the user tells you.
+
+Write each answer to the user with the rules of the skill `beancount-voice`.

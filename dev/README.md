@@ -491,7 +491,7 @@ plugin/mcp/beancount_mcp/reportbook.py the book of the report: the tool report_b
 plugin/mcp/beancount_mcp/demo/    Testbücher, one directory for each target group
 plugin/mcp/beancount_importers/   bank importers (Bank Austria), also as beangulp importers
 plugin/commands/                  slash commands
-plugin/skills/                    the skills beancount-accounting and debt-plan
+plugin/skills/                    the skills beancount-accounting, beancount-voice and debt-plan
 plugin/ui/                        the app "Haushaltsbuch", reusable EUI components and their catalog page (plugin/ui/README.md)
 tests/                            tests and anonymized test data (tests/fixtures/)
 tools/                            anonymizers, Testbuch generator, acceptance test for real exports,

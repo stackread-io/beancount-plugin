@@ -61,3 +61,15 @@ Elastic Charts.
   `EuiFlexGroup` with `wrap`.
 
   `tools/check_ui_standard.py` reports each place of custom CSS without the marker as IM-2.
+
+### Props of the charts over time
+
+`TimeChart` (`plugin/ui/src/chart/TimeChart.tsx`, PT-12) sets these props of Elastic Charts for
+each chart over time. A caller does not set them again.
+
+| Rule | Elastic Charts props |
+| --- | --- |
+| C-4: a line by default | A series without `type` is a `LineSeries`. |
+| D-38: the rollover | `Tooltip type={TooltipType.VerticalCursor}`, `sort` in the order of the legend. `Settings theme`: `crosshair.line.visible: false`, `crosshair.band.visible: false`. |
+| D-23: a budget or a plan | `LineSeries curve={CurveType.CURVE_STEP}`, `lineSeriesStyle.line.strokeWidth: 2.5`, a dash, no points. The spec is after the specs of the other series. |
+| D-37: the joint between the actual and the projected part | Its own `LineSeries` with `filterSeriesInTooltip={() => false}`. A projected part with one point and no joint: `lineSeriesStyle.point.visible: 'always'`. |

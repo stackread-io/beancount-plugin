@@ -24,21 +24,11 @@ export interface PlannedPageConfig {
   reportHash?: string;
 }
 
-/** The empty state of each hash of the side menu whose page a later spec builds. */
-export const plannedPages: Readonly<Record<string, PlannedPageConfig>> = {
-  '#konten/kontenplan': {
-    sentences: [
-      ['Diese Seite zeigt alle Konten mit ihrem Saldo.'],
-      ['Bis dahin zeigst du die Konten im Chat mit ', { command: '/beancount:status' }, ' an.'],
-    ],
-  },
-  '#konten/ereignisse': {
-    sentences: [
-      ['Diese Seite zeigt die Ereignisse des Haushaltsbuchs.'],
-      ['Bis dahin fragst du im Chat nach den Ereignissen.'],
-    ],
-  },
-};
+/**
+ * The empty state of each hash of the side menu whose page a later spec builds. Specs #133 and
+ * #136 built the last planned pages: no link of the menu waits for its page.
+ */
+export const plannedPages: Readonly<Record<string, PlannedPageConfig>> = {};
 
 /** The text of a sentence without its format, for example for a test or an accessible name. */
 export function sentenceText(sentence: Sentence): string {

@@ -39,4 +39,6 @@ of the as-of year).
      them.
    - Give the net worth and the net income of the period from `book_status`.
 
-Keep it concise. Take each number from the tools. Do not calculate a number yourself.
+Take each number from the tools. Do not calculate a number yourself.
+
+Write each answer to the user with the rules of the skill `beancount-voice`.

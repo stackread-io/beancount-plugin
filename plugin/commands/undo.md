@@ -12,3 +12,5 @@ Help the user undo a change. Arguments: `$ARGUMENTS` (optional commit id).
 
 Because every change is a git commit, reverting is always safe and itself recorded — nothing is
 lost, it's just a new commit that backs out the old one.
+
+Write each answer to the user with the rules of the skill `beancount-voice`.
