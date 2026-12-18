@@ -174,3 +174,5 @@ with "does not balance". Go back to the source for the exact rate, or use `@@` w
 
 Keep every entry something the user would recognise on their statement. When in doubt, ask or flag —
 never guess at real money.
+
+Write each answer to the user with the rules of the skill `beancount-voice`.
