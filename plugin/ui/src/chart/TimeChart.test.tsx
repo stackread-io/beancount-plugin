@@ -8,7 +8,10 @@ import { contrastRatio } from '../test/contrast';
 import {
   SERIES_CONTRAST,
   TimeChart,
+  drawOrder,
   legendEntries,
+  lineStyle,
+  seriesParts,
   seriesColor,
   seriesHues,
   yearMarks,
@@ -235,6 +238,70 @@ describe('TimeChart', () => {
     const chart = container.querySelector('.echChart');
     rerender(chartOf(['Lebensmittel']));
     expect(container.querySelector('.echChart')).toBe(chart);
+  });
+});
+
+const SPENT: TimeSeries = {
+  id: 'spent',
+  label: 'Ausgegeben',
+  data: [
+    { date: '2026-10', value: 2800 },
+    { date: '2026-11', value: 2470 },
+    { date: '2026-12', value: 2600 },
+  ],
+  projected: { from: '2026-12', label: 'Erwartet bis Monatsende' },
+};
+
+describe('the projected line and the rollover (D-37, D-38, ticket #273)', () => {
+  it('draws a series without type as a line chart (C-4)', () => {
+    const { container } = renderChart({ series: [{ id: 'balance', label: 'Gebucht', data: DAYS }] });
+    expect(container.querySelector('.echChart')).toHaveTextContent(/line chart/i);
+    expect(container.querySelector('.echChart')).not.toHaveTextContent(/bar/i);
+  });
+
+  it('connects the actual and the projected part with a joint that has no tooltip', () => {
+    const parts = seriesParts(SPENT);
+    expect(parts.map((part) => [part.id, part.inTooltip])).toEqual([
+      ['spent', true],
+      ['spent-projected', true],
+      ['spent-joint', false],
+    ]);
+    expect(parts[2].points.map((point) => point.date)).toEqual(['2026-11', '2026-12']);
+  });
+
+  it('shows no projected value at the last actual date, and the projected value at the first projected date', () => {
+    // The library shows a part in the tooltip when the part has a point at the date and its
+    // filterSeriesInTooltip returns true (TimeChartSpecs.test.tsx).
+    const shown = (date: string) =>
+      seriesParts(SPENT)
+        .filter((part) => part.inTooltip && part.points.some((point) => point.date === date))
+        .map((part) => part.name);
+    expect(shown('2026-11')).toEqual(['Ausgegeben']);
+    expect(shown('2026-12')).toEqual(['Erwartet bis Monatsende']);
+  });
+
+  it('shows the point of a projected part with one point and no actual point', () => {
+    const january: TimeSeries = { ...SPENT, data: [{ date: '2027-01', value: 900 }], projected: { from: '2027-01', label: 'Erwartet bis Monatsende' } };
+    const parts = seriesParts(january);
+    expect(parts.map((part) => part.id)).toEqual(['spent', 'spent-projected']);
+    expect(lineStyle(january, parts[1], parts).points).toBe('always');
+    // With a joint, the projected part is a dashed line without points.
+    const linked = seriesParts(SPENT);
+    expect(lineStyle(SPENT, linked[1], linked).points).toBe('never');
+    expect(lineStyle(SPENT, linked[1], linked).dashed).toBe(true);
+  });
+
+  it('draws a bar series without a joint', () => {
+    expect(seriesParts({ ...SPENT, type: 'bar' }).map((part) => part.id)).toEqual(['spent', 'spent-projected']);
+  });
+
+  it('draws a budget as a step line of 2.5 px after the other series (D-23)', () => {
+    const budget: TimeSeries = { id: 'budget', label: 'Budget', type: 'dashedLine', tone: 'neutral', data: SPENT.data };
+    const [part] = seriesParts(budget);
+    expect(lineStyle(budget, part, [part])).toEqual({ step: true, strokeWidth: 2.5, dashed: true, points: 'never' });
+    const [actual] = seriesParts({ ...SPENT, projected: undefined });
+    expect(lineStyle(SPENT, actual, [actual])).toEqual({ step: false, strokeWidth: 2, dashed: false, points: 'theme' });
+    expect(drawOrder([budget, SPENT, { ...SPENT, id: 'average', tone: 'dark' }])).toEqual([1, 2, 0]);
   });
 });
 

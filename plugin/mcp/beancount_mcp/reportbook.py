@@ -41,9 +41,36 @@ TypeScript types from them. Add a field for a new need. Do not change a field.
   account. Each later Equity posting (a private withdrawal) is a transaction of a category.
 - overdraftLimit: 0 or a negative amount, from the metadata `rahmen:` on the open directive of the
   bank account, else from `overdraft`, else 0.
+- entries: one item for each transaction, `balance`, `note`, `document`, `open` and `close` of the
+  book, in the order of the dates. The list has all years and all accounts: `year`, `today`, the
+  bank account and `depth` do not change it. The function does not give `pad`, `custom`, `query`,
+  `price` and `commodity`, and not a transaction with the flag "P": Beancount makes it for a
+  `pad`. Each item has an id (a hash of the entry: it stays the same until the entry changes), the
+  date, the type, the payee and a text: the narration of a transaction, the comment of a `note`,
+  the file name of a `document` without its folder, else "". A transaction has its flag: "*", or
+  "!" for each other flag. `postings` has each posting of a transaction with the full account, the
+  units and their currency, with the sign of the book. A `balance` has one posting with the amount
+  of the check. Each other type has one posting with only the account.
+- events: one item for each `event` of the book with the date, the type and the description.
+- accounts: one item for each account with an `open` directive, except Equity, in the order of
+  the account names. The list has all years, as `entries`. Each item has the full account, the
+  type (`assets`, `liabilities`, `income` or `expenses`, from the first part of the name; the
+  options `name_assets` and so on of the book give the names), the date of `open` and of `close`
+  (else null), the balance and the units. The balance is the sum of each posting up to the end of
+  today, also the postings that Beancount makes for a `pad`, with the sign of the book. It is in
+  the operating currency of the book (default EUR). A position in another currency counts at the
+  last `price` of the book on or before today. The balance is null when a position has no price.
+  `units` has each position that is not in the operating currency, with its amount and currency,
+  else an empty list.
 
-The function does not convert currencies. It leaves out each posting that is not in the currency
-of the bank account and gives a note. It gives a note for each default that it used.
+The function converts a currency only for the balance of `accounts`. For the report data
+(transactions, categories, budget), it leaves out each posting that is not in the currency of the
+bank account and gives a note. A posting of `entries` keeps its currency. The function gives a
+note for each default that it used.
+
+The tool gives null for a value that is not set: the flag of an entry that is not a transaction,
+the amount and the currency of a posting without an amount, the year of a schedule of each year.
+The file local.json has no key for such a value (`Export.file_content()`).
 """
 from __future__ import annotations
 
@@ -131,6 +158,69 @@ class ReportNote(BaseModel):
     text: str = Field(description="The text of the note.")
 
 
+class ReportPosting(BaseModel):
+    """One account of an entry, and for a transaction or a balance check its amount."""
+
+    account: str = Field(description="The full Beancount account, for example \"Expenses:Wohnen:Miete\".")
+    amount: float | None = Field(
+        default=None,
+        description="A transaction: the units of the posting, with the sign of the book. A balance "
+                    "check: the balance that the book must have. Null for each other type.")
+    currency: str | None = Field(
+        default=None,
+        description="The currency of the amount, for example \"EUR\" or \"USD\". Null without an amount.")
+
+
+class ReportEntry(BaseModel):
+    """One entry of the book: a transaction, a balance check, a note, a document, an opened or a
+    closed account."""
+
+    id: str = Field(description="The key of the entry: a hash of the entry. Not empty.")
+    date: str = Field(description="The date, as an ISO date.")
+    type: Literal["transaction", "balance", "note", "document", "open", "close"] = Field(
+        description="The type of the entry.")
+    flag: Literal["*", "!"] | None = Field(
+        default=None,
+        description="Only for a transaction: `*` is complete, `!` is open. Null for each other type.")
+    payee: str = Field(description="The payee of a transaction, else \"\".")
+    text: str = Field(
+        description="The narration of a transaction, the comment of a note, the file name of a "
+                    "document, else \"\".")
+    postings: list[ReportPosting] = Field(
+        description="A transaction: each posting. Each other type: one posting with the account "
+                    "of the entry.")
+
+
+class ReportEvent(BaseModel):
+    """An `event` of the book, for example the type "Wohnort" with the description "Graz"."""
+
+    date: str = Field(description="The date, as an ISO date.")
+    type: str = Field(description="The type of the event.")
+    description: str = Field(description="The description of the event.")
+
+
+class ReportUnits(BaseModel):
+    """A number of units in a currency that is not the operating currency."""
+
+    amount: float = Field(description="The number of units.")
+    currency: str = Field(description="The currency, for example \"FONDS\".")
+
+
+class ReportAccount(BaseModel):
+    """One account of the book with its balance at the end of `today`."""
+
+    account: str = Field(description="The full Beancount account, for example \"Assets:Bank:Giro\".")
+    type: Literal["assets", "liabilities", "income", "expenses"] = Field(
+        description="The type of the account, from the first part of its name.")
+    open: str = Field(description="The ISO date of the `open` directive.")
+    close: str | None = Field(description="The ISO date of the `close` directive, or null.")
+    balance: float | None = Field(
+        description="The balance at the end of `today` in the operating currency, with the sign "
+                    "of the book. A position in another currency counts at the last price of the "
+                    "book. Null when a position has no price.")
+    units: list[ReportUnits] = Field(description="Each position that is not in the operating currency.")
+
+
 class ReportBook(BaseModel):
     """The result of the tool `report_book`: one year of one bank account of the book."""
 
@@ -149,6 +239,14 @@ class ReportBook(BaseModel):
         description="The transactions from 1 January of `year` to `today`.")
     schedules: list[ReportSchedule] = Field(description="The payments that come back.")
     notes: list[ReportNote] = Field(description="The notes of `year`.")
+    entries: list[ReportEntry] = Field(
+        description="Each entry of the book, of all years and all accounts, in the order of the "
+                    "dates. On one day, an opened account and a balance check are before the "
+                    "transactions.")
+    events: list[ReportEvent] = Field(description="Each event of the book, in the order of the dates.")
+    accounts: list[ReportAccount] = Field(
+        description="Each account of the book with an `open` directive, of all years, except "
+                    "Equity, in the order of the account names.")
 
 
 @dataclass
@@ -174,12 +272,22 @@ class Export:
     def file_content(self) -> dict:
         """The content of the file local.json: the book without the bank account.
 
-        A schedule of each year has no key `year`.
+        A schedule of each year has no key `year`. An entry that is not a transaction has no
+        key `flag`. A posting without an amount has no key `amount` and no key `currency`.
         """
         content = self.book.model_dump(exclude={"account"})
         for schedule in content["schedules"]:
             if schedule["year"] is None:
                 del schedule["year"]
+        # An entry that is not a transaction has no flag. A posting without an amount has only
+        # the account.
+        for entry in content["entries"]:
+            if entry["flag"] is None:
+                del entry["flag"]
+            entry["postings"] = [
+                {key: value for key, value in posting.items() if value is not None}
+                for posting in entry["postings"]
+            ]
         return content
 
 
@@ -396,6 +504,147 @@ def labels_of(accounts: list[str]) -> dict[str, str]:
     }
 
 
+# The entries of the book that the page shows: the class of the Beancount entry, and its type in
+# the result.
+ENTRY_TYPES = {
+    "Transaction": "transaction",
+    "Balance": "balance",
+    "Note": "note",
+    "Document": "document",
+    "Open": "open",
+    "Close": "close",
+}
+# The flag of the transaction that Beancount makes for a `pad` (beancount.core.flags.FLAG_PADDING).
+PAD_FLAG = "P"
+
+
+def number(value: Decimal) -> float:
+    """A number of units. Not rounded: a unit of a fund can have more than 2 decimal places."""
+    return float(value)
+
+
+def _postings(entry) -> list[ReportPosting]:
+    """The postings of one entry: each posting of a transaction, else the account of the entry."""
+    from beancount.core import data
+
+    if isinstance(entry, data.Transaction):
+        return [
+            ReportPosting(account=posting.account, amount=number(posting.units.number),
+                          currency=posting.units.currency)
+            for posting in entry.postings
+        ]
+    if isinstance(entry, data.Balance):
+        return [ReportPosting(account=entry.account, amount=number(entry.amount.number),
+                              currency=entry.amount.currency)]
+    return [ReportPosting(account=entry.account)]
+
+
+def book_entries(entries, notes: list[str]) -> list[ReportEntry]:
+    """One item for each transaction, balance, note, document, open and close of the book."""
+    from beancount.core import compare
+
+    items: list[ReportEntry] = []
+    ids: dict[str, int] = defaultdict(int)
+    other_flags = 0
+    for entry in entries:
+        kind = ENTRY_TYPES.get(type(entry).__name__)
+        if kind is None or (kind == "transaction" and entry.flag == PAD_FLAG):
+            continue
+        # The same entry twice in the book has the same hash: the second id gets a number.
+        # The hash of a document uses the file name without its folder: the id stays the same when
+        # the book moves to another folder.
+        hashed = entry._replace(filename=Path(entry.filename).name) if kind == "document" else entry
+        key = compare.hash_entry(hashed, exclude_meta=True)[:12]
+        ids[key] += 1
+        text = ""
+        flag = None
+        if kind == "transaction":
+            other_flags += entry.flag not in ("*", "!")
+            flag = "*" if entry.flag == "*" else "!"
+            text = entry.narration or ""
+        elif kind == "note":
+            text = entry.comment or ""
+        elif kind == "document":
+            text = Path(entry.filename).name
+        items.append(ReportEntry(
+            id=key if ids[key] == 1 else f"{key}-{ids[key]}",
+            date=entry.date.isoformat(),
+            type=kind,
+            flag=flag,
+            payee=(getattr(entry, "payee", None) or "").strip(),
+            text=text.strip(),
+            postings=_postings(entry),
+        ))
+    if other_flags:
+        notes.append(f'{other_flags} transaction(s) have a flag that is not "*" or "!". The result gives them "!".')
+    return items
+
+
+def book_events(entries) -> list[ReportEvent]:
+    """One item for each event of the book."""
+    from beancount.core import data
+
+    return [
+        ReportEvent(date=entry.date.isoformat(), type=entry.type, description=entry.description)
+        for entry in entries
+        if isinstance(entry, data.Event)
+    ]
+
+
+# The first part of an account name, as the option of the book that names it, and its type in the
+# result. Equity is not in the list: the page does not show it (spec #133, Q2).
+ACCOUNT_TYPES = {
+    "name_assets": "assets",
+    "name_liabilities": "liabilities",
+    "name_income": "income",
+    "name_expenses": "expenses",
+}
+
+
+def book_accounts(entries, options: dict, today: dt.date, currency: str) -> list[ReportAccount]:
+    """One item for each opened account that is not Equity, with its balance at the end of today."""
+    from beancount.core import data, prices
+
+    types = {options.get(option, option[5:].capitalize()): kind for option, kind in ACCOUNT_TYPES.items()}
+    closed = {entry.account: entry.date for entry in entries if isinstance(entry, data.Close)}
+    price_map = prices.build_price_map(entries)
+    # The units of each account and currency. The transactions that Beancount makes for a `pad`
+    # count too: the balance of a padded account is right.
+    held: dict[str, dict[str, Decimal]] = defaultdict(lambda: defaultdict(Decimal))
+    for entry in entries:
+        if isinstance(entry, data.Transaction) and entry.date <= today:
+            for posting in entry.postings:
+                held[posting.account][posting.units.currency] += posting.units.number
+
+    items: list[ReportAccount] = []
+    opened = sorted((entry for entry in entries if isinstance(entry, data.Open)), key=lambda entry: entry.account)
+    for entry in opened:
+        kind = types.get(entry.account.split(":")[0])
+        if kind is None:
+            continue
+        balance: Decimal | None = Decimal(0)
+        units: list[ReportUnits] = []
+        for unit, amount in sorted(held[entry.account].items()):
+            if amount == 0:
+                continue
+            if unit == currency:
+                balance = None if balance is None else balance + amount
+                continue
+            units.append(ReportUnits(amount=number(amount), currency=unit))
+            _date, rate = prices.get_price(price_map, (unit, currency), today)
+            balance = None if balance is None or rate is None else balance + amount * rate
+        items.append(ReportAccount(
+            account=entry.account,
+            type=kind,
+            open=entry.date.isoformat(),
+            close=closed[entry.account].isoformat() if entry.account in closed else None,
+            # `+ 0.0` turns -0.0 into 0.0.
+            balance=None if balance is None else euro(balance) + 0.0,
+            units=units,
+        ))
+    return items
+
+
 def default_bank(entries, opens, year: int | None, current: dt.date) -> str | None:
     """The Assets account with the most transactions of the year, or None.
 
@@ -549,5 +798,8 @@ def build(path: str | Path, bank: str = "", *, year: int | None = None, today: d
         ],
         schedules=[ReportSchedule(**{"year": None, **schedule}) for schedule in schedules],
         notes=[ReportNote(**note) for note in book_notes],
+        entries=book_entries(entries, notes),
+        events=book_events(entries),
+        accounts=book_accounts(entries, _options, today, (_options.get("operating_currency") or ["EUR"])[0]),
     )
     return Export(book, notes, found_schedules)
