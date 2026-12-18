@@ -43,7 +43,15 @@ import {
 } from '@elastic/eui';
 import type { EuiIconType } from '@elastic/eui/src/components/icon/icon';
 import { formatCount } from '../format';
-import { executeQuery, fieldMatches, queryFields, setFieldValues, type ParsedQuery, type QueryField } from './querySyntax';
+import {
+  executeQuery,
+  fieldMatches,
+  queryFields,
+  setFieldValues,
+  type ParsedQuery,
+  type QueryField,
+  type QueryToken,
+} from './querySyntax';
 import { SyntaxHelp, SyntaxHelpButton, syntaxExamples } from './SyntaxHelp';
 import type { ListFilter, SearchSchema, SearchTexts } from './types';
 import { LAST_VALID_NOTE, useQuerySearch } from './useQuerySearch';
@@ -70,6 +78,31 @@ function filterValues<T>(schema: SearchSchema<T>, filter: ListFilter<T>, items: 
     .filter((value) => value !== '')
     .sort((a, b) => a.localeCompare(b, 'de'))
     .map((value) => ({ value, label: value }));
+}
+
+/** The tokens of an empty search text. */
+const NO_TOKENS: never[] = [];
+
+/**
+ * The items that the table shows for a search: without the items that a filter hides at first
+ * (`ListFilter.hiddenValues`, spec #133). A clause of the field of the filter in the search text
+ * shows them. If the filters hide each item, the table shows all items: it is not empty (ST-1).
+ */
+export function listedItems<T>(
+  schema: SearchSchema<T>,
+  items: T[],
+  tokens: Array<QueryToken<T>>,
+): T[] {
+  const hiding = (schema.filters ?? []).filter(
+    (filter) =>
+      (filter.hiddenValues ?? []).length > 0 &&
+      !tokens.some((token) => token.type === 'clause' && token.field?.field === filter.field),
+  );
+  if (hiding.length === 0) return items;
+  const listed = items.filter(
+    (item) => !hiding.some((filter) => filter.hiddenValues!.includes(String(item[filter.field] ?? ''))),
+  );
+  return listed.length === 0 ? items : listed;
 }
 
 export interface UseTableSearchOptions<T> {
@@ -101,7 +134,12 @@ export interface TableSearch<T> {
   queryError: string | null;
   /** The search text is not empty: the toolbar shows "Filter zurücksetzen". */
   hasFilter: boolean;
-  /** The rows that the last valid query finds, in the order of `items` (FL-9). */
+  /**
+   * The rows without the rows that a filter hides at first (`ListFilter.hiddenValues`), for the
+   * last valid query (`listedItems`). Without `hiddenValues`, the same as `items`.
+   */
+  listed: T[];
+  /** The rows of `listed` that the last valid query finds, in the order of `items` (FL-9). */
   matches: T[];
   changeSearch: (text: string) => void;
   /** Empties the search text and so each filter. */
@@ -115,10 +153,20 @@ export function useTableSearch<T>({ schema, items, query, onQueryChange, onChang
   const search = query ?? ownSearch;
   // The table shows the result of the last search without an error. The error shows after a
   // pause, so that it does not show while the user types a clause.
-  const { validQuery, queryError } = useQuerySearch(search, fields);
+  const { parsed, validQuery, queryError } = useQuerySearch(search, fields);
+  // The tokens of the last search without an error. A ref, not a state: the value follows
+  // `parsed` in the same render.
+  const lastValidTokens = useRef<Array<QueryToken<T>> | null>(null);
+  if (parsed.ok) lastValidTokens.current = parsed.tokens;
+  const validTokens = lastValidTokens.current ?? undefined;
+  // The items without the items that a filter hides at first (`hiddenValues`).
+  const listed = useMemo(
+    () => listedItems(schema, items, validTokens ?? NO_TOKENS),
+    [schema, items, validTokens],
+  );
   const matches = useMemo(
-    () => (validQuery ? executeQuery(validQuery, items, fields, schema.searchFields) : items),
-    [items, validQuery, fields, schema.searchFields],
+    () => (validQuery ? executeQuery(validQuery, listed, fields, schema.searchFields) : listed),
+    [listed, validQuery, fields, schema.searchFields],
   );
   const changeSearch = (text: string) => {
     if (query === undefined) setOwnSearch(text);
@@ -133,6 +181,7 @@ export function useTableSearch<T>({ schema, items, query, onQueryChange, onChang
     validQuery,
     queryError,
     hasFilter: search.trim() !== '',
+    listed,
     matches,
     changeSearch,
     resetFilters: () => changeSearch(''),
@@ -176,7 +225,11 @@ export function TableToolbar<T>({ search: state, controls, extra, columns, openI
   // The syntax reference of the table (H-21). Its first example is the placeholder (H-20b).
   const [isHelpOpen, setIsHelpOpen] = useState(false);
   const helpButtonRef = useRef<HTMLButtonElement>(null);
-  const examples = useMemo(() => syntaxExamples(schema, fields, items), [schema, fields, items]);
+  // The examples come from the items that show at first, so that an example finds a row.
+  const examples = useMemo(
+    () => syntaxExamples(schema, fields, listedItems(schema, items, NO_TOKENS)),
+    [schema, fields, items],
+  );
   // The details of a row open in the same place (PT-8). One flyout shows next to the table: the
   // reference closes when the details open, and the details close before the reference opens.
   const [isHelpPending, setIsHelpPending] = useState(false);
@@ -366,7 +419,8 @@ export interface TableCountProps<T> {
  * each conditional wrapper, so that it is present from the first render (utilities/accessibility/).
  */
 export function TableCount<T>({ search, shown }: TableCountProps<T>) {
-  const total = search.items.length;
+  // The rows that a filter hides at first do not count (`ListFilter.hiddenValues`).
+  const total = search.listed.length;
   const count = shown ?? search.matches.length;
   const text = `${formatCount(count)} von ${formatCount(total)} ${countNoun(search.schema.texts, total)}`;
   return (

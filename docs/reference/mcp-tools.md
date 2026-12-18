@@ -273,7 +273,7 @@ Concept: [Beancount does the bookkeeping, not the LLM](../learn.md#beancount-doe
 ## `list_transactions`
 
 Lists the transactions of the book as data, one entry for each transaction with its postings.
-The list "Journal" of the page "Haushaltsbuch" calls this tool. For a sum, a count, a balance
+For a sum, a count, a balance
 or a filter on an account, [`run_query`](#run_query) gives a shorter answer.
 
 | Parameter | Meaning | Default |
@@ -1184,8 +1184,10 @@ Concept: [The page in the browser](../learn.md#the-page-in-the-browser)
 ## `report_book`
 
 Gives the data of the report "Jahresbericht" for one bank account and one year: the transactions of the
-bank account with their categories, the budget, the payments that come back and the notes. The
-page "Haushaltsbuch" calls this tool for its pages "Übersicht" and "Jahresbericht". For a sum or a balance,
+bank account with their categories, the budget, the payments that come back and the notes. It
+also gives the entries, the events and the accounts of the whole book. The page "Haushaltsbuch"
+calls this tool for its pages "Übersicht", "Jahresbericht", "Kontenplan", "Journal" and
+"Ereignisse". For a sum or a balance,
 [`run_query`](#run_query) and [`balances`](#balances) give a shorter answer.
 
 | Parameter | Meaning | Default |
@@ -1206,6 +1208,9 @@ Returns these values:
 | `transactions` | One item for each posting on a different account in a transaction of the bank account, from 1 January of `year` to `today`. Each item has `date`, `account`, `payee` and `amount`. The amount is positive for an expense on an expense category and for an income on an income category. A refund is negative. |
 | `schedules` | The payments that come back. Each one has `account`, `payee`, `amount`, `day`, `months` and `year`. `year` is `null` for a payment of each year. |
 | `notes` | The notes on a difference to the budget. Each one has `account`, `month` and `text`. |
+| `entries` | Each transaction, `balance`, `note`, `document`, `open` and `close` of the book, of all years and all accounts, in the order of the dates. Each one has `id`, `date`, `type`, `flag` (`*` or `!` for a transaction, else `null`), `payee`, `text` and `postings`. A posting has `account`, `amount` and `currency`, with the sign of the book; a posting without an amount has `null` for both. |
+| `events` | Each `event` of the book. Each one has `date`, `type` and `description`. |
+| `accounts` | Each account with an `open` entry, except Equity, in the order of the names. Each one has `account`, `type` (`assets`, `liabilities`, `income` or `expenses`), `open`, `close` (`null` for an open account), `balance` and `units`. `balance` is the balance at the end of `today` in the operating currency; a position in a different currency counts at the last price of the book. `balance` is `null` when a position has no price. `units` has each position in a different currency. |
 
 The tool uses these defaults:
 

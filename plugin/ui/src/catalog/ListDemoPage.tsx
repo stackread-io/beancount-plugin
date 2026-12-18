@@ -99,7 +99,6 @@ export function BuchungenPage({
   subPath,
   pageHash = BUCHUNGEN_HASH,
   stateControl = true,
-  title,
 }: {
   subPath?: string;
   pageHash?: string;
@@ -122,10 +121,7 @@ export function BuchungenPage({
     changeState('data');
     return { message: `${formatCount(loaded.length)} Buchungen importiert` };
   };
-  const config = useMemo(() => {
-    const base = buchungenConfig(store, onImport);
-    return title === undefined ? base : { ...base, title };
-  }, [items, title]); // The actions read the current items.
+  const config = useMemo(() => buchungenConfig(store, onImport), [items]); // The actions read the current items.
 
   const setHash = (parts: Array<string | undefined>) => {
     setUseNewest(false);

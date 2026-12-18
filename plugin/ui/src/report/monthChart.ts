@@ -1,12 +1,14 @@
 // The TimeChart configuration (PT-12) of the tabs "Ausgaben" and "Einnahmen": the booked amount of
-// each month as bars, the running month as expected amount with a texture, the budget as a dark
-// dashed line. EUI pages (CR-15, IM-1): none here; see src/chart/TimeChart.tsx.
-// Rules: C-3 (bars for months), D-7 and CR-7 (title with measure, unit, period and split; without a
-// budget the title has no split), D-17 (TimeChart shows the legend from 2 entries), D-23 (budget
-// dark, neutral and dashed), D-24, D-35 and D-37 (the expected amount in the hue of its series,
-// with a texture and its own name), D-33 (description with the main message), F-4 and F-5 (signed
-// whole euros), F-10 (periods in full), F-13 (each value through format.ts), V-11 and the glossary
-// (Ausgegeben, Eingenommen, Erwartet bis Monatsende, Budget).
+// each month as a line, the running month as the expected amount in a dashed projected segment,
+// the budget as a dark neutral dashed step line. EUI pages (CR-15, IM-1): dataviz/types/time-series/
+// (read December 2026); TimeChart draws the series and the rollover, see src/chart/TimeChart.tsx.
+// Rules: C-3 and C-4 (a series over time is a line, so no series sets `type: 'bar'`), D-7 and CR-7
+// (title with measure, unit, period and split; without a budget the title has no split), D-17
+// (TimeChart shows the legend from 2 entries), D-23 (budget dark, neutral, a dashed step line on
+// top), D-37 (the expected amount in the hue of its series, dashed, with its own name),
+// D-33 (description with the main message), D-38 (TimeChart shows each series at the pointer),
+// F-4 and F-5 (signed whole euros), F-10 (periods in full), F-13 (each value through format.ts),
+// V-11 and the glossary (Ausgegeben, Eingenommen, Erwartet bis Monatsende, Budget).
 import type { TimeChartProps, TimePoint } from '../chart/TimeChart';
 import { formatCount, formatMonthName, formatSignedAmount, formatWholeAmount } from '../format';
 import type { MonthTotal } from './model';
@@ -27,7 +29,7 @@ const monthKey = (year: number, month: number): string => `${year}-${String(mont
 
 /**
  * The range of the value axis: from 0 to a round value above the largest amount, so that the
- * largest bar does not touch the upper edge of the plot. 5.600 gives 6.000, 7.110 gives 7.500.
+ * line does not touch the upper edge of the plot. 5.600 gives 6.000, 7.110 gives 7.500.
  */
 export function valueDomainOf(values: number[]): { min: number; max: number } {
   const largest = Math.max(0, ...values);
@@ -83,8 +85,9 @@ export function monthChartConfig(
 ): MonthChartConfig {
   const words = WORDS[kind];
   const running = totals.find((total) => total.state === 'running');
-  // With a budget, the bar of the running month is the expected amount (D-37).
-  const bars: TimePoint[] = totals
+  // With a budget, the point of the running month is the expected amount (D-37). The line ends at
+  // the running month: the future months have no booked amount.
+  const booked: TimePoint[] = totals
     .filter((total) => total.state !== 'future')
     .map((total) => ({
       date: monthKey(year, total.month),
@@ -97,8 +100,9 @@ export function monthChartConfig(
       title,
       description: describe(kind, year, totals, false),
       unit: 'month',
-      valueDomain: valueDomainOf(bars.map((point) => point.value)),
-      series: [{ id: 'booked', label: words.booked, type: 'bar', data: bars }],
+      valueDomain: valueDomainOf(booked.map((point) => point.value)),
+      // D-17: one line, so TimeChart shows no legend.
+      series: [{ id: 'booked', label: words.booked, data: booked }],
     };
   }
   return {
@@ -106,13 +110,14 @@ export function monthChartConfig(
     title: `${title}: ${words.split}${running ? ', erwartet' : ''} und Budget`,
     description: describe(kind, year, totals, true),
     unit: 'month',
-    valueDomain: valueDomainOf([...bars.map((point) => point.value), ...totals.map((total) => total.budget)]),
+    valueDomain: valueDomainOf([...booked.map((point) => point.value), ...totals.map((total) => total.budget)]),
     series: [
       {
         id: 'booked',
         label: words.booked,
-        type: 'bar',
-        data: bars,
+        data: booked,
+        // D-37: a dashed segment from the last complete month to the expected amount. A past year
+        // has no running month, so no projected part (D-7).
         projected: running ? { from: monthKey(year, running.month), label: EXPECTED_LABEL } : undefined,
       },
       {
