@@ -1,5 +1,6 @@
 import { beforeEach, describe, expect, it } from 'vitest';
 import { act, fireEvent, screen, waitFor, within } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
 import { expectNoSkippedLevel, titleSize } from '../test/headings';
 import { renderWithEui } from '../test/renderWithEui';
 import { Catalog } from './Catalog';
@@ -34,6 +35,19 @@ describe('Catalog page #buchungen', () => {
     fireEvent.click(importButtons[importButtons.length - 1]);
     expect(screen.getByText('1–25 von 60 Buchungen')).toBeInTheDocument();
     expect(await screen.findByText('60 Buchungen importiert')).toBeInTheDocument();
+  });
+
+  it('selects the state of the demo data with the keyboard', async () => {
+    openCatalog('#buchungen');
+    const group = screen.getByRole('group', { name: 'Zustand im Katalog' });
+    within(group).getByRole('button', { name: 'Ohne Daten' }).focus();
+    await userEvent.keyboard('{Enter}');
+    expect(screen.getByRole('heading', { name: 'Noch keine Buchungen' })).toBeInTheDocument();
+    expect(within(screen.getByRole('group', { name: 'Zustand im Katalog' })).getByRole('button', { name: 'Ohne Daten' })).toHaveAttribute(
+      'aria-pressed',
+      'true',
+    );
+    expect(window.location.hash).toBe('#buchungen');
   });
 
   it('shows the section "Zustand im Katalog" as a section heading and skips no level (PG-16, PG-18)', () => {
