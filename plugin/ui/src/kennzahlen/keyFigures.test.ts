@@ -240,6 +240,9 @@ function smallBook(year: number, today: string, transactions: Array<[string, str
     transactions: transactions.map(([date, account, amount]) => ({ date, account, payee: 'Test', amount })),
     schedules: [],
     notes: [],
+    entries: [],
+    events: [],
+    accounts: [],
   };
 }
 
