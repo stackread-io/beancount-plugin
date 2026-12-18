@@ -22,7 +22,59 @@ import {
   formatShortMonth,
   formatAxisAmount,
   formatCurrencyAmount,
+  formatMetricAmount,
+  formatSignedMetricAmount,
+  formatShare,
+  changeArrow,
+  formatChangeWithArrow,
 } from './format';
+
+describe('formatMetricAmount (F-1, F-5, C-23, C-30)', () => {
+  it('shows whole euros below 100.000 €', () => {
+    expect(formatMetricAmount(56480.4)).toBe(`56.480${NBSP}€`);
+    expect(formatMetricAmount(-320)).toBe(`${MINUS}320${NBSP}€`);
+    expect(formatMetricAmount(99_999.4)).toBe(`99.999${NBSP}€`);
+  });
+  it('shows the short form of the axis from 100.000 € on', () => {
+    expect(formatMetricAmount(125_400)).toBe(`125,4${NBSP}Tsd.${NBSP}€`);
+    expect(formatMetricAmount(-2_500_000)).toBe(`${MINUS}2,5${NBSP}Mio.${NBSP}€`);
+  });
+  it('shows "k. A." for a value that is not finite', () => {
+    expect(formatMetricAmount(Number.NaN)).toBe('k. A.');
+  });
+});
+
+describe('formatSignedMetricAmount (F-4, C-23)', () => {
+  it('shows the sign of the value', () => {
+    expect(formatSignedMetricAmount(1240)).toBe(`+1.240${NBSP}€`);
+    expect(formatSignedMetricAmount(-320)).toBe(`${MINUS}320${NBSP}€`);
+    expect(formatSignedMetricAmount(0.3)).toBe(`±0${NBSP}€`);
+    expect(formatSignedMetricAmount(125_400)).toBe(`+125,4${NBSP}Tsd.${NBSP}€`);
+    expect(formatSignedMetricAmount(Number.NaN)).toBe('k. A.');
+  });
+});
+
+describe('formatShare (F-4, F-15, review R3)', () => {
+  it('shows a share without "+" and a rate of 0 as "0 %"', () => {
+    expect(formatShare(0)).toBe(`0${NBSP}%`);
+    expect(formatShare(23.4)).toBe(`23${NBSP}%`);
+    expect(formatShare(-0.3)).toBe(`0${NBSP}%`);
+    expect(formatShare(-3)).toBe(`${MINUS}3${NBSP}%`);
+    expect(formatShare(Number.POSITIVE_INFINITY)).toBe('k. A.');
+  });
+});
+
+describe('formatChangeWithArrow (F-4, CR-4, C-26a)', () => {
+  it('puts the arrow of the direction before the change', () => {
+    expect(formatChangeWithArrow(-2)).toBe(`↓ ${MINUS}2${NBSP}%`);
+    expect(formatChangeWithArrow(5.2)).toBe(`↑ +5${NBSP}%`);
+    expect(formatChangeWithArrow(0.4)).toBe(`→ ±0${NBSP}%`);
+  });
+  it('rounds the arrow as the number', () => {
+    expect(changeArrow(-0.5)).toBe('↓');
+    expect(changeArrow(-0.4)).toBe('→');
+  });
+});
 
 describe('formatMonthName', () => {
   it('gives the Austrian month name without the year (F-9)', () => {

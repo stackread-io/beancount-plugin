@@ -10,7 +10,8 @@ The prototypes and [`plugin/ui/`](../../plugin/ui/README.md) use React with the 
 Elastic Charts.
 
 - **IM-1** Read the EUI page of each component before you design, plan, build or review with it.
-  Section 21 of [`components.md`](components.md) gives the page of each component, under
+  Section 21 of [`components.md`](components.md) and section 22 of
+  [`components-charts.md`](components-charts.md) give the page of each component, under
   `https://eui.elastic.co/docs/`.
   Core rule CR-15 is the short form of this rule.
   1. Read the page and its guidelines tab, if the page has one.
@@ -20,8 +21,11 @@ Elastic Charts.
      "Rules" of the ticket, and in a comment at the top of each component.
 
   If the page and a rule of this standard do not agree, obey the rule of this standard. Record the
-  difference in the plan. If a component is not in the table, find its page in the menu of
-  `eui.elastic.co/docs` and add a row. If the host is blocked, tell the developer the host name.
+  difference in the plan. If a component is not in a table, find its page in the menu of
+  `eui.elastic.co/docs` and add a row to the table of section 21. Add a row for an Elastic Charts
+  component to the table of section 22, for example "Metric card" for the metric chart (`Chart`,
+  `Settings`, `Metric`, page `dataviz/types/metric-chart/`). If the host is blocked, tell the
+  developer the host name.
 
 - **IM-2** Use no custom CSS where EUI or Elastic Charts gives a component, a prop or a utility
   class for it. Custom CSS is: the `style` prop, the emotion `css` prop, `css` from `@emotion/css`
