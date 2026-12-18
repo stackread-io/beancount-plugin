@@ -40,9 +40,12 @@ Reply to the developer in the language of the developer's message, in the style 
 
 ### 1. Classify
 
-Read [`classify.md`](classify.md). Set the UI class K0, K1, K2 or K3.
+Search the open tickets for the request first. On a match, follow
+[`spec.md`](spec.md#request-that-matches-an-open-ticket-step-1). Then read [`classify.md`](classify.md).
+Set the UI class K0, K1, K2 or K3.
 
-**Gate:** you told the developer the class and the reason.
+**Gate:** you told the developer the class and the reason, or the open spec that the request
+matches.
 
 ### 2. Design or grill
 
@@ -61,9 +64,11 @@ Read [`classify.md`](classify.md). Set the UI class K0, K1, K2 or K3.
 ### 3. Write the spec
 
 Read [`spec.md`](spec.md). Write the spec with [`templates/spec.md`](templates/spec.md) and create
-it as a GitHub issue with the label `spec`.
+it as a GitHub issue with the label `spec`. Then rename this session
+`Spec #<spec-n>: <title of the spec>`, without the prefix "Spec: ".
 
-**Gate:** the spec issue exists. Each section of the template has content.
+**Gate:** the spec issue exists. Each section of the template has content. The session has the
+title `Spec #<spec-n>: <title of the spec>`, or the developer has it.
 
 ### 4. Slice into tickets
 
@@ -75,19 +80,28 @@ label `ticket`. Show the developer the list: number, title, "blocked by".
 
 ### 5. Release the tickets
 
-Ask the developer for the release. The release replaces a separate approval of a plan. After the
-release, add the label `ready-for-agent` to each ticket. Create the spec branch from
-`origin/main` and push it. In the same turn, start one session for each ticket without an open
-blocker, with the start prompt of the ticket. From now on, this session is the coordinator. Use
-the first way that works: a cloud session, then a local session in its own worktree, then the
-start prompts for the developer. The commands are in [`spec.md`](spec.md#release-step-5).
+Check each open ticket of the spec against `origin/main`. Show the results. Then ask the
+developer for the release of all open tickets of the spec. The release replaces a separate
+approval of a plan. The developer closes each ticket that is not released, or moves it to a new
+spec.
 
-**Gate:** the developer released the tickets. Each released ticket has the label
-`ready-for-agent`. The spec branch exists on GitHub. The spec lists it. In the turn of the
-release, each released ticket without an open blocker has a started session, or the developer
-has its start prompt and the reason why no session started. A brief or a start prompt "phase A
-only" does not stop phase B after the release. Only a message of the developer in this session
-stops it.
+After the release, add the label `ready-for-agent` to each released ticket. Create the spec
+branch from `origin/main` and push it. In the same turn, start one session for each ticket without
+an open blocker, with the start prompt of the ticket. From now on, this session is the
+coordinator. Use the first way that works: a cloud session, then a local session in its own
+worktree, then the start prompts for the developer. The commands are in
+[`spec.md`](spec.md#release-step-5).
+
+**Gate:**
+
+- Each open ticket of the spec has a result of the check against `origin/main`.
+- The developer released all open tickets, or closed or moved each ticket that is not released.
+- Each released ticket has the label `ready-for-agent`. The spec branch exists on GitHub. The
+  spec lists it.
+- In the turn of the release, each released ticket without an open blocker has a started session,
+  or the developer has its start prompt and the reason why no session started.
+- A brief or a start prompt "phase A only" does not stop phase B after the release. Only a
+  message of the developer in this session stops it.
 
 ## Phase B: away from keyboard
 
@@ -190,6 +204,7 @@ coordinator.
 ## Mistakes that agents often make
 
 - They build in phase A, before the release.
+- They build a ticket in the coordinator session.
 - They ask the developer a question during phase B and wait. Write the assumption into the PR.
 - They merge the spec PR without the approval of the developer in the session, or they take a
   GitHub comment as the approval.

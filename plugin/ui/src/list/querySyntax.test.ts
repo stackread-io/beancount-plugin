@@ -107,6 +107,17 @@ describe('queryFields (Q3)', () => {
     });
     expect(other.map((field) => [field.name, field.field])).toEqual([['letzteänderung', 'payee']]);
   });
+
+  it('takes the short field name of a column in place of its title (H-28, spec #247 Q11)', () => {
+    const other = queryFields({
+      ...config,
+      columns: [{ field: 'amount', name: 'Erwartet bis Jahresende', type: 'amount', searchName: 'erwartet' }],
+      filters: undefined,
+    });
+    expect(other.map((field) => [field.name, field.field])).toEqual([['erwartet', 'amount']]);
+    expect(findField(other, 'Erwartet')).toBe(other[0]);
+    expect(findField(other, 'erwartetbisjahresende')).toBeUndefined();
+  });
 });
 
 describe('fields of the amount and month columns of the report lists', () => {

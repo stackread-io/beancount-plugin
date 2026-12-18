@@ -48,8 +48,9 @@ of `src/**/*.ts` and `src/**/*.tsx`.
 | `src/list/columns.tsx` | The EUI column for each column type: alignment, width in `em`, tabular numerals, format function, status (one mapping of the status colors: `SEVERITY_TOKEN` for the dot, `SEVERITY_BADGE_COLOR` for the badge; `StatusCell` shows the optional `icon` of a `StatusValue` in a badge, and a badge with a tooltip gets the keyboard focus), sparkline, change, the link of a row that opens its details. |
 | `src/list/querySyntax.ts` | The search syntax `feld:wert` of `ListTable` ([ADR 0009](../../dev/adr/0009-list-query-syntax.md)): the fields from the columns, the parse with `EuiSearchBar.Query`, the German error messages, the evaluation, and the clause of a filter button. |
 | `src/list/SyntaxHelp.tsx` | `SyntaxHelp`: the reference of the search syntax of one list in a push flyout that the user can resize (H-21, H-22, V31 of spec #132), and `syntaxExamples()`. `SyntaxHelpButton`: the button "Suchsyntax anzeigen" under a search field that opens it. |
-| `src/list/useQuerySearch.ts` | `useQuerySearch()`: the parsed search text, the query of the last text without an error, and the error after a pause of 700 ms. `ListTable` and `OverviewView` use it. |
-| `src/list/hashQuery.ts` | The search text in the URL hash: `splitHashQuery()`, `joinHashQuery()`, `readHashQuery()`, `writeHashQuery()`, `keepHashQuery()`. |
+| `src/list/TableToolbar.tsx` | The search toolbar of each table (TB-13): `useTableSearch()` (the search text, the query, the error, the matching rows), `TableToolbar` (search field, "Suchsyntax anzeigen", filters, "Filter zurücksetzen", optional "Spalten auswählen") and `TableCount` ("5 von 14 Kategorien"). `ListTable` uses them. See [Search on a page without ListTable](#search-on-a-page-without-listtable). |
+| `src/list/useQuerySearch.ts` | `useQuerySearch()`: the parsed search text, the query of the last text without an error, and the error after a pause of 700 ms. `useTableSearch()` and `OverviewView` use it. |
+| `src/list/hashQuery.ts` | The search text in the URL hash: `splitHashQuery()`, `withHashQuery()`, `joinHashQuery()`, `readHashQuery()`, `replaceHash()`, `writeHashQuery()`, `keepHashQuery()`. |
 | `src/list/pageSize.ts` | 25 rows, the options 10, 25, 50, 100 and the number of rows in `localStorage` (TB-7 to TB-10). |
 | `src/list/useResultToast.tsx` | The toast after an action, with "Rückgängig machen" (ST-6, FL-1). |
 | `src/trend/GroupedTrendTable.tsx` | `GroupedTrendTable` (PT-7): a configuration of `ListTable` with one row for each group, a sparkline, the change and an expanded row with the newest 5 entries. |
@@ -60,7 +61,7 @@ of `src/**/*.ts` and `src/**/*.tsx`.
 | `src/event/ThresholdChart.tsx` | `ThresholdChart` (PT-9): actual and plan over time, a band above the threshold and a marker. A configuration of `TimeChart`. |
 | `src/chart/TimeChart.tsx` | `TimeChart` (PT-12): a panel with a header, one chart over time, a legend from 2 entries and a text line. One configuration object sets the series, the bands, the reference lines and the markers. Each series has its own hue with a contrast of 3:1 on the panel (`seriesColor()`), and a month axis of more than one calendar year shows the years (`yearMarks()`). |
 | `src/chart/ChartStyles.tsx` | `ChartStyles`: loads the CSS file of `@elastic/charts` for the active color mode. `DisplayProvider` renders it. |
-| `src/grid/MonthGrid.tsx` | `MonthGrid` (PT-13): a grid of rows × the 12 months of one year on a custom `EuiTable`, with year columns, group rows with sums, a footer row, a count line and an optional popover with terms. `sumRows()` gives the sums of some rows. `TermsPopover` is the link with the popover of the terms (H-25 to H-27); the page "Übersicht" uses it too. |
+| `src/grid/MonthGrid.tsx` | `MonthGrid` (PT-13): a grid of rows × the 12 months of one year on a custom `EuiTable`, with year columns, group rows with sums, a footer row, a count line, an optional popover with terms and, with the prop `search`, the search toolbar (TB-13). `monthGridSearch()` gives the `SearchSchema` and the items of the search. `sumRows()` gives the sums of some rows. `TermsPopover` is the link with the popover of the terms (H-25 to H-27); the page "Übersicht" uses it too. |
 | `src/tree/TreeTable.tsx` | `TreeTable` (PT-17): a tree of rows with one amount for each row on a custom `EuiTable`, with the roles and the keys of a tree grid (N-5), an arrow button on each parent, a count line and an empty state. See [Use TreeTable](#use-treetable). |
 | `src/tree/accountToken.tsx` | `AccountToken`: the `EuiToken` of an account type. `ACCOUNT_TOKEN` is the one mapping of a type to its icon, shape, color and name. `accountToken.test.tsx` computes the contrast of each token in the four display modes. |
 | `src/budget/GroupedPeriodTable.tsx` | `GroupedPeriodTable` (PT-16): a table of rows by group with one set of amount columns for a period, on a custom `EuiTable`. A group row collapses its rows and shows the count, the sums and an optional warning badge. A row can have a status badge. An optional footer row has the sums. See [Use GroupedPeriodTable](#use-groupedperiodtable). |
@@ -169,7 +170,7 @@ year. It reads the book through the data layer ([Data of the book](#data-of-the-
 | `LoadErrorBanner.tsx` | `LoadErrorBanner`: the error banner "Das Buch kann nicht gelesen werden" (E-16). `shownBy` is the subject of the last sentence: "der Bericht" (default), "das Journal", "die Seite". Only the demo source gives this error. |
 | `monthChart.ts` | `monthChartConfig()`: the `TimeChart` configuration of the tabs "Ausgaben" and "Einnahmen", with the title (D-7) and the description (D-33). |
 | `monthGrid.ts` | `monthGridConfig()`: the `MonthGrid` configuration of the tabs "Ausgaben" and "Einnahmen" for one view. `gridViews()`, `parseGridView()` and `gridViewPath()` give the views and their part of the hash. The comment of `monthGridConfig()` tells when a month has no value, an arrow or a note. |
-| `YearGridTab.tsx` | `YearGridTab`: the button group "Werte der Tabelle" and `MonthGrid`. It is the content of the tabs "Ausgaben" and "Einnahmen". |
+| `YearGridTab.tsx` | `YearGridTab`: the button group "Werte der Tabelle" and `MonthGrid` with the search toolbar. It is the content of the tabs "Ausgaben" and "Einnahmen". `query` and `onQueryChange` keep the search text in the hash. |
 | `differences.ts` | `differences()`: the differences to the budget of the complete months, the largest first. The comment at the top of the file defines which month is in the list. `monthTransactions()` gives the transactions of one category in one month. |
 | `differenceText.ts` | The UI texts of one difference: the titles, the sentence about the difference and the note, the statuses "Notiz fehlt" and "Mit Notiz". |
 | `differenceChart.ts` | `differenceChartConfig()`: the `TimeChart` configuration of the event page of one difference, with the sum of the expenses up to each day, the budget, the band and the marker. |
@@ -186,7 +187,8 @@ The page keeps its state in the hash (PG-3): `#bericht/<tab>` with the tabs `aus
 `#bericht/ausgaben/unterschied`. The view "Ausgegeben" or "Eingenommen" is the default and has no
 part in the hash. If the data has more than one year, the page header shows the select "Jahr", and the
 hash holds a year that is not the newest year: `#bericht/einnahmen?jahr=2025`. The year comes
-after the view: `#bericht/einnahmen/budget?jahr=2025`.
+after the view: `#bericht/einnahmen/budget?jahr=2025`. The search text of the table of a tab
+comes after the year: see [Search text in the URL](#search-text-in-the-url).
 
 The tab `unterschiede` shows the chart of the last selected tab `ausgaben` or `einnahmen`. Its
 hash holds the open row and the event page:
@@ -509,30 +511,45 @@ component. Examples: `src/demo/buchungen.ts` and `src/demo/regeln.ts`.
 
 ## Search text in the URL
 
-`ListPage` keeps the search text of its list in the URL hash, after the path of the page (PG-3,
-[ADR 0009](../../dev/adr/0009-list-query-syntax.md)):
+`ListPage` and the tabs of the page "Jahresbericht" keep the search text of their table in the URL
+hash, in the parameter `q` after the path of the page (PG-3,
+[ADR 0009](../../dev/adr/0009-list-query-syntax.md)). Other parameters of the page stay, for
+example `jahr=`:
 
 | Hash | Meaning |
 | --- | --- |
 | `#konten/journal?q=betrag%3E100` | The page `#konten/journal` with the search text `betrag>100`. |
 | `#konten/journal/t-014?q=status%3Aoffen` | The same page with the open row `t-014` and the search text `status:offen`. |
 | `#konten/journal` | The page without a search. |
+| `#bericht/unterschiede?jahr=2025&q=kategorie%3Aauto` | The tab "Unterschiede" of the year 2025 with the search text `kategorie:auto`. |
+| `#bericht/prognose/zahlungen/6?q=miete` | The view "Kommende Zahlungen" of the tab "Forecast" with the search text `miete`. |
+| `#bericht/unterschiede/Expenses:Auto-04/verlauf?q=notiz%3Afehlt` | The event page of the difference `Expenses:Auto-04` with the search text `notiz:fehlt` in its history table. |
 
 - When the page opens, the search field shows the text of `?q=` and the table shows its result.
-- Each change of the search text writes `?q=` with `history.replaceState`. The browser history
-  gets no entry for each key. An empty search text removes `?q=`.
+- Each change of the search text writes `q` with `history.replaceState` (`replaceHash()`). The
+  browser history gets no entry for each key. An empty search text removes `q`.
+  `withHashQuery(hash, text)` sets or removes `q` and keeps each other parameter.
 - `ListPage` follows the `hashchange` event: a link or the "back" button of the browser sets the
   search text.
-- A page that writes its own path into the hash uses `keepHashQuery(path)`, so that `?q=` stays.
-  Example: `BuchungenPage` in `src/catalog/ListDemoPage.tsx`.
+- A page that writes its own path into the hash uses `keepHashQuery(path)`, so that `q` and the
+  other parameters stay. Example: `BuchungenPage` in `src/catalog/ListDemoPage.tsx`.
 - The router of the catalog reads the page from `splitHashQuery(hash).path`: `splitHash()` in
   `src/catalog/Catalog.tsx`. A page gets its sub path without the part after `?`.
 - The router of the app keeps the part after `?` in the sub path, because the page "Jahresbericht"
-  reads `?jahr=` from it: `splitHash()` and `findPage()` in `src/app/App.tsx`. A list page removes this part
-  before it reads its path. Example: `openRowId()` in `src/konten/JournalPage.tsx`.
-- `writeHashQuery()` and `keepHashQuery()` keep only the parameter `q`. Do not use `ListPage` on
-  a page that has a different parameter in the hash, for example `?jahr=`. Use `ListTable`
-  there: the tabs of the page "Jahresbericht" do this.
+  reads `?jahr=` from it: `splitHash()` and `findPage()` in `src/app/App.tsx`. A list page
+  removes this part before it reads its path. Example: `openRowId()` in
+  `src/konten/JournalPage.tsx`.
+- The page "Jahresbericht" has more than one table, so it does not use `ListPage`. `ReportView`
+  in `src/report/ReportPage.tsx` keeps the search text of the selected tab and gives it to the
+  `ListTable` of the tab with `query` and `onQueryChange`. `reportHash(tab, year, view, q)`
+  writes the hash. The prop `onReplace(hash)` of `ReportPage` and `ReportView` writes the hash
+  for each key; the default is `replaceHash()`. The search text stays for a change of the year,
+  of the view of the year grid, of the horizon and of the open row of "Unterschiede". It drops for
+  a change of the tab and of the view of "Forecast": the lists "Kommende Zahlungen" and "Variable
+  Ausgaben laut Budget" have other search fields.
+- The event page of a difference (`#bericht/unterschiede/<id>/verlauf`) does not get the search
+  text of the list. Its history table has its own search text in `q`: `ReportView` gives it to
+  `DifferenceEventPage` with `query` and `onQueryChange`.
 
 `ListTable` alone does not read the URL: a page can have two tables. Give it `query` and
 `onQueryChange` to keep its search text in a different place. Without them, `ListTable` keeps the
@@ -540,11 +557,33 @@ search text itself.
 
 ## Search on a page without ListTable
 
-A page with its own table, for example "Budget > Übersicht", uses the parts of `ListTable` one by
-one (`src/budget/search.ts` and `src/budget/OverviewPage.tsx`):
+Each table of a page or a tab has the search toolbar (TB-13). A table that cannot use `ListTable`,
+for example a grid with group rows, uses the toolbar of `ListTable` (`src/list/TableToolbar.tsx`):
 
-- A `ListConfig` with only the columns, `searchFields`, `status` and `texts`. `queryFields()`
-  gives the fields of the search from it, and `SyntaxHelp` reads it. Give a field the name of its
+1. Write a `SearchSchema<T>`: `texts` (`singular`, `plural`, `pluralDative`,
+   `searchPlaceholder`), `columns`, `searchFields`, and the optional `filters` and `status`. A `ListConfig<T>` is a
+   `SearchSchema<T>`. Give a column with a long title a short field name in `searchName`, for
+   example `erwartet` for "Erwartet bis Jahresende" (H-28).
+2. Call `useTableSearch({ schema, items, query, onQueryChange, onChange })`. Give `query` and
+   `onQueryChange` to keep the search text in the URL hash (PG-3). `onChange` runs after each
+   change of the text by the user, for example to go to page 1.
+3. Render `<TableToolbar search={…} />` above the table. Give `columns` for "Spalten auswählen",
+   `controls` for a control at the left of the field, `extra` for an element at the right end,
+   and `openItemId` with `onCloseItem` when a row opens its details in a flyout (PT-8).
+4. Show the rows of `search.matches`: the result of the last valid search (FL-9).
+5. Render `<TableCount search={…} />` above a table without pages: "5 von 14 Kategorien", with
+   "Ergebnis der letzten gültigen Suche" during an error.
+6. Render `<EuiScreenReaderLive>{search.queryError ?? ''}</EuiScreenReaderLive>` once, outside
+   of each conditional wrapper, so that a screen reader reads the error.
+
+`tools/check_ui_standard.py` checks TB-13. The markers for a sub-table and for a table that an
+open issue changes are in [TB-13](../../dev/design-standard/pages.md#toolbar-of-each-table).
+
+The page "Budget > Übersicht" has its own toolbar from before TB-13. It uses the parts of
+`ListTable` one by one (`src/budget/search.ts` and `src/budget/OverviewPage.tsx`):
+
+- A `ListConfig`, used as a `SearchSchema`: only the columns, `searchFields`, `status` and
+  `texts`. `queryFields()` gives the fields of the search from it, and `SyntaxHelp` reads it. Give a field the name of its
   column (H-28), also for a value that is a group row and not a column, for example `gruppe`.
 - `useQuerySearch(text, fields)` gives `validQuery` and `queryError`. Filter the rows with
   `executeQuery(validQuery, …)`, so that the table keeps the last valid result.
@@ -631,13 +670,20 @@ error without `ariaLabel` or `ariaDescription`.
 
 1. Render the app in `DisplayProvider`. It loads the CSS file of `@elastic/charts` for the active
    color mode ([Display modes](#display-modes)). Without the file, the chart stays empty.
-2. Format each value with `src/format.ts` before you give it to the page (F-13). Use
-   `formatWholeAmount()` in the title, the facts and the chart (F-5).
+2. Format each value of the title, the facts and the chart with `src/format.ts` before you give it
+   to the page (F-13). Use `formatWholeAmount()` (F-5). The history takes typed values (step 5).
 3. Give `EventDetailPage` 3 facts at maximum. The page adds the status as the fourth fact (BU-5).
    Leave out `primaryAction` when the user can do the action only in the chat (BU-4).
 4. Give `tabHref` a function that puts the tab into the hash, so a reload shows the same tab
    (PG-3).
-5. Give `ThresholdChart` a title with the measure, the unit and the period (D-7), a description
+5. Give the history typed values: `period` as an ISO month ("2026-07"), `event` as text, `value`
+   as a number. The table formats each value with `format.ts` (F-13). Set `valueType` to
+   `signedAmount` for a difference; the default is `wholeAmount`. Give `texts` for the search
+   field and the count line, and `noResults` for a search without a result (ST-2). The history
+   has the search toolbar of `TableToolbar` (TB-13): the column titles are the field names (H-28),
+   and a word without a field searches the event. Give `query` and `onQueryChange` to keep the
+   search text in the hash (PG-3).
+6. Give `ThresholdChart` a title with the measure, the unit and the period (D-7), a description
    with the main message (D-33) and a text that explains the band without color (CR-4, D-36).
 
 ## Use TimeChart
@@ -732,12 +778,22 @@ writes the configuration of the page "Jahresbericht", and `src/report/YearGridTa
    list (H-25 to H-27).
 8. Optional: give `controls`, for example a button group that selects the values. Keep the
    selected view in the hash (PG-3).
-9. Give `MonthGrid` (or `YearGridTab`) the prop `emptyTitleLevel` when the heading above the grid
-   is not the `h1` of the page or a tab label. The title of the empty state is one level under that heading, for example `3` under a
-   panel title `h2` (PG-18, PG-21). The default is `2`, the first heading in a tab (PG-20).
+9. Give `search` for the search toolbar of each table of a page or a tab (TB-13). Give
+   `search.label`, the name of the search field ("Kategorien durchsuchen"), and
+   `search.noResults`, the empty state when no row matches ("Keine Kategorie gefunden"). Give
+   `search.query` and `search.onQueryChange` to keep the search text in the hash (PG-3); without
+   them, the grid keeps it. `GRID_SEARCH_TEXTS` in `src/report/monthGrid.ts` has the texts of the
+   categories. Give a `searchName` to a year column with a
+   long title, for example `erwartet` for "Erwartet bis Jahresende" (H-28). With `search`,
+   `controls` must be one React element: the toolbar shows it at the left of the search field.
+10. Give `MonthGrid` (or `YearGridTab`) the prop `emptyTitleLevel` when the heading above the
+    grid is not the `h1` of the page or a tab label. The title of the empty state is one level
+    under that heading, for example `3` under a panel title `h2` (PG-18, PG-21). The default is
+    `2`, the first heading in a tab (PG-20).
 
 The grid shows all rows on one page and has no pagination (PG-13). It scrolls horizontally in its
-panel, and the first column stays visible.
+panel, and the first column stays visible. During a search, it shows the matching rows, the group
+rows of these rows and their sums ([PT-13](../../dev/design/patterns.md#pt-13-year-grid)).
 
 ## Use TreeTable
 

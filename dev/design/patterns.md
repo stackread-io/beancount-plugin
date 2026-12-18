@@ -180,7 +180,9 @@ pattern. They are examples, not a model to copy.
   badge and one primary action at maximum in the page header (PG-1, BU-4): none when the user can
   do the action only in the chat. Tabs (PG-3). A grid of facts:
   actual, expected, period, status. A panel with the threshold chart at full width (D-27). Then the
-  history panel. The threshold band and the marker have a text label (D-36, CR-4).
+  history panel: a table of the earlier events with the toolbar of PT-10 (TB-13, `TableToolbar`
+  and `TableCount`) and the count line "2 von 5 Unterschieden" (TB-2).
+  The threshold band and the marker have a text label (D-36, CR-4).
 - **Base:** `EventDetailPage` and `ThresholdChart` in `plugin/ui/src/event/`. `ThresholdChart` is a
   configuration of `TimeChart` (PT-12). Use them as
   [`plugin/ui/README.md`](../../plugin/ui/README.md#use-eventdetailpage-and-thresholdchart) tells.
@@ -207,8 +209,9 @@ filters, statuses and actions.
      the search is not empty (FL-9), "Spalten auswählen". The search field reads the search syntax
      `feld:wert`, for example `empfänger:supermarkt betrag<-50` (H-28 to H-34,
      [ADR 0009](../adr/0009-list-query-syntax.md)). Under the field, the button "Suchsyntax
-     anzeigen" opens the syntax reference in a push flyout (H-21). `ListPage` keeps the search
-     text in the URL hash (`#konten/journal?q=…`, PG-3; see
+     anzeigen" opens the syntax reference in a push flyout (H-21). `ListPage` and the tabs of the
+     page "Jahresbericht" keep the search text in the URL hash (`#konten/journal?q=…`,
+     `#bericht/unterschiede?jahr=2025&q=…`, PG-3; see
      [`plugin/ui/README.md`](../../plugin/ui/README.md#search-text-in-the-url)).
   2. Count line: "1–25 von 45 Buchungen" (TB-2), or the bulk actions "2 ausgewählt" (TB-4 to TB-6).
   3. Table: check boxes on the left (TB-1), row actions on the right, 2 visible at maximum (PG-10,
@@ -223,6 +226,13 @@ filters, statuses and actions.
   between the page header and the list (spec #136 Q9), for example "Aus den Buchungen erkannt".
 
   A tab of a page uses `ListTable` without the page header.
+
+  The toolbar and the count line are one shared part: `TableToolbar`, `useTableSearch` and
+  `TableCount` in `plugin/ui/src/list/TableToolbar.tsx`. `ListTable` uses them. A table without
+  `ListTable`, for example a grid with group rows, uses them with its own `SearchSchema`. Each
+  table of a page or a tab has this toolbar (TB-13,
+  [ADR 0017](../adr/0017-table-toolbar.md)). The steps are in
+  [`plugin/ui/README.md`](../../plugin/ui/README.md#search-on-a-page-without-listtable).
 - **Optional parts:** each list can add a trend column (the column type `sparkline`), a change
   column (the column type `change`) and an expanded row (`expandedRow`) in its `ListConfig`. A
   list does not need a second table component for a trend. PT-7 is a list with these three parts.
@@ -230,7 +240,7 @@ filters, statuses and actions.
   (`ListConfig`) for each data type. The steps are in
   [`plugin/ui/README.md`](../../plugin/ui/README.md#add-a-list-for-a-new-data-type). Model: the
   structure of REF-E6 and REF-E7, not their code.
-- **Rules:** `pages` (TB-1 to TB-12, PG-4 to PG-11, S-9), `flows` (FL-1 to FL-3, FL-9, ST-1 to
+- **Rules:** `pages` (TB-1 to TB-13, PG-4 to PG-11, S-9), `flows` (FL-1 to FL-3, FL-9, ST-1 to
   ST-6), `status` (HS-0 to HS-5), `numbers` (F-13), `help` (H-11, H-16, H-20b, H-21, H-22, H-24, H-28 to H-34), `messages` (E-12 to
   E-14, E-17), `prevention` (P-2, P-6).
 - **Typical decisions:** Which columns and which filters? Which bulk actions? Does the data type
@@ -323,16 +333,29 @@ A grid of rows × the 12 months of one year. One configuration object sets the c
 shows all rows on one page: pagination cuts the groups apart (PG-13, an exception to CR-9).
 
 - **Structure:** from top to bottom:
-  1. Controls at the upper left, for example a button group that selects the values of the grid.
-     One link with a list icon at the upper right opens a popover with the terms of the grid
-     (H-25 to H-27).
-  2. Count line: "24 Kategorien" (TB-2).
+  1. The search toolbar of PT-10 (TB-13): the controls at its left, for example a button group
+     that selects the values of the grid; the search field with "Suchsyntax anzeigen"; the
+     filters; "Filter zurücksetzen"; "Spalten auswählen"; at its right end one link with a list
+     icon that opens a popover with the terms of the grid (H-25 to H-27). A grid without rows
+     shows only the controls and the link, without the search.
+  2. Count line: "24 Kategorien"; during a search "5 von 14 Kategorien", without a range (TB-2).
   3. Table: a first column with the row name that stays visible on horizontal scroll, 12 month
      columns ("Jän." to "Dez.", F-9), then the year columns. A group row has the sums of its
      group. The footer row "Summe" has the sums of all rows (PG-8). Amounts are right-aligned
      with tabular numerals and are not cut (PG-4 to PG-7).
   4. A text line that names the running month.
-  5. Empty state in place of the table (ST-1).
+  5. Empty state in place of the table (ST-1). When no row matches the search: "Keine Kategorie
+     gefunden" with the action "Filter zurücksetzen" (ST-2).
+- **Search:** a word without a field searches the row name. The fields are the row name, the
+  group (only with more than 1 named group), the status "Über Budget" (only when a row has the
+  mark, V-8) and each year column as a number. A long column title has a short field name:
+  `erwartet`, `unterschied` (H-28). The months are no fields. The filters "Gruppe" and "Status"
+  have the same conditions and write a clause into the search text (FL-9). During a search, the
+  grid shows only the matching rows; a group row stays when 1 of its rows matches. The group rows
+  and "Summe" sum only the matching rows. During an error, the grid keeps the result of the last
+  valid search (FL-9). A page keeps the search text in the hash (PG-3).
+- **Hidden columns:** "Spalten auswählen" lists only the year columns. The row name and the months
+  stay. At least 1 year column stays. The grid does not save the hidden columns.
 - **Marks:** the column of the running month has a subdued background, a text in its column title
   for a screen reader and the text line under the grid. A month over the budget has an arrow icon
   with the text "Über Budget". A month with a note has a comment icon with the text "Mit Notiz";
@@ -342,8 +365,9 @@ shows all rows on one page: pagination cuts the groups apart (PG-13, an exceptio
   ([ADR 0007](../adr/0007-report-in-plugin-ui.md), Q3b). Use it as
   [`plugin/ui/README.md`](../../plugin/ui/README.md#use-monthgrid) tells. Use in the app:
   `plugin/ui/src/report/YearGridTab.tsx`. Demo: `#monatsraster` on the catalog page.
-- **Rules:** `pages` (PG-3 to PG-9, PG-13, TB-2), `numbers` (F-1 to F-5, F-9, F-13), `help` (H-4,
-  H-25 to H-27), `text` (A-2, A-10), `flows` (ST-1), `implementation` (CR-15, IM-1).
+- **Rules:** `pages` (PG-3 to PG-9, PG-13, TB-2, TB-13), `numbers` (F-1 to F-5, F-9, F-13), `help`
+  (H-4, H-21, H-22, H-25 to H-34), `text` (A-2, A-10), `flows` (FL-9, ST-1, ST-2), `messages`
+  (E-17), `implementation` (CR-15, IM-1, IM-2).
 - **Typical decisions:** Which groups, and does a single group need a group row? Which views does
   the button group offer? Which year columns? Which value does a future month show? When is a
   month over the budget?
