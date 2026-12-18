@@ -1,5 +1,6 @@
 // Catalog page "Monatsraster": two configurations of MonthGrid (PT-13) with the demo household:
-// the expenses with group rows and the income without a group row.
+// the expenses with group rows and the income without a group row. Each grid has the search
+// toolbar (TB-13); the catalog keeps the search text in the grid, not in the hash.
 // EUI pages (read December 2026, CR-15, IM-1): components/templates/page-template/,
 // components/layout/page-header/, components/containers/panel/, components/display/title/; see
 // src/grid/MonthGrid.tsx for the grid and src/report/YearGridTab.tsx for the button group.
@@ -27,7 +28,7 @@ export function MonthGridPage(_: { subPath?: string }) {
     <>
       <EuiPageTemplate.Header
         pageTitle="Monatsraster"
-        description="Kategorien und Monate eines Jahres mit Gruppen, Summen und Jahresspalten, mit Testdaten eines Haushalts."
+        description="Kategorien und Monate eines Jahres mit Suche, Gruppen, Summen und Jahresspalten, mit Testdaten eines Haushalts."
       />
       <EuiPageTemplate.Section>
         {SECTIONS.map(({ kind, title }, index) => (

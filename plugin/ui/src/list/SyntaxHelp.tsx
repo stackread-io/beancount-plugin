@@ -37,7 +37,7 @@ import {
 } from '@elastic/eui';
 import { formatCount, formatWholeAmount } from '../format';
 import type { QueryField } from './querySyntax';
-import type { ColumnType, ListConfig } from './types';
+import type { ColumnType, SearchSchema } from './types';
 
 /** The name of the close button at the upper right (CR-2, V-10). */
 export const CLOSE_SYNTAX_HELP_LABEL = 'Suchsyntax schließen';
@@ -83,17 +83,32 @@ function typedValue(label: string): string {
 }
 const WORD = /[\p{L}\p{N}]+/u;
 
-function columnType<T>(config: ListConfig<T>, field: QueryField<T>): ColumnType | undefined {
+function columnType<T>(config: SearchSchema<T>, field: QueryField<T>): ColumnType | undefined {
   return config.columns.find((column) => column.field === field.field)?.type;
 }
 
-function columnTitle<T>(config: ListConfig<T>, field: QueryField<T>): string {
+function columnTitle<T>(config: SearchSchema<T>, field: QueryField<T>): string {
   const column = config.columns.find((candidate) => candidate.field === field.field);
   return column?.name ?? config.filters?.find((filter) => filter.field === field.field)?.label ?? field.name;
 }
 
+/**
+ * The description of a field in the reference: the full column title when the field has a short
+ * name (H-28, spec #247 Q11), then the type and the formats of its values.
+ */
+function fieldDescription<T>(config: SearchSchema<T>, field: QueryField<T>): ReactElement | string {
+  const column = config.columns.find((candidate) => candidate.field === field.field);
+  if (!column?.searchName) return fieldFormat(config, field);
+  return (
+    <>
+      {`Spalte ${quote(column.name)}. `}
+      {fieldFormat(config, field)}
+    </>
+  );
+}
+
 /** The type of a field and the formats of its values (spec #81 Q4, H-30). */
-function fieldFormat<T>(config: ListConfig<T>, field: QueryField<T>): ReactElement | string {
+function fieldFormat<T>(config: SearchSchema<T>, field: QueryField<T>): ReactElement | string {
   const type = columnType(config, field);
   if (type === 'amount') {
     return (
@@ -154,7 +169,7 @@ function fieldFormat<T>(config: ListConfig<T>, field: QueryField<T>): ReactEleme
  * of a text field and the example of a number find the first item of the list. The first example is also the placeholder of the search field
  * (H-20b).
  */
-export function syntaxExamples<T>(config: ListConfig<T>, fields: Array<QueryField<T>>, items: T[]): SyntaxExample[] {
+export function syntaxExamples<T>(config: SearchSchema<T>, fields: Array<QueryField<T>>, items: T[]): SyntaxExample[] {
   const first = items[0];
   if (first === undefined) return [];
   const examples: SyntaxExample[] = [];
@@ -204,7 +219,7 @@ export function syntaxExamples<T>(config: ListConfig<T>, fields: Array<QueryFiel
 }
 
 export interface SyntaxHelpProps<T> {
-  config: ListConfig<T>;
+  config: SearchSchema<T>;
   /** The fields of the search syntax of the list (`queryFields`). */
   fields: Array<QueryField<T>>;
   /** The examples of the list (`syntaxExamples`). */
@@ -286,7 +301,7 @@ export function SyntaxHelp<T>({ config, fields, examples, onClose, triggerRef }:
           compressed
           type="column"
           columnWidths={[1, 2]}
-          listItems={fields.map((field) => ({ title: code(field.name), description: fieldFormat(config, field) }))}
+          listItems={fields.map((field) => ({ title: code(field.name), description: fieldDescription(config, field) }))}
         />
         {searchColumns.length > 0 && (
           <>

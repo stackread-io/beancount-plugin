@@ -6,6 +6,9 @@ The changes of the plugin that you can see, for each release. The newest release
 
 ### Added
 
+- The page of one difference of the page "Jahresbericht" ("Verlauf ansehen") has a search
+  field above the table of the other months, for example `notiz:werkstatt` or `unterschied>100`.
+  The page keeps the search in its address.
 - Read the documentation as a website: <https://b0r1sp.github.io/beancount-plugin/>.
 - [Learn](learn.md): the concepts of the plugin in learning order, from double-entry bookkeeping
   to the git history of the book.
@@ -107,6 +110,11 @@ The changes of the plugin that you can see, for each release. The newest release
   a chart of each debt for each month of the plan, and 3 tabs with your numbers of today next to
   the proposal. If the goal is not reachable, a message names the month that you wanted and the
   earliest month. See [The page in the browser](learn.md#the-page-in-the-browser).
+- A search and filters on the tabs "Ausgaben" and "Einnahmen" of the page "Jahresbericht":
+  search the categories with the search syntax of the list "Journal", for example
+  `unterschied>0`, or select the filter "Status › Über Budget". The row "Summe" and the group
+  rows add only the categories of the result. "Spalten auswählen" hides a year column. See
+  [The page in the browser](learn.md#the-page-in-the-browser).
 - The page "Einstellungen > Allgemein" of the page "Haushaltsbuch": the name, the folder and the
   currency of the book, the number of accounts and transactions, the first and the last
   transaction, the last change, and your name. The header of the page shows the name of the book
@@ -120,6 +128,10 @@ The changes of the plugin that you can see, for each release. The newest release
 
 ### Changed
 
+- The page "Jahresbericht" keeps the search of the tabs "Ausgaben", "Einnahmen", "Unterschiede"
+  and "Forecast" in its address. A reload or a link shows the same search. The search stays when
+  you select another year and drops when you select another tab. See
+  [The page in the browser](learn.md#the-page-in-the-browser).
 - Claude answers in the same way in each command and in a chat about the book: friendly, patient
   and short, in plain words. Claude answers in the language of your message. Claude says
   "Buchung", not "transaction", and "Umsatzliste", not "CSV". The plan to pay off debts uses
