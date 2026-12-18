@@ -20,7 +20,7 @@ asks what to import.
 
 ## Prerequisites
 
-- A book. Create it with [`/beancount:init`](init.md).
+- A book. Create it with [`/beancount:onboarding`](onboarding.md).
 - For a statement: the full path of the file, that is, its exact place on your computer. See
   [Copy the path of a file](../../guides/import-a-bank-statement.md#copy-the-path-of-a-file). Claude
   proposes the account of the statement, for example `Assets:Bank:Giro`.
@@ -65,7 +65,7 @@ where it is. See the [changelog](../../changelog.md).
 
 ## Where it fits
 
-A step of a chain: [`/beancount:init`](init.md) once, then `/beancount:ingest` for each
+A step of a chain: [`/beancount:onboarding`](onboarding.md) once, then `/beancount:ingest` for each
 statement, then [`/beancount:report`](report.md) or [`/beancount:assess`](assess.md) to see the
 numbers. To undo an import, use [`/beancount:undo`](undo.md).
 

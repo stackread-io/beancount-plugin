@@ -257,8 +257,8 @@ describe('AppFrame book button', () => {
     expect(options[0]).toHaveTextContent('Haushalt Muster');
     expect(options[0]).toHaveAttribute('aria-selected', 'true');
     const sentence = within(popover).getByText(/Ein neues Haushaltsbuch legst du im Chat mit/);
-    expect(sentence.textContent).toBe('Ein neues Haushaltsbuch legst du im Chat mit /beancount:init an.');
-    expect(sentence.querySelector('code')).toHaveTextContent('/beancount:init');
+    expect(sentence.textContent).toBe('Ein neues Haushaltsbuch legst du im Chat mit /beancount:onboarding an.');
+    expect(sentence.querySelector('code')).toHaveTextContent('/beancount:onboarding');
     // No button for a new book: the action is only in the chat (spec #131, R3).
     expect(within(popover).queryByRole('button')).toBeNull();
   });

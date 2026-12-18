@@ -14,7 +14,7 @@ it. To make a plan in the chat only, ask Claude in your own words: you do not ne
 
 ## Prerequisites
 
-- A book. Without a book, Claude tells you to type [`/beancount:init`](init.md).
+- A book. Without a book, Claude tells you to type [`/beancount:onboarding`](onboarding.md).
 - A message that waits for Claude. Without one, Claude tells you that no message waits.
 
 ## The tasks

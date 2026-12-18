@@ -170,10 +170,11 @@ a paste of many lines as one slash command, and the install fails.
 5. Create a test book:
 
    ```text
-   /beancount:init Test EUR
+   /beancount:onboarding
    ```
 
-   Give a directory that is not the directory of your real book, for example `/tmp/testbook`.
+   Select „Eigene Umsatzlisten übernehmen“, a target group and „Anderen Ordner angeben“. Give a
+   directory that is not the directory of your real book, for example `/tmp/testbook`.
 
 To install the published version instead of the clone, use the full HTTPS URL in step 2:
 `/plugin marketplace add https://github.com/b0r1sp/beancount-plugin.git`. Do not use the short

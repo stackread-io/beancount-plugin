@@ -262,7 +262,7 @@ describe('page "Regeln" with the rules of the book (spec #71)', () => {
     source.version = { has_book: false, version: '', build: 'b1' };
     renderApp(source);
     const title = await screen.findByRole('heading', { name: 'Noch kein Buch', level: 2 });
-    expect(screen.getByText('Lege ein Buch im Chat mit /beancount:init an.')).toBeInTheDocument();
+    expect(screen.getByText('Lege ein Buch im Chat mit /beancount:onboarding an.')).toBeInTheDocument();
     expect(pageHeader()).toBeInTheDocument();
     expect(within(title.closest('.euiEmptyPrompt') as HTMLElement).queryByRole('button')).toBeNull();
     expect(source.calls.rules).toBe(0);
