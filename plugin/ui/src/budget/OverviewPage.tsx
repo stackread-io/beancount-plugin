@@ -572,7 +572,7 @@ function BudgetLayout<I extends FilterItem>({
         />
       ) : (
         <EuiPageTemplate.Section>
-          {data.loadError && <LoadErrorBanner error={data.loadError} />}
+          {data.loadError && <LoadErrorBanner error={data.loadError} shownBy={`die Seite „${title}“`} />}
           {/* V19: the search controls the chart and the tables, so it is above them. */}
           {toolbar}
           <EuiSpacer size="m" />

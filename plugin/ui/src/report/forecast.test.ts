@@ -52,6 +52,9 @@ function book(change: Partial<Book> = {}): Book {
       monthly(energy, 'Stadtwerke', 100, 14),
     ],
     notes: [],
+    entries: [],
+    events: [],
+    accounts: [],
     ...change,
   };
 }
