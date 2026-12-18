@@ -85,29 +85,28 @@ yet. The new Claude experience comes to the accounts in stages.
 5. Select **Add** (or **Install**).
 6. Start a Cowork task, or start one of the other places of [Where to work](#where-to-work).
    The plugin loads when it starts. The first start takes approximately 30 seconds.
-7. Type this command to create the book. Claude asks how you start: select
-   „Eigene Umsatzlisten übernehmen“. Then select your target group: „Kleinunternehmen“ or
-   „Private“.
+7. Type this command to create the book:
 
    ```text
    /beancount:onboarding
    ```
 
-8. Claude proposes a folder for the book. You can give a folder that you can see, for example a
+8. Claude asks how you start. Select „Eigene Umsatzlisten übernehmen“. Then select your target
+   group: „Kleinunternehmen“ or „Private“.
+9. Claude proposes a folder for the book. You can give a folder that you can see, for example a
    folder `Beancount` in your `Documents` folder: `~/Documents/Beancount` on macOS or
    `C:\Users\<you>\Documents\Beancount` on Windows (`~` is your home folder). The proposed
    folder is a hidden folder in your home folder. See
    [Location of your data](../learn.md#location-of-your-data).
-9. Claude offers the starter chart of accounts of your target group. You can also decline it.
-   Then Claude offers to open the app "Haushaltsbuch" in the browser.
+10. Claude offers the starter chart of accounts of your target group. You can also decline it.
+    Then Claude offers to open the app "Haushaltsbuch" in the browser.
 
 The plugin is saved to your account. Thus, it is also available in the **Code** tab.
 
 ## Result
 
-Claude shows the number of accounts of the new book. The book is
-a folder in the place that you selected. The folder holds the files of your book and their
-history.
+Claude shows the number of accounts of the new book. The book is a folder in the place that you
+selected. The folder holds the files of your book and their history.
 
 Next steps:
 

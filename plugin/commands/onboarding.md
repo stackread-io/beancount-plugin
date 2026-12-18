@@ -8,14 +8,16 @@ Beancount. Ask one question in each answer and wait for the answer.
 The texts in the `text` blocks are the answers in German (Austria). Use them as they are and fill
 in each `<placeholder>`. If the end user writes in a different language, give the same content in
 that language (CH-6). Say "Buch" until the end user selected the target group. After that, use the
-book term of the target group in the table below.
+words of the target group in the table below (glossary of the language standard). A placeholder
+with a capital letter, for example `<Dein Buch>`, starts a sentence: write its first letter as a
+capital.
 
 ## Target groups
 
-| `target_group` | Name in the chat | Book term | Starter chart | Testbuch |
-| --- | --- | --- | --- | --- |
-| `private` | Private | Haushaltsbuch | yes | no |
-| `small-business` | Kleinunternehmen | Buchhaltung | yes | yes |
+| `target_group` | Name in the chat | `<Begriff>` | `<dein Buch>` | `<Konten>` | `<Kategorien>` | `<Einnahmen>` | `<Ausgaben>` | Starter chart | Testbuch |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| `private` | Private | Haushaltsbuch | dein Haushaltsbuch | Konten | Kategorien | Einnahmen | Ausgaben | yes | no |
+| `small-business` | Kleinunternehmen | Buchhaltung | deine Buchhaltung | Bestandskonten | Buchungskonten | Erlöse | Aufwand | yes | yes |
 
 "Projektmanager" has no starter chart and no Testbuch yet. Do not offer it.
 
@@ -57,8 +59,8 @@ Do the steps in this order.
    `~/.beancount/demo-<target group>` and saves this folder as the location of the book.
    Answer with the folder, the number of transactions from the result and the question of
    step 7. Write the number with a point between the thousands, for example 1.234 (F-1). Write
-   the home folder at the start of the folder as `~`. `<Eigenes Buch>` is the own book in the
-   book term of the target group, for example "Deine eigene Buchhaltung".
+   the home folder at the start of the folder as `~`. `<Eigenes Buch>` is "Dein eigenes Haushaltsbuch"
+   for `private` and "Deine eigene Buchhaltung" for `small-business`.
 
    ```text
    Testbuch „<Name der Zielgruppe>“ mit <Anzahl> Buchungen im Ordner „<Ordner>“ angelegt.
@@ -91,19 +93,18 @@ Do the steps in this order.
    Then go to step 7.
 
 5. **Route a: create the book.** Until the scan of the bank files comes (#308), route a creates
-   an empty book in a folder. `<Begriff>` is the book term of the target group. Use the
-   article that fits the term: "dein Haushaltsbuch", "deine Buchhaltung".
+   an empty book in a folder.
    - If the state from step 1 is "exists", use this book. Do not create a second one. Say:
 
      ```text
-     Dein <Begriff> liegt schon im Ordner „<Ordner>“. Ich arbeite mit diesem <Begriff> weiter.
+     <Dein Buch> liegt schon im Ordner „<Ordner>“. Ich arbeite damit weiter.
      ```
 
      Then go to step 6 in the same answer.
    - Else offer the folder from step 1:
 
      ```text
-     Für dein <Begriff> schlage ich den Ordner „<Ordner>“ vor. Welchen Ordner nimmst du?
+     Für <dein Buch> schlage ich den Ordner „<Ordner>“ vor. Welchen Ordner nimmst du?
      1. Vorgeschlagenen Ordner nehmen (empfohlen)
      2. Anderen Ordner angeben
      ```
@@ -111,7 +112,7 @@ Do the steps in this order.
      For option 2, ask for the folder:
 
      ```text
-     In welchem Ordner soll dein <Begriff> liegen? Kopiere den Ordner im Finder oder im Explorer, zum Beispiel `/Users/<du>/Documents/<Begriff>`.
+     In welchem Ordner soll <dein Buch> liegen? Kopiere den Ordner im Finder oder im Explorer, zum Beispiel `/Users/<du>/Documents/<Begriff>`.
      ```
 
    - Call `create_book(name=<Begriff>, currency="EUR")`. For a different folder, also pass
@@ -120,15 +121,15 @@ Do the steps in this order.
      the file names and ask for a different folder.
 
 6. **Route a: offer the starter chart.** Call `starter_chart(target_group=<target group>,
-   currency="EUR")`. It writes nothing. Count the accounts and the categories. Name the first
-   accounts and categories of each group with their German name, not with the Beancount path
-   (F-12). Ask:
+   currency="EUR")`. It writes nothing. Count the accounts under `Assets` and `Liabilities`
+   (`<Konten>`), and the accounts under `Income` and `Expenses` (`<Kategorien>`). Name the first
+   accounts of each group with their German name, not with the Beancount path (F-12). Ask:
 
    ```text
    Für <Name der Zielgruppe> schlage ich diesen Kontenplan vor:
-   - <Anzahl> Konten: <Namen>
-   - <Anzahl> Kategorien für Einnahmen: <Namen>
-   - <Anzahl> Kategorien für Ausgaben: <Namen>, …
+   - <Anzahl> <Konten>: <Namen>
+   - <Anzahl> <Kategorien> für <Einnahmen>: <Namen>
+   - <Anzahl> <Kategorien> für <Ausgaben>: <Namen>, …
    Soll ich den Kontenplan anlegen?
    1. Kontenplan anlegen (empfohlen)
    2. Ohne Kontenplan weitermachen
@@ -138,11 +139,11 @@ Do the steps in this order.
      of the skill beancount-accounting) and show it again.
    - Option 1: call `open_accounts` with the `open` directives of the list.
 
-   Then call `book_status` and answer in one sentence with the number of accounts, then the next
-   step and the question of step 7:
+   Then call `book_status` and answer in one sentence with the number of open accounts, then
+   the next step and the question of step 7:
 
    ```text
-   Dein <Begriff> hat jetzt <Anzahl> Konten. Umsatzlisten deiner Bank übernimmst du mit `/beancount:ingest`.
+   <Dein Buch> hat jetzt <Anzahl> <Konten> und <Anzahl> <Kategorien>. Umsatzlisten deiner Bank übernimmst du mit `/beancount:ingest`.
    Möchtest du in der App weitermachen?
    1. App im Browser öffnen (empfohlen)
    2. Im Chat bleiben

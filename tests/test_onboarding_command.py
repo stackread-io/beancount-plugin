@@ -27,7 +27,7 @@ SERVER = ROOT / "plugin" / "mcp" / "beancount_mcp" / "server.py"
 # A name in code format with an underscore, as `create_book` or `create_demo_book(`.
 CODE_NAME = re.compile(r"`([a-z][a-z0-9]*(?:_[a-z0-9]+)+)[`(]")
 TEXT_FENCE = re.compile(r"^(\s*)```text\s*$")
-TABLE_ROW = re.compile(r"^\| `([a-z-]+)` \| ([^|]+) \| ([^|]+) \| (yes|no) \| (yes|no) \|$")
+TABLE_ROW = re.compile(r"^\| `([a-z-]+)` \| ([^|]+) \| ([^|]+) \|(?: [^|]+ \|)* (yes|no) \| (yes|no) \|$")
 OPTION = re.compile(r"^\d+\. (.+)$")
 
 STEP_TOOLS = {
@@ -155,6 +155,12 @@ def test_each_answer_keeps_the_budget(line: int, text: str) -> None:
 def test_each_answer_passes_the_text_rules(line: int, text: str) -> None:
     findings = checker._check_text(text.replace("\n", " "))
     assert not findings, f"line {line}: {findings}"
+
+
+def test_no_answer_puts_a_fixed_article_before_the_book_term() -> None:
+    # "dein <Begriff>" gives "dein Buchhaltung". The placeholder <dein Buch> holds the article.
+    texts = " ".join(text for _, text in _text_blocks(COMMAND)).lower()
+    assert not re.search(r"\b(?:dein|deine|diesem|dieses|das|die)\s+<begriff>", texts)
 
 
 def test_the_command_has_answers() -> None:

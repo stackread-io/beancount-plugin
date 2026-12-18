@@ -143,8 +143,8 @@ The changes of the plugin that you can see, for each release. The newest release
 - The tab "Prognose" of the page "Jahresbericht" is now "Forecast", as the new page.
 - The syntax reference of each list opens from the button "Suchsyntax anzeigen" under the search
   field. You can change its width. Close it with the button at the upper right or with Escape.
-- [`/beancount:onboarding`](reference/commands/onboarding.md) recommends `/beancount:report` to
-  see the book in the browser, in place of Fava. The guide
+- To see the book in the browser, the plugin recommends the app "Haushaltsbuch"
+  ([`/beancount:report`](reference/commands/report.md)) in place of Fava. The guide
   [Examine the book in Fava](guides/examine-the-book-in-fava.md) stays.
 - You do not install the git program any more. The plugin keeps the history of the book itself, in the same
   hidden `.git` folder. Books that you made before keep their history and their undo. See
