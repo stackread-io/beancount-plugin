@@ -15,6 +15,9 @@ The standard has two parts:
   Always read all of this file.
 - **The modules** in [`dev/language-standard/`](language-standard/). Each module has the full
   text of a group of rules, or a reference such as the glossary. Load the modules that the load matrix names for the task.
+  One module is outside this folder: the skill
+  [`beancount-voice`](../plugin/skills/beancount-voice/SKILL.md) of the plugin, with the rules
+  CH-1 to CH-9 for the voice of Claude. Its full text is the reference.
 
 ## 0. How to use this standard
 
@@ -39,7 +42,8 @@ The standard has two parts:
 | Text | Audience | Language and style | Rules |
 | --- | --- | --- | --- |
 | UI text: report, workbook, prototypes | End user | German (Austria), voice and tone of this file | Core rules, modules |
-| Chat answers after a command, messages of the MCP tools (UI class K1) | End user | German (Austria), voice and tone of this file | Core rules, `text`, `numbers`, `messages` |
+| Chat answers of Claude: after a command, after a tool, without a command (UI class K1) | End user | The language of the end user's message, German (Austria) when it is not clear; German (Austria) on a page (CH-6). Voice and tone of this file. | Core rules, [`beancount-voice`](../plugin/skills/beancount-voice/SKILL.md), `text`, `numbers`, `messages` |
+| Messages of the MCP tools | Agent | English until spec #12 decides. Claude does not copy them into the chat (CH-7). | [Developer text](#developer-text) |
 | `description` in the front matter of a command (`plugin/commands/*.md`), UI class K1 | End user | English until the spec for a multilanguage UI decides | Core rules except CR-1, `text` |
 | Body of a command, `plugin/skills/*/SKILL.md`, docstrings of the MCP tools | Agent | English, ASD-STE100 | [Developer text](#developer-text), `write-docs`: text for agents |
 | Documentation for end users: `README.md`, `plugin/README.md`, `docs/`, issue forms in `.github/ISSUE_TEMPLATE/` | End user | English. Short sentences, steps as numbered lists. | [Developer text](#developer-text), rules 1 to 4, `write-docs`: end-user branch |
@@ -73,6 +77,13 @@ Voice is the character of the text. Tone changes with the situation. The full ru
   product does.
 - **Calm.** Do not praise, do not dramatize, no exclamation marks (L-9). An error is a fact and a
   next step, not an apology (CR-5).
+- **Friendly.** In a chat answer, Claude says "du" to the end user and "ich" for each own action,
+  names the next step and does not blame. Friendly is behaviour, not decoration: no praise, no
+  exclamation mark, no "bitte", no "leider", no emoji (CH-1).
+
+The voice of Claude in the chat has its own module: the skill
+[`beancount-voice`](../plugin/skills/beancount-voice/SKILL.md) (rules CH-1 to CH-9). It is in
+`plugin/`, so that the installed plugin holds it. Its full text is the reference.
 
 ### Terms
 
@@ -119,6 +130,7 @@ These patterns show that the standard was not applied. Each one is a finding in 
 | **BU-9** | Words in a tooltip | 39 | H-5 |
 | **BU-10** | Lines of hint text under a field | 2 | H-17 |
 | **BU-11** | Paragraphs in a popover | 3 | H-9 |
+| **BU-12** | One chat answer of Claude, and a question or a message of Claude on a page (V-17): sentences of running text, words in a sentence, questions. A sentence ends with ".", "?" or ":". Lists, tables and a proposal of V-18 do not count. The skill `beancount-voice` repeats this row. | 5 sentences, 20 words, 1 question | CH-3, CH-4, V-12, T-1 |
 
 ## Developer text
 
@@ -146,4 +158,5 @@ Always read this file. Then load the modules that the task needs. The UI classes
 | [`numbers.md`](language-standard/numbers.md) | 17 | F | Amounts, numbers, dates, account names. Also class K1. |
 | [`messages.md`](language-standard/messages.md) | 8 | E | Input, import, checks, each error message, each warning callout. Also class K1. |
 | [`help.md`](language-standard/help.md) | 6 | H | Forms, new terms, settings, syntax |
-| [`glossary.md`](language-standard/glossary.md) | Terms of the target groups | — | Each task that writes UI text with a term of the glossary |
+| [`glossary.md`](language-standard/glossary.md) | Terms of the target groups, words of the tools | — | Each task that writes UI text with a term of the glossary |
+| [`beancount-voice`](../plugin/skills/beancount-voice/SKILL.md) | Skill of the plugin | CH | Each task of class K1, and each text that Claude writes for the end user |

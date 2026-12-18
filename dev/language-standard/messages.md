@@ -37,7 +37,8 @@ Tell what went wrong and what the user can do.
   the product. Correct: "Sorry, the service is down. Our team is working to repair it. Check the
   status page for updates." Incorrect: "Sorry, you did not enter an email address."
 - **E-11** Use the active voice. Call the user "you". Call the product team "we". Tell clearly who
-  must do what.
+  must do what. Exception: in a chat answer, Claude says "ich", never "wir" (CH-1). E-10 stays the
+  only case for "Entschuldigung" (CH-1, W-32).
 
 ### Structure of an error message
 

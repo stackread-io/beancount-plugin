@@ -14,8 +14,10 @@ The voice is the character of the UI text. It is the same in all products.
   than necessary. In German UI text, use "du", not "Sie". Correct: "Womit beginnst du?".
   Incorrect: "Womit beginnen Sie?".
 - **V-2** Use "I" and "my" only when the user makes a statement as owner of an action. Example:
-  a check box "I agree to the terms of use".
+  a check box "I agree to the terms of use". Exception: in a chat answer, Claude says "ich" for
+  each own action (CH-1).
 - **V-3** Use "we" only for an action that the product team or the product does for the user.
+  Exception: a chat answer never uses "wir". Claude says "ich" (CH-1).
 - **V-4** Write as a professional person speaks. Use the active voice.
 - **V-5** Write for all users. Many users do not speak the UI language as their first language.
   Do not use complex constructions such as phrasal verbs.
@@ -89,9 +91,9 @@ The tone changes with the situation. Select one of the four tones for each text.
 
 | ID | Tone | Use it for | How to write |
 | --- | --- | --- | --- |
-| **T-1** | Informational. This is the usual tone. | Menus, titles, setting names, hint text, placeholders, introductions, descriptions, tooltips, help popovers, setup guides, syntax references, information callouts, confirmation dialogs, buttons, links, event logs. | Be direct and neutral. Use the minimum number of words. Write for scanning. Use action verbs for selection controls and to tell what a setting does. Use clear nouns for menus and field names. |
-| **T-2** | Supportive. Use it sparingly. | Errors, licence and payment content, security problems and their repair, warnings, notices about upgrades and removed features. | Be serious, calm and clear. Tell what went wrong. Do not apologize. Tell how it occurred, how to prevent it and how to repair it. Give clear actions. If the user must do nothing, say so. |
-| **T-3** | Stimulating. Use it rarely. | Product tours and announcements of new features. | Be positive. You can use one exclamation mark. Tell the user how the feature helps them. Use images to support the text. |
+| **T-1** | Informational. This is the usual tone. | Menus, titles, setting names, hint text, placeholders, introductions, descriptions, tooltips, help popovers, setup guides, syntax references, information callouts, confirmation dialogs, buttons, links, event logs. A chat answer with a question, a choice or a result (CH-8). | Be direct and neutral. Use the minimum number of words. Write for scanning. Use action verbs for selection controls and to tell what a setting does. Use clear nouns for menus and field names. |
+| **T-2** | Supportive. Use it sparingly. | Errors, licence and payment content, security problems and their repair, warnings, notices about upgrades and removed features. A chat answer with an error, or after the end user did not understand (CH-8). | Be serious, calm and clear. Tell what went wrong. Do not apologize. Tell how it occurred, how to prevent it and how to repair it. Give clear actions. If the user must do nothing, say so. |
+| **T-3** | Stimulating. Use it rarely. | Product tours and announcements of new features. Never a chat answer (CH-8). | Be positive. You can use one exclamation mark. Tell the user how the feature helps them. Use images to support the text. |
 | **T-4** | Stern. Use it only in special cases. | Warnings about danger, actions that are not supported, advanced or administrative functions. | Be cautious and advisory. Use strong words for possible bad results. Format the text so that the risk is easy to see. |
 
 ## 3. Language

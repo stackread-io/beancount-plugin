@@ -6,7 +6,8 @@ same way. The target groups are in the [table of target groups](../language-stan
 
 ## Use of the glossary
 
-This module gives the German term for each target group.
+This module gives the German term for each target group, and the plain German word for each
+technical word of the tools.
 
 - Find the target group of the text in the
   [table of target groups](../language-standard.md#target-groups).
@@ -55,6 +56,37 @@ Its heading is the German name of the target group.
 | List of all accounts of the book (`open`) | Kontenplan | Kontenplan | Kontenplan |
 | Dated events of the book that are not transactions (`event`) | Ereignisse | Ereignisse | Ereignisse |
 | Payment that repeats at a fixed interval | Dauerauftrag | Dauerauftrag | Dauerauftrag |
+
+## Words of the tools
+
+The tools of the plugin use technical words: Beancount, git, the file formats of the banks. The
+end user does not know these words. In a chat answer and in UI text, use the plain German word of
+the column "Plain word" (CH-5). Use a technical word only when the end user used it first.
+
+The term for the book depends on the target group. Before the end user selects a target group,
+say "Buch". After it, use the term of the row "Book" of the
+[terms of the target groups](#terms-of-the-target-groups) (CH-6).
+
+The skill [`beancount-voice`](../../plugin/skills/beancount-voice/SKILL.md) repeats this table,
+because the installed plugin does not hold `dev/`. Change both tables together.
+
+| Technical word | Plain word |
+| --- | --- |
+| transaction | Buchung |
+| posting | Buchungszeile |
+| ledger, Beancount file, `main.beancount` | the book term of the target group: Haushaltsbuch, Projektbuch, Buchhaltung; "Buch" before the target group is known |
+| directory, path | Ordner |
+| commit | gespeicherter Stand |
+| history, git log | Verlauf |
+| revert | rückgängig machen |
+| bean-check, validation | Prüfung |
+| flag `!` | zu prüfen |
+| `Expenses:Unclassified`, `Income:Unclassified` | ohne Kategorie (Kleinunternehmen: ohne Buchungskonto) |
+| query, BQL | Abfrage |
+| CSV, OFX, QFX, bank export | Umsatzliste |
+| PDF statement | Kontoauszug |
+| import, ingest | übernehmen |
+| receipt | Beleg |
 
 ## Add a term
 
