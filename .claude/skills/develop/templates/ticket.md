@@ -29,6 +29,7 @@ ticket. Name the layers that it goes through: MCP tool, logic, report, text, tes
 
 - End-user docs: <`README.md`, section … | `docs/…` | `plugin/README.md` | "none": reason>
 - Developer docs: <`dev/…` | `.claude/skills/…` | `AGENTS.md` | `CLAUDE.md` | "none": reason>
+- Changelog: <`changelog.d/<spec-n>.md` | "none": reason>
 
 ## Blocked by
 

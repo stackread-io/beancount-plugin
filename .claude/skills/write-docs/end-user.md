@@ -17,7 +17,7 @@ The end-user docs have five parts. Each part owns one kind of fact.
 | Learn | `docs/learn.md` | What each concept is, why it exists, the order to learn it. | Reference for each command, MCP tool and variable |
 | Guides | `docs/guides/<task>.md` | The steps and the choices of one task. | Learn for each concept, Reference for each item |
 | Reference | `docs/reference/` | What each command, MCP tool and environment variable does. | Learn for the concept behind the item |
-| Changelog | `docs/changelog.md` | What changed for the end user, for each release. | The entry or the guide of the change |
+| Changelog | `docs/changelog.md` | What changed for the end user, for each release. A release writes it from the fragments in `changelog.d/` ([format](../../../changelog.d/README.md)). | The entry or the guide of the change |
 
 `README.md` is a short landing page: an intro of at most 5 sentences, the architecture image,
 "For users" and "For developers". "For users" links to the docs site and the quick start.
@@ -161,8 +161,8 @@ Find the questions of real end users before you write "Common questions" or sele
 
 1. Search the issues: `gh api -X GET search/issues -f q='repo:b0r1sp/beancount-plugin <name>'`.
    A question that comes twice is a question that the page must answer.
-2. Read `docs/changelog.md`. Each item that was renamed, moved or changed causes the question
-   "where is it now?".
+2. Read `docs/changelog.md` and the fragments in `changelog.d/`. Each item that was renamed,
+   moved or changed causes the question "where is it now?".
 3. Read the release commits: `git log --oneline --grep='release' -i`, and the tags:
    `git tag --list`.
 
