@@ -28,8 +28,10 @@ The workflow that uses this catalog: `.claude/skills/feature-design/SKILL.md`.
 | PT-14 | Chat with Claude in a page | A task that the end user gives Claude in own words, with the result in the page: a plan for a goal | `plugin/ui/src/chat/Chat.tsx`, `plugin/ui/src/plan/PlanPages.tsx` | REF-E10, REF-U1 to REF-U5 |
 | PT-15 | Facts of one object | Facts of the book that the end user cannot change in the app: name, location, content, user | none yet: spec #136 builds the first page | REF-FV1, REF-A10, REF-E11 |
 | PT-16 | Grouped table for a period | An overview page of a period of whole months: the categories by group with the budget, the booked amount and the remaining amount, with a chart and a search | `plugin/ui/src/budget/GroupedPeriodTable.tsx` | REF-A9, REF-Y8, REF-E12 |
+| PT-17 | Tree table | A hierarchy of rows with an amount for each row: the chart of accounts with balances | `plugin/ui/src/tree/TreeTable.tsx` | REF-B5, REF-A11, REF-Y13 |
+| PT-18 | Timeline of events | A short list of dated events, the newest first: the `event` directives of the book | `plugin/ui/src/konten/EreignissePage.tsx` (spec #133) | REF-B3, REF-E13 |
 
-PT-7 to PT-13 are reusable components in the package [`plugin/ui/`](../../plugin/ui/README.md)
+PT-7 to PT-14 are reusable components in the package [`plugin/ui/`](../../plugin/ui/README.md)
 (spec #41, [ADR 0005](../adr/0005-eui-component-library.md); PT-12 and PT-13: spec #73,
 [ADR 0007](../adr/0007-report-in-plugin-ui.md)). PT-7 to PT-13 are built. The lists of PT-2, PT-4,
 PT-5 and PT-6 use PT-10. PT-14 is built in parts: spec #134 builds it
@@ -39,6 +41,8 @@ the results below the chat are built.
 PT-16 is complete: the table, the page, the period control, the search, the chart, the states and
 the forecast mode (spec #132,
 [ADR 0014](../adr/0014-budget-pages-grouped-period-table-and-forecast.md)).
+PT-17 and PT-18 come from spec #133
+([ADR 0019](../adr/0019-accounts-tree-journal-events.md)). Both are built.
 The reference IDs are in [`references.md`](references.md). They show where an earlier run saw the
 pattern. They are examples, not a model to copy.
 
@@ -200,7 +204,7 @@ filters, statuses and actions.
      `feld:wert`, for example `empfänger:supermarkt betrag<-50` (H-28 to H-34,
      [ADR 0009](../adr/0009-list-query-syntax.md)). Under the field, the button "Suchsyntax
      anzeigen" opens the syntax reference in a push flyout (H-21). `ListPage` keeps the search
-     text in the URL hash (`#buchungen?q=…`, PG-3; see
+     text in the URL hash (`#konten/journal?q=…`, PG-3; see
      [`plugin/ui/README.md`](../../plugin/ui/README.md#search-text-in-the-url)).
   2. Count line: "1–25 von 45 Buchungen" (TB-2), or the bulk actions "2 ausgewählt" (TB-4 to TB-6).
   3. Table: check boxes on the left (TB-1), row actions on the right, 2 visible at maximum (PG-10,
@@ -431,6 +435,7 @@ the facts in the app. The end user changes a group of facts in the chat, or not 
   `help` (H-20c, H-16), `text` (A-11, L-22), `implementation` (CR-15, IM-1).
 - **Typical decisions:** Which groups, and which facts in each group? Which facts does the end
   user change in the chat, and with which sentence? Does a value need a hint with its source?
+
 ## PT-16: Grouped table for a period
 
 An overview page for a period of whole months. It shows one row for each category, grouped by
@@ -508,6 +513,76 @@ state up to the last booked day, and a forecast that adds the amounts of the act
   end? How does the running month count? Which columns does each mode show? Which status filters
   does the filter group offer? What does the page show without a budget or without an active
   plan? Does the page tell that the data are older than today?
+
+## PT-17: Tree table
+
+A table that shows a hierarchy of rows with an amount for each row. The tree shows all rows on
+one page: pagination cuts the groups apart (PG-13).
+
+- **Structure:** from top to bottom:
+  1. Count line: "15 Konten und Kategorien" (TB-2).
+  2. Table: a compressed custom `EuiTable`. The first column has the name of the row. It is the
+     row header. Each level has an indent. A parent row has an arrow button before its name. A
+     row can have a token for its type before its name. The amount column is right-aligned with
+     tabular numerals, and no amount is cut (PG-4 to PG-7). A group row has the sum of its group
+     only if the sum has a meaning (PG-8).
+  3. An optional text line that tells which amount a row shows (F-11).
+  4. Empty state in place of the table (ST-1).
+- **Keyboard and roles:** the roles of a tree grid, one tab stop and the arrow keys (N-5).
+- **Arrow button:** an icon button with a tooltip (A-11). Its accessible name tells the action and
+  the row: "Bank zuklappen", "Bank aufklappen". The row has `aria-expanded`, not the button. The
+  button is not a tab stop: the arrow keys open and close a row (N-5).
+- **Selected row:** a click on a row or the Enter key selects it. The selected row has
+  `aria-current="true"` and a second signal that is not a color and not bold text, for example a
+  thick line at the start of the row (CR-4, A-10). The address keeps the selection.
+- **Token for the type:** an `EuiToken` of size `s`. The icon and the shape tell the type, not
+  only the color (CR-4, A-10). The token has the type as its `title`. The colors of the tokens of
+  the account types are a recorded exception to HS-7. A test computes the contrast of each token
+  in each display mode (PG-12, PG-14).
+- **Base:** `TreeTable` in `plugin/ui/src/tree/TreeTable.tsx`, on a custom `EuiTable` as
+  `MonthGrid` (PT-13). `AccountToken` in `plugin/ui/src/tree/accountToken.tsx` has the one
+  mapping of the account types to their tokens. The steps are in
+  [Use TreeTable](../../plugin/ui/README.md#use-treetable). The catalog page "Baumtabelle" shows
+  it. The first use in the app is the chart of accounts in `plugin/ui/src/konten/` (spec #133,
+  [ADR 0019](../adr/0019-accounts-tree-journal-events.md)). Not `EuiTreeView`: a node has one
+  label, so the amounts do not align, and a click always toggles the node (REF-E13). Model:
+  REF-B5.
+- **Rules:** `status` (N-5, HS-7), `pages` (PG-3 to PG-8, PG-12 to PG-14, TB-2), `numbers` (F-1 to
+  F-6, F-11, F-13), `text` (A-10, A-11), `flows` (ST-1), `implementation` (CR-15, IM-1, AP-15:
+  spacing from `euiTheme.size`).
+- **Typical decisions:** Which rows are open at first? Which groups have a sum? Does a parent
+  row show its own amount or the sum with the rows below it? Which rows are hidden at first, and
+  which filter shows them? What does the selection show next to the tree?
+
+## PT-18: Timeline of events
+
+A short list of dated events. The timeline shows all items on one page. It has no pagination and
+no search. Its only filter is the filter for the type of the event. A list that can become long,
+or that needs a search or more filters, uses PT-10 (TB-7 to TB-9).
+
+- **Structure:** from top to bottom:
+  1. Page header with the title and a description of one sentence (PG-1).
+  2. Optional: the filter "Art" with the types of the events and "Filter zurücksetzen" (FL-9),
+     when the list has more than one type. The address keeps the filter (PG-3).
+  3. Count line: "12 Ereignisse" (TB-2). With a filter: "2 von 12 Ereignissen".
+  4. `EuiTimeline` with an accessible name. One `EuiTimelineItem` for each event, the newest
+     first (PG-9). An item has an icon on the left side and the event on the right side: the date
+     (F-8), the type and the description.
+  5. Empty state in place of the timeline (ST-1). A list without an event: the empty state
+     replaces the whole page (ST-3).
+- **Icons and content:** the size of an icon and the wrapper of the content are in the row
+  "Timeline of events" of [section 21](../design-standard/components.md#21-components-for-the-patterns-of-this-standard) (IM-1).
+  An icon that carries a meaning has an accessible name, and the text of the item tells the same
+  meaning (CR-4, A-10).
+- **Base:** `EreignissePage` in `plugin/ui/src/konten/EreignissePage.tsx` (spec #133,
+  [ADR 0019](../adr/0019-accounts-tree-journal-events.md)). Model: REF-B3. The EUI page of the
+  timeline points to `EuiCommentList` for logged actions (REF-E13): an event of the book is not
+  a logged action.
+- **Rules:** `pages` (PG-1, PG-3, PG-9, TB-2, TB-7 to TB-9), `numbers` (F-8), `text` (A-10), `flows`
+  (FL-9, ST-1 to ST-3), `implementation` (CR-15, IM-1).
+- **Typical decisions:** Can the list become long? Then use PT-10. Does the icon tell the type of
+  the event, or is it the same for each item? Which text tells the difference to a different
+  list of the same book?
 
 ## Examples: from a request to patterns
 

@@ -3,6 +3,7 @@
 // V-11): "Budget" is the amounts of a period, "Plan" is the way to a goal.
 import type { MenuConfig } from '../frame/menu';
 import { FORECAST_HASH, FORECAST_TITLE, OVERVIEW_HASH, OVERVIEW_TITLE } from '../budget/overview';
+import { JOURNAL_HASH, JOURNAL_TITLE } from '../konten/JournalPage';
 import { REPORT_HOME, REPORT_TITLE } from '../report/ReportPage';
 
 /**
@@ -26,8 +27,7 @@ export const appMenu: MenuConfig = {
       icon: 'tableOfContents',
       links: [
         { label: 'Kontenplan', hash: '#konten/kontenplan' },
-        // The list of transactions keeps its hash until spec #133 (spec #131, Q5).
-        { label: 'Journal', hash: '#buchungen' },
+        { label: JOURNAL_TITLE, hash: JOURNAL_HASH },
         { label: 'Ereignisse', hash: '#konten/ereignisse' },
       ],
     },

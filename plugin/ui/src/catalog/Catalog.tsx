@@ -16,6 +16,7 @@ import { MONTH_GRID_HASH, MonthGridPage } from './MonthGridPage';
 import { NotAvailablePage } from './NotAvailablePage';
 import { PERIOD_TABLE_HASH, PeriodTablePage } from './PeriodTablePage';
 import { TIME_CHART_HASH, TimeChartPage } from './TimeChartPage';
+import { TREE_TABLE_HASH, TreeTablePage } from './TreeTablePage';
 import { TREND_HASH, TrendPage } from './TrendPage';
 
 // The page of each built component, by hash. Add the page of a new component here and its link
@@ -30,6 +31,7 @@ const catalogPages: Record<string, ComponentType<{ subPath?: string }>> = {
   [TREND_HASH]: TrendPage,
   [TIME_CHART_HASH]: TimeChartPage,
   [MONTH_GRID_HASH]: MonthGridPage,
+  [TREE_TABLE_HASH]: TreeTablePage,
   [PERIOD_TABLE_HASH]: PeriodTablePage,
   [CHAT_HASH]: ChatPage,
 };

@@ -13,6 +13,7 @@ import {
   formatDateTime,
   formatRate,
   formatTime,
+  formatUnits,
   formatWholeAmount,
   formatLongDate,
   dayTimestamp,
@@ -27,6 +28,29 @@ describe('formatMonthName', () => {
   it('gives the Austrian month name without the year (F-9)', () => {
     expect(formatMonthName('2026-01')).toBe('Jänner');
     expect(formatMonthName('2026-10-18')).toBe('Oktober');
+  });
+});
+
+describe('formatUnits (F-6, F-7)', () => {
+  it('writes an amount in euro as formatAmount', () => {
+    expect(formatUnits(-1234.5, 'EUR')).toBe(formatAmount(-1234.5));
+  });
+  it('writes the code of a different currency after the number, with a no-break space', () => {
+    expect(formatUnits(1234.56, 'USD')).toBe(`1.234,56${NBSP}USD`);
+    expect(formatUnits(450.5, 'USD')).toBe(`450,50${NBSP}USD`);
+    expect(formatUnits(-450, 'USD')).toBe(`${MINUS}450${NBSP}USD`);
+  });
+  it('keeps the decimal places of units, 6 at maximum, and shows a whole number without them', () => {
+    expect(formatUnits(12, 'FONDS')).toBe(`12${NBSP}FONDS`);
+    expect(formatUnits(0.125, 'FONDS')).toBe(`0,125${NBSP}FONDS`);
+    expect(formatUnits(-0.0000001, 'FONDS')).toBe(`0${NBSP}FONDS`);
+  });
+  it('shows a number with a rest of the floating point as a whole number', () => {
+    expect(formatUnits(3.0000000000000004, 'FONDS')).toBe(`3${NBSP}FONDS`);
+    expect(formatUnits(0.1 + 0.2, 'FONDS')).toBe(`0,30${NBSP}FONDS`);
+  });
+  it('keeps a hyphen in the code', () => {
+    expect(formatUnits(-2, 'BRK-B')).toBe(`${MINUS}2${NBSP}BRK-B`);
   });
 });
 

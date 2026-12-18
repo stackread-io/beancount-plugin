@@ -46,7 +46,7 @@ def test_json_shape_is_the_type_book(write_book, tmp_path):
     assert code == 0
     book = json.loads(out.read_text(encoding="utf-8"))
     assert list(book) == ["year", "today", "openingBalance", "overdraftLimit", "categories", "transactions",
-                          "schedules", "notes"]
+                          "schedules", "notes", "entries", "events", "accounts"]
     assert isinstance(book["year"], int)
     assert dt.date.fromisoformat(book["today"]) == TODAY
     assert isinstance(book["openingBalance"], float) and isinstance(book["overdraftLimit"], float)
@@ -69,6 +69,25 @@ def test_json_shape_is_the_type_book(write_book, tmp_path):
         assert 1 <= item["day"] <= 31 and all(1 <= month <= 12 for month in item["months"])
     for item in book["notes"]:
         assert set(item) == {"account", "month", "text"}
+    assert len({item["id"] for item in book["entries"]}) == len(book["entries"])
+    for item in book["entries"]:
+        assert set(item) - {"flag"} == {"id", "date", "type", "payee", "text", "postings"}
+        assert item["type"] in ("transaction", "balance", "note", "document", "open", "close")
+        assert ("flag" in item) == (item["type"] == "transaction")
+        dt.date.fromisoformat(item["date"])
+        for posting in item["postings"]:
+            assert set(posting) in ({"account"}, {"account", "amount", "currency"})
+            assert isinstance(posting.get("amount", 0.0), float)
+    for item in book["events"]:
+        assert set(item) == {"date", "type", "description"}
+    for item in book["accounts"]:
+        assert set(item) == {"account", "type", "open", "close", "balance", "units"}
+        assert item["type"] in ("assets", "liabilities", "income", "expenses")
+        dt.date.fromisoformat(item["open"])
+        assert item["close"] is None or dt.date.fromisoformat(item["close"])
+        assert item["balance"] is None or isinstance(item["balance"], float)
+        for unit in item["units"]:
+            assert set(unit) == {"amount", "currency"} and isinstance(unit["amount"], float)
     # The file keeps umlauts as text.
     assert "Reisebüro" in out.read_text(encoding="utf-8")
 

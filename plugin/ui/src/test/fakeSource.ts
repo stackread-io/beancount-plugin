@@ -28,6 +28,7 @@ import {
   type UsualMonth,
   type WorkingStateVersion,
 } from '../data/DataSource';
+import type { ReportData } from '../report/types';
 
 export function ruleList(patterns: string[], skipped: RuleList['skipped'] = []): RuleList {
   return {
@@ -315,4 +316,19 @@ export class FakeSource implements DataSource {
 export function setTabVisible(visible: boolean): void {
   Object.defineProperty(document, 'visibilityState', { configurable: true, get: () => (visible ? 'visible' : 'hidden') });
   document.dispatchEvent(new Event('visibilitychange'));
+}
+
+/**
+ * A fake source whose `reportBook` gives the newest book of `data`, or never answers for
+ * "pending". The pages that read the report data (src/konten/) use it in their tests.
+ */
+export function reportSource(data: ReportData | 'pending'): FakeSource {
+  const source = new FakeSource();
+  if (data === 'pending') {
+    source.reportBook = () => new Promise<ReportBookAnswer>(() => undefined);
+    return source;
+  }
+  const book = [...data.books].sort((a, b) => b.year - a.year)[0];
+  source.reportAnswer = data.loadError ? { book, isDemo: data.isDemo, loadError: data.loadError } : { book, isDemo: data.isDemo };
+  return source;
 }
