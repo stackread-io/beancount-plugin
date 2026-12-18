@@ -332,6 +332,11 @@ or press the filter "Über Budget". The chart then shows the categories of the r
 booking is older than today, a note at the top tells how many days ago it was. Then import a bank
 statement in the chat.
 
+The section "Berichte" starts with the page "Kennzahlen": a line chart of your income and your
+expenses for each complete month of a period, and cards with the key figures of the period and
+of the running month, and an outlook. See
+[See the key figures of your book](guides/see-the-key-figures-of-your-book.md).
+
 The page also has the report "Jahresbericht", the accounts with their balances "Kontenplan", the
 list of all entries "Journal", the events "Ereignisse", the list "Regeln", the page "Allgemein"
 with the facts of the book, the list "Daueraufträge" and, in the section "Plan", the page "Neuer
@@ -340,7 +345,7 @@ page "Forecast" in the section "Budget" shows your categories with the amounts o
 your last booking, up to the end of the plan. Without an active plan, it leads you to "Plan
 erstellen".
 
-"Kontenplan" has the same period control. The period applies to the entries and to the sums of
+"Kontenplan" has the same period control as "Übersicht". The period applies to the entries and to the sums of
 the categories. An account always shows its balance on the day of your last booking. A line chart
 above the accounts shows the balance of each account at the end of each month, or the amount of
 each category in each month.
