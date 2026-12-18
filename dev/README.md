@@ -42,6 +42,64 @@ To call a skill, type its slash command in the chat: `/develop`, `/feature-desig
 An agent with skill support also starts each skill without the slash command when the request
 matches the `description` of the skill. Usually, `feature-design` starts from step 2 of `develop`.
 
+## Make a release
+
+A release brings the changes on `main` to the end user. Claude Code keeps an installed plugin on
+its cached copy until the version in `plugin/.claude-plugin/plugin.json` changes. Only the
+developer starts a release (spec #336, decision Q13).
+
+`tools/release.py <version> [--date YYYY-MM-DD]` prepares the release in the working tree. It
+moves the section "Unreleased" of `docs/changelog.md` and the fragments of
+[`changelog.d/`](../changelog.d/README.md) into the section `## <version> - <date>`. It deletes
+the fragments and sets the version in `plugin/.claude-plugin/plugin.json` and in
+`plugin/mcp/beancount_mcp/__init__.py`. It prints the new section. It does not commit, push or
+tag. It stops and changes no file when the version is not `X.Y.Z`, is not higher than the current
+version, or when there is no entry. `tests/test_release.py` tests it.
+
+1. The developer asks for a release in a session, for example "release 0.4.0" or "make a
+   release".
+2. The agent proposes the version:
+   1. Get the history and the tags: `git fetch origin main --tags`. In a shallow clone, for
+      example in a cloud session, run `git fetch --unshallow origin main` first.
+   2. Find the last tag: `git describe --tags --abbrev=0 origin/main`, for example `v0.3.0`.
+   3. List the merge commits since the tag:
+      `git log --merges --first-parent --oneline v<last version>..origin/main`.
+   4. For each merged spec (branch `spec/<spec-n>-<slug>` or "Merge spec #<spec-n>"), read the
+      line "Release impact":
+      `gh api repos/b0r1sp/beancount-plugin/issues/<spec-n> --jq .body | grep "Release impact"`.
+      A spec without the line counts as "minor" when its changelog entries have "Added", else as
+      "patch". For another merge (`fix/…`, `docs/…`, `chore/…`), read its PR: a change that the
+      end user can see counts as "patch", another change as "none".
+   5. Propose the version from the highest impact. Before 1.0, "major" and "minor" raise Y of
+      `X.Y.Z`, and "patch" raises Z. From 1.0, "major" raises X.
+   6. Show the list of specs with their impact and the proposed version. The developer confirms
+      the version.
+3. The agent prepares the release PR:
+   1. Create the branch from the newest `main`: `git fetch origin main`, then
+      `git checkout -b release/<version> origin/main`.
+   2. Run `uv run --project plugin python tools/release.py <version>`. Keep the printed section
+      for step 4. The date is today; `--date YYYY-MM-DD` sets another date.
+   3. Build the shipped page: `npm --prefix plugin/ui ci`, then
+      `npm --prefix plugin/ui run build:page`.
+   4. Run `tools/check.sh --page`. It must pass.
+   5. Commit all changes with the message "Release <version>". Push the branch.
+   6. Open a PR from `release/<version>` to `main` with the title "Release <version>". The body
+      holds the printed section.
+4. After the approval of the developer in the session, the agent publishes the release:
+   1. Merge with a merge commit:
+      `gh api -X PUT repos/b0r1sp/beancount-plugin/pulls/<pr>/merge -f merge_method=merge`. The
+      answer holds the SHA of the merge commit.
+   2. Create the annotated tag object:
+      `gh api repos/b0r1sp/beancount-plugin/git/tags -f tag=v<version> -f message='Release <version>' -f object=<SHA of the merge commit> -f type=commit`.
+      The answer holds the SHA of the tag object.
+   3. Create the reference of the tag:
+      `gh api repos/b0r1sp/beancount-plugin/git/refs -f ref=refs/tags/v<version> -f sha=<SHA of the tag object>`.
+   4. Write the printed section of step 3.2 into a file. Create the GitHub release:
+      `gh api repos/b0r1sp/beancount-plugin/releases -f tag_name=v<version> -f name='<version>' -F body=@<file>`.
+   5. Tell the developer the URL of the release.
+5. The end user selects "Check for updates"
+   ([Get a new version](../docs/quick-start/claude-desktop.md#get-a-new-version)).
+
 ## Architecture
 
 The end user has two equal entry points: Claude in the chat and the browser page of
@@ -501,6 +559,7 @@ tools/                            anonymizers, Testbuch generator, acceptance te
                                   "Show a local book"),
                                   UI standard checks, check.sh (all checks of the CI; --page checks the shipped
                                   page), mkdocs_hooks.py (docs site),
+                                  release.py (prepares a release, see "Make a release"),
                                   proto_sampling_server.py (the test server of the spike for MCP sampling,
                                   dev/adr/0012-mcp-sampling-in-the-claude-desktop-app.md)
 mkdocs.yml                        configuration of the docs site (docs/ on GitHub Pages)
