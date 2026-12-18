@@ -1,4 +1,4 @@
-# ADR 0018: /beancount:onboarding sorts a folder of bank files, creates the book in it and opens the app
+# ADR 0020: /beancount:onboarding sorts a folder of bank files, creates the book in it and opens the app
 
 Status: accepted, 2026-12-18
 
@@ -31,7 +31,7 @@ answers, tool messages, end-user docs). No page.
 - At the end, a numbered choice opens the app with `open_ui` (Q8, spec #71). No button in the
   chat.
 - The chat texts follow the rules of spec #129 (`beancount-voice`, the limits for one chat
-  answer, words of the tools, CH-9 for names, Q22, Q29).
+  answer, words of the tools, CH-9 of spec #129 for names, Q22, Q29).
 - A new rule in `dev/design-standard/flows.md` for a flow that moves files of the user: FL-10
   (Q20).
 - Pattern: PT-0, with the preview of FL-6. Rules: CR-11, FL-1, FL-6, FL-10, P-2, V-14, V-16,
@@ -70,5 +70,4 @@ answers, tool messages, end-user docs). No page.
   `dev/design/runs/2026-12-13-init-first-journey/`, logic prototype `tools/proto_scan_folder.py`.
   The run folder and the prototype are not on `main`.
 - References: REF-BD1, REF-BD2, REF-BD3, REF-P1 and REF-H1 in
-  [`dev/design/references.md`](../design/references.md). Spec #130 and the run folder name the
-  first three REF-B1 to REF-B3. On `main`, REF-B1 is beanahead ([ADR 0015](0015-settings-pages-read-only.md)).
+  [`dev/design/references.md`](../design/references.md).
