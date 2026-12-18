@@ -235,7 +235,7 @@ tests, so that you can see a new slow test. Flags:
 
 GitHub Actions runs `tools/check.sh` for each pull request and each push to `main` or `spec/**`,
 in two jobs at the same time: `python` (`--part python`) and `ui` (`--part ui`). The job `ui` runs
-on Linux only. The job `python` also runs on macOS for a push to `main` and a pull request to
+on Ubuntu only. The job `python` also runs on macOS for a push to `main` and a pull request to
 `main`. A new run on the same branch or pull request cancels the older run, except on `main`
 ([ADR 0016](adr/0016-ci-macos-only-for-main.md), [ADR 0021](adr/0021-faster-tests.md)).
 

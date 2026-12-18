@@ -9,9 +9,10 @@ on:
 
 # A new run on the same ref cancels the older run that is still in progress (ADR 0021). A pull
 # request has the ref refs/pull/<n>/merge, so a second push to the pull request cancels the first
-# run. A run on main is never cancelled.
+# run. A run on main is never cancelled: each run on main has its own group (its run ID), because
+# GitHub cancels a pending run when a newer run joins the same group.
 concurrency:
-  group: ${{ github.workflow }}-${{ github.ref }}
+  group: ${{ github.workflow }}-${{ github.ref == 'refs/heads/main' && github.run_id || github.ref }}
   cancel-in-progress: ${{ github.ref != 'refs/heads/main' }}
 
 # tools/check.sh is the same command that the AFK sessions run (.claude/skills/develop/afk.md).

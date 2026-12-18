@@ -79,12 +79,9 @@ The decisions of spec #330. The spec has no Q17.
 ## Alternatives
 
 - **Vitest `--pool=threads --no-isolate`.** Rejected: 45 of 82 files failed, for a gain of 26 s.
-- **happy-dom, `pool: 'vmThreads'`, `isolate: false`.** Not tried: they change the test
-  environment more than jsdom 31.
-- **Path filters in CI (`dorny/paths-filter`, `on.paths`).** Rejected (Q12): a change to a shared
-  file can break the other part, and the filter rules need care of their own.
-- **Larger runners or Vitest sharding.** Rejected: they cost money or add jobs, and the levers of
-  this spec reach the target without them.
+- **happy-dom, `pool: 'vmThreads'`, `isolate: false`.** Out of scope of spec #330. Not tried.
+- **Path filters in CI (`dorny/paths-filter`, `on.paths`).** Out of scope of spec #330 (Q12).
+- **Larger runners or Vitest sharding.** Out of scope of spec #330.
 - **Only the affected tests (`pytest-testmon`, `vitest --changed`).** Rejected (Q16).
 - **Vitest on macOS with `continue-on-error`.** Rejected: the job still waits for a runner, and a
   failure shows a red cross.
