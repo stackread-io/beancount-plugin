@@ -536,6 +536,7 @@ example `jahr=`:
 | `#buchungen` | The page without a search. |
 | `#bericht/unterschiede?jahr=2025&q=kategorie%3Aauto` | The tab "Unterschiede" of the year 2025 with the search text `kategorie:auto`. |
 | `#bericht/prognose/zahlungen/6?q=miete` | The view "Kommende Zahlungen" of the tab "Forecast" with the search text `miete`. |
+| `#bericht/unterschiede/Expenses:Auto-04/verlauf?q=notiz%3Afehlt` | The event page of the difference `Expenses:Auto-04` with the search text `notiz:fehlt` in its history table. |
 
 - When the page opens, the search field shows the text of `?q=` and the table shows its result.
 - Each change of the search text writes `q` with `history.replaceState` (`replaceHash()`). The
@@ -554,11 +555,13 @@ example `jahr=`:
   in `src/report/ReportPage.tsx` keeps the search text of the selected tab and gives it to the
   `ListTable` of the tab with `query` and `onQueryChange`. `reportHash(tab, year, view, q)`
   writes the hash. The prop `onReplace(hash)` of `ReportPage` and `ReportView` writes the hash
-  for each key; the default is `replaceHash()`. The event page of a difference
-  (`#bericht/unterschiede/<id>/verlauf`) does not get the search text of the list. The search text stays for a change of the year, of the view of the year grid,
-  of the horizon and of the open row of "Unterschiede". It drops for a change of the tab and of
-  the view of "Forecast": the lists "Kommende Zahlungen" and "Variable Ausgaben laut Budget" have
-  other search fields.
+  for each key; the default is `replaceHash()`. The search text stays for a change of the year,
+  of the view of the year grid, of the horizon and of the open row of "Unterschiede". It drops for
+  a change of the tab and of the view of "Forecast": the lists "Kommende Zahlungen" and "Variable
+  Ausgaben laut Budget" have other search fields.
+- The event page of a difference (`#bericht/unterschiede/<id>/verlauf`) does not get the search
+  text of the list. Its history table has its own search text in `q`: `ReportView` gives it to
+  `DifferenceEventPage` with `query` and `onQueryChange`.
 
 `ListTable` alone does not read the URL: a page can have two tables. Give it `query` and
 `onQueryChange` to keep its search text in a different place. Without them, `ListTable` keeps the
@@ -679,13 +682,20 @@ error without `ariaLabel` or `ariaDescription`.
 
 1. Render the app in `DisplayProvider`. It loads the CSS file of `@elastic/charts` for the active
    color mode ([Display modes](#display-modes)). Without the file, the chart stays empty.
-2. Format each value with `src/format.ts` before you give it to the page (F-13). Use
-   `formatWholeAmount()` in the title, the facts and the chart (F-5).
+2. Format each value of the title, the facts and the chart with `src/format.ts` before you give it
+   to the page (F-13). Use `formatWholeAmount()` (F-5). The history takes typed values (step 5).
 3. Give `EventDetailPage` 3 facts at maximum. The page adds the status as the fourth fact (BU-5).
    Leave out `primaryAction` when the user can do the action only in the chat (BU-4).
 4. Give `tabHref` a function that puts the tab into the hash, so a reload shows the same tab
    (PG-3).
-5. Give `ThresholdChart` a title with the measure, the unit and the period (D-7), a description
+5. Give the history typed values: `period` as an ISO month ("2026-07"), `event` as text, `value`
+   as a number. The table formats each value with `format.ts` (F-13). Set `valueType` to
+   `signedAmount` for a difference; the default is `wholeAmount`. Give `texts` for the search
+   field and the count line, and `noResults` for a search without a result (ST-2). The history
+   has the search toolbar of `TableToolbar` (TB-13): the column titles are the field names (H-28),
+   and a word without a field searches the event. Give `query` and `onQueryChange` to keep the
+   search text in the hash (PG-3).
+6. Give `ThresholdChart` a title with the measure, the unit and the period (D-7), a description
    with the main message (D-33) and a text that explains the band without color (CR-4, D-36).
 
 ## Use TimeChart

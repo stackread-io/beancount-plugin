@@ -338,8 +338,10 @@ export function ReportView({ data, subPath, onNavigate = setLocationHash, onRepl
         book={book}
         difference={eventDifference}
         differences={differenceItems}
-        hash={differenceHash(hashYear, eventDifference.id, true)}
+        hash={differenceHash(hashYear, eventDifference.id, true, search)}
         backLink={{ label: `Zurück zu ${REPORT_TITLE}`, href: differenceHash(hashYear, eventDifference.id) }}
+        query={search}
+        onQueryChange={changeSearch}
       />
     );
   }
