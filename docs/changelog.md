@@ -103,6 +103,9 @@ The changes of the plugin that you can see, for each release. The newest release
   "Beendet"), its amount and how often it comes. When the book has no schedule, the page shows
   the monthly payments that the plugin found in the transactions
   ([`list_schedules`](reference/mcp-tools.md#list_schedules)).
+- Claude can read a folder of downloaded bank files and tell what is in it: the bank exports with
+  their account and period, the PDF files, the images and the other files. The folder does not
+  change ([`scan_folder`](reference/mcp-tools.md#scan_folder)).
 
 ### Changed
 
