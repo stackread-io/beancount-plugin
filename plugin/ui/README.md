@@ -27,7 +27,7 @@ Run these commands in `plugin/ui/`:
 | --- | --- |
 | `npm ci` | Installs the dependencies from `package-lock.json`. |
 | `npm run dev` | Starts both pages. The app is on <http://localhost:5173/>: the page "Übersicht" on `#budget/uebersicht` and without a hash, a period of it on `#budget/uebersicht?von=2026-11&bis=2026-11`, the page "Forecast" on `#budget/forecast` (approve the demo draft "Schuldenfrei in 24 Monaten" first: the demo starts without an active plan), the page "Jahresbericht" on `#bericht/ausgaben`, `#bericht/einnahmen` and `#bericht/unterschiede`, a view of its year grid on `#bericht/ausgaben/unterschied`, the page "Kontenplan" on `#konten/kontenplan`, a period with the selected row "Ausgaben" on `#konten/kontenplan/Expenses?von=2026-07&bis=2026-12`, the page "Journal" on `#konten/journal`, the page "Ereignisse" on `#konten/ereignisse`, the page "Regeln" on `#regeln`, the page "Allgemein" on `#einstellungen/allgemein`, the page "Daueraufträge" on `#einstellungen/dauerauftraege`. `src/app/menu.ts` has the hash of each link of the side menu. A hash without a page shows "Seite nicht gefunden", for example `#budget/xyz`. The catalog page is on <http://localhost:5173/katalog.html#rahmen>: the lists on `#buchungen` and `#regeln`, the grouped table with trend on `#trend`, the four time charts on `#zeitverlauf`, the two year grids on `#monatsraster`, the tree table on `#baumtabelle`, the two tables of a period on `#zeitraumtabelle`. `#details` opens the details of the newest transaction. |
-| `npm test` | Runs the unit tests (Vitest, Testing Library). |
+| `npm test` | Runs the unit tests (Vitest, Testing Library). The tests run on Node 22 to 26 without `NODE_OPTIONS`. |
 | `npm run build` | Runs the type check, then builds `index.html` and `katalog.html` into `dist/`. |
 | `npm run build:page` | Runs the type check, then builds the shipped page into `plugin/mcp/beancount_mcp/webui/` ([The shipped page](#the-shipped-page)). |
 
@@ -653,9 +653,10 @@ error without `ariaLabel` or `ariaDescription`.
    page needs a level other than 2 (D-32).
 3. Set `unit`: `day` for one value per day (ISO date "2026-11-18"), `month` for one value per
    month ("2026-11").
-4. Give one entry in `series` for each series. Set `type`:
-   - `bar` for amounts per period, `line` for small changes (C-4), `dashedLine` for a plan.
-   - For a budget or a plan, set `tone: 'neutral'` with `dashedLine` (D-23).
+4. Give one entry in `series` for each series. A series without `type` is a line (C-4):
+   - Set `type: 'bar'` only with a reason in a code comment, for example stacked parts (C-5).
+   - For a budget or a plan, set `type: 'dashedLine'` and `tone: 'neutral'`. `TimeChart` draws it
+     as a step line on top of the other series (D-23).
    - For a value and its average, give both the same `hue`. Set `tone: 'light'` on the value and
      `tone: 'dark'` on the average (D-23).
    - For projected values, set `projected` with the first projected date and a name for the
@@ -691,6 +692,9 @@ error without `ariaLabel` or `ariaDescription`.
   year under the month labels (D-12, D-12a). A first year with fewer than 3 months has no label
   of its own: the title names the first month. The library cannot draw this level itself: its
   axis with two levels ignores the tick format and writes "Jul", not "Juli".
+- **Rollover.** The tooltip shows the date and each series at that date, in the order of the
+  legend, without a crosshair line or band (D-38). Do not add a `Tooltip`. The props are in
+  [`implementation.md`](../../dev/design-standard/implementation.md#props-of-the-charts-over-time).
 
 The legend comes from `TimeChart`, not from `@elastic/charts`. It shows the line style and the
 texture of each entry, so a projected part differs from its series without color (CR-4). The
