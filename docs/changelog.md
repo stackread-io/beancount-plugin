@@ -120,6 +120,13 @@ The changes of the plugin that you can see, for each release. The newest release
 - The command `/beancount:init` is now
   [`/beancount:onboarding`](reference/commands/onboarding.md). Type the new name. The old name
   does not work any more.
+- [`/beancount:onboarding`](reference/commands/onboarding.md) first asks how you start:
+  „Eigene Umsatzlisten übernehmen“ or „Testbuch ansehen“. Then it asks for the target group,
+  „Kleinunternehmen“ or „Private“. With „Testbuch ansehen“, Claude creates the Testbuch at once.
+  Your own book gets the name and the starter chart of your target group, in euro. The command
+  has no arguments any more. At the end, Claude offers to open the app "Haushaltsbuch" in the
+  browser. The guide [Try the plugin with a Testbuch](guides/try-the-plugin-with-a-testbuch.md)
+  starts with `/beancount:onboarding`.
 - Claude answers in the same way in each command and in a chat about the book: friendly, patient
   and short, in plain words. Claude answers in the language of your message. Claude says
   "Buchung", not "transaction", and "Umsatzliste", not "CSV". The plan to pay off debts uses
