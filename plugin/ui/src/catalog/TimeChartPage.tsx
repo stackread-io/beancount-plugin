@@ -123,6 +123,8 @@ export function TimeChartPage(_: { subPath?: string }) {
             {
               id: 'expenses',
               label: 'Ausgegeben',
+              // C-4: bars with a reason. The catalog shows here the only example of projected
+              // bars with a texture (D-35, D-37).
               type: 'bar',
               data: DEMO_EXPENSES,
               projected: { from: DEMO_TODAY.slice(0, 7), label: 'Erwartet bis Monatsende' },
