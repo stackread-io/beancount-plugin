@@ -607,6 +607,63 @@ describe('ReportView: the search text of a tab in the hash (PG-3, spec #247 Q4)'
     expect(screen.getByRole('searchbox', { name: 'Unterschiede durchsuchen' })).toHaveValue('auto');
   });
 
+  it('searches the year grid of "Ausgaben": rows, sum, count line and hash (spec #250)', async () => {
+    const view = await renderRouted(demo(), 'ausgaben');
+    const count = () => document.querySelector('[data-test-subj="monthGridCount"]')!.textContent;
+    expect(count()).toBe('14 Kategorien');
+    const total = 14;
+    await userEvent.type(screen.getByRole('searchbox', { name: 'Kategorien durchsuchen' }), 'unterschied>0');
+    expect(window.location.hash).toBe('#bericht/ausgaben?q=unterschied%3E0');
+    // The matching categories: each has a positive difference; the group rows stay.
+    const table = screen.getByRole('table');
+    const body = table.querySelector('tbody') as HTMLElement;
+    const categories = within(body)
+      .getAllByRole('row')
+      .filter((row) => row.getAttribute('data-test-subj') !== 'monthGridGroupRow');
+    expect(categories.length).toBeGreaterThan(0);
+    expect(categories.length).toBeLessThan(total);
+    for (const row of categories) expect(within(row).getAllByRole('cell').at(-1)!.textContent).toMatch(/^\+/);
+    expect(count()).toBe(`${categories.length} von ${total} Kategorien`);
+    // "Summe" is the sum of the matching rows: the column "Unterschied zum Budget".
+    const differences = categories.map((row) => {
+      const text = within(row).getAllByRole('cell').at(-1)!.textContent!;
+      return Number(text.replace(/[^\d]/g, ''));
+    });
+    const footer = within(table.querySelector('tfoot') as HTMLElement).getAllByRole('cell');
+    const sum = Number(footer.at(-1)!.textContent!.replace(/[^\d]/g, ''));
+    expect(Math.abs(sum - differences.reduce((a, b) => a + b, 0))).toBeLessThanOrEqual(categories.length);
+
+    // The view keeps the search, and a reload shows the same search.
+    await userEvent.click(within(screen.getByRole('group', { name: 'Werte der Tabelle' })).getByRole('button', { name: 'Budget' }));
+    expect(window.location.hash).toBe('#bericht/ausgaben/budget?q=unterschied%3E0');
+    view.unmount();
+    await renderRouted(demo(), currentSubPath());
+    expect(screen.getByRole('searchbox', { name: 'Kategorien durchsuchen' })).toHaveValue('unterschied>0');
+    expect(count()).toBe(`${categories.length} von ${total} Kategorien`);
+    // Another tab drops the search.
+    expect(screen.getByRole('tab', { name: 'Einnahmen' })).toHaveAttribute('href', '#bericht/einnahmen');
+  });
+
+  it('shows the filter "Status" only in the view "Ausgegeben" of the expenses (spec #250, V-8)', async () => {
+    const view = await renderRouted(demo(), 'ausgaben');
+    await userEvent.click(screen.getByRole('button', { name: /^Status/ }));
+    await userEvent.click(await screen.findByRole('option', { name: /Über Budget/ }));
+    expect(screen.getByRole('searchbox', { name: 'Kategorien durchsuchen' })).toHaveValue('status:"über budget"');
+    const body = screen.getByRole('table').querySelector('tbody') as HTMLElement;
+    const categories = within(body)
+      .getAllByRole('row')
+      .filter((row) => row.getAttribute('data-test-subj') !== 'monthGridGroupRow');
+    expect(categories.length).toBeGreaterThan(0);
+    for (const row of categories) expect(within(row).getAllByLabelText('Über Budget').length).toBeGreaterThan(0);
+    view.unmount();
+    for (const start of ['ausgaben/budget', 'ausgaben/unterschied', 'einnahmen']) {
+      const other = await renderRouted(demo(), start);
+      expect(screen.getByRole('searchbox', { name: 'Kategorien durchsuchen' })).toBeInTheDocument();
+      expect(screen.queryByRole('button', { name: /^Status/ })).not.toBeInTheDocument();
+      other.unmount();
+    }
+  });
+
   it('keeps the search text of "Forecast" for the horizon and drops it for the other view', async () => {
     await renderRouted(demo(), 'prognose/zahlungen/6');
     await userEvent.type(screen.getByRole('searchbox', { name: 'Zahlungen durchsuchen' }), 'miete');

@@ -315,16 +315,29 @@ A grid of rows × the 12 months of one year. One configuration object sets the c
 shows all rows on one page: pagination cuts the groups apart (PG-13, an exception to CR-9).
 
 - **Structure:** from top to bottom:
-  1. Controls at the upper left, for example a button group that selects the values of the grid.
-     One link with a list icon at the upper right opens a popover with the terms of the grid
-     (H-25 to H-27).
-  2. Count line: "24 Kategorien" (TB-2).
+  1. The search toolbar of PT-10 (TB-13): the controls at its left, for example a button group
+     that selects the values of the grid; the search field with "Suchsyntax anzeigen"; the
+     filters; "Filter zurücksetzen"; "Spalten auswählen"; at its right end one link with a list
+     icon that opens a popover with the terms of the grid (H-25 to H-27). A grid without rows
+     shows only the controls and the link, without the search.
+  2. Count line: "24 Kategorien"; during a search "5 von 14 Kategorien", without a range (TB-2).
   3. Table: a first column with the row name that stays visible on horizontal scroll, 12 month
      columns ("Jän." to "Dez.", F-9), then the year columns. A group row has the sums of its
      group. The footer row "Summe" has the sums of all rows (PG-8). Amounts are right-aligned
      with tabular numerals and are not cut (PG-4 to PG-7).
   4. A text line that names the running month.
-  5. Empty state in place of the table (ST-1).
+  5. Empty state in place of the table (ST-1). When no row matches the search: "Keine Kategorie
+     gefunden" with the action "Filter zurücksetzen" (ST-2).
+- **Search:** a word without a field searches the row name. The fields are the row name, the
+  group (only with more than 1 named group), the status "Über Budget" (only when a row has the
+  mark, V-8) and each year column as a number. A long column title has a short field name:
+  `erwartet`, `unterschied` (H-28). The months are no fields. The filters "Gruppe" and "Status"
+  have the same conditions and write a clause into the search text (FL-9). During a search, the
+  grid shows only the matching rows; a group row stays when 1 of its rows matches. The group rows
+  and "Summe" sum only the matching rows. During an error, the grid keeps the result of the last
+  valid search (FL-9). A page keeps the search text in the hash (PG-3).
+- **Hidden columns:** "Spalten auswählen" lists only the year columns. The row name and the months
+  stay. At least 1 year column stays. The grid does not save the hidden columns.
 - **Marks:** the column of the running month has a subdued background, a text in its column title
   for a screen reader and the text line under the grid. A month over the budget has an arrow icon
   with the text "Über Budget". A month with a note has a comment icon with the text "Mit Notiz";
@@ -334,8 +347,9 @@ shows all rows on one page: pagination cuts the groups apart (PG-13, an exceptio
   ([ADR 0007](../adr/0007-report-in-plugin-ui.md), Q3b). Use it as
   [`plugin/ui/README.md`](../../plugin/ui/README.md#use-monthgrid) tells. Use in the app:
   `plugin/ui/src/report/YearGridTab.tsx`. Demo: `#monatsraster` on the catalog page.
-- **Rules:** `pages` (PG-3 to PG-9, PG-13, TB-2), `numbers` (F-1 to F-5, F-9, F-13), `help` (H-4,
-  H-25 to H-27), `text` (A-2, A-10), `flows` (ST-1), `implementation` (CR-15, IM-1).
+- **Rules:** `pages` (PG-3 to PG-9, PG-13, TB-2, TB-13), `numbers` (F-1 to F-5, F-9, F-13), `help`
+  (H-4, H-21, H-22, H-25 to H-34), `text` (A-2, A-10), `flows` (FL-9, ST-1, ST-2), `messages`
+  (E-17), `implementation` (CR-15, IM-1, IM-2).
 - **Typical decisions:** Which groups, and does a single group need a group row? Which views does
   the button group offer? Which year columns? Which value does a future month show? When is a
   month over the budget?
