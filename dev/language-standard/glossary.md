@@ -1,4 +1,4 @@
-# Language standard: Glossary of the target groups
+# Language standard: Glossary
 
 This file is a module of the language standard. Read the core rules in
 [`dev/language-standard.md`](../language-standard.md) first. The rules in this module are mandatory in the
@@ -6,7 +6,8 @@ same way. The target groups are in the [table of target groups](../language-stan
 
 ## Use of the glossary
 
-This module gives the German term for each target group.
+This module gives the German term for each target group, and the plain German word for each
+technical word of the tools.
 
 - Find the target group of the text in the
   [table of target groups](../language-standard.md#target-groups).
@@ -72,11 +73,45 @@ Its heading is the German name of the target group.
 | Dated events of the book that are not transactions (`event`) | Ereignisse | Ereignisse | Ereignisse |
 | Payment that repeats at a fixed interval | Dauerauftrag | Dauerauftrag | Dauerauftrag |
 
+## Words of the tools
+
+The tools of the plugin use technical words: Beancount, git, the file formats of the banks. The
+end user does not know these words. In a chat answer and in UI text, use the plain German word of
+the column "Plain word" (CH-5). Use a technical word only when the end user used it first.
+
+The term for the book depends on the target group. Before the end user selects a target group,
+say "Buch". After it, use the term of the row "Book" of the
+[terms of the target groups](#terms-of-the-target-groups) (CH-6).
+
+The skill [`beancount-voice`](../../plugin/skills/beancount-voice/SKILL.md) repeats this table,
+because the installed plugin does not hold `dev/`. Change both tables together.
+
+| Technical word | Plain word |
+| --- | --- |
+| transaction | Buchung |
+| posting | Buchungszeile |
+| ledger, Beancount file, `main.beancount` | the book term of the target group: Haushaltsbuch, Projektbuch, Buchhaltung; "Buch" before the target group is known |
+| directory, path | Ordner |
+| commit | gespeicherter Stand |
+| history, git log | Verlauf |
+| revert | rückgängig machen |
+| bean-check, validation | Prüfung |
+| flag `!` | zu prüfen |
+| `Expenses:Unclassified`, `Income:Unclassified` | ohne Kategorie (Kleinunternehmen: ohne Buchungskonto) |
+| query, BQL | Abfrage |
+| CSV, OFX, QFX, bank export | Umsatzliste |
+| PDF statement | Kontoauszug |
+| import, ingest | übernehmen |
+| receipt | Beleg |
+
 ## Add a term
 
 1. Add one row to the table of terms of the target groups.
 2. Give a term in each column of a target group. Do not leave a cell empty.
 3. Name the thing of the book in the first column, in English.
+
+To add a word of the tools, add the row to the table "Words of the tools" of this file and of the
+skill `beancount-voice`. Then change the number of rows in `tests/test_design_docs.py`.
 
 Add a target group in the [table of target groups](../language-standard.md#target-groups) first.
 Then add its column here. `tests/test_design_docs.py` checks that the two tables agree.

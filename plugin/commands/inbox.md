@@ -19,8 +19,10 @@ a draft of a plan. The page has no model: you answer here, and your answer shows
         `save_plan_proposal` with the `draft_id` of the task.
       - A tool refuses your call: read its message, repair the cause and call it again.
    4. Call `complete_claude_task(task_id)`.
-3. Tell the user in one or two sentences, in German, what you stored for each draft: a question
-   or a proposal. Tell the user to go back to the page of the draft and to read it there.
+3. Tell the user in one or two sentences what you stored for each draft: a question or a
+   proposal. Write it in the language of the user's message (CH-6). When the language is not
+   clear, write German (Austria). Tell the user to go back to the page of the draft and to read it
+   there.
 
 Rules:
 
@@ -32,3 +34,5 @@ Rules:
   minimum payment of a debt with `set_debt_data`, after the user confirmed the preview on the
   page.
 - If more than one draft has an open task, run each task with the chat of its own draft.
+
+Write each answer to the user with the rules of the skill `beancount-voice`.
