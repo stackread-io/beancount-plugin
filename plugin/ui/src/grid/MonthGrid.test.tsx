@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { act, fireEvent, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
+import { titleSize } from '../test/headings';
 import { renderWithEui } from '../test/renderWithEui';
 import { QUERY_ERROR_DELAY_MS } from '../list/useQuerySearch';
 import { MonthGrid, monthGridSearch, sumRows, type MonthGridCell, type MonthGridConfig, type MonthGridRow } from './MonthGrid';
@@ -262,9 +263,15 @@ describe('MonthGrid (PT-13)', () => {
 
   it('shows the empty state in place of the table without rows (ST-1)', () => {
     renderWithEui(<MonthGrid config={config({ groups: [] })} />);
-    expect(screen.getByRole('heading', { name: 'Noch keine Kategorien' })).toBeInTheDocument();
+    // PG-17, PG-20: 16 px, and h2 as the first heading in a tab.
+    expect(titleSize(screen.getByRole('heading', { name: 'Noch keine Kategorien', level: 2 }))).toBe('xs');
     expect(screen.getByText('Lege im Chat ein Budget an.')).toBeInTheDocument();
     expect(screen.queryByRole('table')).not.toBeInTheDocument();
+  });
+
+  it('takes the heading level of the empty state from the caller (PG-21)', () => {
+    renderWithEui(<MonthGrid config={config({ groups: [] })} emptyTitleLevel={3} />);
+    expect(screen.getByRole('heading', { name: 'Noch keine Kategorien', level: 3 })).toBeInTheDocument();
   });
 });
 

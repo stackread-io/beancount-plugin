@@ -19,6 +19,7 @@ import { EuiButtonGroup, EuiEmptyPrompt, EuiSpacer } from '@elastic/eui';
 import { NBSP, formatMonth } from '../format';
 import { ListTable } from '../list/ListTable';
 import type { ListConfig } from '../list/types';
+import { PAYMENT_STATUS_VALUES } from './paymentStatus';
 import { HORIZONS, hasForecast, type Horizon, type UpcomingPayment, type VariableMonth } from './forecast';
 import type { Book } from './types';
 
@@ -51,7 +52,7 @@ export function HorizonControl({ months, onChange }: { months: Horizon; onChange
 
 type PaymentRow = UpcomingPayment;
 
-function paymentsConfig(months: Horizon): ListConfig<PaymentRow> {
+export function paymentsConfig(months: Horizon): ListConfig<PaymentRow> {
   return {
     title: 'Kommende Zahlungen',
     itemId: 'id',
@@ -79,21 +80,8 @@ function paymentsConfig(months: Horizon): ListConfig<PaymentRow> {
     status: {
       field: 'status',
       display: 'badge',
-      values: {
-        // HS-3: the tooltip tells where the user repairs the object.
-        overdue: {
-          label: 'Überfällig',
-          severity: 'danger',
-          tooltip: 'Überfällig. Keine Buchung passt zu dieser Zahlung. Importiere im Chat den Kontoauszug.',
-        },
-        due: {
-          label: 'Fällig',
-          severity: 'warning',
-          tooltip: 'Fällig. Die Zahlung kommt in den nächsten 7 Tagen. Prüfe den Kontostand danach.',
-        },
-        planned: { label: 'Geplant', severity: 'neutral' },
-        paid: { label: 'Bezahlt', severity: 'good' },
-      },
+      // The same objects as on the page "Daueraufträge" (V-11, src/report/paymentStatus.ts).
+      values: PAYMENT_STATUS_VALUES,
     },
     // PG-9: planned items by date, the soonest first.
     defaultSort: { field: 'date', direction: 'asc' },
@@ -163,7 +151,9 @@ export function ForecastTab({ book, view, months, payments, variable, onViewChan
   // content to switch.
   if (!hasForecast(book)) {
     return (
+      // PG-17, PG-20: the first heading in a tab is h2, 16 px in the panel of the tabs.
       <EuiEmptyPrompt
+        titleSize="xs"
         title={<h2>Kein Forecast für {book.year}</h2>}
         body={<p>Den Forecast gibt es nur für das laufende Jahr.</p>}
       />

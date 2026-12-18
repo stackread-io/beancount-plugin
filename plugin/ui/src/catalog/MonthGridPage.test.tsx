@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { EuiProvider } from '@elastic/eui';
+import { expectNoSkippedLevel } from '../test/headings';
 import { Catalog } from './Catalog';
 
 describe('Catalog page #monatsraster (PT-13)', () => {
@@ -18,6 +19,7 @@ describe('Catalog page #monatsraster (PT-13)', () => {
     expect(screen.getByRole('heading', { name: 'Ausgaben mit Gruppen', level: 2 })).toBeInTheDocument();
     expect(screen.getByRole('heading', { name: 'Einnahmen ohne Gruppenzeile', level: 2 })).toBeInTheDocument();
     expect(screen.getAllByRole('table')).toHaveLength(2);
+    expectNoSkippedLevel(document.querySelector('main') ?? document.body);
     expect(screen.getByText('14 Kategorien')).toBeInTheDocument();
     expect(screen.getByText('4 Kategorien')).toBeInTheDocument();
     expect(screen.getByRole('rowheader', { name: 'Fixkosten' })).toBeInTheDocument();

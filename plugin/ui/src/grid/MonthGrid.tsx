@@ -156,6 +156,11 @@ export interface MonthGridProps {
    * search text, for example in the URL hash (PG-3). Without them, the grid keeps it itself.
    */
   search?: MonthGridSearchProps;
+  /**
+   * The heading level of the title of the empty state, one level under the heading above the grid
+   * (PG-18, PG-21). Default: 2, the first heading in a tab (PG-20). Under a panel title: 3.
+   */
+  emptyTitleLevel?: 2 | 3 | 4;
 }
 
 /** The search toolbar of a grid (TB-13). All text is German (Austria) (CR-1). */
@@ -310,8 +315,9 @@ export function TermsPopover({ label, items }: { label: string; items: MonthGrid
   );
 }
 
-export function MonthGrid({ config, controls, search }: MonthGridProps) {
+export function MonthGrid({ config, controls, search, emptyTitleLevel = 2 }: MonthGridProps) {
   const { euiTheme } = useEuiTheme();
+  const EmptyHeading = `h${emptyTitleLevel}` as const;
   const { texts, runningMonth = null } = config;
   const allRows = config.groups.flatMap((group) => group.rows);
 
@@ -457,12 +463,19 @@ export function MonthGrid({ config, controls, search }: MonthGridProps) {
         )
       )}
       {allRows.length === 0 ? (
-        <EuiEmptyPrompt hasBorder={false} title={<h3>{texts.empty.title}</h3>} body={<p>{texts.empty.body}</p>} />
+        // PG-17: the empty state in a grid is not larger than the panel title (16 px).
+        <EuiEmptyPrompt
+          hasBorder={false}
+          titleSize="xs"
+          title={<EmptyHeading>{texts.empty.title}</EmptyHeading>}
+          body={<p>{texts.empty.body}</p>}
+        />
       ) : rows.length === 0 && search ? (
         // ST-2: no row matches the search. The action empties the search text (FL-9).
         <EuiEmptyPrompt
           hasBorder={false}
-          title={<h3>{search.noResults.title}</h3>}
+          titleSize="xs"
+          title={<EmptyHeading>{search.noResults.title}</EmptyHeading>}
           body={<p>{search.noResults.body}</p>}
           actions={<EuiButton onClick={tableSearch.resetFilters}>{RESET_FILTERS_LABEL}</EuiButton>}
         />

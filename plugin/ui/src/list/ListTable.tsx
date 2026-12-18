@@ -117,6 +117,22 @@ function compareValues(a: unknown, b: unknown): number {
   return String(a ?? '').localeCompare(String(b ?? ''), 'de');
 }
 
+const isMissing = (value: unknown) => value === null || value === undefined;
+
+/**
+ * Sort the items by one field. An item without a value (`null`) stands at the end in each
+ * direction, for example a rule that the book skips has no place in the order (spec #136, F1).
+ */
+export function sortItems<T>(items: T[], field: keyof T, direction: 'asc' | 'desc'): T[] {
+  const sign = direction === 'asc' ? 1 : -1;
+  return items.sort((x, y) => {
+    const a = x[field];
+    const b = y[field];
+    if (isMissing(a) || isMissing(b)) return Number(isMissing(a)) - Number(isMissing(b));
+    return sign * compareValues(a, b);
+  });
+}
+
 export function ListTable<T extends object>({
   config,
   items,
@@ -164,11 +180,7 @@ export function ListTable<T extends object>({
   // Search and sort in memory.
   const visibleItems = useMemo(() => {
     const result = [...tableSearch.matches];
-    if (sort) {
-      const sign = sort.direction === 'asc' ? 1 : -1;
-      result.sort((a, b) => sign * compareValues(a[sort.field], b[sort.field]));
-    }
-    return result;
+    return sort ? sortItems(result, sort.field, sort.direction) : result;
   }, [tableSearch.matches, sort]);
 
   const total = visibleItems.length;
@@ -450,11 +462,16 @@ export function ListTable<T extends object>({
     );
 
   // ---- Content: empty state (ST-1, ST-2) or table ----
+  // ListPage shows a list without items itself (ST-3, spec #136 R9). The empty state of the first
+  // use here is for a direct use of ListTable, for example in a tab. `hasPagePrimary` is for a
+  // ListTable under a page header with a primary button.
   let content;
   if (items.length === 0) {
     const action = texts.firstUse.action;
     content = (
+      // PG-17, PG-18: the table is the content of the page under its h1, so the title is h2, 16 px.
       <EuiEmptyPrompt
+        titleSize="xs"
         title={<h2>{texts.firstUse.title}</h2>}
         body={<p>{texts.firstUse.body}</p>}
         actions={
@@ -471,6 +488,7 @@ export function ListTable<T extends object>({
       <>
         {toolbar}
         <EuiEmptyPrompt
+          titleSize="xs"
           title={<h2>{texts.noResults.title}</h2>}
           body={<p>{texts.noResults.body}</p>}
           actions={<EuiButton onClick={resetFilters}>Filter zurücksetzen</EuiButton>}

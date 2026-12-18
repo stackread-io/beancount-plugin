@@ -101,6 +101,16 @@ The changes of the plugin that you can see, for each release. The newest release
   `unterschied>0`, or select the filter "Status › Über Budget". The row "Summe" and the group
   rows add only the categories of the result. "Spalten auswählen" hides a year column. See
   [The page in the browser](learn.md#the-page-in-the-browser).
+- The page "Einstellungen > Allgemein" of the page "Haushaltsbuch": the name, the folder and the
+  currency of the book, the number of accounts and transactions, the first and the last
+  transaction, the last change, and your name. The header of the page shows the name of the book
+  and your name. Tell Claude your name in the chat, for example "Nenn mich Alex"
+  ([`set_user_name`](reference/mcp-tools.md#set_user_name)).
+- The page "Einstellungen > Daueraufträge" of the page "Haushaltsbuch": each payment that comes
+  back, with its next date, its status ("Überfällig", "Fällig", "Geplant", "Bezahlt",
+  "Beendet"), its amount and how often it comes. When the book has no schedule, the page shows
+  the monthly payments that the plugin found in the transactions
+  ([`list_schedules`](reference/mcp-tools.md#list_schedules)).
 
 ### Changed
 
@@ -108,6 +118,9 @@ The changes of the plugin that you can see, for each release. The newest release
   and "Forecast" in its address. A reload or a link shows the same search. The search stays when
   you select another year and drops when you select another tab. See
   [The page in the browser](learn.md#the-page-in-the-browser).
+- The page "Haushaltsbuch" shows its headings in fewer, clearly different sizes. The title of a
+  message such as "Noch keine Einnahmen" or "Keine Buchungen gefunden" is now as large as the
+  title of a chart, not larger.
 - The tab "Prognose" of the page "Jahresbericht" is now "Forecast", as the new page.
 - The syntax reference of each list opens from the button "Suchsyntax anzeigen" under the search
   field. You can change its width. Close it with the button at the upper right or with Escape.

@@ -8,6 +8,7 @@ import { bookOfResult } from '../report/localBook';
 import type { DataSource } from './DataSource';
 
 export const httpSource: DataSource = {
+  bookInfo: () => callTool('book_info'),
   bookVersion: () => callTool('book_version'),
   workingStateVersion: () => callTool('working_state_version'),
   planDrafts: () => callTool('list_plan_drafts'),
@@ -26,6 +27,7 @@ export const httpSource: DataSource = {
   debts: () => callTool('list_debts'),
   accountBalances: () => callTool('account_balances'),
   rules: () => callTool('list_rules'),
+  schedules: () => callTool('list_schedules'),
   transactions: () => callTool('list_transactions'),
   reportBook: async () => ({ book: bookOfResult(await callTool('report_book')), isDemo: false }),
 };
