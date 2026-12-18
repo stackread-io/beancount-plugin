@@ -34,6 +34,11 @@ const pageBuild = {
 // The test workers start without Web Storage on Node 25 and later (scripts/testWorkerArgs.mjs).
 const workerArgs = testWorkerArgs();
 
+// The `*.test.ts` files that need a DOM: they stay on jsdom with the `*.test.tsx` files.
+// - client.test.ts reads and writes `document.cookie` and `window.location.port`.
+// - hashQuery.test.ts sets `window.location.hash` and reads `window.history`.
+const DOM_LOGIC_TESTS = ['src/api/client.test.ts', 'src/list/hashQuery.test.ts'];
+
 export default defineConfig(({ mode }) => ({
   plugins: [react(), ...(mode === 'page' ? [pageLicenses()] : [])],
   build: {
@@ -46,11 +51,34 @@ export default defineConfig(({ mode }) => ({
     ...(mode === 'page' ? pageBuild : {}),
   },
   test: {
-    environment: 'jsdom',
     globals: true,
-    setupFiles: ['./src/test/setup.ts'],
-    // A test reads the text of the CSS files of @elastic/charts (src/chart/ChartStyles.tsx).
-    css: true,
+    // Two projects (spec #330, ticket #333). The logic tests (`*.test.ts`) need no DOM, so they run
+    // in the environment `node` and do not pay for the start of jsdom. The component tests
+    // (`*.test.tsx`) and the files in DOM_LOGIC_TESTS run in jsdom with the DOM setup.
+    projects: [
+      {
+        extends: true,
+        test: {
+          name: 'logic',
+          environment: 'node',
+          include: ['src/**/*.test.ts'],
+          exclude: DOM_LOGIC_TESTS,
+        },
+      },
+      {
+        extends: true,
+        test: {
+          name: 'dom',
+          environment: 'jsdom',
+          include: ['src/**/*.test.tsx', ...DOM_LOGIC_TESTS],
+          setupFiles: ['./src/test/setup.ts'],
+        },
+      },
+    ],
+    // Only src/chart/ChartStyles.tsx imports CSS: the text of the two CSS files of @elastic/charts
+    // ("?inline"). A test reads this text (src/frame/display.test.tsx), so Vitest processes these two
+    // files. Each other CSS file stays empty in the tests.
+    css: { include: [/@elastic\/charts\/dist\/theme_only_(light|dark)\.css/] },
     // EUI pages render slowly in jsdom. On the macOS runner one page test took 5.1 s, so 5 s is too short.
     testTimeout: 20000,
     // On the macOS runner, more workers keep the main process too busy: after the last test, vitest
