@@ -3,18 +3,33 @@ import { describe, expect, it } from 'vitest';
 import { periodRows } from '../budget/model';
 import { demoHousehold } from '../demo/haushalt';
 import { MINUS, NBSP } from '../format';
+import type { ActivePlan } from '../data/DataSource';
+import { demoBalances } from '../demo/plan';
+import { formatMetricAmount } from '../format';
+import type { Book } from '../report/types';
 import {
   averageSubtitle,
+  budgetDifference,
   holdsRunningMonth,
   incomeExpensesChart,
+  lastCompleteMonths,
+  monthCards,
+  monthDescription,
   monthFigures,
+  monthHeading,
+  monthToDate,
+  netWorth,
   noBookingsTitle,
+  noBudgetSubtitle,
   periodCards,
   periodDescription,
   periodHeading,
   periodKeyFigures,
+  sameDaysText,
   showsChart,
+  showsMonthRow,
   type MonthFigures,
+  WARNING_SIGN,
 } from './keyFigures';
 
 const books = () => [demoHousehold()];
@@ -190,5 +205,242 @@ describe('texts of the row of the period', () => {
   it('knows whether a period holds the running month', () => {
     expect(holdsRunningMonth({ from: '2026-01', to: '2026-12' }, '2026-12')).toBe(true);
     expect(holdsRunningMonth({ from: '2026-01', to: '2026-06' }, '2026-12')).toBe(false);
+  });
+});
+
+// ---------------------------------------------------------------------------------------------
+// The row of the running month (ticket #280).
+
+/** A small book: one income and two expense categories, with the given transactions. */
+function smallBook(year: number, today: string, transactions: Array<[string, string, number]>): Book {
+  return {
+    account: 'Assets:Giro',
+    year,
+    today,
+    openingBalance: 0,
+    overdraftLimit: 0,
+    categories: [
+      { account: 'Income:Gehalt', label: 'Gehalt', kind: 'income', group: 'Einnahmen', budget: Array(12).fill(0) },
+      { account: 'Expenses:Miete', label: 'Miete', kind: 'expense', group: 'Fixkosten', budget: Array(12).fill(0) },
+      { account: 'Expenses:Essen', label: 'Essen', kind: 'expense', group: 'Variabel', budget: Array(12).fill(0) },
+    ],
+    transactions: transactions.map(([date, account, amount]) => ({ date, account, payee: 'Test', amount })),
+    schedules: [],
+    notes: [],
+  };
+}
+
+const NOVEMBER_DECEMBER: Array<[string, string, number]> = [
+  ['2026-11-01', 'Expenses:Miete', 800],
+  ['2026-11-05', 'Expenses:Essen', 200],
+  ['2026-11-20', 'Expenses:Essen', 300],
+  ['2026-11-01', 'Income:Gehalt', 3000],
+  ['2026-12-01', 'Expenses:Miete', 800],
+  ['2026-12-06', 'Expenses:Essen', 180],
+  // After the last booked day: it does not count.
+  ['2026-12-09', 'Expenses:Essen', 999],
+];
+
+function plan(changes: Partial<ActivePlan> = {}): ActivePlan {
+  return {
+    name: 'Testplan',
+    goal_kind: 'save',
+    goal_text: 'Sparen',
+    approved: '2026-11-30',
+    first_month: '2026-12',
+    goal_month: '2027-06',
+    reachable: true,
+    currency: 'EUR',
+    amounts: { 'Expenses:Miete': { '2026-12': 800 }, 'Expenses:Essen': { '2026-12': '400' } },
+    commit: null,
+    wanted_month: null,
+    payment: null,
+    ...changes,
+  } as ActivePlan;
+}
+
+describe('showsMonthRow (V8)', () => {
+  it('shows the row when the period holds the running month and is longer than it', () => {
+    expect(showsMonthRow({ from: '2026-01', to: '2026-12' }, '2026-12')).toBe(true);
+    expect(showsMonthRow({ from: '2026-11', to: '2026-12' }, '2026-12')).toBe(true);
+    expect(showsMonthRow({ from: '2026-12', to: '2026-12' }, '2026-12')).toBe(false);
+    expect(showsMonthRow({ from: '2026-01', to: '2026-06' }, '2026-12')).toBe(false);
+  });
+
+  it('names the running month in the heading (V10)', () => {
+    expect(monthHeading('2026-12')).toBe('Kennzahlen im Dezember 2026');
+  });
+});
+
+describe('monthToDate (Q7, C-31a)', () => {
+  const book = () => [smallBook(2026, '2026-12-07', NOVEMBER_DECEMBER)];
+
+  it('compares the expenses of the running month with the last month up to the same day', () => {
+    const result = monthToDate(book(), '2026-12-07');
+    expect(result.expenses).toBe(980);
+    expect(result.lastMonth).toBe('2026-11');
+    expect(result.lastDay).toBe(7);
+    expect(result.lastMonthExpenses).toBe(1000);
+    expect(result.change).toBeCloseTo(-2, 6);
+    expect(sameDaysText(result.lastMonth, result.lastDay)).toBe('zum 1.–7. November');
+  });
+
+  it('counts the same expenses as the rows of the running month', () => {
+    const books = [demoHousehold()];
+    const day = books[0].today;
+    const running = day.slice(0, 7);
+    const figures = monthFigures(books, { from: running, to: running }, running);
+    expect(monthToDate(books, day).expenses).toBeCloseTo(figures.expenses[0], 2);
+  });
+
+  it('compares the 31st with the last day of a shorter month', () => {
+    const result = monthToDate([smallBook(2026, '2026-03-31', [['2026-02-27', 'Expenses:Essen', 50]])], '2026-03-31');
+    expect(result.lastDay).toBe(28);
+    expect(sameDaysText('2026-02', 1)).toBe('zum 1. Februar');
+  });
+
+  it('compares Jänner with December of the book of the last year', () => {
+    const books = [
+      smallBook(2026, '2026-12-31', [['2026-12-03', 'Expenses:Essen', 100]]),
+      smallBook(2027, '2027-01-05', [['2027-01-02', 'Expenses:Essen', 150]]),
+    ];
+    const result = monthToDate(books, '2027-01-05');
+    expect(result.lastMonth).toBe('2026-12');
+    expect(result.change).toBeCloseTo(50, 6);
+  });
+
+  it('gives NaN for the change when the last month has no expenses (C-30)', () => {
+    expect(monthToDate([smallBook(2026, '2026-01-07', [['2026-01-02', 'Expenses:Essen', 10]])], '2026-01-07').change).toBeNaN();
+  });
+});
+
+describe('budgetDifference (Q16)', () => {
+  const book = () => [smallBook(2026, '2026-12-07', NOVEMBER_DECEMBER)];
+
+  it('expects the budget of each expense category, or its booked amount when that is higher', () => {
+    expect(budgetDifference(book(), plan(), '2026-12')).toEqual({ difference: 0, over: false });
+    const small = plan({ amounts: { 'Expenses:Miete': { '2026-12': 700 }, 'Expenses:Essen': { '2026-12': 400 } } });
+    // Miete: 800 booked against 700; Essen: 400 expected against 400.
+    expect(budgetDifference(book(), small, '2026-12')).toEqual({ difference: 100, over: true });
+  });
+
+  it('has no budget when the plan does not hold the running month', () => {
+    expect(budgetDifference(book(), plan({ first_month: '2027-01', amounts: {} }), '2026-12')).toBeNull();
+    expect(budgetDifference(book(), plan({ first_month: '2026-01', goal_month: '2026-06', amounts: {} }), '2026-12')).toBeNull();
+  });
+
+  it('tells why the month has no budget', () => {
+    expect(noBudgetSubtitle(null, '2026-12')).toBe('Kein Plan aktiv');
+    expect(noBudgetSubtitle(plan({ first_month: '2027-01', amounts: {} }), '2026-12')).toBe('Dein Plan gilt ab Jänner 2027');
+    expect(noBudgetSubtitle(plan({ first_month: '2026-01', goal_month: '2026-06', amounts: {} }), '2026-12')).toBe(
+      'Dein Plan galt bis Juni 2026',
+    );
+  });
+});
+
+describe('lastCompleteMonths and netWorth (Q5, Q7)', () => {
+  it('gives the last 3 complete months of the years with a book', () => {
+    expect(lastCompleteMonths([demoHousehold()], '2026-12')).toEqual(['2026-09', '2026-10', '2026-11']);
+    expect(lastCompleteMonths([smallBook(2026, '2026-02-07', [['2026-01-15', 'Expenses:Essen', 10]])], '2026-02')).toEqual(['2026-01']);
+    // A month before the first transaction does not count as a month with 0 €.
+    expect(lastCompleteMonths([smallBook(2026, '2026-12-07', NOVEMBER_DECEMBER)], '2026-12')).toEqual(['2026-11']);
+    expect(lastCompleteMonths([smallBook(2026, '2026-01-07', [])], '2026-01')).toEqual([]);
+  });
+
+  it('is the sum of the asset balances minus the debts', () => {
+    const balances = demoBalances();
+    const assets = balances.accounts.filter((item) => item.kind === 'asset').reduce((total, item) => total + Number(item.balance), 0);
+    const debts = balances.accounts.filter((item) => item.kind === 'liability').reduce((total, item) => total - Number(item.balance), 0);
+    expect(debts).toBeGreaterThan(0);
+    expect(netWorth(balances)).toBeCloseTo(assets - debts, 2);
+  });
+});
+
+describe('monthCards (Q9, Q16, Q17, ticket #280)', () => {
+  const card = (cards: ReturnType<typeof monthCards>, title: string) => cards.find((item) => item.title === title)!;
+  const data = (changes: Partial<Parameters<typeof monthCards>[0]> = {}) => ({
+    books: [smallBook(2026, '2026-12-07', NOVEMBER_DECEMBER)],
+    bookedUntil: '2026-12-07',
+    plan: null,
+    balances: demoBalances(),
+    ...changes,
+  });
+
+  it('gives 4 cards with their targets; "Ausgaben pro Monat" has no target', () => {
+    const cards = monthCards(data({ plan: plan() }));
+    expect(cards.map((item) => [item.title, item.href])).toEqual([
+      ['Ausgaben im Dezember', '#budget/uebersicht?von=2026-12&bis=2026-12'],
+      ['Unterschied zum Budget', '#budget/uebersicht?von=2026-12&bis=2026-12'],
+      ['Ausgaben pro Monat', undefined],
+      ['Nettovermögen', '#konten/kontenplan'],
+    ]);
+  });
+
+  it('shows the expenses of the running month with the neutral change to the same days (C-26a)', () => {
+    const month = card(monthCards(data()), 'Ausgaben im Dezember');
+    expect(month.subtitle).toBe('Gebucht bis 7. Dezember 2026');
+    expect(month.value).toBe(980);
+    expect(month.extra).toEqual({ value: `↓ ${MINUS}2${NBSP}% zum 1.–7. November` });
+  });
+
+  it('shows the difference to the budget with a badge "Im Budget" or "Über Budget" (Q6, HS-3)', () => {
+    const inBudget = card(monthCards(data({ plan: plan() })), 'Unterschied zum Budget');
+    expect(inBudget.subtitle).toBe('Erwartet bis Monatsende');
+    expect(inBudget.format!(inBudget.value as number)).toBe(`±0${NBSP}€`);
+    expect(inBudget.extra).toEqual({ value: 'Im Budget', status: 'good' });
+    const over = card(
+      monthCards(data({ plan: plan({ amounts: { 'Expenses:Miete': { '2026-12': 700 }, 'Expenses:Essen': { '2026-12': 400 } } }) })),
+      'Unterschied zum Budget',
+    );
+    expect(over.format!(over.value as number)).toBe(`+100${NBSP}€`);
+    expect(over.extra).toEqual({ value: 'Über Budget', status: 'warning', icon: WARNING_SIGN });
+  });
+
+  it('shows "Kein Budget" without an active plan and opens "Plan › Neuer Plan" (Q16)', () => {
+    const budget = card(monthCards(data()), 'Unterschied zum Budget');
+    expect(budget.value).toBe('Kein Budget');
+    expect(budget.subtitle).toBe('Kein Plan aktiv');
+    expect(budget.href).toBe('#plan/neu');
+    expect(budget.extra).toBeUndefined();
+  });
+
+  it('shows "k. A." when the plan or the balances cannot load (C-30)', () => {
+    const cards = monthCards(data({ plan: undefined, balances: undefined }));
+    expect(card(cards, 'Unterschied zum Budget').value).toBeNaN();
+    expect(card(cards, 'Unterschied zum Budget').href).toBeUndefined();
+    expect(card(cards, 'Nettovermögen').value).toBeNaN();
+  });
+
+  it('averages the last 3 complete months and names them (C-22, C-31a)', () => {
+    const cards = monthCards(data({ books: [demoHousehold()], bookedUntil: demoHousehold().today }));
+    const average = card(cards, 'Ausgaben pro Monat');
+    expect(average.subtitle).toBe('Durchschnitt September–November 2026');
+    const figures = monthFigures([demoHousehold()], { from: '2026-09', to: '2026-11' }, '2026-12');
+    expect(average.value).toBeCloseTo((figures.expenses[0] + figures.expenses[1] + figures.expenses[2]) / 3, 2);
+    expect(average.trend).toEqual(figures.expenses);
+  });
+
+  it('gives "k. A." for the average without a complete month (C-30)', () => {
+    const cards = monthCards(data({ books: [smallBook(2026, '2026-01-07', [])], bookedUntil: '2026-01-07' }));
+    expect(card(cards, 'Ausgaben pro Monat').subtitle).toBe('Noch kein Monat abgeschlossen');
+    expect(card(cards, 'Ausgaben pro Monat').value).toBeNaN();
+    expect(card(cards, 'Ausgaben im Jänner').extra).toBeUndefined();
+  });
+
+  it('shows a negative net worth with an arrow (C-26)', () => {
+    const balances = { as_of: '2026-12-07', currency: 'EUR', accounts: [
+      { account: 'Assets:Giro', name: 'Giro', kind: 'asset' as const, balance: 1000 },
+      { account: 'Liabilities:Kredit', name: 'Kredit', kind: 'liability' as const, balance: -4000.5 },
+    ] };
+    const worth = card(monthCards(data({ balances })), 'Nettovermögen');
+    expect(worth.subtitle).toBe('Vermögen minus Schulden');
+    expect(worth.format!(worth.value as number)).toBe(`${MINUS}3.001${NBSP}€`);
+    expect(worth.extra).toEqual({ value: 'Mehr Schulden als Vermögen', icon: '↓' });
+  });
+
+  it('names each value in the description of the row (D-33)', () => {
+    expect(monthDescription(monthCards(data({ plan: plan() })))).toBe(
+      `Ausgaben im Dezember 980${NBSP}€, Unterschied zum Budget ±0${NBSP}€, Im Budget, Ausgaben pro Monat 1.300${NBSP}€, Nettovermögen ${formatMetricAmount(netWorth(demoBalances()))}.`,
+    );
   });
 });

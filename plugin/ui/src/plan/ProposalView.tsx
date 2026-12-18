@@ -98,7 +98,9 @@ const NAME_MIN_WIDTH = '14em';
 const AMOUNT_MIN_WIDTH = '8em';
 
 const loadDebts = (source: DataSource) => source.debts();
-const loadBalances = (source: DataSource) => source.accountBalances();
+/** The key of the balances of the accounts in the provider. The page "Kennzahlen" uses it too. */
+export const BALANCES_KEY = 'accountBalances';
+export const loadBalances = (source: DataSource) => source.accountBalances();
 
 function Amount({ value, signed = false, bold = false }: { value: number; signed?: boolean; bold?: boolean }) {
   // PG-5 and PG-7: an amount stays on one line, with digits of equal width (EUI utility classes,
@@ -395,7 +397,7 @@ function useTodayData(proposal: PlanProposal): BookData<TodayData> {
   // The key has the saving accounts: 2 drafts with different saving accounts have 2 usual months.
   const usual = useBookData(`usualMonth:${saving.join(',')}`, (source) => source.usualMonth(saving));
   const debts = useBookData('debts', loadDebts);
-  const balances = useBookData('accountBalances', loadBalances);
+  const balances = useBookData(BALANCES_KEY, loadBalances);
   const report = useBookData(REPORT_KEY, loadReportData);
   for (const state of [usual, debts, balances, report] as Array<BookData<unknown>>) {
     if (hasNoData(state)) return state;

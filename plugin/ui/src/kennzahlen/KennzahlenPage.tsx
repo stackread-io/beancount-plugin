@@ -24,16 +24,25 @@
 // (the text names the field "Zeitraum", not a direction, review R6), ST-4 ("Kennzahlen werden
 // geladen", review R8), CR-13 (the badge "Testbuch" has the default color), E-16 (the error
 // banner of local.json), F-8 (the date in running text through format.ts), PT-17 (MetricGrid below
-// the chart; keyFigures.ts gives the cards, V10 the heading of the row with the period).
+// the chart; keyFigures.ts gives the cards, V10 the heading of the row with the period), V8 (the
+// row of the running month below the row of the period, only when the period holds the running
+// month and is longer than it; ticket #280). The row of the running month reads the active plan
+// (`ACTIVE_PLAN_KEY`, as "Budget › Übersicht") and the balances of the accounts (`BALANCES_KEY`, as
+// the proposal of a plan). ST-4: while they load, a skeleton of the height of a card stands in the
+// place of the row, so the cards do not change after the first view; the chart and the row of the
+// period do not wait. C-30: a value whose data cannot load is "k. A.".
 import { useMemo } from 'react';
-import { EuiBadge, EuiButton, EuiContext, EuiEmptyPrompt, EuiPageTemplate, EuiSkeletonRectangle } from '@elastic/eui';
+import { EuiBadge, EuiButton, EuiContext, EuiEmptyPrompt, EuiPageTemplate, EuiSkeletonRectangle, EuiSpacer } from '@elastic/eui';
 import { hasNoData, PageState } from '../app/PageState';
 import { lastBookedDay, runningYearPeriod, type Period } from '../budget/model';
 import { actualRanges, parsePeriod, periodQuery, samePeriod } from '../budget/period';
 import { PeriodControl } from '../budget/PeriodControl';
 import { TimeChart } from '../chart/TimeChart';
-import { useBookData } from '../data/BookData';
+import { useBookData, useWorkingData } from '../data/BookData';
+import type { AccountBalances, ActivePlan } from '../data/DataSource';
 import { formatLongDate } from '../format';
+import { ACTIVE_PLAN_KEY, loadActivePlan } from '../plan/PlanPages';
+import { BALANCES_KEY, loadBalances } from '../plan/ProposalView';
 import { LoadErrorBanner } from '../report/LoadErrorBanner';
 import { loadReportData, REPORT_KEY } from '../report/loadBook';
 import type { ReportData } from '../report/types';
@@ -44,7 +53,10 @@ import {
   KENNZAHLEN_HASH,
   KENNZAHLEN_TITLE,
   LOADING_LABEL,
+  monthCards,
+  monthDescription,
   monthFigures,
+  monthHeading,
   NO_BOOKINGS_HOME_TEXT,
   NO_BOOKINGS_TEXT,
   noBookingsTitle,
@@ -52,8 +64,9 @@ import {
   periodDescription,
   periodHeading,
   SHOW_THIS_YEAR,
+  showsMonthRow,
 } from './keyFigures';
-import { MetricGrid } from './MetricGrid';
+import { METRIC_CARD_HEIGHT, MetricGrid } from './MetricGrid';
 
 /** "Kennzahlen werden geladen": the plural form of the skeleton label (ST-4, review R8). */
 export const KENNZAHLEN_SKELETON_MAPPING = {
@@ -78,6 +91,8 @@ export interface KennzahlenPageProps {
 /** The page with the books of the data layer. It needs a `BookDataProvider`. */
 export function KennzahlenPage({ subPath, onNavigate }: KennzahlenPageProps) {
   const report = useBookData(REPORT_KEY, loadReportData);
+  const plan = useWorkingData(ACTIVE_PLAN_KEY, loadActivePlan);
+  const balances = useBookData(BALANCES_KEY, loadBalances);
   if (report.status === 'loading') {
     return (
       <>
@@ -98,16 +113,34 @@ export function KennzahlenPage({ subPath, onNavigate }: KennzahlenPageProps) {
       </>
     );
   }
-  return <KennzahlenView data={report.data} subPath={subPath} onNavigate={onNavigate} />;
+  return (
+    <KennzahlenView
+      data={report.data}
+      plan={plan.status === 'ready' ? plan.data : undefined}
+      balances={balances.status === 'ready' ? balances.data : undefined}
+      monthLoading={plan.status === 'loading' || balances.status === 'loading'}
+      subPath={subPath}
+      onNavigate={onNavigate}
+    />
+  );
 }
 
 export interface KennzahlenViewProps extends KennzahlenPageProps {
   /** The books of the report and the source of the data. */
   data: ReportData;
+  /**
+   * The active plan, `null` without a plan (Q16). `undefined`: the page cannot load it, so the card
+   * "Unterschied zum Budget" shows "k. A." (C-30).
+   */
+  plan?: ActivePlan | null;
+  /** The balances of the accounts (Q5). `undefined`: "Nettovermögen" shows "k. A." (C-30). */
+  balances?: AccountBalances;
+  /** True while the plan or the balances load: the row of the running month shows a skeleton (ST-4). */
+  monthLoading?: boolean;
 }
 
 /** The page for loaded data. `KennzahlenPage` shows it. */
-export function KennzahlenView({ data, subPath, onNavigate = setLocationHash }: KennzahlenViewProps) {
+export function KennzahlenView({ data, plan, balances, monthLoading = false, subPath, onNavigate = setLocationHash }: KennzahlenViewProps) {
   // Q11 of ADR 0014: the running month is the month of the last booked day. The default period is
   // the running year up to the running month. The month fields start in Jänner of the oldest book.
   const thisYear = useMemo(() => runningYearPeriod(data.books), [data]);
@@ -127,6 +160,13 @@ export function KennzahlenView({ data, subPath, onNavigate = setLocationHash }: 
   const cards = useMemo(
     () => (figures && period && running ? periodCards(figures, period, running, bookedUntil) : null),
     [figures, period, running, bookedUntil],
+  );
+  const month = useMemo(
+    () =>
+      period && running && bookedUntil && showsMonthRow(period, running)
+        ? monthCards({ books: data.books, bookedUntil, plan, balances })
+        : null,
+    [data, period, running, bookedUntil, plan, balances],
   );
 
   // PG-3: the default period has no query, so the address of the menu link stays the same.
@@ -187,6 +227,17 @@ export function KennzahlenView({ data, subPath, onNavigate = setLocationHash }: 
               cards={cards}
               onNavigate={onNavigate}
             />
+          )}
+          {month && running && monthLoading && (
+            <>
+              <EuiSpacer size="xxl" />
+              <EuiContext i18n={{ mapping: KENNZAHLEN_SKELETON_MAPPING }}>
+                <EuiSkeletonRectangle isLoading contentAriaLabel={LOADING_LABEL} width="100%" height={METRIC_CARD_HEIGHT} borderRadius="m" />
+              </EuiContext>
+            </>
+          )}
+          {month && running && !monthLoading && (
+            <MetricGrid heading={monthHeading(running)} description={monthDescription(month)} cards={month} onNavigate={onNavigate} />
           )}
         </EuiPageTemplate.Section>
       )}

@@ -41,7 +41,8 @@ PT-16 is complete: the table, the page, the period control, the search, the char
 the forecast mode (spec #132,
 [ADR 0014](../adr/0014-budget-pages-grouped-period-table-and-forecast.md)).
 PT-17 is built in parts: spec #135 builds it for the page "Berichte › Kennzahlen"
-([ADR 0018](../adr/0018-key-figures-page.md)). The component and the row of the period are built.
+([ADR 0018](../adr/0018-key-figures-page.md)). The component, the row of the period and the row of
+the running month are built.
 The reference IDs are in [`references.md`](references.md). They show where an earlier run saw the
 pattern. They are examples, not a model to copy.
 
@@ -540,8 +541,10 @@ of the book. A click on a card opens the page that explains the number
   change against a different period (C-26a). No tooltip on the trend (C-27a). No outer panel
   around the cards (B-6).
 - **Known limits:** the library renders the title of each card as an `h2` (C-27a, D-32). The arrow
-  icon of a card has no text; the title is a button with a name (spec #135, Q24).
-- **Base:** `plugin/ui/src/kennzahlen/MetricGrid.tsx` (the row of cards), `periodCards()` in
+  icon of a card has no text; the title is a button with a name (spec #135, Q24). The library draws
+  the icon of a status badge as text without `aria-hidden`: a screen reader reads it before the
+  status text (ticket #280).
+- **Base:** `plugin/ui/src/kennzahlen/MetricGrid.tsx` (the row of cards), `periodCards()` and `monthCards()` in
   `plugin/ui/src/kennzahlen/keyFigures.ts` (the cards of a row as data). How to use it:
   [Use MetricGrid](../../plugin/ui/README.md#use-metricgrid). The
   components and props are in the row "Metric card" of the
