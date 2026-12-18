@@ -1,8 +1,10 @@
-import { describe, expect, it } from 'vitest';
-import { screen, within } from '@testing-library/react';
+import { useState } from 'react';
+import { afterEach, describe, expect, it, vi } from 'vitest';
+import { act, fireEvent, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { renderWithEui } from '../test/renderWithEui';
-import { MonthGrid, sumRows, type MonthGridCell, type MonthGridConfig, type MonthGridRow } from './MonthGrid';
+import { QUERY_ERROR_DELAY_MS } from '../list/useQuerySearch';
+import { MonthGrid, monthGridSearch, sumRows, type MonthGridCell, type MonthGridConfig, type MonthGridRow } from './MonthGrid';
 
 /** 12 cells with the same value; `change` sets single months (1 to 12). */
 function months(value: number | null, change: Record<number, MonthGridCell> = {}): MonthGridCell[] {
@@ -32,8 +34,8 @@ function config(change: Partial<MonthGridConfig> = {}): MonthGridConfig {
     yearColumns: [
       { id: 'booked', name: 'Ausgegeben', format: 'amount' },
       { id: 'budget', name: 'Budget', format: 'amount' },
-      { id: 'expected', name: 'Erwartet bis Jahresende', format: 'amount' },
-      { id: 'difference', name: 'Unterschied zum Budget', format: 'signed' },
+      { id: 'expected', name: 'Erwartet bis Jahresende', format: 'amount', searchName: 'erwartet' },
+      { id: 'difference', name: 'Unterschied zum Budget', format: 'signed', searchName: 'unterschied' },
     ],
     groups: [
       { id: 'fixed', name: 'Fixkosten', rows: [rent] },
@@ -263,5 +265,190 @@ describe('MonthGrid (PT-13)', () => {
     expect(screen.getByRole('heading', { name: 'Noch keine Kategorien' })).toBeInTheDocument();
     expect(screen.getByText('Lege im Chat ein Budget an.')).toBeInTheDocument();
     expect(screen.queryByRole('table')).not.toBeInTheDocument();
+  });
+});
+
+/** The grid with the search text in the state of a page, as ReportPage keeps it in the hash. */
+function SearchGrid({ start = '', grid = config(), onQuery }: { start?: string; grid?: MonthGridConfig; onQuery?: (text: string) => void }) {
+  const [query, setQuery] = useState(start);
+  return (
+    <MonthGrid
+      config={grid}
+      controls={<button type="button">Ansicht wählen</button>}
+      search={{
+        label: 'Kategorien durchsuchen',
+        noResults: { title: 'Keine Kategorie gefunden', body: 'Keine Kategorie passt zur Suche.' },
+        query,
+        onQueryChange: (text) => {
+          setQuery(text);
+          onQuery?.(text);
+        },
+      }}
+    />
+  );
+}
+
+const searchBox = () => screen.getByRole('searchbox', { name: 'Kategorien durchsuchen' });
+const typeSearch = (text: string) => fireEvent.change(searchBox(), { target: { value: text } });
+const rowNames = () => screen.getAllByRole('rowheader').map((cell) => cell.textContent);
+const footerCells = () =>
+  within(document.querySelector('tfoot') as HTMLElement)
+    .getAllByRole('cell')
+    .map((cell) => cell.textContent);
+
+describe('monthGridSearch (spec #247 Q3, Q5)', () => {
+  it('gives the fields kategorie, the year columns with short names, gruppe and status', () => {
+    const { schema, items } = monthGridSearch(config());
+    expect(schema.columns.map((column) => column.searchName ?? column.name.toLowerCase())).toEqual([
+      'kategorie',
+      'ausgegeben',
+      'budget',
+      'erwartet',
+      'unterschied',
+    ]);
+    expect(schema.filters?.map((filter) => filter.label)).toEqual(['Gruppe', 'Status']);
+    expect(schema.searchFields).toEqual(['name']);
+    expect(items.map((item) => item.status)).toEqual(['', 'over', '']);
+    expect(items[1]).toMatchObject({ name: 'Lebensmittel', group: 'Variabel', year_difference: 443 });
+  });
+
+  it('has no group filter with 1 named group and no status filter without a mark (V-8)', () => {
+    const plain = (row: MonthGridRow): MonthGridRow => ({ ...row, months: row.months.map((cell) => ({ value: cell.value })) });
+    const { schema } = monthGridSearch(config({ groups: [{ id: 'all', rows: [rent, food, car].map(plain) }] }));
+    expect(schema.filters).toEqual([]);
+    expect(schema.status).toBeUndefined();
+  });
+});
+
+describe('MonthGrid with the search toolbar (TB-13, spec #247)', () => {
+  afterEach(() => {
+    vi.useRealTimers();
+  });
+
+  it('shows the toolbar: the controls at the left, the search field, the filters, "Spalten auswählen" and "Begriffe"', () => {
+    renderWithEui(<SearchGrid />);
+    expect(screen.getByRole('button', { name: 'Ansicht wählen' })).toBeInTheDocument();
+    expect(searchBox()).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: /^Gruppe/ })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: /^Status/ })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Spalten auswählen' })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Suchsyntax anzeigen' })).toBeInTheDocument();
+    // "Begriffe" is the last element of the toolbar (H-25).
+    const buttons = screen.getAllByRole('button');
+    const terms = screen.getByRole('button', { name: 'Begriffe' });
+    expect(buttons.indexOf(terms)).toBeGreaterThan(buttons.indexOf(screen.getByRole('button', { name: 'Spalten auswählen' })));
+    expect(subj('monthGridCount')[0]).toHaveTextContent(/^3 Kategorien$/);
+  });
+
+  it('shows only the matching rows with their group rows; the sums add only these rows (Q7)', () => {
+    const onQuery = vi.fn();
+    renderWithEui(<SearchGrid onQuery={onQuery} />);
+    typeSearch('unterschied>0');
+    expect(onQuery).toHaveBeenLastCalledWith('unterschied>0');
+    expect(rowNames()).toEqual(['Variabel', 'Lebensmittel']);
+    expect(cellsOf('Variabel').slice(12)).toEqual(cellsOf('Lebensmittel').slice(12));
+    expect(footerCells()[1]).toBe(euro('600'));
+    expect(footerCells().slice(13)).toEqual([euro('7.263'), euro('7.440'), euro('7.883'), `+${euro('443')}`]);
+    expect(subj('monthGridCount')[0]).toHaveTextContent(/^1 von 3 Kategorien$/);
+  });
+
+  it('searches the row name with a word without a field', () => {
+    renderWithEui(<SearchGrid start="miet" />);
+    expect(rowNames()).toEqual(['Fixkosten', 'Miete']);
+    expect(searchBox()).toHaveValue('miet');
+  });
+
+  it('writes the clause of the filter "Status" into the search text (FL-9)', async () => {
+    const user = userEvent.setup();
+    renderWithEui(<SearchGrid />);
+    await user.click(screen.getByRole('button', { name: /^Status/ }));
+    await user.click(await screen.findByRole('option', { name: /Über Budget/ }));
+    expect(searchBox()).toHaveValue('status:"über budget"');
+    expect(rowNames()).toEqual(['Variabel', 'Lebensmittel']);
+  });
+
+  it('writes the clause of the filter "Gruppe" into the search text (FL-9)', async () => {
+    const user = userEvent.setup();
+    renderWithEui(<SearchGrid />);
+    await user.click(screen.getByRole('button', { name: /^Gruppe/ }));
+    await user.click(await screen.findByRole('option', { name: /Fixkosten/ }));
+    expect(searchBox()).toHaveValue('gruppe:fixkosten');
+    expect(rowNames()).toEqual(['Fixkosten', 'Miete']);
+  });
+
+  it('hides a year column with its header, cells and sums; 1 year column stays (Q6)', async () => {
+    const user = userEvent.setup();
+    renderWithEui(<SearchGrid />);
+    await user.click(screen.getByRole('button', { name: 'Spalten auswählen' }));
+    const list = await screen.findByRole('listbox', { name: 'Spalten auswählen' });
+    expect(within(list).getAllByRole('option').map((option) => option.textContent)).toEqual([
+      'Ausgegeben',
+      'Budget',
+      'Erwartet bis Jahresende',
+      'Unterschied zum Budget',
+    ]);
+    await user.click(within(list).getByRole('option', { name: /Erwartet bis Jahresende/ }));
+    const headers = screen.getAllByRole('columnheader').map((header) => header.textContent);
+    expect(headers.slice(13)).toEqual(['Ausgegeben', 'Budget', 'Unterschied zum Budget']);
+    expect(cellsOf('Lebensmittel').slice(12)).toEqual([euro('7.263'), euro('7.440'), `+${euro('443')}`]);
+    expect(cellsOf('Variabel')).toHaveLength(15);
+    expect(footerCells().slice(13)).toEqual([euro('23.047'), euro('23.400'), `+${euro('363')}`]);
+    // The last visible year column stays.
+    for (const name of [/^Ausgegeben/, /^Budget/, /^Unterschied zum Budget/]) {
+      await user.click(within(list).getByRole('option', { name }));
+    }
+    expect(screen.getAllByRole('columnheader').map((header) => header.textContent).slice(13)).toEqual(['Unterschied zum Budget']);
+  });
+
+  it('shows the error under the field after a pause and keeps the last valid result (E-17, FL-9)', () => {
+    vi.useFakeTimers();
+    renderWithEui(<SearchGrid />);
+    const live = screen.getAllByRole('status')[0].parentElement!;
+    expect(live).toHaveTextContent('');
+    typeSearch('unterschied>0');
+    typeSearch('budget>');
+    act(() => {
+      vi.advanceTimersByTime(QUERY_ERROR_DELAY_MS - 1);
+    });
+    expect(document.querySelector('.euiFormErrorText')).toBeNull();
+    act(() => {
+      vi.advanceTimersByTime(1);
+    });
+    const error = document.querySelector('.euiFormErrorText')!;
+    expect(error).toHaveTextContent('Nach „budget>“ fehlt ein Wert.');
+    expect(live).toHaveTextContent(error.textContent!);
+    expect(rowNames()).toEqual(['Variabel', 'Lebensmittel']);
+    expect(subj('monthGridCount')[0]).toHaveTextContent(/^1 von 3 Kategorien, Ergebnis der letzten gültigen Suche$/);
+  });
+
+  it('opens the reference "Suchsyntax der Kategorien" with the fields of the grid (H-22)', async () => {
+    const user = userEvent.setup();
+    renderWithEui(<SearchGrid />);
+    await user.click(screen.getByRole('button', { name: 'Suchsyntax anzeigen' }));
+    const flyout = await screen.findByRole('heading', { name: 'Suchsyntax der Kategorien' });
+    const reference = flyout.closest('.euiFlyout') as HTMLElement;
+    const fields = within(reference)
+      .getAllByRole('term')
+      .map((term) => term.textContent);
+    expect(fields).toEqual(expect.arrayContaining(['kategorie', 'ausgegeben', 'budget', 'erwartet', 'unterschied', 'gruppe', 'status']));
+  });
+
+  it('shows the empty state "Keine Kategorie gefunden" with "Filter zurücksetzen" (ST-2)', async () => {
+    const user = userEvent.setup();
+    renderWithEui(<SearchGrid start="nichts" />);
+    expect(screen.getByRole('heading', { name: 'Keine Kategorie gefunden' })).toBeInTheDocument();
+    expect(screen.getByText('Keine Kategorie passt zur Suche.')).toBeInTheDocument();
+    expect(screen.queryByRole('table')).not.toBeInTheDocument();
+    const resets = screen.getAllByRole('button', { name: 'Filter zurücksetzen' });
+    await user.click(resets[resets.length - 1]);
+    expect(searchBox()).toHaveValue('');
+    expect(rowNames()).toHaveLength(5);
+  });
+
+  it('keeps the first-use empty state without the toolbar for a grid without rows (ST-1)', () => {
+    renderWithEui(<SearchGrid grid={config({ groups: [] })} />);
+    expect(screen.getByRole('heading', { name: 'Noch keine Kategorien' })).toBeInTheDocument();
+    expect(screen.queryByRole('searchbox')).not.toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Ansicht wählen' })).toBeInTheDocument();
   });
 });

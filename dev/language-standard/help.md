@@ -108,8 +108,9 @@ All mechanisms in this section are optional.
 ### Legend of definitions for a chart or a table
 
 - **H-25** If a chart or a table uses acronyms or special terms, add a text link with a list icon
-  in the primary color. Put the link near the upper-right corner of the chart or the section.
-  Open a popover when the user clicks the link.
+  in the primary color. Put the link near the upper-right corner of the chart or the section. In
+  a table with the search toolbar (TB-13), the link is the last element at the right end of the
+  toolbar. Open a popover when the user clicks the link.
 - **H-26** The popover title uses the same words as the link text. The body is a definition list
   or a table with one term per row. Write each acronym as it shows in the chart, then its full
   form. Example: link "Definitions", popover title "Definitions", item "Largest contentful paint

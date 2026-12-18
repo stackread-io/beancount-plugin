@@ -428,7 +428,8 @@ function ReportContent({
   onSelectGridView: (kind: CategoryKind, view: GridView) => void;
   /**
    * The search text of the table of the tab and its change (PG-3). The text is in the hash after
-   * "q=". The tabs "Unterschiede" and "Forecast" give it to ListTable.
+   * "q=". The tabs "Unterschiede" and "Forecast" give it to ListTable, the tabs "Ausgaben" and
+   * "Einnahmen" to MonthGrid.
    */
   search: string;
   onSearch: (text: string) => void;
@@ -567,6 +568,8 @@ function ReportContent({
             rows={rows}
             view={gridView}
             onSelectView={(next) => onSelectGridView(kind, next)}
+            query={search}
+            onQueryChange={onSearch}
           />
         )}
       </EuiPanel>

@@ -27,5 +27,12 @@ describe('Catalog page #monatsraster (PT-13)', () => {
     await user.click(within(groups[0]).getByRole('button', { name: 'Unterschied' }));
     expect(screen.getByRole('table', { name: 'Ausgaben 2026 je Kategorie und Monat in €: Unterschied' })).toBeInTheDocument();
     expect(screen.getByRole('table', { name: 'Einnahmen 2026 je Kategorie und Monat in €: Eingenommen' })).toBeInTheDocument();
+
+    // Each grid has the search toolbar (TB-13); the search of the first grid changes only it.
+    const fields = screen.getAllByRole('searchbox', { name: 'Kategorien durchsuchen' });
+    expect(fields).toHaveLength(2);
+    await user.type(fields[0], 'miete');
+    expect(screen.getByText('1 von 14 Kategorien')).toBeInTheDocument();
+    expect(screen.getByText('4 Kategorien')).toBeInTheDocument();
   });
 });
