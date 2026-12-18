@@ -1,6 +1,8 @@
 # ADR 0007: Rebuild the report in plugin/ui with TimeChart and MonthGrid
 
-Status: accepted, 2026-12-12
+Status: accepted, 2026-12-12. The warning callout of the second decision is changed by
+[ADR 0018](0018-key-figures-page.md) (spec #135, V6): the warning of a low balance is a warning
+badge with the cause as small text and a link (E-20a).
 
 ## Context
 
