@@ -147,11 +147,15 @@ Record each decision of a spec or a design in an ADR: `dev/adr/<spec-n>-<slug>.m
   `dev/adr/0336-<slug>.md`. A change without a spec takes the number of its issue or its PR.
   GitHub gives issues and PRs numbers from one sequence, so two parallel branches cannot take the
   same number. Gaps in the sequence are acceptable. Do not take "the next free number".
-- `tests/test_design_docs.py` fails when two files in `dev/adr/` have the same number, when a PT
-  number of `dev/design/patterns.md` is defined twice, or when a REF identifier of
-  `dev/design/references.md` is defined twice. After a merge of `main`, renumber the identifier
-  that your spec added ([`coordinate.md`](../develop/coordinate.md#open-the-spec-pr-step-12),
-  step 12).
+- A spec has one ADR. Write a second decision of the same spec into that ADR.
+- A new PT entry of `dev/design/patterns.md` or REF entry of `dev/design/references.md` takes the
+  next free number of its prefix.
+- `tests/test_design_docs.py` fails in these cases:
+  - Two files in `dev/adr/` have the same number.
+  - `dev/design/patterns.md` has a PT number two times.
+  - `dev/design/references.md` has a REF identifier two times.
+- After a merge of `main`, renumber the identifier that your spec added
+  ([`coordinate.md`](../develop/coordinate.md#open-the-spec-pr-step-12), step 12).
 
 - Use the template [`feature-design/templates/adr.md`](../feature-design/templates/adr.md):
   context, decision, alternatives, consequences, sources.

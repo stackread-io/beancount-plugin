@@ -68,7 +68,7 @@ against the budget, the balance forecast with the overdraft limit, and the grid 
   - D-29: the legend of `TimeChart` is under the chart at each width.
 - After the merge of T0 to T6, the branch `claude/wonderful-feynman-036dsc` is deleted (R2).
 - This ADR first had the number 0007, the next free number at that time. Spec #336 gave it the
-  number of its spec, 0073, because a second ADR had the number 0007.
+  number of spec #73, 0073, because a second ADR had the number 0007.
 
 ## Sources
 

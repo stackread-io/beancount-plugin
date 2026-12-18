@@ -2,6 +2,9 @@
 
 Status: accepted, 2026-12-10
 
+This ADR first had the number 0005. Spec #336 gave it the number of spec #41, 0041, because a
+second ADR had the number 0005. PR #58 closed ticket #42 of spec #41.
+
 ## Context
 
 The developer gave four Kibana screenshots and asked for design patterns from them. In the

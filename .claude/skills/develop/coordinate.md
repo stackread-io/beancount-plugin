@@ -167,10 +167,9 @@ Continue such a spec with these steps:
    example `git checkout --theirs -- plugin/mcp/beancount_mcp/webui && git add plugin/mcp/beancount_mcp/webui`.
    Item 2 builds the page again.
    Then run `uv run --project plugin --group test pytest tests/test_design_docs.py -q`. If it
-   reports a duplicate ADR number, PT number or REF identifier, renumber the identifier that this
-   spec added: an ADR takes the number of this spec, a PT or REF entry takes the next free
-   identifier ([`developer.md`](../write-docs/developer.md#adrs)). Change each link and each
-   mention of it. Commit "Renumber <identifier> after the merge of main".
+   reports a duplicate ADR number, PT number or REF identifier, renumber the identifier of this
+   spec. The rules for the new number are in [`developer.md`](../write-docs/developer.md#adrs).
+   Change each link and each mention of it. Commit "Renumber <identifier> after the merge of main".
 2. Build the shipped page: `(cd plugin/ui && npm ci && npm run build:page)`. If
    `git status --short plugin/mcp/beancount_mcp/webui` shows a change, commit the directory:
    "Build the shipped page". The facts are in

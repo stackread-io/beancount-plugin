@@ -4,7 +4,7 @@ Status: accepted, 2026-12-15
 
 Ticket #273 of spec #272 copied this file from the run folder (`adr.md`, see "Sources"). The
 number in the run folder and in the spec was 0014. ADR 0014 already existed on `main`, so this ADR
-first had the next free number, 0015. Spec #336 gave it the number of its spec, 0272, because a
+first had the next free number, 0015. Spec #336 gave it the number of spec #272, 0272, because a
 second ADR had the number 0015.
 
 ## Context

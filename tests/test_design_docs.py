@@ -2,7 +2,8 @@
 
 These tests fail when a rule identifier is defined twice or referenced but not defined, when two
 ADRs in dev/adr/ have the same number, when a PT number of dev/design/patterns.md or a REF
-identifier of dev/design/references.md is defined twice, when a relative link breaks, when the router files grow past their size limit, when the skill develop
+identifier of dev/design/references.md is defined twice, when a relative link breaks, when the
+router files grow past their size limit, when the skill develop
 loses its trigger words, when a load matrix and the module files differ, when the diagram of the
 workflow misses a step of the skill develop, when dev/README.md misses the slash command of a
 skill, when the skill write-docs loses a file, a trigger word or its connection to develop, when
