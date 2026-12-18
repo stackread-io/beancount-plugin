@@ -583,6 +583,24 @@ describe('ReportView: the search text of a tab in the hash (PG-3, spec #247 Q4)'
     expect(differenceRows().map((row) => row.textContent)).toEqual(rowsBefore);
   });
 
+  it('writes the search text of the history of an event page, and a reload keeps it (PG-3, ticket #251)', async () => {
+    const view = await renderRouted(demo(), 'unterschiede/Expenses:Auto-04/verlauf');
+    const field = screen.getByRole('searchbox', { name: 'Unterschiede durchsuchen' });
+    expect(screen.getByText('1 von 1 Unterschied')).toBeInTheDocument();
+    await userEvent.type(field, 'notiz:fehlt');
+    expect(window.location.hash).toBe('#bericht/unterschiede/Expenses:Auto-04/verlauf?q=notiz%3Afehlt');
+    expect(screen.getByText('1 von 1 Unterschied')).toBeInTheDocument();
+
+    view.unmount();
+    await renderRouted(demo(), currentSubPath());
+    expect(screen.getByRole('searchbox', { name: 'Unterschiede durchsuchen' })).toHaveValue('notiz:fehlt');
+    expect(screen.getByRole('heading', { name: /^Auto: .* unter Budget im April 2026$/, level: 1 })).toBeInTheDocument();
+    await userEvent.clear(screen.getByRole('searchbox', { name: 'Unterschiede durchsuchen' }));
+    await userEvent.type(screen.getByRole('searchbox', { name: 'Unterschiede durchsuchen' }), 'urlaub');
+    expect(await screen.findByRole('heading', { name: 'Keine Unterschiede gefunden' })).toBeInTheDocument();
+    expect(window.location.hash).toBe('#bericht/unterschiede/Expenses:Auto-04/verlauf?q=urlaub');
+  });
+
   it('keeps the search text when the user opens a row and closes it', async () => {
     await renderRouted(demo(), 'unterschiede');
     await userEvent.type(screen.getByRole('searchbox', { name: 'Unterschiede durchsuchen' }), 'kategorie:auto');
