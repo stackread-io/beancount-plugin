@@ -106,6 +106,12 @@ The changes of the plugin that you can see, for each release. The newest release
 - Claude can read a folder of downloaded bank files and tell what is in it: the bank exports with
   their account and period, the PDF files, the images and the other files. The folder does not
   change ([`scan_folder`](reference/mcp-tools.md#scan_folder)).
+- Claude can sort the files of a folder after your yes: bank exports go to
+  `Umsatzlisten/<account>/<year>/`, PDF files and images to `Belege/`. No file gets a new name,
+  and no file is overwritten or deleted. You can undo the sort
+  ([`propose_sort`](reference/mcp-tools.md#propose_sort),
+  [`sort_files`](reference/mcp-tools.md#sort_files),
+  [`undo_sort`](reference/mcp-tools.md#undo_sort)).
 
 ### Changed
 

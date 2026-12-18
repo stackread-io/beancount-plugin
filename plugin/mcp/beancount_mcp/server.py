@@ -27,7 +27,7 @@ from mcp.types import ToolAnnotations
 from .ledger import Ledger, LedgerError
 from . import approval, assessment, bookinfo, charts, demo_books, instructions, plans, proposals, receipts, reportbook, reporting, rules
 from . import account_balances as account_balances_book
-from . import debt_plan, debt_plan_book, debts, folder_scan, schedules, tasks
+from . import debt_plan, debt_plan_book, debts, folder_scan, folder_sort, schedules, tasks
 from . import transactions
 from . import webui
 
@@ -496,6 +496,72 @@ def scan_folder(path: str) -> folder_scan.FolderScan:
     - Name each `other` file with its reason.
     """
     return folder_scan.scan(path)
+
+
+@mcp.tool(**_tool("Propose a sort of a folder", 'read', destructive=False, idempotent=False))
+def propose_sort(path: str, account_names: dict[str, str] | None = None) -> folder_sort.SortProposal:
+    """Plan the sort of the files at the top level of a folder. Writes nothing.
+
+    `path` is the FULL path of the folder, as for `scan_folder`. `account_names`
+    maps the IBAN of each account (`iban` of `scan_folder`), or the `id` of a
+    group without an IBAN (`grp_…`), to the short name that the user confirmed,
+    for example {"AT611904300234573201": "Girokonto", "grp_1a2b3c4d": "Kreditkarte"}.
+    The name is the folder name of the account.
+
+    The proposal moves:
+    - each statement to `Umsatzlisten/<name>/<year of its last row>/`,
+    - each PDF file and image to `Belege/`.
+    No file gets a new name. Other files and the files in sub-folders stay
+    (`stays`). A statement without a name in `account_names` stays too.
+
+    `problems` lists each target that exists and each target of two files. The
+    sort cannot run while a problem is open.
+
+    WHAT TO DO NEXT
+    - Show the user each new folder and the files that go into it, and the files
+      that stay. Ask for a yes.
+    - After the yes, call `sort_files` with the `proposal_id`. It needs a book in
+      the folder: create it first with `create_book` (`path` = the folder).
+    """
+    return folder_sort.propose(path, account_names)
+
+
+@mcp.tool(**_tool("Sort the files of a folder", 'write', destructive=False, idempotent=False))
+def sort_files(path: str, proposal_id: str) -> folder_sort.SortResult:
+    """Move the files of a proposal of `propose_sort` into their folders.
+
+    Only call this after the user said yes to the proposal. `path` is the folder
+    of the proposal. The folder needs a book (`main.beancount`).
+
+    The tool checks all moves again first. A target that exists, a file that is
+    not at its place or a file that changed stops the sort before the first
+    move. It moves all files or none, overwrites no file and deletes no file.
+    It writes the record `sortierung.json` into the book folder and saves it as
+    one change of the book. The moved files stay outside the history of the book.
+
+    WHAT TO DO NEXT
+    - Tell the user the new folders and the number of files in each.
+    - Tell the user that the sort can be undone ("Mach das Sortieren rückgängig"):
+      call `undo_sort` for it.
+    """
+    return folder_sort.sort(path, proposal_id)
+
+
+@mcp.tool(**_tool("Undo the sort of a folder", 'write', destructive=True, idempotent=False))
+def undo_sort(path: str) -> folder_sort.UndoResult:
+    """Move the files of the last sort of `sort_files` back to their old places.
+
+    `path` is the FULL path of the folder of the sort. Each file goes back if it
+    is still at its place of the sort and its old place is free. Each other file
+    stays, in `kept` with the reason. The tool removes the empty folders that the
+    sort made and removes the sort from `sortierung.json` (the file goes away
+    after the last sort), as one change of the book. It deletes no file of the user.
+
+    WHAT TO DO NEXT
+    - Tell the user the number of files that went back.
+    - Name each file of `kept` with its place and the reason.
+    """
+    return folder_sort.undo(path)
 
 
 # --------------------------------------------------------------- importing ---

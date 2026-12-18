@@ -1,6 +1,6 @@
 # MCP tools
 
-The MCP server of the plugin has 47 tools. Claude calls them for you. You select a command or
+The MCP server of the plugin has 50 tools. Claude calls them for you. You select a command or
 ask in your own words. You do not call a tool yourself.
 
 Each tool that changes the book first checks the result with `bean-check`. If the check fails,
@@ -19,6 +19,9 @@ the book does not change. If it passes, git records the change as a commit. Conc
 | Book | [`starter_chart`](#starter_chart) | No |
 | Book | [`set_user_name`](#set_user_name) | No. It changes `~/.beancount/config.json`. |
 | Folder of files | [`scan_folder`](#scan_folder) | No. It only reads a folder of your files. |
+| Folder of files | [`propose_sort`](#propose_sort) | No. It only reads a folder of your files. |
+| Folder of files | [`sort_files`](#sort_files) | Yes: it commits `sortierung.json`. It moves files of your folder. |
+| Folder of files | [`undo_sort`](#undo_sort) | Yes: it commits `sortierung.json` or its removal. It moves files of your folder back. |
 | Write | [`add_transactions`](#add_transactions) | Yes |
 | Write | [`open_accounts`](#open_accounts) | Yes |
 | Write | [`add_directives`](#add_directives) | Yes |
@@ -62,8 +65,8 @@ the book does not change. If it passes, git records the change as a commit. Conc
 | Browser page | [`report_book`](#report_book) | No |
 
 Each tool except `book_location`, `set_book_location`, `create_book`, `create_demo_book`,
-`book_status`, `starter_chart`, `set_user_name`, `scan_folder`, `book_version` and
-`working_state_version` needs a book. Without a book, the tool stops with the message
+`book_status`, `starter_chart`, `set_user_name`, `scan_folder`, `propose_sort`, `book_version`
+and `working_state_version` needs a book. Without a book, the tool stops with the message
 "No book at <directory>. Create one with `create_book` (or the /beancount:init command)."
 
 ### Prompt and resource
@@ -223,13 +226,97 @@ Each file has one kind:
 Returns the folder, the files with their kind, whether the file is directly in the folder, the
 number of files of each kind, the number of skipped hidden entries, and whether the folder has a
 book. Statements without an IBAN come in groups: files with the same columns and the same file
-name pattern, for example `kreditkarte-2025-11.csv` and `kreditkarte-2025-12.csv`. With more
+name pattern, for example `kreditkarte-2025-11.csv` and `kreditkarte-2025-12.csv`. Each group
+has an `id` (`grp_…`). The `id` is the same in each scan of the same files. With more
 than 500 files, the result says that the tool stopped after 500 files.
 
 Errors: the path is empty or not a full path; no folder is at the path; the path is a file; the
 path is your home folder; the path is the root of a drive.
 
 Concept: [Location of your data](../learn.md#location-of-your-data)
+
+## `propose_sort`
+
+Plans the sort of the files directly in a folder. It writes nothing. It does not move or rename a
+file. It needs no book.
+
+| Parameter | Meaning | Default |
+| --- | --- | --- |
+| `path` | The full path of the folder, as for [`scan_folder`](#scan_folder). | Required |
+| `account_names` | The short name of each account that you confirmed. The key is the IBAN of the account or the id of a group of statements without an IBAN (`grp_…`). Example: `{"AT611904300234573201": "Girokonto"}`. The name is the name of the folder of the account. | None |
+
+The tool reads the folder with [`scan_folder`](#scan_folder) and plans a move for each file
+directly in the folder:
+
+| Kind | Target |
+| --- | --- |
+| `statement` | `Umsatzlisten/<name of the account>/<year of the last row>/` |
+| `pdf`, `image` | `Belege/` |
+| `other` | No move. The file stays. |
+
+No file gets a new name. A file in a sub-folder stays. A statement without a name in
+`account_names` stays.
+
+Returns the folder, a `proposal_id`, each move (the old and the new place of the file), the new
+folders, the files that stay with the reason, and whether the folder has a book. `problems`
+lists each target where a file or folder exists already, each target of two files, and each
+part of a target that is a file. While a problem is open, [`sort_files`](#sort_files) does not
+start.
+
+Errors: the errors of [`scan_folder`](#scan_folder); an account name that cannot be a folder
+name, for example a name with `/` or `:`; two names for one account.
+
+Concept: [Location of your data](../learn.md#location-of-your-data)
+
+## `sort_files`
+
+Moves the files of a proposal of [`propose_sort`](#propose_sort) into their folders. Claude calls
+it only after your yes.
+
+| Parameter | Meaning | Default |
+| --- | --- | --- |
+| `path` | The full path of the folder of the proposal. | Required |
+| `proposal_id` | The `proposal_id` of [`propose_sort`](#propose_sort). | Required |
+
+The folder needs a book (`main.beancount`). The tool checks all moves again before the first
+move. It moves all files or no file. It overwrites no file and deletes no file. If a move fails,
+the tool moves the files of the moves before it back.
+
+It writes the record `sortierung.json` into the book folder and commits it. The record lists
+each move. The moved files stay outside the history of the book.
+
+Returns the folder, each move, the new folders, the name of the record and the commit.
+
+Errors: no book in the folder (create it with [`create_book`](#create_book) and the `path` of
+the folder); an unknown `proposal_id` (a proposal lives only until the server stops); a proposal
+of a different folder; a proposal without moves; a target that exists; a file that is not at
+its place any more or that changed after the proposal; a `sortierung.json` that cannot be read.
+
+Concept: [Git history and undo](../learn.md#git-history-and-undo)
+
+## `undo_sort`
+
+Moves the files of the last sort of [`sort_files`](#sort_files) back to their old places.
+
+| Parameter | Meaning | Default |
+| --- | --- | --- |
+| `path` | The full path of the folder of the sort. | Required |
+
+A file goes back if it is still at its place of the sort and its old place is free. Each other
+file stays where it is. The tool removes each empty folder that the sort made. It removes the
+sort from `sortierung.json`, and the file after the last sort, as one commit. It deletes no file
+of yours.
+
+Returns the files that went back, the files that stay with the reason, the removed folders and
+the commit.
+
+A place in `sortierung.json` that is not a place of the sort stays as it is. Example: a
+file of the book.
+
+Errors: no book in the folder; no `sortierung.json` in the folder; a `sortierung.json` that
+cannot be read or that lists no sort.
+
+Concept: [Git history and undo](../learn.md#git-history-and-undo)
 
 ## `add_transactions`
 
