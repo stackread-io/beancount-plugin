@@ -124,12 +124,15 @@ describe('EreignissePage: timeline (PT-18)', () => {
     expect(screen.getByText('5 Ereignisse')).toBeInTheDocument();
   });
 
-  it('shows a skeleton with a label while the data loads (ST-4)', () => {
+  it('shows a skeleton with a label while the data loads (ST-4)', async () => {
+    const source = reportSource('pending');
     renderWithEui(
-      <BookDataProvider source={reportSource('pending')}>
+      <BookDataProvider source={source}>
         <EreignissePage />
       </BookDataProvider>,
     );
+    // The page asks for the book. The skeleton stays until the answer comes.
+    await waitFor(() => expect(source.calls.reportBook).toBe(1));
     expect(screen.getByRole('heading', { name: 'Ereignisse', level: 1 })).toBeInTheDocument();
     expect(screen.getByLabelText('Ereignisse werden geladen')).toBeInTheDocument();
   });

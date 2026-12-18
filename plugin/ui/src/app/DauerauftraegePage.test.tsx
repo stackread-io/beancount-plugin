@@ -1,5 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { cleanup, fireEvent, screen, within } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
 import { demoSchedules } from '../data/demoSource';
 import { FakeSource, householdSchedules, setTabVisible } from '../test/fakeSource';
 import { renderWithEui } from '../test/renderWithEui';
@@ -77,7 +78,7 @@ describe('page "Daueraufträge" (spec #136 R6 to R10)', () => {
     renderApp(new FakeSource());
     await screen.findByText('1–12 von 12 Daueraufträgen');
     fireEvent.click(main().getByRole('button', { name: /^Status.*Filter verfügbar/ }));
-    fireEvent.click(await screen.findByRole('option', { name: /Geplant/ }));
+    await userEvent.click(await screen.findByRole('option', { name: /Geplant/ }));
     const statuses = column(3, 'Status');
     expect(statuses.length).toBeGreaterThan(0);
     expect(new Set(statuses)).toEqual(new Set(['Geplant']));

@@ -17,12 +17,16 @@ function renderApp(hash: string) {
   return renderWithEui(<App />);
 }
 
-function goTo(hash: string) {
-  act(() => {
+/** The end user opens a different hash. Async: EUI updates the side menu in a MutationObserver. */
+async function goTo(hash: string) {
+  await act(async () => {
     window.location.hash = hash;
     window.dispatchEvent(new HashChangeEvent('hashchange'));
   });
 }
+
+/** Wait until the frame shows the facts of the book: then the frame has loaded its data. */
+const frameLoaded = () => screen.findByLabelText('Haushaltsbuch Muster, Haushaltsbuch wechseln');
 
 const banner = () => document.querySelector('[role="banner"]') as HTMLElement;
 const nav = () => screen.getByRole('navigation', { name: 'Navigation' });
@@ -70,7 +74,8 @@ describe('App "Haushaltsbuch": frame', () => {
     expect(within(banner()).queryByRole('textbox')).toBeNull();
   });
 
-  it('shows the 5 sections with an icon and the 12 links in the order of the spec', () => {
+  it('shows the 5 sections with an icon and the 12 links in the order of the spec', async () => {
+    // The menu of the spec, before the drafts of the book are in the menu.
     renderApp('#regeln');
     expect(appMenu.groups.map((group) => group.title)).toEqual(MENU.map(([title]) => title));
     expect(LINKS).toHaveLength(12);
@@ -85,6 +90,7 @@ describe('App "Haushaltsbuch": frame', () => {
       expect(label.closest('.euiSideNavItemButton')?.querySelector('svg.euiIcon')).not.toBeNull();
     }
     expect(nav().querySelectorAll('svg.euiIcon')).toHaveLength(5);
+    await frameLoaded();
   });
 
   it('names an icon of EUI for each section', () => {
@@ -94,8 +100,9 @@ describe('App "Haushaltsbuch": frame', () => {
     expect(new Set(appMenu.groups.map((group) => group.icon)).size).toBe(5);
   });
 
-  it('marks "Regeln" under "Einstellungen" at #regeln (CR-4)', () => {
+  it('marks "Regeln" under "Einstellungen" at #regeln (CR-4)', async () => {
     renderApp('#regeln');
+    await frameLoaded();
     expect(currentLinks()).toEqual(['Regeln']);
     const section = screen.getByRole('link', { name: 'Regeln' }).closest('.euiSideNavItem--root') as HTMLElement;
     expect(within(section).getByText('Einstellungen')).toBeInTheDocument();
@@ -105,9 +112,9 @@ describe('App "Haushaltsbuch": frame', () => {
     renderApp('#bericht/einnahmen');
     expect(await screen.findByRole('tab', { name: 'Einnahmen' })).toHaveAttribute('aria-selected', 'true');
     expect(currentLinks()).toEqual(['Jahresbericht']);
-    goTo('#bericht/ausgaben/unterschied');
+    await goTo('#bericht/ausgaben/unterschied');
     expect(currentLinks()).toEqual(['Jahresbericht']);
-    goTo('#bericht?jahr=2026');
+    await goTo('#bericht?jahr=2026');
     expect(currentLinks()).toEqual(['Jahresbericht']);
   });
 });
@@ -131,7 +138,7 @@ describe('App "Haushaltsbuch": pages', () => {
   it('follows a change of the hash to the other tab', async () => {
     renderApp('#bericht/ausgaben');
     expect(await screen.findByRole('tab', { name: 'Ausgaben' })).toHaveAttribute('aria-selected', 'true');
-    goTo('#bericht/einnahmen');
+    await goTo('#bericht/einnahmen');
     expect(screen.getByRole('tab', { name: 'Einnahmen' })).toHaveAttribute('aria-selected', 'true');
   });
 
@@ -144,7 +151,7 @@ describe('App "Haushaltsbuch": pages', () => {
     // The link is above the title.
     expect(back.compareDocumentPosition(title) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
     // Back to the report: the tab "Unterschiede" with the details of the row.
-    goTo(back.getAttribute('href')!);
+    await goTo(back.getAttribute('href')!);
     expect(screen.getByRole('heading', { name: 'Auto im April 2026', level: 2 })).toBeInTheDocument();
     expect(screen.getByRole('heading', { name: 'Jahresbericht 2026', level: 1 })).toBeInTheDocument();
     expect(screen.queryByRole('link', { name: 'Zurück zu Jahresbericht' })).toBeNull();
@@ -186,11 +193,12 @@ describe('App "Haushaltsbuch": pages', () => {
     expect(screen.queryByText(/^Bis dahin/)).toBeNull();
   });
 
-  it('shows "Seite nicht gefunden" at "#buchungen", the old address of the journal (PG-15)', () => {
+  it('shows "Seite nicht gefunden" at "#buchungen", the old address of the journal (PG-15)', async () => {
     renderApp('#buchungen');
+    await frameLoaded();
     expect(screen.getByRole('heading', { name: 'Seite nicht gefunden' })).toBeInTheDocument();
     expect(currentLinks()).toEqual([]);
-    goTo('#buchungen/b-60');
+    await goTo('#buchungen/b-60');
     expect(screen.getByRole('heading', { name: 'Seite nicht gefunden' })).toBeInTheDocument();
   });
 
@@ -240,7 +248,7 @@ describe('App "Haushaltsbuch": pages', () => {
     expect(await screen.findByRole('table', { name: 'Ausgaben nach Gruppe und Kategorie, November 2026' })).toBeInTheDocument();
     const periodButton = () => screen.getByRole('button', { name: /^Zeitraum auswählen, / });
     expect(periodButton()).toHaveTextContent(/^November 2026$/);
-    goTo('#budget/uebersicht?von=2026-01&bis=2026-03');
+    await goTo('#budget/uebersicht?von=2026-01&bis=2026-03');
     expect(await screen.findByRole('table', { name: 'Ausgaben nach Gruppe und Kategorie, Jänner–März 2026' })).toBeInTheDocument();
     expect(periodButton()).toHaveTextContent('Jänner–März 2026');
     expect(currentLinks()).toEqual(['Übersicht']);
@@ -248,14 +256,14 @@ describe('App "Haushaltsbuch": pages', () => {
 
   it('opens the page "Jahresbericht" from its link of the side menu', async () => {
     renderApp('#budget/uebersicht');
-    goTo(within(nav()).getByRole('link', { name: 'Jahresbericht' }).getAttribute('href')!);
+    await goTo(within(nav()).getByRole('link', { name: 'Jahresbericht' }).getAttribute('href')!);
     expect(await screen.findByRole('heading', { name: 'Jahresbericht 2026', level: 1 })).toBeInTheDocument();
     expect(currentLinks()).toEqual(['Jahresbericht']);
   });
 
   it('opens the page "Kennzahlen" from its link of the side menu and marks the link (spec #135)', async () => {
     renderApp('#budget/uebersicht');
-    goTo(within(nav()).getByRole('link', { name: 'Kennzahlen' }).getAttribute('href')!);
+    await goTo(within(nav()).getByRole('link', { name: 'Kennzahlen' }).getAttribute('href')!);
     expect(await screen.findByRole('heading', { name: /^Einnahmen und Ausgaben je Monat/ })).toBeInTheDocument();
     expect(screen.getByRole('heading', { name: 'Kennzahlen', level: 1 })).toBeInTheDocument();
     expect(currentLinks()).toEqual(['Kennzahlen']);
@@ -413,7 +421,7 @@ describe('App "Haushaltsbuch": page "Ereignisse" (spec #133, R7)', () => {
     expect(await screen.findByText('2 von 5 Ereignissen')).toBeInTheDocument();
     expect(currentLinks()).toEqual(['Ereignisse']);
     fireEvent.click(screen.getByRole('button', { name: 'Filter zurücksetzen' }));
-    goTo(window.location.hash);
+    await goTo(window.location.hash);
     expect(window.location.hash).toBe('#konten/ereignisse');
     expect(screen.getByText('5 Ereignisse')).toBeInTheDocument();
   });
@@ -443,33 +451,36 @@ describe('App "Haushaltsbuch": page not found (PG-15)', () => {
     expect(screen.queryByRole('heading', { level: 1 })).toBeNull();
   };
 
-  it('shows "Seite nicht gefunden" with the action "Übersicht öffnen" for an unknown hash', () => {
+  it('shows "Seite nicht gefunden" with the action "Übersicht öffnen" for an unknown hash', async () => {
     renderApp(UNKNOWN);
+    await frameLoaded();
     expectNotFound();
     expect(currentLinks()).toEqual([]);
   });
 
-  it('shows it for an address under a section that matches no link', () => {
+  it('shows it for an address under a section that matches no link', async () => {
     renderApp('#budget/xyz');
+    await frameLoaded();
     expectNotFound();
     expect(currentLinks()).toEqual([]);
-    goTo('#einstellungen');
+    await goTo('#einstellungen');
     expectNotFound();
     expect(currentLinks()).toEqual([]);
   });
 
-  it('shows it for an address below the page "Übersicht" and below the page "Allgemein"', () => {
+  it('shows it for an address below the page "Übersicht" and below the page "Allgemein"', async () => {
     renderApp('#budget/uebersicht/2027');
+    await frameLoaded();
     expectNotFound();
     expect(currentLinks()).toEqual([]);
-    goTo('#einstellungen/allgemein/2027');
+    await goTo('#einstellungen/allgemein/2027');
     expectNotFound();
     expect(currentLinks()).toEqual([]);
   });
 
   it('opens the page "Übersicht" from the action', async () => {
     renderApp(UNKNOWN);
-    goTo(screen.getByRole('link', { name: 'Übersicht öffnen' }).getAttribute('href')!);
+    await goTo(screen.getByRole('link', { name: 'Übersicht öffnen' }).getAttribute('href')!);
     // The page header mounts again after the load: wait for the table first.
     await screen.findByText('18 Kategorien in 4 Gruppen');
     expect(screen.getByRole('heading', { name: 'Übersicht', level: 1 })).toBeInTheDocument();
@@ -562,7 +573,7 @@ describe('App "Haushaltsbuch": user menu (spec #131, Q6)', () => {
     await user.click(settings);
     await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
     // jsdom does not follow the link of a click. The test goes to the address of the link.
-    goTo(settings.getAttribute('href')!);
+    await goTo(settings.getAttribute('href')!);
     expect(currentLinks()).toEqual(['Allgemein']);
     expect(screen.getByRole('heading', { name: 'Allgemein', level: 1 })).toBeInTheDocument();
   });

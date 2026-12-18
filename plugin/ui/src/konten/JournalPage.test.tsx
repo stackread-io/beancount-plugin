@@ -1,5 +1,6 @@
 import { beforeEach, describe, expect, it } from 'vitest';
 import { act, fireEvent, screen, waitFor, within } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
 import { EuiPageTemplate } from '@elastic/eui';
 import { demoHousehold } from '../demo/haushalt';
 import { MINUS, NBSP } from '../format';
@@ -60,7 +61,8 @@ const filterButton = (label: string) =>
 
 async function selectFilter(button: string, option: string) {
   fireEvent.click(filterButton(button));
-  fireEvent.click(await screen.findByRole('option', { name: new RegExp(option) }));
+  // user-event waits until EUI has moved the open popover after the click.
+  await userEvent.click(await screen.findByRole('option', { name: new RegExp(option) }));
 }
 
 beforeEach(() => {
@@ -92,13 +94,17 @@ describe('Page "Journal" (#konten/journal)', { timeout: 30000 }, () => {
 
   it('shows the skeleton "Einträge werden geladen" until the book is there (ST-4)', async () => {
     window.location.hash = JOURNAL_HASH;
+    const source = reportSource('pending');
     renderWithEui(
-      <BookDataProvider source={reportSource('pending')}>
+      <BookDataProvider source={source}>
         <EuiPageTemplate>
           <JournalPage />
         </EuiPageTemplate>
       </BookDataProvider>,
     );
+    expect(screen.getByRole('progressbar', { name: 'Einträge werden geladen' })).toBeInTheDocument();
+    // The page asks for the book. The skeleton stays until the answer comes.
+    await waitFor(() => expect(source.calls.reportBook).toBe(1));
     expect(screen.getByRole('progressbar', { name: 'Einträge werden geladen' })).toBeInTheDocument();
   });
 
@@ -123,7 +129,7 @@ describe('Page "Journal" (#konten/journal)', { timeout: 30000 }, () => {
     rows.forEach((row) => expect(cellsOf(row)[1]).toBe('Konto eröffnet'));
     // The amount cell and the status cell of an opened account are empty (PG-23).
     expect(cellsOf(rows[0]).slice(4)).toEqual(['', '']);
-    fireEvent.click(screen.getByRole('button', { name: 'Filter zurücksetzen' }));
+    await userEvent.click(screen.getByRole('button', { name: 'Filter zurücksetzen' }));
     expect(screen.getByText(`1–25 von ${SHOWN_AT_FIRST} Einträgen`)).toBeInTheDocument();
   });
 
