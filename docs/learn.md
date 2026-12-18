@@ -58,7 +58,7 @@ The accounts have five kinds. The first part of the name gives the kind:
 
 The list of accounts is the **chart of accounts**. An account must be open before a transaction
 can use it. [`/beancount:onboarding`](reference/commands/onboarding.md) offers a starter chart of
-accounts in German (Austria) or English.
+accounts for your target group, with German (Austria) account names.
 
 <details>
 <summary>More about the notation</summary>
@@ -89,7 +89,7 @@ the git program. Thus, the book has a [history](#git-history-and-undo).
 You create the book with [`/beancount:onboarding`](reference/commands/onboarding.md):
 
 ```text
-/beancount:onboarding Household EUR
+/beancount:onboarding
 ```
 
 The plugin creates the folder with `main.beancount` and the files that it includes. It also

@@ -120,6 +120,13 @@ The changes of the plugin that you can see, for each release. The newest release
 - The command `/beancount:init` is now
   [`/beancount:onboarding`](reference/commands/onboarding.md). Type the new name. The old name
   does not work any more.
+- [`/beancount:onboarding`](reference/commands/onboarding.md) first asks how you start:
+  „Eigene Umsatzlisten übernehmen“ or „Testbuch ansehen“. Then it asks for the target group,
+  „Kleinunternehmen“ or „Private“. With „Testbuch ansehen“, Claude creates the Testbuch at once.
+  Your own book gets the name and the starter chart of your target group, in euro. The command
+  has no arguments any more. At the end, Claude offers to open the app "Haushaltsbuch" in the
+  browser. The guide [Try the plugin with a Testbuch](guides/try-the-plugin-with-a-testbuch.md)
+  starts with `/beancount:onboarding`.
 - Claude answers in the same way in each command and in a chat about the book: friendly, patient
   and short, in plain words. Claude answers in the language of your message. Claude says
   "Buchung", not "transaction", and "Umsatzliste", not "CSV". The plan to pay off debts uses
@@ -136,8 +143,8 @@ The changes of the plugin that you can see, for each release. The newest release
 - The tab "Prognose" of the page "Jahresbericht" is now "Forecast", as the new page.
 - The syntax reference of each list opens from the button "Suchsyntax anzeigen" under the search
   field. You can change its width. Close it with the button at the upper right or with Escape.
-- [`/beancount:onboarding`](reference/commands/onboarding.md) recommends `/beancount:report` to
-  see the book in the browser, in place of Fava. The guide
+- To see the book in the browser, the plugin recommends the app "Haushaltsbuch"
+  ([`/beancount:report`](reference/commands/report.md)) in place of Fava. The guide
   [Examine the book in Fava](guides/examine-the-book-in-fava.md) stays.
 - You do not install the git program any more. The plugin keeps the history of the book itself, in the same
   hidden `.git` folder. Books that you made before keep their history and their undo. See
