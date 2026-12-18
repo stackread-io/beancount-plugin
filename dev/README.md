@@ -224,8 +224,9 @@ tools/check.sh
 ```
 
 `tools/check.sh` runs two parts at the same time: `python` (pytest, docs site) and `ui` (build
-and tests of `plugin/ui`). The logs come after both parts end. The summary gives the seconds of
-each step. Each test suite prints its 10 slowest tests, so a new slow test shows itself. Flags:
+and tests of `plugin/ui`, with `--page` also the check of the shipped page). The logs come after
+both parts end. The summary gives the seconds of each step. Each test suite prints its 10 slowest
+tests, so that you can see a new slow test. Flags:
 
 - `--part python` or `--part ui` runs only one part.
 - `--serial` runs the parts one after the other, with direct output. Use it for debugging.
@@ -272,8 +273,7 @@ Two checks keep the layers of the browser page apart
 
 - `tools/gen_ui_types.py --check` fails when `plugin/ui/src/api/types.gen.ts` is older than the
   schemas of the tools of `HTTP_TOOLS`. `tests/test_gen_ui_types.py` runs it in the pytest step of
-  `tools/check.sh`. After a change of
-  such a tool, write the file again:
+  `tools/check.sh`. After a change of such a tool, write the file again:
   `uv run --project plugin python tools/gen_ui_types.py`.
 - `plugin/ui/src/layers.test.ts` fails when a file of `plugin/ui/src/` outside `src/api/` calls
   `fetch(`, or a file outside `src/api/` and `src/data/` calls `callTool(`. `npm test` in
