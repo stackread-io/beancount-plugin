@@ -47,7 +47,8 @@ back in step 5.
 
 After step 5, [`/beancount:location`](../reference/commands/location.md) shows the folder of your
 own book. Each command uses your own book again. If you have no book yet, Claude offers to create
-one with [`/beancount:init`](../reference/commands/init.md). The Testbuch stays in its folder.
+one with [`/beancount:onboarding`](../reference/commands/onboarding.md). The Testbuch stays in
+its folder.
 
 Details for the curious: Claude uses the MCP tool
 [`create_demo_book`](../reference/mcp-tools.md#create_demo_book).

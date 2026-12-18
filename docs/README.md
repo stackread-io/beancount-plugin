@@ -33,7 +33,8 @@ One task in each guide:
 
 One entry for each command that you type in the chat:
 
-- [`/beancount:init`](reference/commands/init.md): create the book and a starter chart of accounts.
+- [`/beancount:onboarding`](reference/commands/onboarding.md): create the book and a starter chart
+  of accounts.
 - [`/beancount:location`](reference/commands/location.md): show or set the folder of the book.
 - [`/beancount:ingest`](reference/commands/ingest.md): import a statement, a receipt or a text.
 - [`/beancount:report`](reference/commands/report.md): open the book in the browser, or make an

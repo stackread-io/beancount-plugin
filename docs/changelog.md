@@ -117,6 +117,9 @@ The changes of the plugin that you can see, for each release. The newest release
 
 ### Changed
 
+- The command `/beancount:init` is now
+  [`/beancount:onboarding`](reference/commands/onboarding.md). Type the new name. The old name
+  does not work any more.
 - Claude answers in the same way in each command and in a chat about the book: friendly, patient
   and short, in plain words. Claude answers in the language of your message. Claude says
   "Buchung", not "transaction", and "Umsatzliste", not "CSV". The plan to pay off debts uses
@@ -133,8 +136,8 @@ The changes of the plugin that you can see, for each release. The newest release
 - The tab "Prognose" of the page "Jahresbericht" is now "Forecast", as the new page.
 - The syntax reference of each list opens from the button "Suchsyntax anzeigen" under the search
   field. You can change its width. Close it with the button at the upper right or with Escape.
-- [`/beancount:init`](reference/commands/init.md) recommends `/beancount:report` to see the book in
-  the browser, in place of Fava. The guide
+- [`/beancount:onboarding`](reference/commands/onboarding.md) recommends `/beancount:report` to
+  see the book in the browser, in place of Fava. The guide
   [Examine the book in Fava](guides/examine-the-book-in-fava.md) stays.
 - You do not install the git program any more. The plugin keeps the history of the book itself, in the same
   hidden `.git` folder. Books that you made before keep their history and their undo. See
@@ -171,8 +174,8 @@ The changes of the plugin that you can see, for each release. The newest release
   [Proposed accounts](reference/mcp-tools.md#propose_transactions).
 - The summary of an import shows the source of each account. See
   [Proposed accounts](reference/mcp-tools.md#propose_transactions).
-- Starter charts of accounts in German (Austria) and English. `/beancount:init` offers them. See
-  the MCP tool `starter_chart` in the [MCP tools](reference/mcp-tools.md#starter_chart).
+- Starter charts of accounts in German (Austria) and English. `/beancount:onboarding` offers
+  them. See the MCP tool `starter_chart` in the [MCP tools](reference/mcp-tools.md#starter_chart).
 - The skill `beancount-accounting` has conventions for a household book, for example loans,
   children and sinking funds.
 

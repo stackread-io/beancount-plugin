@@ -57,8 +57,8 @@ The accounts have five kinds. The first part of the name gives the kind:
 | `Equity` | The start values of the [book](#the-book) | `Equity:Opening-Balances` |
 
 The list of accounts is the **chart of accounts**. An account must be open before a transaction
-can use it. [`/beancount:init`](reference/commands/init.md) offers a starter chart of accounts
-in German (Austria) or English.
+can use it. [`/beancount:onboarding`](reference/commands/onboarding.md) offers a starter chart of
+accounts in German (Austria) or English.
 
 <details>
 <summary>More about the notation</summary>
@@ -86,10 +86,10 @@ The plugin also keeps a history of the book with **git**. git is a free format t
 version of a set of files. The plugin reads and writes this format itself: you do not install
 the git program. Thus, the book has a [history](#git-history-and-undo).
 
-You create the book with [`/beancount:init`](reference/commands/init.md):
+You create the book with [`/beancount:onboarding`](reference/commands/onboarding.md):
 
 ```text
-/beancount:init Household EUR
+/beancount:onboarding Household EUR
 ```
 
 The plugin creates the folder with `main.beancount` and the files that it includes. It also

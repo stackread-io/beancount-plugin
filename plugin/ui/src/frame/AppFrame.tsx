@@ -318,7 +318,7 @@ function BookButton({ bookName }: { bookName: string }) {
       <EuiPopoverFooter paddingSize="s">
         <EuiText size="xs" color="subdued" css={{ maxInlineSize: `calc(${euiTheme.size.base} * 17)` }} /* ui-standard-ignore: IM-2 c: the hint wraps inside the width of the book list; EuiText has no width prop */>
           <p>
-            Ein neues Haushaltsbuch legst du im Chat mit <EuiCode>/beancount:init</EuiCode> an.
+            Ein neues Haushaltsbuch legst du im Chat mit <EuiCode>/beancount:onboarding</EuiCode> an.
           </p>
         </EuiText>
       </EuiPopoverFooter>
