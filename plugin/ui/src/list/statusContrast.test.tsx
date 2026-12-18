@@ -11,6 +11,7 @@ import { periodRows } from '../budget/model';
 import { BUDGET_STATUS, overviewTables } from '../budget/overview';
 import { contrastRatio, toRgb } from '../test/contrast';
 import { EventDetailPage, type EventDetailPageProps } from '../event/EventDetailPage';
+import { metricBadgeColors, type MetricStatus } from '../kennzahlen/MetricGrid';
 import { SEVERITY_BADGE_COLOR, SEVERITY_TOKEN, StatusCell } from './columns';
 import type { Severity, StatusConfig } from './types';
 
@@ -138,6 +139,23 @@ describe.each(MODES)('status colors in the $name mode (PG-12, PG-14)', (mode) =>
     statusBadges.forEach((badge) => {
       expect(badgeContrast(badge), `${badge.textContent} badge`).toBeGreaterThanOrEqual(4.5);
     });
+  });
+
+  it('gives each status badge of a metric card a contrast of 4.5:1 (CR-14, HS-9, ticket #280)', () => {
+    let context: UseEuiTheme | undefined;
+    function Probe() {
+      context = useEuiTheme();
+      return null;
+    }
+    render(
+      <EuiProvider colorMode={mode.colorMode} highContrastMode={mode.highContrast}>
+        <Probe />
+      </EuiProvider>,
+    );
+    for (const severity of SEVERITIES.filter((item): item is MetricStatus => item !== 'unknown')) {
+      const { badgeColor, badgeTextColor } = metricBadgeColors(context!, severity);
+      expect(contrastRatio(badgeTextColor, badgeColor), `${severity} metric badge`).toBeGreaterThanOrEqual(4.5);
+    }
   });
 
   it('gives each status badge text of EventDetailPage a contrast of 4.5:1 (CR-14)', () => {

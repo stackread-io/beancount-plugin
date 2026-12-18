@@ -152,6 +152,53 @@ export function formatRate(percent: number): string {
   return `${withMinusSign(rateFormat.format(noNegativeZero(percent, 2)))}${NBSP}%`;
 }
 
+/** The text of a value that cannot be calculated (C-30). */
+export const NOT_AVAILABLE = 'k. A.';
+
+/**
+ * Amount of a metric card in whole euros: "56.480 €", "−320 €"; from 100.000 € on the short form
+ * of the axis, "125,4 Tsd. €" (F-1, F-5, C-23: 6 digits at maximum). A value that is not finite is
+ * "k. A." (C-30).
+ */
+export function formatMetricAmount(value: number): string {
+  if (!Number.isFinite(value)) return NOT_AVAILABLE;
+  return Math.round(Math.abs(value)) >= 100_000 ? formatAxisAmount(value) : formatWholeAmount(value);
+}
+
+/**
+ * Amount of a metric card with a sign: "+1.240 €", "−320 €", "±0 €"; from 100.000 € on the short
+ * form, "+125,4 Tsd. €" (F-4, F-5, C-23). A value that is not finite is "k. A." (C-30).
+ */
+export function formatSignedMetricAmount(value: number): string {
+  if (!Number.isFinite(value)) return NOT_AVAILABLE;
+  const text = formatMetricAmount(Math.abs(value));
+  const rounded = Math.round(value);
+  if (rounded === 0) return `±${text}`;
+  return `${rounded > 0 ? '+' : MINUS}${text}`;
+}
+
+/**
+ * Share in percent, in whole percent and without "+": "0 %", "23 %", "−3 %" (F-4, F-7, F-15). Only
+ * a negative share has a sign. A share that is not finite is "k. A." (C-30). For a change, use
+ * `formatChange()`.
+ */
+export function formatShare(percent: number): string {
+  if (!Number.isFinite(percent)) return NOT_AVAILABLE;
+  return `${formatCount(Math.sign(percent) * Math.round(Math.abs(percent)))}${NBSP}%`;
+}
+
+/** The arrow of a change, the second signal next to the sign (CR-4, C-26a): "↑", "↓" or "→". */
+export function changeArrow(percent: number): string {
+  const rounded = Math.round(Math.abs(percent));
+  if (rounded === 0) return '→';
+  return percent > 0 ? '↑' : '↓';
+}
+
+/** Change in percent with its arrow: "↑ +5 %", "↓ −2 %", "→ ±0 %" (F-4, F-7, CR-4, C-26a). */
+export function formatChangeWithArrow(percent: number): string {
+  return `${changeArrow(percent)} ${formatChange(percent)}`;
+}
+
 /**
  * Change of a group against the last period, or "Neu" for a group without a value in the last
  * period: "+105 %", "−12 %", "±0 %", "Neu" (F-4, F-7, L-3). `null` means new.
