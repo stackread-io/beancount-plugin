@@ -85,34 +85,44 @@ yet. The new Claude experience comes to the accounts in stages.
 5. Select **Add** (or **Install**).
 6. Start a Cowork task, or start one of the other places of [Where to work](#where-to-work).
    The plugin loads when it starts. The first start takes approximately 30 seconds.
-7. Type this command to create the book:
+7. Put the files that you downloaded from your bank into one folder, for example
+   `Documents/Bank`: Umsatzlisten (CSV files), PDF files and images.
+8. Type this command:
 
    ```text
    /beancount:onboarding
    ```
 
-8. Claude asks how you start. Select „Eigene Umsatzlisten übernehmen“. Then select your target
+9. Claude asks how you start. Select „Eigene Umsatzlisten übernehmen“. Then select your target
    group: „Kleinunternehmen“ or „Private“.
-9. Claude proposes a folder for the book. You can give a folder that you can see, for example a
-   folder `Beancount` in your `Documents` folder: `~/Documents/Beancount` on macOS or
-   `C:\Users\<you>\Documents\Beancount` on Windows (`~` is your home folder). The proposed
-   folder is a hidden folder in your home folder. See
-   [Location of your data](../learn.md#location-of-your-data).
-10. Claude offers the starter chart of accounts of your target group. You can also decline it.
-    Then Claude offers to open the app "Haushaltsbuch" in the browser.
+10. Claude asks for the folder of your files. Copy the folder in Finder or Explorer and send it.
+    The book goes into the same folder.
+11. Claude tells what is in the folder and proposes a name for each account. Then Claude shows
+    how it sorts the files into the folders `Umsatzlisten` and `Belege`. Select „Dateien
+    sortieren“, or keep the files where they are.
+12. Claude creates the book and offers the starter chart of accounts of your target group.
+13. For each account, Claude shows a preview of the transactions. Select „Buchungen übernehmen“.
+14. Claude offers to open the app "Haushaltsbuch" in the browser.
+
+All steps and choices are in [`/beancount:onboarding`](../reference/commands/onboarding.md).
+To look at example data first, select „Testbuch ansehen“ in step 9.
 
 The plugin is saved to your account. Thus, it is also available in the **Code** tab.
 
 ## Result
 
-Claude shows the number of accounts of the new book. The book is a folder in the place that you
-selected. The folder holds the files of your book and their history.
+Your book holds the transactions of your accounts, without a category. The book is in the folder
+of your files. The folder holds the files of your book and their history. See
+[Location of your data](../learn.md#location-of-your-data). If you sorted the files, they are in
+the new folders, for example `Umsatzlisten` and `Belege`. To undo the sort, write „Mach das
+Sortieren rückgängig“.
 
 Next steps:
 
 - Try the commands on a book with example data:
   [Try the plugin with a Testbuch](../guides/try-the-plugin-with-a-testbuch.md).
-- Import a bank statement: [Import a bank statement](../guides/import-a-bank-statement.md).
+- Give the transactions their categories in the app, or in the chat.
+- Import a new bank statement: [Import a bank statement](../guides/import-a-bank-statement.md).
 - Import a receipt: [Import a receipt](../guides/import-a-receipt.md).
 - See your book in the browser: type `/beancount:report`.
 
