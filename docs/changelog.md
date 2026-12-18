@@ -206,6 +206,9 @@ The changes of the plugin that you can see, for each release. The newest release
 - Bank Austria: the import finds the IBAN of the counterparty also in the "Belegdaten" and in the
   booking text, if the account columns are empty.
 - An import into a book with its own included files no longer opens its accounts a second time.
+- The month charts of the page "Jahresbericht" (tabs "Ausgaben" and "Einnahmen") and of the page
+  "Kennzahlen" show a month with a negative sum under the zero line. Before, the line was cut. A
+  sum is negative when money comes back, for example on a credit card account.
 
 ## 0.2.0 - 2026-12-02
 
