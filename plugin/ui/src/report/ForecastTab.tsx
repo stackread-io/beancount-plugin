@@ -3,7 +3,8 @@
 // EUI pages (read December 2026, CR-15, IM-1): components/navigation/buttons/group/ (children API
 // of EUI 124.0.0: `variant="selection"` and `type="single"`; `legend` is required and is the
 // accessible name; one EuiButton child with an id that is unique on the page for each option;
-// `idSelected`, `onChange(id)`; no deprecated `options`, `color` or `name`), components/tables/basic/ (ListTable: `nameTooltip` for the help of a column),
+// `idSelected`, `onChange(id)`; no deprecated `options`, `color` or `name`),
+// components/tables/basic/ (ListTable: `nameTooltip` for the help of a column),
 // components/display/tooltip/ (short plain text), components/display/badge/ and
 // components/display/health/ (status through ListTable), components/display/empty-prompt/.
 // Rules: PG-3 (the view and the horizon are in the hash), FL-8 and C-31 (the horizon is in the panel
