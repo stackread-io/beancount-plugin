@@ -6,6 +6,9 @@ The changes of the plugin that you can see, for each release. The newest release
 
 ### Added
 
+- The page of one difference of the page "Jahresbericht" ("Verlauf ansehen") has a search
+  field above the table of the other months, for example `notiz:werkstatt` or `unterschied>100`.
+  The page keeps the search in its address.
 - Read the documentation as a website: <https://b0r1sp.github.io/beancount-plugin/>.
 - [Learn](learn.md): the concepts of the plugin in learning order, from double-entry bookkeeping
   to the git history of the book.
