@@ -543,7 +543,7 @@ def open_ui(server, scenario=None):
     return asyncio.run(main())
 
 
-def test_open_ui_without_a_book_tells_to_run_init(server, page, monkeypatch):
+def test_open_ui_without_a_book_tells_to_run_onboarding(server, page, monkeypatch):
     monkeypatch.setattr(webui, "PACKAGE_PAGE", page)
     with pytest.raises(LedgerError, match=r"No book at .*/beancount:onboarding"):
         open_ui(server)

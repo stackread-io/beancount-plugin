@@ -351,7 +351,7 @@ def _write(path: Path, text: str) -> Path:
 @pytest.fixture
 def commands(tmp_path: Path) -> tuple[Path, Path]:
     cmd, pages = tmp_path / "commands", tmp_path / "pages"
-    for name in ("init", "status"):
+    for name in ("onboarding", "status"):
         _write(cmd / f"{name}.md", "---\ndescription: x\n---\n")
         _write(pages / f"{name}.md", f"# /beancount:{name}\n\nText.\n")
     return cmd, pages

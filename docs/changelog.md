@@ -174,7 +174,7 @@ The changes of the plugin that you can see, for each release. The newest release
   [Proposed accounts](reference/mcp-tools.md#propose_transactions).
 - The summary of an import shows the source of each account. See
   [Proposed accounts](reference/mcp-tools.md#propose_transactions).
-- Starter charts of accounts in German (Austria) and English. `/beancount:onboarding` offers
+- Starter charts of accounts in German (Austria) and English. `/beancount:init` offers
   them. See the MCP tool `starter_chart` in the [MCP tools](reference/mcp-tools.md#starter_chart).
 - The skill `beancount-accounting` has conventions for a household book, for example loans,
   children and sinking funds.
