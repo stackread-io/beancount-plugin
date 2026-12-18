@@ -82,6 +82,25 @@ describe('tab "Forecast": hash, horizon and chart', () => {
     expect(onNavigate).toHaveBeenLastCalledWith('#bericht/prognose/zahlungen/6');
   });
 
+  it('selects a horizon and a view with the keyboard, and writes them into the hash', async () => {
+    const onNavigate = vi.fn();
+    await renderReport('prognose/variabel/6', demoHousehold(), onNavigate);
+    within(group('Zeitraum des Forecasts')).getByRole('button', { name: `Nächste 12${NBSP}Monate` }).focus();
+    await userEvent.keyboard('{Enter}');
+    expect(onNavigate).toHaveBeenLastCalledWith('#bericht/prognose/variabel/12');
+    within(group('Ansicht des Forecasts')).getByRole('button', { name: 'Kommende Zahlungen' }).focus();
+    await userEvent.keyboard(' ');
+    expect(onNavigate).toHaveBeenLastCalledWith('#bericht/prognose/zahlungen/6');
+  });
+
+  it('gives each button of the two groups an id that is unique on the page', async () => {
+    await renderReport('prognose/zahlungen/6');
+    const ids = [group('Zeitraum des Forecasts'), group('Ansicht des Forecasts')]
+      .flatMap((item) => within(item).getAllByRole('button'))
+      .map((button) => button.id);
+    expect(ids.every((id) => id !== '' && document.querySelectorAll(`[id="${id}"]`).length === 1)).toBe(true);
+  });
+
   it('gives the band, "Heute" and "Jahreswechsel" a text label (D-36)', async () => {
     await renderReport('prognose/zahlungen/6');
     // The explanation line names the band with its limit.

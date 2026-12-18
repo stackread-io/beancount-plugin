@@ -1,13 +1,15 @@
 // Catalog page "Chat": the component Chat (PT-14) in each of its 4 states, with the demo draft
 // that has 6 messages. A button group selects the state.
 // EUI pages (read December 2026, CR-15, IM-1): components/templates/page-template/,
-// components/navigation/buttons/group/ (`legend`, `options` with a unique `id` each,
-// `idSelected`, `onChange`), components/display/text/; see src/chat/Chat.tsx for the chat.
+// components/navigation/buttons/group/ (children API of EUI 124.0.0: `variant="selection"`,
+// `type="single"`, `legend`, one EuiButton child with an id that is unique on the page for each
+// state, `idSelected`, `onChange(id)`; no deprecated `options`, `color` or `name`),
+// components/display/text/; see src/chat/Chat.tsx for the chat.
 // Rules: PG-1 (title and a description of one sentence), PG-3 (the selected state is in the
 // hash, so a reload shows the same state), PG-11 (the badge of the state with a text). No real
 // book data (AGENTS.md).
 import { useMemo } from 'react';
-import { EuiButtonGroup, EuiFlexGroup, EuiFlexItem, EuiPageTemplate, EuiSpacer, EuiText } from '@elastic/eui';
+import { EuiButton, EuiButtonGroup, EuiFlexGroup, EuiFlexItem, EuiPageTemplate, EuiSpacer, EuiText } from '@elastic/eui';
 import { Chat, ChatPanel, ChatStateBadge, CHAT_STATES, type ChatMessage, type ChatState } from '../chat/Chat';
 import { demoDrafts } from '../demo/plan';
 
@@ -48,12 +50,19 @@ export function ChatPage({ subPath }: { subPath?: string }) {
           <EuiFlexItem grow={false}>
             <EuiButtonGroup
               legend="Zustand der Aufgabe"
-              options={STATES.map((item) => ({ id: `${ID_PREFIX}${item}`, label: CHAT_STATES[item].label }))}
+              variant="selection"
+              type="single"
               idSelected={`${ID_PREFIX}${state}`}
               onChange={(id) => {
                 window.location.hash = `${CHAT_HASH}/${STATE_PATHS[id.slice(ID_PREFIX.length) as ChatState]}`;
               }}
-            />
+            >
+              {STATES.map((item) => (
+                <EuiButton key={item} id={`${ID_PREFIX}${item}`}>
+                  {CHAT_STATES[item].label}
+                </EuiButton>
+              ))}
+            </EuiButtonGroup>
           </EuiFlexItem>
           <EuiFlexItem grow={false}>
             <ChatStateBadge state={state} />
