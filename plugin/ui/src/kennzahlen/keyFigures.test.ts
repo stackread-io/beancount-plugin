@@ -1,15 +1,28 @@
-// Tests of the model of the page "Berichte › Kennzahlen" (spec #135, tickets #278 and #279).
+// Tests of the model of the page "Berichte › Kennzahlen" (spec #135, tickets #278 to #281).
 import { describe, expect, it } from 'vitest';
-import { periodRows } from '../budget/model';
+import { monthsOf, periodRows } from '../budget/model';
 import { demoHousehold } from '../demo/haushalt';
-import { MINUS, NBSP } from '../format';
-import type { ActivePlan } from '../data/DataSource';
-import { demoBalances } from '../demo/plan';
+import { formatMonth, formatSignedMetricAmount, MINUS, NBSP } from '../format';
+import type { ActivePlan, DebtList, DebtRow, UsualMonth } from '../data/DataSource';
+import { DEMO_PLAN_START, demoBalances, demoDebts, demoProposal, demoUsualMonth } from '../demo/plan';
 import { formatMetricAmount } from '../format';
 import type { Book } from '../report/types';
 import {
   averageSubtitle,
   budgetDifference,
+  DEBT_TOO_LONG,
+  DEBT_VALUES_MISSING,
+  debtFree,
+  formatMonths,
+  lowestBalance,
+  monthsToDebtFree,
+  NO_DEBT_PAYMENT,
+  NO_DEBTS,
+  NO_PLAN,
+  outlookCards,
+  type OutlookRowData,
+  planProgress,
+  yearSurplus,
   holdsRunningMonth,
   incomeExpensesChart,
   lastCompleteMonths,
@@ -442,5 +455,224 @@ describe('monthCards (Q9, Q16, Q17, ticket #280)', () => {
     expect(monthDescription(monthCards(data({ plan: plan() })))).toBe(
       `Ausgaben im Dezember 980${NBSP}€, Unterschied zum Budget ±0${NBSP}€, Im Budget, Ausgaben pro Monat 1.300${NBSP}€, Nettovermögen ${formatMetricAmount(netWorth(demoBalances()))}.`,
     );
+  });
+});
+
+// ---------------------------------------------------------------------------------------------
+// The row "Ausblick" (ticket #281).
+
+const debtRow = (account: string, balance: number, rate: number | null, minimum: number | null): DebtRow => ({
+  account,
+  name: account.split(':')[1],
+  currency: 'EUR',
+  balance: String(balance),
+  interest_rate: rate === null ? null : String(rate),
+  minimum_payment: minimum === null ? null : String(minimum),
+  missing: [],
+  text: { balance: '', interest_rate: '', minimum_payment: '' },
+  problems: [],
+  other_currencies: [],
+});
+const debtList = (...debts: DebtRow[]): DebtList => ({ as_of: '2026-12-07', debts, message: '' });
+/** A usual month that pays `debt` to the debts and has the surplus `surplus`. */
+const usualWithDebt = (debt: number, surplus = 0, months = ['2026-09', '2026-10', '2026-11']): UsualMonth => ({
+  months,
+  categories: debt > 0 ? [{ account: 'Liabilities:Kredit', name: 'Kredit', kind: 'debt', amount: String(debt), booked_months: 3 }] : [],
+  not_each_month: [],
+  income: String(2000 + surplus),
+  expenses: String(2000),
+});
+
+describe('monthsToDebtFree (dev/debt-plan.md, "Simulation of the debts")', () => {
+  it('pays a debt without interest in balance / payment months', () => {
+    expect(monthsToDebtFree([{ account: 'Liabilities:A', balance: 1000, rate: 0, minimum: 100 }], 100)).toBe(10);
+  });
+
+  it('adds the interest of each month before the payment', () => {
+    // 1.000 € at 12 % a year: 10 € interest in the first month, so 11 payments of 100 €.
+    expect(monthsToDebtFree([{ account: 'Liabilities:A', balance: 1000, rate: 12, minimum: 100 }], 100)).toBe(11);
+  });
+
+  it('gives 0 without a debt and null when 600 months do not pay the debts', () => {
+    expect(monthsToDebtFree([], 100)).toBe(0);
+    expect(monthsToDebtFree([{ account: 'Liabilities:A', balance: 10000, rate: 12, minimum: 50 }], 50)).toBeNull();
+  });
+
+  it('agrees with the debt plan of the demo household for the same payment', () => {
+    // The demo plan pays the sum of the minimum payments, 400 €, when the goal is far away.
+    const proposal = demoProposal('Schuldenfrei', '2040-12');
+    expect(Number(proposal.payment)).toBe(400);
+    const last = proposal.debts!.map((debt) => debt.paid_off_month).sort().at(-1)!;
+    const months = monthsOf({ from: DEMO_PLAN_START, to: last }).length;
+    const debts = demoDebts().debts.map((debt) => ({
+      account: debt.account,
+      balance: Number(debt.balance),
+      rate: Number(debt.interest_rate),
+      minimum: Number(debt.minimum_payment),
+    }));
+    expect(monthsToDebtFree(debts, 400)).toBe(months);
+    expect(months).toBe(28);
+  });
+
+  it('pays a larger payment to the highest rate first and needs fewer months', () => {
+    const debts = demoDebts().debts.map((debt) => ({
+      account: debt.account,
+      balance: Number(debt.balance),
+      rate: Number(debt.interest_rate),
+      minimum: Number(debt.minimum_payment),
+    }));
+    expect(monthsToDebtFree(debts, 500)).toBe(22);
+  });
+});
+
+describe('debtFree (Q20)', () => {
+  it('pays the payment of the usual month to the debts plus its surplus, at least the minimum payments (glossary)', () => {
+    const debts = debtList(debtRow('Liabilities:A', 1000, 0, 50));
+    expect(debtFree(debts, usualWithDebt(100))).toMatchObject({ months: 10, payment: 100 });
+    expect(debtFree(debts, usualWithDebt(100, 100))).toMatchObject({ months: 5, payment: 200 });
+    expect(debtFree(debts, usualWithDebt(0))).toMatchObject({ months: 20, payment: 50 });
+    // A surplus below 0 lowers the payment, but never below the minimum payments.
+    expect(debtFree(debts, usualWithDebt(100, -80))).toMatchObject({ months: 20, payment: 50 });
+  });
+
+  it('gives "k. A." without a complete month (C-31a)', () => {
+    const result = debtFree(debtList(debtRow('Liabilities:A', 1000, 0, 50)), usualWithDebt(100, 0, []));
+    expect(result!.months).toBeNaN();
+    expect(result!.reason).toBe('Noch kein Monat abgeschlossen');
+  });
+
+  it('gives null without a debt', () => {
+    expect(debtFree(debtList(), usualWithDebt(100))).toBeNull();
+  });
+
+  it('gives NaN and the reason when a value is missing or no payment goes to the debts (C-30)', () => {
+    expect(debtFree(debtList(debtRow('Liabilities:A', 1000, null, 50)), usualWithDebt(100))).toMatchObject({ reason: DEBT_VALUES_MISSING });
+    expect(debtFree(debtList(debtRow('Liabilities:A', 1000, 0, 0)), usualWithDebt(0))).toMatchObject({ reason: NO_DEBT_PAYMENT });
+    expect(debtFree(debtList(debtRow('Liabilities:A', 100000, 12, 10)), usualWithDebt(0))).toMatchObject({ reason: DEBT_TOO_LONG });
+  });
+});
+
+describe('formatMonths (F-7)', () => {
+  it('writes "1 Monat", "15 Monate" and "k. A."', () => {
+    expect(formatMonths(1)).toBe(`1${NBSP}Monat`);
+    expect(formatMonths(15)).toBe(`15${NBSP}Monate`);
+    expect(formatMonths(Number.NaN)).toBe('k. A.');
+  });
+});
+
+describe('planProgress (Q21)', () => {
+  it('counts the share of the debts that the household paid since the start of a debt plan', () => {
+    const debtPlan = plan({
+      goal_kind: 'schulden',
+      debts: [{ balance: '8000' } as never, { balance: '2000' } as never],
+    });
+    const progress = planProgress(debtPlan, '2026-12', debtList(debtRow('Liabilities:A', 7500, 4, 320)));
+    expect(progress.percent).toBe(25);
+    expect(progress.subtitle).toBe('Schulden getilgt, Ziel im Juni 2027');
+  });
+
+  it('counts the share of the months before the running month for each other plan', () => {
+    const progress = planProgress(plan({ first_month: '2026-10', goal_month: '2027-01' }), '2026-12', undefined);
+    expect(progress.percent).toBe(50);
+    expect(progress.subtitle).toBe('Zeit vergangen, Ziel im Jänner 2027');
+    expect(planProgress(plan(), '2026-11', undefined).percent).toBe(0);
+  });
+});
+
+describe('outlookCards (Q20, Q21, ticket #281)', () => {
+  const outlook = (changes: Partial<OutlookRowData> = {}) =>
+    outlookCards({ books: books(), bookedUntil: '2026-12-07', plan: null, debts: demoDebts(), usual: demoUsualMonth(), ...changes });
+
+  it('shows 4 cards in the order of Q20', () => {
+    expect(outlook().map((card) => card.title)).toEqual([
+      'Schuldenfrei in',
+      'Ziel des aktiven Plans',
+      'Erwarteter Überschuss bis Jahresende',
+      'Tiefster Kontostand',
+    ]);
+  });
+
+  it('shows the months until the demo household is free of debts, as the earliest month of a demo debt plan', () => {
+    // The demo plan of a goal that is not reachable pays the minimum payments plus the whole
+    // surplus of the usual month, as "Schuldenfrei in".
+    const proposal = demoProposal('Schuldenfrei', DEMO_PLAN_START);
+    const last = proposal.debts!.map((debt) => debt.paid_off_month).sort().at(-1)!;
+    const months = monthsOf({ from: DEMO_PLAN_START, to: last }).length;
+    const card = outlook()[0];
+    expect(card.value).toBe(months);
+    expect(card.format!(card.value as number)).toBe(formatMonths(months));
+    const usual = demoUsualMonth();
+    expect(card.subtitle).toBe(
+      `${formatMetricAmount(Number(proposal.payment))} pro Monat, Durchschnitt ${formatMonth(usual.months[0]).split(' ')[0]}–${formatMonth(usual.months[2])}`,
+    );
+    expect(card.href).toBeUndefined();
+    expect(outlook({ plan: plan() })[0].href).toBe('#plan/aktiv');
+  });
+
+  it('shows "Keine Schulden" without a debt', () => {
+    expect(outlook({ debts: debtList() })[0].value).toBe(NO_DEBTS);
+  });
+
+  it('shows "Kein Plan" without an active plan and opens "Plan › Neuer Plan"', () => {
+    const card = outlook()[1];
+    expect(card.value).toBe(NO_PLAN);
+    expect(card.href).toBe('#plan/neu');
+    expect(card.progress).toBeUndefined();
+  });
+
+  it('shows the progress of an active plan as a progress bar and opens "Plan › Aktiver Plan"', () => {
+    const card = outlook({ plan: plan({ first_month: '2026-10', goal_month: '2027-01' }) })[1];
+    expect(card.value).toBe(50);
+    expect(card.progress).toEqual({ max: 100 });
+    expect(card.trend).toBeUndefined();
+    expect(card.href).toBe('#plan/aktiv');
+  });
+
+  it('shows the expected surplus of the year with a sign and opens "Budget › Forecast" of the year', () => {
+    const active = plan();
+    const card = outlook({ plan: active })[2];
+    expect(card.value).toBe(yearSurplus(books(), active, '2026-12'));
+    expect(card.format).toBe(formatSignedMetricAmount);
+    expect(card.subtitle).toBe('Gebucht und Forecast, Jänner–Dezember 2026');
+    expect(card.href).toBe('#budget/forecast?von=2026-01&bis=2026-12');
+  });
+
+  it('counts the booked amounts of the year when the plan budgets nothing (V22 of ADR 0014)', () => {
+    const rows = periodRows(books(), YEAR);
+    const sum = (kind: 'income' | 'expense') => rows.filter((row) => row.kind === kind).reduce((total, row) => total + row.booked, 0);
+    expect(yearSurplus(books(), plan({ amounts: {} }), '2026-12')).toBe(sum('income') - sum('expense'));
+  });
+
+  it('counts the budget of the running month when it is higher than the booked amount', () => {
+    const higher = plan({ amounts: { 'Expenses:Lebensmittel': { '2026-12': 100000 } } });
+    expect(yearSurplus(books(), higher, '2026-12')).toBeLessThan(yearSurplus(books(), plan({ amounts: {} }), '2026-12') - 90000);
+  });
+
+  it('shows "k. A." for the expected surplus without an active plan (C-30)', () => {
+    const card = outlook()[2];
+    expect(card.value).toBeNaN();
+    expect(card.subtitle).toBe('Kein Plan aktiv');
+    expect(card.href).toBeUndefined();
+  });
+
+  it('shows the lowest expected balance with its month and opens the forecast of the balance', () => {
+    const card = outlook()[3];
+    const low = lowestBalance(books())!;
+    expect(card.value).toBe(low.value);
+    expect(card.subtitle).toBe(`Erwartet im ${formatMonth(low.date)}, nächste 6${NBSP}Monate`);
+    expect(card.href).toBe('#bericht/prognose/zahlungen/6');
+  });
+
+  it('shows an arrow for a negative balance (C-26)', () => {
+    const poor = [{ ...demoHousehold(), openingBalance: -50000 }];
+    const card = outlookCards({ books: poor, bookedUntil: '2026-12-07', plan: null, debts: demoDebts(), usual: demoUsualMonth() })[3];
+    expect(card.extra).toEqual({ value: `Unter 0${NBSP}€`, icon: '↓' });
+  });
+
+  it('shows "k. A." for the values whose data cannot load (C-30)', () => {
+    const cards = outlook({ plan: undefined, debts: undefined, usual: undefined });
+    expect(Number.isNaN(cards[0].value)).toBe(true);
+    expect(Number.isNaN(cards[1].value)).toBe(true);
+    expect(Number.isNaN(cards[2].value)).toBe(true);
   });
 });

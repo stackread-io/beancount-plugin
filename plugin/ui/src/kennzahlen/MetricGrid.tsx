@@ -18,12 +18,15 @@
 // EuiBadge does, and its icon inside; components/display/badge/, ticket #280; known limit: the
 // library draws the icon as text without aria-hidden, so a screen reader reads it), C-27a (no
 // tooltip on a trend),
-// C-30 ("k. A."), PG-12, A-13 and Q12 (a card with a target has the arrow icon and sets the hash on
+// C-30 ("k. A."), C-24 and the metric-chart page (a card with `progress` has a horizontal
+// progress bar from 0 instead of a trend; the bar and a trend cannot be in one card; its labels for
+// screen readers are German, ticket #281; known limit: the library adds the title "0 to 100" and builds the name of the bar as
+// "Fortschritt of <title>"), PG-12, A-13 and Q12 (a card with a target has the arrow icon and sets the hash on
 // a click; a card without a target has no `onElementClick` and is not a button: each card has its
 // own chart), D-31 and D-33 (the row has the heading as its name and a description for screen
 // readers), AP-15 (colors are tokens of the theme), F-13 (the values through format.ts).
 import { useId } from 'react';
-import { Chart, DARK_THEME, LIGHT_THEME, Metric, Settings, type MetricDatum, type PartialTheme } from '@elastic/charts';
+import { Chart, DARK_THEME, LayoutDirection, LIGHT_THEME, Metric, Settings, type MetricDatum, type PartialTheme } from '@elastic/charts';
 import {
   EuiFlexGrid,
   EuiFlexItem,
@@ -87,6 +90,11 @@ export interface MetricCard {
      */
     status?: MetricStatus;
   };
+  /**
+   * A progress bar below the value, from 0 to `max` (Q21). Only with a number value, not with a
+   * trend: the metric chart has one or the other.
+   */
+  progress?: { max: number };
   /** The values of the complete months for the trend in the background (C-24, C-27). */
   trend?: number[];
   /** The text of the trend for screen readers: it names the months (D-33). */
@@ -108,6 +116,9 @@ export interface MetricGridProps {
 function setLocationHash(hash: string): void {
   window.location.hash = hash;
 }
+
+/** The labels of a progress bar for screen readers, in German (L-1). */
+const PROGRESS_VALUE_LABELS = { value: 'Fortschritt', target: 'Ziel' };
 
 /** The arrow in the upper-right corner of a card with a target (PT-17, metric-chart page "Grid"). */
 function TargetIcon({ color }: { color: string }) {
@@ -153,6 +164,17 @@ export function MetricGrid({ heading, description, cards, onNavigate = setLocati
       typeof card.value === 'number'
         ? { ...base, value: card.value, valueFormatter: card.format ?? formatMetricAmount }
         : { ...base, value: card.value };
+    if (card.progress && typeof card.value === 'number' && Number.isFinite(card.value)) {
+      return {
+        ...base,
+        value: card.value,
+        valueFormatter: card.format ?? formatMetricAmount,
+        progressBarDirection: LayoutDirection.Horizontal,
+        domainMin: 0,
+        domainMax: card.progress.max,
+        progressValueLabels: PROGRESS_VALUE_LABELS,
+      };
+    }
     if (!card.trend) return value;
     return {
       ...value,

@@ -332,7 +332,7 @@ statement in the chat.
 
 The section "Berichte" starts with the page "Kennzahlen": a line chart of your income and your
 expenses for each complete month of a period, and cards with the key figures of the period and
-of the running month. See
+of the running month, and an outlook. See
 [See the key figures of your book](guides/see-the-key-figures-of-your-book.md).
 
 The page also has the report "Jahresbericht", the list of transactions "Journal", the list

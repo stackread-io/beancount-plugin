@@ -63,6 +63,9 @@ The changes of the plugin that you can see, for each release. The newest release
   the same days of the last month, "Unterschied zum Budget" of your active plan, "Ausgaben pro
   Monat" of the last 3 complete months and "Nettovermögen". See
   [The cards of the running month](guides/see-the-key-figures-of-your-book.md#the-cards-of-the-running-month).
+- The cards of the outlook on the page "Kennzahlen": "Schuldenfrei in", "Ziel des aktiven Plans"
+  with a progress bar, "Erwarteter Überschuss bis Jahresende" and "Tiefster Kontostand". See
+  [The cards of the outlook](guides/see-the-key-figures-of-your-book.md#the-cards-of-the-outlook).
 - A note on the page "Übersicht" for a period without a budget: it tells you when your plan
   starts, or that no plan is active. See
   [The page in the browser](learn.md#the-page-in-the-browser).

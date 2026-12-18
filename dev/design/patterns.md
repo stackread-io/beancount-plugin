@@ -543,8 +543,10 @@ of the book. A click on a card opens the page that explains the number
 - **Known limits:** the library renders the title of each card as an `h2` (C-27a, D-32). The arrow
   icon of a card has no text; the title is a button with a name (spec #135, Q24). The library draws
   the icon of a status badge as text without `aria-hidden`: a screen reader reads it before the
-  status text (ticket #280).
-- **Base:** `plugin/ui/src/kennzahlen/MetricGrid.tsx` (the row of cards), `periodCards()` and `monthCards()` in
+  status text (ticket #280). The library names a progress bar "<value label> of <title>" and gives
+  it the title "0 to <max>", which shows at the pointer: the parts "of" and "to" stay English, also with German
+  labels. Without the labels, the name is "Percentage of <title>" (ticket #281).
+- **Base:** `plugin/ui/src/kennzahlen/MetricGrid.tsx` (the row of cards), `periodCards()`, `monthCards()` and `outlookCards()` in
   `plugin/ui/src/kennzahlen/keyFigures.ts` (the cards of a row as data). How to use it:
   [Use MetricGrid](../../plugin/ui/README.md#use-metricgrid). The
   components and props are in the row "Metric card" of the
