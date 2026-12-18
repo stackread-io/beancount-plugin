@@ -27,7 +27,7 @@ from mcp.types import ToolAnnotations
 from .ledger import Ledger, LedgerError
 from . import approval, assessment, bookinfo, charts, demo_books, instructions, plans, proposals, receipts, reportbook, reporting, rules
 from . import account_balances as account_balances_book
-from . import debt_plan, debt_plan_book, debts, schedules, tasks
+from . import debt_plan, debt_plan_book, debts, folder_scan, schedules, tasks
 from . import transactions
 from . import webui
 
@@ -466,6 +466,36 @@ def assess_book() -> str:
     except LedgerError as e:
         return f"Could not assess the book: {e}"
     return json.dumps(facts, indent=2)
+
+
+# ----------------------------------------------------------- folder of files ---
+@mcp.tool(**_tool("Scan a folder of bank files", 'read', destructive=False, idempotent=True))
+def scan_folder(path: str) -> folder_scan.FolderScan:
+    """Read a folder of downloaded files on this computer. Writes nothing.
+
+    `path` is the FULL path of the folder, for example `/Users/<name>/Documents/Bank`.
+    The tool refuses the home folder, the root of a drive and a path that is not a
+    folder. It needs no book.
+
+    It reads the folder and its sub-folders, in name order, at most 500 files
+    (`stopped_at_limit` says when it stopped). It skips hidden files, hidden
+    folders and symbolic links (`skipped_hidden`), and the files of a book in the
+    folder (`book_in_folder`).
+
+    Each file has a `kind`: `statement` (a bank export that `propose_transactions`
+    reads: CSV, OFX, QFX, Bank Austria), `pdf`, `image` or `other` with the
+    `reason`. A statement has the `iban` of its account when the file name, the
+    first lines or an own-account column name one, its `first_date`, `last_date`
+    and `rows`. `top_level` is false for a file in a sub-folder.
+
+    WHAT TO DO NEXT
+    - Tell the user the number of files of each kind, and for each account the
+      IBAN and the period. Do not open the files yourself.
+    - `groups` holds the statements without an IBAN: the same columns and the
+      same file name pattern. Ask ONE question for each group, not for each file.
+    - Name each `other` file with its reason.
+    """
+    return folder_scan.scan(path)
 
 
 # --------------------------------------------------------------- importing ---
