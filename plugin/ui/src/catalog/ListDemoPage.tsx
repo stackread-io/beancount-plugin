@@ -33,10 +33,12 @@ const STATE_OPTIONS: Array<{ id: DemoState; label: string }> = [
 export function DemoStateControl({ state, onChange }: { state: DemoState; onChange: (state: DemoState) => void }) {
   return (
     <EuiPageTemplate.Section color="subdued">
-      <EuiTitle size="xxs">
+      {/* PG-16, PG-19: an h2 on a page is a section heading, with xxl space above and m under it. */}
+      <EuiSpacer size="xxl" />
+      <EuiTitle size="m">
         <h2>Zustand im Katalog</h2>
       </EuiTitle>
-      <EuiSpacer size="s" />
+      <EuiSpacer size="m" />
       <EuiButtonGroup
         legend="Zustand im Katalog"
         options={STATE_OPTIONS}
@@ -97,7 +99,6 @@ export function BuchungenPage({
   subPath,
   pageHash = BUCHUNGEN_HASH,
   stateControl = true,
-  title,
 }: {
   subPath?: string;
   pageHash?: string;
@@ -120,10 +121,7 @@ export function BuchungenPage({
     changeState('data');
     return { message: `${formatCount(loaded.length)} Buchungen importiert` };
   };
-  const config = useMemo(() => {
-    const base = buchungenConfig(store, onImport);
-    return title === undefined ? base : { ...base, title };
-  }, [items, title]); // The actions read the current items.
+  const config = useMemo(() => buchungenConfig(store, onImport), [items]); // The actions read the current items.
 
   const setHash = (parts: Array<string | undefined>) => {
     setUseNewest(false);

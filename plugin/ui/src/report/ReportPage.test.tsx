@@ -7,6 +7,7 @@ import { demoHousehold } from '../demo/haushalt';
 import { NBSP } from '../format';
 import { stubChartSize } from '../test/chartSize';
 import { FakeSource, setTabVisible } from '../test/fakeSource';
+import { expectNoSkippedLevel, titleSize } from '../test/headings';
 import { renderWithEui } from '../test/renderWithEui';
 import {
   differenceHash,
@@ -71,9 +72,9 @@ describe('ReportView', () => {
       'Ausgaben',
       'Einnahmen',
       'Unterschiede (10)',
-      'Prognose',
+      'Forecast',
     ]);
-    expect(screen.getByRole('tab', { name: 'Prognose' })).toHaveAttribute('href', '#bericht/prognose/zahlungen/6');
+    expect(screen.getByRole('tab', { name: 'Forecast' })).toHaveAttribute('href', '#bericht/prognose/zahlungen/6');
     expect(screen.getByRole('tab', { name: 'Ausgaben' })).toHaveAttribute('aria-selected', 'true');
     expect(screen.getByRole('tab', { name: 'Einnahmen' })).toHaveAttribute('href', '#bericht/einnahmen');
     // One book: no year select. With a budget: no callout.
@@ -214,7 +215,7 @@ describe('parseReportPath and reportHash', () => {
     ]);
   });
 
-  it('reads the view and the horizon of the tab "Prognose" (PG-3)', () => {
+  it('reads the view and the horizon of the tab "Forecast" (PG-3)', () => {
     expect(parseReportPath('prognose/zahlungen/6')).toMatchObject({ tab: 'prognose', year: undefined });
     expect(parseForecastState('prognose/zahlungen/6')).toEqual({ view: 'zahlungen', months: 6 });
     expect(parseForecastState('prognose/variabel/12?jahr=2025')).toEqual({ view: 'variabel', months: 12 });
@@ -226,7 +227,7 @@ describe('parseReportPath and reportHash', () => {
     expect(parseForecastState(undefined)).toEqual({ view: 'zahlungen', months: 6 });
   });
 
-  it('writes the view and the horizon of the tab "Prognose"', () => {
+  it('writes the view and the horizon of the tab "Forecast"', () => {
     expect(forecastHash({ view: 'zahlungen', months: 6 })).toBe('#bericht/prognose/zahlungen/6');
     expect(forecastHash({ view: 'variabel', months: 3 }, 2025)).toBe('#bericht/prognose/variabel/3?jahr=2025');
   });
@@ -369,8 +370,27 @@ describe('ReportView: year grid of the tabs "Ausgaben" and "Einnahmen" (PT-13)',
       transactions: book.transactions.filter((transaction) => !transaction.account.startsWith('Income:')),
     }));
     await renderReport(data, 'einnahmen');
-    expect(screen.getByRole('heading', { name: 'Noch keine Kategorien', level: 3 })).toBeInTheDocument();
+    // PG-20: the first heading in a tab is h2.
+    expect(screen.getByRole('heading', { name: 'Noch keine Kategorien', level: 2 })).toBeInTheDocument();
     expect(screen.queryByRole('table')).not.toBeInTheDocument();
+  });
+
+  it('shows the empty states of a tab without bookings at 16 px, as large as a panel title (PG-17)', async () => {
+    const data = withBook((book) => ({
+      ...book,
+      categories: book.categories.filter((category) => category.kind === 'expense'),
+      transactions: book.transactions.filter((transaction) => !transaction.account.startsWith('Income:')),
+    }));
+    await renderReport(data, 'einnahmen');
+    // EuiTitle "xs" is 16 px in the theme Borealis, the size of a panel title (D-6a).
+    expect(titleSize(screen.getByRole('heading', { name: 'Noch keine Einnahmen' }))).toBe('xs');
+    expect(titleSize(screen.getByRole('heading', { name: 'Noch keine Kategorien' }))).toBe('xs');
+    expectNoSkippedLevel();
+  });
+
+  it('skips no heading level on the tabs with a chart and a grid (PG-18)', async () => {
+    await renderReport(demo(), 'ausgaben');
+    expectNoSkippedLevel();
   });
 });
 
@@ -411,7 +431,7 @@ describe('ReportPage with the book of the data layer (spec #71)', () => {
       'Ausgaben',
       'Einnahmen',
       'Unterschiede (10)',
-      'Prognose',
+      'Forecast',
     ]);
     expect(skeleton()).not.toBeInTheDocument();
     // A book of the server is not the demo household: no badge and no banner for local.json.

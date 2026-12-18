@@ -10,8 +10,25 @@ the repair:
     example "Regel löschen".
 
 It reads only the UI text of a file: string literals and JSX text in .ts/.tsx/.js/.jsx, string
-literals (not docstrings) in .py, and the plain text of .html. Comments are skipped. It cannot
-judge layout, hierarchy or charts; the review in .claude/skills/feature-design/review.md does that.
+literals (not docstrings) in .py, the plain text of .html, and the fenced code blocks with the
+language `text` in .md. Such a block holds an example of UI text, for example a chat answer in a
+skill of the plugin. The other text of a .md file is text for an agent or a developer and is not
+checked. Comments are skipped.
+
+It also finds custom CSS in the code of .ts/.tsx/.js/.jsx (IM-2): the `style` prop (not on the
+Elastic Charts spec components), the emotion `css` prop, `css` from `@emotion/css` or
+`@emotion/react`, `display: grid`, a `className` with a class that does not start with `eui-`, and
+an import of a .css or .scss file (not the `?inline` theme files of `@elastic/charts`).
+
+In .ts/.tsx/.js/.jsx it also reads the JSX elements over several lines and finds a heading size
+outside the scale of dev/design-standard/pages.md, "Headings": EuiTitle size="l" (PG-16),
+EuiTitle size="s" outside an EuiFlyout with size="s" (PG-16), EuiTitle size="m" inside one
+(PG-16), and an EuiEmptyPrompt without titleSize (PG-17). EuiTitle without size is "m". It
+reads only literal sizes; a spread {...props} can set each size. JSX in a template string is an
+example and is not checked.
+
+It finds only these patterns. It cannot judge the quality of a layout, the order of heading
+levels or a chart; the review in .claude/skills/feature-design/review.md does that.
 
 Usage:
     python3 tools/check_ui_standard.py FILE...          check these files
@@ -21,7 +38,9 @@ Usage:
 
 Findings in tools/ui_standard_baseline.txt are known and do not fail (use --no-baseline to see
 them). New or changed files must have no findings. To accept one finding in place, put
-"ui-standard-ignore: <RULE> <reason>" in a comment on the same line.
+"ui-standard-ignore: <RULE> <reason>" in a comment on the same line, or on any line of the JSX
+element for PG-16 and PG-17. For IM-2, the reason starts with the kind of the exception:
+"ui-standard-ignore: IM-2 c: the chart title wraps at 16em".
 
 Exit code: 0 without findings, 1 with findings, 2 for a usage error.
 """
@@ -40,14 +59,16 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parent.parent
 BASELINE = ROOT / "tools" / "ui_standard_baseline.txt"
 
-# Files that --all checks: the component package plugin/ui and the Excel report.
+# Files that --all checks: the component package plugin/ui, the Excel report and the examples of
+# chat answers in the skills of the plugin.
 DEFAULT_GLOBS = (
+    "plugin/skills/*/SKILL.md",
     "plugin/ui/src/**/*.ts",
     "plugin/ui/src/**/*.tsx",
     "plugin/mcp/beancount_mcp/reporting.py",
     "plugin/mcp/beancount_mcp/charts.py",
 )
-UI_SUFFIXES = {".ts", ".tsx", ".js", ".jsx", ".mjs", ".py", ".html"}
+UI_SUFFIXES = {".ts", ".tsx", ".js", ".jsx", ".mjs", ".py", ".html", ".md"}
 
 
 @dataclass(frozen=True)
@@ -125,7 +146,7 @@ SINGLE_VERBS = {
 CODE_RULES: list[tuple[str, re.Pattern[str], str, str]] = [
     ("F-14", re.compile(r"""(?:NumberFormat\(\s*['"]de-AT['"]|toLocaleString\(\s*['"]de-AT['"])"""),
      "Number format \"de-AT\" gives \"€ 1.234,56\" and \"1 234,5\".",
-     "Use the shared amount helper with \"1.234,56 €\" (F-1, section 16)."),
+     "Use the shared amount helper with \"1.234,56 €\" (F-1, section 21)."),
     ("F-2", re.compile(r"""\?\s*['"]\+['"]\s*:\s*['"]-['"]|\?\s*['"]-['"]\s*:\s*['"]\+['"]"""),
      "Hyphen \"-\" as minus sign.", "Use \"−\" (U+2212)."),
 ]
@@ -135,6 +156,132 @@ BUTTON_PROP = re.compile(
     r"""\b(confirmButtonText|cancelButtonText)\s*=\s*(?:\{\s*)?["'`]([^"'`]+)["'`]""")
 HEX_COLOR = re.compile(r"""["'`]#(?:[0-9a-fA-F]{3}|[0-9a-fA-F]{6}|[0-9a-fA-F]{8})["'`]""")
 IGNORE = re.compile(r"ui-standard-ignore:\s*([A-Z]{1,2}-\d+[a-z]?)")
+
+# IM-2: custom CSS where EUI or Elastic Charts gives a component, a prop or a utility class.
+IM2_SUFFIXES = {".ts", ".tsx", ".js", ".jsx"}
+IM2_MESSAGE = "Custom CSS."
+IM2_REPAIR = ("Use the EUI component and its prop or an EUI utility class (IM-2). For an exception, "
+              "add `ui-standard-ignore: IM-2 <kind a–e>: <reason>`.")
+# The style prop of these Elastic Charts spec components is the chart API (D-2), not custom CSS.
+CHART_SPEC_COMPONENTS = {"LineAnnotation", "RectAnnotation", "LineSeries", "BarSeries", "AreaSeries"}
+JSX_PROP = re.compile(r"(?<![\w.$-])(style|css|className)\s*=(?![=>])")
+COMPARISON = re.compile(r"[!=]==?")
+# A class that the checker cannot see: a call (`cx(…)`, `classNames(…)`) or a concatenation.
+COMPUTED_CLASS = re.compile(r"[\w$\]]\s*\(|\+")
+IM2_IMPORTS = (
+    re.compile(r"""\bimport\b[^;'"]*?\bfrom\s*['"]@emotion/css['"]|\bimport\s*['"]@emotion/css['"]"""),
+    re.compile(r"""\bimport\s*\{[^}]*\bcss\b[^}]*\}\s*from\s*['"]@emotion/react['"]"""),
+)
+DISPLAY_GRID = re.compile(r"""\bdisplay\s*:\s*['"]?grid\b""")
+CSS_IMPORT = re.compile(r"""\bimport\s+(?:[^'";]*?\bfrom\s*)?['"]([^'"]+\.s?css(?:\?[^'"]*)?)['"]""")
+CHART_THEME_CSS = re.compile(r"^@elastic/charts/dist/theme_only_[\w-]+\.css\?inline$")
+TAG_NAME = re.compile(r"<([A-Za-z][\w.]*)")
+# The marker of IM-2 names the kind of the exception: "ui-standard-ignore: IM-2 c: <reason>".
+IM2_MARKER = re.compile(r"ui-standard-ignore:\s*IM-2\s+[a-e]:\s*\S")
+
+
+def _mask_strings(text: str) -> str:
+    """The text with the content of each string literal replaced by spaces. The length stays."""
+    return JS_STRING.sub(lambda m: m.group(0)[0] + re.sub(r"[^\n]", " ", m.group(0)[1:-1]) + m.group(0)[-1], text)
+
+
+def _jsx_element(text: str, pos: int) -> str | None:
+    """The name of the JSX element whose opening tag holds the prop at ``pos``, or None.
+
+    ``text`` has masked strings. The walk goes back from the prop and skips the values in braces.
+    A ">" outside braces ends the walk: the prop is not inside an opening tag.
+    """
+    depth = 0
+    i = pos - 1
+    while i >= 0:
+        c = text[i]
+        if c == "}":
+            depth += 1
+        elif c == "{":
+            depth -= 1
+            if depth < 0:
+                return None  # the prop is inside braces, for example a default value
+        elif depth == 0 and c == ">" and (i == 0 or text[i - 1] != "="):
+            return None
+        elif depth == 0 and c == "<":
+            m = TAG_NAME.match(text, i)
+            return m.group(1) if m else None
+        i -= 1
+    return None
+
+
+def _class_value(line: str, start: int) -> str:
+    """The value of a className prop: a quoted string, or the braces of an expression."""
+    rest = line[start:].lstrip()
+    if rest[:1] in "'\"":
+        end = rest.find(rest[0], 1)
+        return rest if end == -1 else rest[:end + 1]
+    if rest[:1] == "{":
+        depth = 0
+        for i, c in enumerate(rest):
+            depth += c == "{"
+            depth -= c == "}"
+            if depth == 0:
+                return rest[:i + 1]
+    return rest
+
+
+def _custom_class(value: str) -> bool:
+    """True if a className value has a class that does not start with ``eui-``, or a class that
+    the checker cannot see."""
+    if value.startswith("{") and COMPUTED_CLASS.search(_mask_strings(value)):
+        return True
+    literals = []
+    for m in JS_STRING.finditer(value):
+        # A string next to a comparison is a value of the condition, not a class:
+        # `align !== 'center' ? 'eui-textNoWrap' : undefined`.
+        before = value[:m.start()].rstrip().rstrip("(").rstrip()
+        after = value[m.end():].lstrip().lstrip(")").lstrip()
+        if COMPARISON.search(before[-3:]) or COMPARISON.match(after):
+            continue
+        literals.append(next(g for g in m.groups() if g is not None))
+    if not literals:
+        return True  # an identifier: the class is not visible
+    for literal in literals:
+        if "${" in literal:
+            return True  # a template literal with a computed class
+        if any(not name.startswith("eui-") for name in literal.split()):
+            return True
+    return False
+
+
+def _im2_lines(code_lines: list[str]) -> set[int]:
+    """The numbers of the lines with custom CSS (IM-2). Comments are already removed."""
+    text = "\n".join(code_lines)
+    masked = _mask_strings(text)
+    masked_lines = masked.split("\n")
+    starts = [0]
+    for line in code_lines:
+        starts.append(starts[-1] + len(line) + 1)
+
+    def line_of(pos: int) -> int:
+        return text.count("\n", 0, pos) + 1
+
+    found: set[int] = set()
+    for pattern in IM2_IMPORTS:
+        found.update(line_of(m.start()) for m in pattern.finditer(text))
+    for m in CSS_IMPORT.finditer(text):
+        if not CHART_THEME_CSS.match(m.group(1)):
+            found.add(line_of(m.start()))
+    for lineno, line in enumerate(code_lines, start=1):
+        if DISPLAY_GRID.search(line):
+            found.add(lineno)
+        for m in JSX_PROP.finditer(masked_lines[lineno - 1]):
+            element = _jsx_element(masked, starts[lineno - 1] + m.start())
+            if element is None:
+                continue  # not a prop of a JSX element, for example a variable
+            prop = m.group(1)
+            if prop == "className":
+                if _custom_class(_class_value(line, m.end())):
+                    found.add(lineno)
+            elif prop == "css" or element not in CHART_SPEC_COMPONENTS:
+                found.add(lineno)
+    return found
 
 
 # --------------------------------------------------------------------------- extraction
@@ -241,6 +388,31 @@ def _py_code_lines(source: str) -> list[str]:
     return lines
 
 
+MD_FENCE = re.compile(r"^\s*(`{3,}|~{3,})\s*([^\s`]*)[^`]*$")
+MD_LIST_MARKER = re.compile(r"^\s*(?:\d+\.|[-*])\s+")
+
+
+def _md_texts(lines: list[str]) -> dict[int, list[str]]:
+    """The lines of each fenced code block with the language ``text``, by line number.
+
+    A fence can have an indent, for example in a list, and an info string after its language.
+
+    A list marker ("1. ", "- ") is not part of the text: "- 80 €" in a list is not a minus sign.
+    """
+    texts: dict[int, list[str]] = {}
+    fence: str | None = None
+    checked = False
+    for lineno, line in enumerate(lines, start=1):
+        m = MD_FENCE.match(line)
+        if fence is None:
+            if m:
+                fence, checked = m.group(1), m.group(2).lower() == "text"
+        elif m and m.group(1)[0] == fence[0] and len(m.group(1)) >= len(fence) and not m.group(2):
+            fence = None
+        elif checked and line.strip():
+            texts[lineno] = [MD_LIST_MARKER.sub("", line).strip()]
+    return texts
+
 
 # --------------------------------------------------------------------------- checks
 
@@ -282,6 +454,155 @@ def _check_buttons(line: str) -> list[tuple[str, str, str]]:
     return hits
 
 
+# --------------------------------------------------------------------------- heading rules
+# PG-16 and PG-17 need the whole file: a JSX element can span lines, and the size of a title
+# depends on the flyout around it. The scale is in dev/design-standard/pages.md, "Headings".
+
+JSX_TAG = re.compile(r"<(EuiTitle|EuiEmptyPrompt|EuiFlyout(?:Resizable)?)(?![\w.])")
+FLYOUT_CLOSE = re.compile(r"</EuiFlyout(?:Resizable)?\s*>")
+SIZE_PROP = re.compile(
+    r"""(?<![\w-])(size|titleSize)\s*=\s*(?:"([^"]*)"|'([^']*)'|\{\s*["'`]([^"'`]*)["'`]\s*\})""")
+PROP_NAME = re.compile(r"(?<![\w-])(size|titleSize)\s*=")
+SPREAD = re.compile(r"\{\s*\.\.\.")
+TEMPLATE_STRING = re.compile(r"`(?:[^`\\]|\\.)*`")
+# A quote starts a string only after one of these characters. After a letter it is an apostrophe
+# in JSX text, for example "Gibt's".
+STRING_START_AFTER = set("=({[,:?+!&|;<>") | {""}
+
+
+@dataclass(frozen=True)
+class _Tag:
+    name: str
+    start: int  # offset of "<"
+    end: int  # offset after ">"
+    self_closing: bool
+    props: dict[str, str | None]  # top-level props; None for a value that is not a literal
+
+
+def _scan(text: str, start: int, stop_at_tag_end: bool) -> tuple[int, list[int]]:
+    """Walk the attributes of a JSX tag from start.
+
+    Return the offset after the ">" that ends the tag (or len(text)) and the depth of {…} at each
+    offset. Strings are skipped; a quote after a letter is an apostrophe, not a string.
+    """
+    depths: list[int] = []
+    depth = 0
+    quote: str | None = None
+    prev = ""  # the last character that is not a space, outside strings
+    i, n = start, len(text)
+    while i < n:
+        c = text[i]
+        depths.append(depth)
+        if quote:
+            if c == "\\":
+                depths.append(depth)
+                i += 2
+                continue
+            if c == quote:
+                quote = None
+                prev = c
+        elif c in "'\"`" and (depth == 0 or prev in STRING_START_AFTER):
+            quote = c
+        elif c == "{":
+            depth += 1
+        elif c == "}":
+            depth = max(0, depth - 1)
+        elif c == ">" and depth == 0 and stop_at_tag_end:
+            return i + 1, depths
+        if not quote and not c.isspace():
+            prev = c
+        i += 1
+    return n, depths
+
+
+def _parse_tags(source: str) -> list[_Tag]:
+    tags = []
+    for m in JSX_TAG.finditer(source):
+        end, _ = _scan(source, m.end(), True)
+        attrs = source[m.end():end - 1]
+        _, depths = _scan(attrs, 0, False)
+        props: dict[str, str | None] = {}
+        # Keep a prop only when it is at the top level of this tag, not in a nested element.
+        for pm in SIZE_PROP.finditer(attrs):
+            if depths[pm.start()] == 0:
+                props.setdefault(pm.group(1), next(g for g in pm.groups()[1:] if g is not None))
+        for pm in PROP_NAME.finditer(attrs):
+            if depths[pm.start()] == 0:
+                props.setdefault(pm.group(1), None)  # set, but not to a literal
+        if any(depths[pm.start()] == 0 for pm in SPREAD.finditer(attrs)):
+            props.setdefault("size", None)  # a spread can set each prop
+            props.setdefault("titleSize", None)
+        tags.append(_Tag(m.group(1), m.start(), end, attrs.rstrip().endswith("/"), props))
+    return tags
+
+
+def _flyouts(source: str, tags: list[_Tag]) -> list[tuple[int, int, str | None]]:
+    """Return each flyout as (start, end, size), from the opening to the closing tag."""
+    flyouts = [t for t in tags if t.name.startswith("EuiFlyout") and not t.self_closing]
+    events = sorted([(t.start, 1) for t in flyouts]
+                    + [(m.start(), -1) for m in FLYOUT_CLOSE.finditer(source)])
+    ranges = []
+    for tag in flyouts:
+        # The matching closing tag: count the nested flyouts. Without one, the file ends it.
+        depth, end = 0, len(source)
+        for offset, kind in events:
+            if offset < tag.start:
+                continue
+            depth += kind
+            if depth == 0:
+                end = offset
+                break
+        ranges.append((tag.start, end, tag.props.get("size", "m")))
+    return ranges
+
+
+def _heading_hits(source: str) -> list[tuple[int, int, str, str, str]]:
+    """Findings of PG-16 and PG-17 as (start, end, rule, message, repair) with offsets."""
+    # JSX in a template string is an example text, not an element of the page.
+    source = TEMPLATE_STRING.sub(lambda m: re.sub(r"[^\n]", " ", m.group(0)), source)
+    tags = _parse_tags(source)
+    flyouts = _flyouts(source, tags)
+    hits = []
+    for tag in tags:
+        around = [f for f in flyouts if f[0] < tag.start < f[1]]
+        # The innermost flyout decides.
+        in_small = bool(around) and max(around, key=lambda f: f[0])[2] == "s"
+        if tag.name == "EuiTitle":
+            size = tag.props.get("size", "m")  # the default size of EuiTitle is m
+            if size == "l":
+                hits.append((tag.start, tag.end, "PG-16", 'EuiTitle size="l".',
+                             "The page header sets the page title (pageTitle). Use `m` for a "
+                             "section heading."))
+            elif size == "s" and not in_small:
+                hits.append((tag.start, tag.end, "PG-16",
+                             'EuiTitle size="s" outside a flyout with size="s".',
+                             "Use `m` for a section heading or `xs` for a panel title."))
+            elif size == "m" and in_small:
+                hits.append((tag.start, tag.end, "PG-16",
+                             'EuiTitle size="m" in a flyout with size="s".',
+                             "Use `s` for the title of a small flyout."))
+        elif tag.name == "EuiEmptyPrompt" and "titleSize" not in tag.props:
+            hits.append((tag.start, tag.end, "PG-17", "EuiEmptyPrompt without titleSize.",
+                         'Use titleSize="xs" in a section, a panel, a grid or a tab. An empty '
+                         "page uses EuiPageTemplate.EmptyPrompt."))
+    return hits
+
+
+def _heading_findings(rel: str, code: str, raw_lines: list[str]) -> list[Finding]:
+    findings = []
+    for start, end, rule, message, repair in _heading_hits(code):
+        first = code.count("\n", 0, start) + 1
+        last = code.count("\n", 0, end) + 1
+        # An ignore comment on any line of the element counts.
+        ignored = {r for raw in raw_lines[first - 1:last] for r in IGNORE.findall(raw)}
+        if rule in ignored:
+            continue
+        # The baseline key uses the whole opening tag, so that two elements differ.
+        tag = " ".join(code[start:end].split())
+        findings.append(Finding(rel, first, rule, message, repair, tag))
+    return findings
+
+
 def check_file(path: Path, rel: str) -> list[Finding]:
     try:
         source = path.read_text(encoding="utf-8")
@@ -304,13 +625,20 @@ def check_file(path: Path, rel: str) -> list[Finding]:
         texts_by_line = {i + 1: [m.group(1).strip() for m in HTML_TEXT.finditer(line)]
                          for i, line in enumerate(raw_lines)}
         hex_allowed = True
+    elif suffix == ".md":
+        code_lines = [""] * len(raw_lines)  # no code rules: a .md file has no code of the UI
+        texts_by_line = _md_texts(raw_lines)
+        hex_allowed = True
     else:
         return []
 
+    im2_lines = _im2_lines(code_lines) if suffix in IM2_SUFFIXES else set()
     for lineno in range(1, len(raw_lines) + 1):
         raw = raw_lines[lineno - 1]
         code = code_lines[lineno - 1] if lineno - 1 < len(code_lines) else ""
         ignored = set(IGNORE.findall(raw))
+        if "IM-2" in ignored and not IM2_MARKER.search(raw):
+            ignored.discard("IM-2")  # the marker of IM-2 must name the kind and the reason
         hits: list[tuple[str, str, str]] = []
         for text in texts_by_line.get(lineno, []):
             hits += _check_text(text)
@@ -318,6 +646,8 @@ def check_file(path: Path, rel: str) -> list[Finding]:
             if pattern.search(code):
                 hits.append((rule, message, repair))
         hits += _check_buttons(code)
+        if lineno in im2_lines:
+            hits.append(("IM-2", IM2_MESSAGE, IM2_REPAIR))
         if not hex_allowed and HEX_COLOR.search(code):
             hits.append(("AP-15", "Fixed color value.",
                          "Use a token of the theme (D-2, HS-7), for example euiTheme.colors.primary."))
@@ -327,6 +657,9 @@ def check_file(path: Path, rel: str) -> list[Finding]:
                 continue
             seen.add((rule, message))
             findings.append(Finding(rel, lineno, rule, message, repair, raw.strip()))
+    if suffix in {".ts", ".tsx", ".js", ".jsx", ".mjs"}:
+        findings += _heading_findings(rel, "\n".join(code_lines), raw_lines)
+        findings.sort(key=lambda f: f.line)
     return findings
 
 
@@ -379,7 +712,8 @@ def main(argv: list[str] | None = None) -> int:
 
     if args.write_baseline:
         keys = sorted({f.key() for f in findings})
-        header = ("# Known findings of tools/check_ui_standard.py. Format: path|rule|hash of line.\n"
+        header = ("# Known findings of tools/check_ui_standard.py. Format: path|rule|hash of line\n"
+                  "# (of the opening tag for PG-16 and PG-17).\n"
                   "# New and changed lines must have no findings. Remove an entry when you repair it.\n")
         args.baseline.write_text(header + "".join(k + "\n" for k in keys), encoding="utf-8")
         print(f"Wrote {len(keys)} entries to {_rel(args.baseline)}.")

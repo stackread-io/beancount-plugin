@@ -134,6 +134,48 @@ table layout, health and badge (eui.elastic.co/docs/components, read December 20
   - Show a count in a tab label as text in brackets: "Unterschiede (12)". Use one form of the
     count for the whole product.
 
+### Headings
+
+The scale of headings for EUI 124 with the theme Borealis. Decision:
+[ADR 0017](../adr/0017-heading-scale.md). Core rule: CR-17.
+
+| Kind of heading | Level | `EuiTitle` size | Font size |
+| --- | --- | --- | --- |
+| Page title (`EuiPageTemplate.Header`, `pageTitle`) | `h1` | `l` (fixed by EUI) | 30 px |
+| Section heading on a page | `h2` | `m`; `EuiSpacer size="xxl"` above, `size="m"` below; no extra space above the first section under the page header | 24 px |
+| Panel or chart title (D-6a) | `h2` on a page without section headings, `h3` under a section heading | `xs`, bold | 16 px |
+| Sub-heading in a panel | one level under the panel title | `xxs`, bold | 14 px |
+| Flyout title (`EuiFlyoutHeader`) | `h2` | `m` in a flyout `size="m"` or `"l"`; `s` in a flyout `size="s"` | 24 px / 20 px |
+| Sub-heading in a flyout | `h3` | `xxs`, bold | 14 px |
+| Empty state of a full page (`EuiPageTemplate.EmptyPrompt`) | `h2` | `titleSize` default `m` | 24 px |
+| Empty state in a section, a panel, a grid or a tab (`EuiEmptyPrompt`) | one level under the heading above it | `titleSize="xs"` | 16 px |
+| Tab label (`EuiTabs`) | not a heading; the first heading in a tab is `h2` | `size="m"` (PG-3) | EUI |
+| Title of a metric tile (`@elastic/charts`) | `h2` (library) | set by the library | library |
+| Popover title, modal title | EUI | EUI | EUI |
+
+Body text stays `EuiText size="s"` (14 px).
+
+- **PG-16** Use the scale of headings of this section for each heading of a view. Use only the
+  sizes of `EuiTitle` and the `titleSize` of `EuiEmptyPrompt`. Do not set a font size on a heading
+  (AP-15, AP-16, IM-2).
+- **PG-17** Each level of the scale is visibly larger than the level under it. A heading is never
+  larger than the heading of its container. Example: the title of an empty state in a panel is not
+  larger than the panel title.
+- **PG-18** The heading levels follow the structure of the page and skip no level. Each page has
+  one `h1`: the title of the page header. A panel under a section heading has an `h3` title.
+- **PG-19** Put `EuiSpacer size="xxl"` above a section heading and `size="m"` under it. Do not add
+  space above the first section directly under the page header. `EuiTitle` has no margin.
+- **PG-20** A tab is a label, not a heading. The first heading in the content of a tab is `h2`, or
+  `h3` when the tabs are inside a section.
+- **PG-21** A shared component with a title gets its heading level from the caller, as
+  `titleLevel` of `TimeChart`. Do not fix the level in the component.
+- **PG-22** A title that a library or EUI renders keeps its style: the tile title of the metric of
+  `@elastic/charts` (always `h2`, size from the tile), `EuiPopoverTitle`, the title of
+  `EuiModal` and `EuiConfirmModal`. Record a wrong level as a conflict with D-32 in the plan.
+
+`tools/check_ui_standard.py` finds a wrong size of `EuiTitle` (PG-16) and an `EuiEmptyPrompt`
+without `titleSize` (PG-17). It does not check the order of the heading levels.
+
 ### Table layout
 
 - **PG-4** Align the content of a column by its type:
@@ -153,6 +195,9 @@ table layout, health and badge (eui.elastic.co/docs/components, read December 20
 - **PG-7** Use digits of equal width (tabular numerals) in columns with amounts, so that the digits
   and the decimal places line up.
 - **PG-8** Add a footer row "Summe" for amount columns if the total has a meaning.
+- **PG-23** An entry without an amount has an empty amount cell, for example a balance check or
+  a note in a list of entries. Do not show "0,00 €" and do not show a dash: an amount of zero is
+  a value. The column that tells the type of the entry gives the reason.
 - **PG-9** Sort transactions by date, the newest first. Sort planned items, for example upcoming
   payments, by date, the soonest first. Sort categories by value, the largest first (C-7), if they
   have no natural order.
