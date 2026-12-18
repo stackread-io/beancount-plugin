@@ -1,11 +1,15 @@
 # Steps 11 to 14: Coordinate the sessions, open the spec PR, merge to main
 
-The coordinator is the session of phase A. After the release (step 5), it does not build code. It
-keeps the ticket sessions moving, archives each finished session, opens the spec PR and merges it
-into `main` after the approval of the developer. The decisions are in
+The coordinator is the session of phase A. After the release (step 5), it keeps the ticket
+sessions moving, archives each finished session, opens the spec PR and merges it into `main` after
+the approval of the developer. The decisions are in
 [ADR 0006](../../../dev/adr/0006-spec-branch-and-coordinator.md),
-[ADR 0008](../../../dev/adr/0008-coordinator-limits-idle-waits-old-specs.md) and
-[ADR 0017](../../../dev/adr/0017-local-ticket-sessions-and-phase-b-in-release-turn.md).
+[ADR 0008](../../../dev/adr/0008-coordinator-limits-idle-waits-old-specs.md),
+[ADR 0017](../../../dev/adr/0017-local-ticket-sessions-and-phase-b-in-release-turn.md) and
+[ADR 0020](../../../dev/adr/0020-release-whole-spec-and-fresh-tickets.md).
+
+The coordinator never builds a ticket. There is no exception. If ways 1 and 2 of
+[Start a ticket session](#start-a-ticket-session) fail, use way 3.
 
 `OWNER/REPO` is `b0r1sp/beancount-plugin`. `<spec branch>` is `spec/<spec-n>-<slug>`.
 
@@ -18,6 +22,7 @@ tool for the action.
 | Action | Cloud session | Claude desktop app |
 | --- | --- | --- |
 | Get the ID of this session | `get_session` without `session_id` | `mcp__ccd_session_mgmt__get_session` with `session_id` "self" |
+| Rename this session | `set_session_title` with the ID from `get_session` without `session_id` | — |
 | Find out whether a cloud session can start | — | `mcp__ccd_session__list_start_targets` (field `cloud.available`) |
 | Start a ticket session | `create_session` | `mcp__ccd_session__start_session` |
 | Read the state of a session | `get_session` (`status_bucket`, `status_detail`) | `mcp__ccd_session_mgmt__get_session` (`state`) |
@@ -87,7 +92,7 @@ when `mcp__ccd_session__list_start_targets` shows `cloud.available: false`, with
 3. Comment the ID of the new session on the ticket, and the reason why no cloud session started.
 
 **Way 3: start prompts.** Use it only when ways 1 and 2 fail. Give the developer the start prompts
-([`spec.md`](spec.md#release-step-5), item 6).
+([`spec.md`](spec.md#release-step-5), item 7).
 
 ## Coordinate (step 11)
 
@@ -131,8 +136,8 @@ the environment ([Tools](#tools)).
      message of the developer starts step 11 again.
    - A ticket session runs: on a check-in turn, schedule the next check-in with `send_later`, 60
      minutes.
-   - No ticket session runs, and each open ticket waits for the developer (label `blocked`, or not
-     released): schedule no check-in. Tell the developer what each open ticket waits for. The next
+   - No ticket session runs, and each open ticket waits for the developer (label `blocked`):
+     schedule no check-in. Tell the developer what each open ticket waits for. The next
      message of the developer starts step 11 again.
 
    Then end the turn.
