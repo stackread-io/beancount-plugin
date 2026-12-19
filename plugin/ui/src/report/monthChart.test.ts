@@ -202,4 +202,26 @@ describe('monthChartConfig', () => {
     expect(config.series[0].data).toHaveLength(12);
     expect(config.description).toMatch(/^Ausgaben je Monat 2026 gegen das Budget\. \d+ von 11 Monaten lieg/);
   });
+
+  it('shows a month that is booked to its last day as a point of the solid line (Q5 of spec #119)', () => {
+    const book = { ...demoHousehold(), today: '2026-11-30' };
+    const config = monthChartConfig('expense', book.year, monthTotals(categoryRows(book, 'expense')), hasBudget(book));
+    const [booked] = config.series;
+    expect(booked.projected).toEqual({ from: '2026-12', label: 'Erwartet bis Monatsende' });
+    const parts = seriesParts(booked);
+    expect(parts[0].points.at(-1)!.date).toBe('2026-11');
+    expect(parts.find((part) => part.id === 'booked-projected')!.points.map((point) => point.date)).toEqual(['2026-12']);
+    expect(config.description).toMatch(/ von 11 Monaten lieg/);
+  });
+
+  it('has no dashed segment and no "erwartet" when Dezember is booked to its last day (D-7, D-37)', () => {
+    const book = { ...demoHousehold(), today: '2026-12-31' };
+    const config = monthChartConfig('expense', book.year, monthTotals(categoryRows(book, 'expense')), hasBudget(book));
+    expect(config.title).toBe('Ausgaben 2026 je Monat in €: ausgegeben und Budget');
+    const [booked] = config.series;
+    expect(booked.projected).toBeUndefined();
+    expect(seriesParts(booked).map((part) => part.id)).toEqual(['booked']);
+    expect(booked.data).toHaveLength(12);
+    expect(config.description).toMatch(/ von 12 Monaten lieg/);
+  });
 });
