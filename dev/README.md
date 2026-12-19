@@ -401,6 +401,16 @@ The test needs PyYAML from the dependency group `docs`. `tools/check.sh` runs it
 
 `tests/test_design_docs.py` checks the relative links of the workflow files, without anchors.
 
+`tools/generate_bank_austria_fixture.py` makes the Bank Austria fixture in
+`tests/fixtures/bank_austria/` (`rows.jsonl` and `sample.xls`). It uses only synthetic data and a
+fixed seed. Two runs give the same bytes. `--check` writes nothing. It exits 1 when a committed
+file differs from the output. `tests/test_bank_austria_fixture.py` runs `--check`. After a change
+of the script, write the files again and commit them:
+
+```bash
+uv run --project plugin --group test python tools/generate_bank_austria_fixture.py
+```
+
 The tests use only made-up data and anonymized data. Never put real bank data in the repository.
 
 ## Docs site
