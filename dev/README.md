@@ -270,6 +270,14 @@ Use this command in the root directory of the repository:
 uv run --project plugin --group test pytest tests
 ```
 
+This call runs pytest on one process, so `-s` and `--pdb` work. The repository has no pytest
+config. To run pytest on more processes, as `tools/check.sh` does, add `-n auto` (pytest-xdist
+of the group `test`):
+
+```bash
+uv run --project plugin --group test pytest tests -n auto
+```
+
 To run all checks (tests, UI standards checker, build and tests of `plugin/ui`, build of the
 docs site), use:
 
@@ -277,9 +285,21 @@ docs site), use:
 tools/check.sh
 ```
 
-GitHub Actions runs `tools/check.sh` on Linux for each pull request and each push to `main` or
-`spec/**`. It also runs on macOS for a push to `main` and a pull request to `main`
-([ADR 0016](adr/0016-ci-macos-only-for-main.md)).
+`tools/check.sh` runs two parts at the same time: `python` (pytest, docs site) and `ui` (build
+and tests of `plugin/ui`, with `--page` also the check of the shipped page). The logs come after
+both parts end. The summary gives the seconds of each step. Each test suite prints its 10 slowest
+tests, so that you can see a new slow test. Flags:
+
+- `--part python` or `--part ui` runs only one part.
+- `--serial` runs the parts one after the other, with direct output. Use it for debugging.
+
+`tools/check.sh --help` lists the steps and all flags.
+
+GitHub Actions runs `tools/check.sh` for each pull request and each push to `main` or `spec/**`,
+in two jobs at the same time: `python` (`--part python`) and `ui` (`--part ui`). The job `ui` runs
+on Ubuntu only. The job `python` also runs on macOS for a push to `main` and a pull request to
+`main`. A new run on the same branch or pull request cancels the older run, except on `main`
+([ADR 0016](adr/0016-ci-macos-only-for-main.md), [ADR 0021](adr/0021-faster-tests.md)).
 
 `tools/check.sh --look <url>` also renders a page and looks for defects with `tools/ui_look.mjs`.
 The script needs Playwright and its Chromium. Playwright is a dev dependency of `plugin/ui`, with
@@ -316,13 +336,31 @@ Two checks keep the layers of the browser page apart
 ([ADR 0011](adr/0011-browser-ui-on-the-mcp-server.md)):
 
 - `tools/gen_ui_types.py --check` fails when `plugin/ui/src/api/types.gen.ts` is older than the
-  schemas of the tools of `HTTP_TOOLS`. `tools/check.sh` runs it in step 1. After a change of
-  such a tool, write the file again:
+  schemas of the tools of `HTTP_TOOLS`. `tests/test_gen_ui_types.py` runs it in the pytest step of
+  `tools/check.sh`. After a change of such a tool, write the file again:
   `uv run --project plugin python tools/gen_ui_types.py`.
 - `plugin/ui/src/layers.test.ts` fails when a file of `plugin/ui/src/` outside `src/api/` calls
   `fetch(`, or a file outside `src/api/` and `src/data/` calls `callTool(`. `npm test` in
   `plugin/ui` runs it. The layers are in
   [`plugin/ui/README.md`](../plugin/ui/README.md#data-of-the-book).
+
+`npm test` in `plugin/ui` must print no warning "not wrapped in act(...)". The warning shows that
+a state changed outside `act`, for example after the last step of the test. EUI changes its state
+in timers and in `MutationObserver` callbacks, and `BookDataProvider` changes its state after each
+answer of the source. Wait for this work in the test:
+
+- End a test with an `await`: a `findBy*` query, `waitFor`, or an `await user.click(…)` of
+  user-event, not a `fireEvent` call. These waits let React apply the open state updates without
+  the warning.
+- Wrap `element.focus()` in `act` when the element is in an `EuiToolTip`. The focus opens the
+  tooltip.
+- Use `await act(async () => …)` for a change of the hash or a step of fake timers.
+- Unmount with `cleanup()` before an `afterEach` dispatches an event, for example
+  `setTabVisible(true)`.
+- Wait until the page asks for the data before a test of a skeleton. `reportSource('pending')`
+  counts the calls of `reportBook`.
+
+Do not mock or filter `console.error` to hide the warning.
 
 `tests/test_docs.py` checks the documentation:
 
@@ -562,13 +600,14 @@ tools/                            anonymizers, Testbuch generator, acceptance te
                                   local book for `npm run dev` of plugin/ui, see plugin/ui/README.md,
                                   "Show a local book"),
                                   UI standard checks, check.sh (all checks of the CI; --page checks the shipped
-                                  page), mkdocs_hooks.py (docs site),
+                                  page), vitest_slowest.mjs (the 10 slowest Vitest tests for check.sh),
+                                  mkdocs_hooks.py (docs site),
                                   release.py (prepares a release, see "Make a release"),
                                   proto_sampling_server.py (the test server of the spike for MCP sampling,
                                   dev/adr/0012-mcp-sampling-in-the-claude-desktop-app.md)
 mkdocs.yml                        configuration of the docs site (docs/ on GitHub Pages)
 changelog.d/                      changelog fragments, one for each spec, until the release (changelog.d/README.md)
-.github/workflows/                CI: tests.yml (tools/check.sh, with --page for a pull request to main), pages.yml (docs site)
+.github/workflows/                CI: tests.yml (jobs python and ui of tools/check.sh, ui with --page for a pull request to main), pages.yml (docs site)
 .github/ISSUE_TEMPLATE/           issue forms: bug.yml, feature.yml, config.yml
 dev/                              documentation for developers
 dev/README.md                     entry for developers (this file)
