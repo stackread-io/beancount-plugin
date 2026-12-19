@@ -309,6 +309,7 @@ The part `ui` runs `npm ci` in `plugin/ui` when `node_modules` is missing or doe
 `package-lock.json`, and prints the reason. After each `npm ci`, it writes the SHA-256 of
 `package-lock.json` into `plugin/ui/node_modules/.check-lock-sha256`. It compares this hash, not
 the file times. After an `npm ci` by hand, the next `tools/check.sh` runs `npm ci` once more.
+When both parts run at the same time, this install runs before the parts start, with direct output.
 
 `tools/check.sh --help` lists the steps and all flags.
 

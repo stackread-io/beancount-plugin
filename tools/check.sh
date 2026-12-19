@@ -33,6 +33,9 @@
 #      package-lock.json. After each npm ci, the step writes the SHA-256 of package-lock.json into
 #      plugin/ui/node_modules/.check-lock-sha256. When the hash is missing or different, the step
 #      runs npm ci and prints why. When the install fails, steps 4 and 5 are skipped.
+#      When both parts run at the same time, this step runs before the parts start. Its output
+#      comes before the logs of the parts. The reason: npm ci deletes node_modules, and
+#      tests/test_ui_look.py of the part python reads it.
 #   4. Build of plugin/ui: type check and build (npm run build).
 #   5. Tests of plugin/ui: npm test (Vitest). It prints the 10 slowest tests
 #      (tools/vitest_slowest.mjs).
@@ -168,7 +171,9 @@ ui_tests() {
   run "plugin/ui tests" test_components
   node tools/vitest_slowest.mjs "$tmp/vitest.json" 10
 }
-part_ui() {
+# ui_install sets ui_ready to 1 when the build and the tests of plugin/ui can run.
+ui_ready=0
+ui_install() {
   results=ui
   local missing="$components/package.json is not on this branch"
   step "ui 1/4 Install of plugin/ui"
@@ -181,7 +186,17 @@ part_ui() {
     if [ "$(tail -n 1 "$tmp/results-ui" | cut -f 1)" = "FAIL" ]; then
       skip "plugin/ui build" "the install failed"
       skip "plugin/ui tests" "the install failed"
-    elif [ "$serial" -eq 1 ]; then
+    else
+      ui_ready=1
+    fi
+  fi
+}
+part_ui() {
+  results=ui
+  # In the parallel mode of the parts, the main shell ran the install before the parts started.
+  if [ "$parallel" -eq 0 ]; then ui_install; fi
+  if [ "$ui_ready" -eq 1 ]; then
+    if [ "$serial" -eq 1 ]; then
       ui_build
       ui_tests
     else
@@ -221,6 +236,9 @@ part_ui() {
 }
 
 if [ "$parallel" -eq 1 ]; then
+  # npm ci deletes plugin/ui/node_modules first. Tests of the part python read it
+  # (tests/test_ui_look.py). So the install ends before the parts start.
+  ui_install
   echo "The parts python and ui run at the same time (pytest -n $workers)."
   echo "Their logs follow when both parts end."
   part_python > "$tmp/python.log" 2>&1 &
