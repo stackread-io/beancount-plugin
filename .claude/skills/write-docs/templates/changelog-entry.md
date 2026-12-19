@@ -1,8 +1,5 @@
-<!-- Entry for docs/changelog.md. Add it under "## Unreleased", in the group that fits. A release
-moves the entries under "## <version> - <YYYY-MM-DD>". One line for each change that the end user
-can see. Link to the entry or the guide of the change. -->
-
-## Unreleased
+<!-- Fragment changelog.d/<spec-n>.md. Keep only the groups that you need. Write each link as
+seen from docs/changelog.md. The format is in changelog.d/README.md. -->
 
 ### Added
 
