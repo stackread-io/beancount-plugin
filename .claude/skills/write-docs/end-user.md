@@ -183,4 +183,4 @@ section.
 - Put a choice into a table or a list, not into a paragraph. The reader looks for the one row that
   fits.
 - Do not name a person. State the fact.
-- Do not show real book data. Use the demo data and the anonymized fixtures.
+- Do not show real book data. Use the demo data and the synthetic fixtures.
