@@ -1,4 +1,4 @@
-# ADR 0020: /beancount:onboarding sorts a folder of bank files, creates the book in it and opens the app
+# ADR 0130: /beancount:onboarding sorts a folder of bank files, creates the book in it and opens the app
 
 Status: accepted, 2026-12-18
 

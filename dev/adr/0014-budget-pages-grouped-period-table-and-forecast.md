@@ -158,5 +158,5 @@ No button until spec #71 lets the browser start an action (Q16).
   `screenshots/`). `plan.md`, section 9, has each decision with its number.
 - Spec #134 and its run folder `dev/design/runs/2026-12-13-plan-with-claude/` on branch
   `proto/2026-12-13-plan-with-claude`.
-- References: REF-A2, REF-A9, REF-Y8, REF-F2, REF-V1, REF-E3, REF-E12 of
+- References: REF-A2, REF-A9, REF-Y15, REF-F2, REF-V1, REF-E3, REF-E12 of
   `dev/design/references.md`.

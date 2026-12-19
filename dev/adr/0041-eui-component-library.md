@@ -1,6 +1,9 @@
-# ADR 0005: Reusable EUI components in plugin/ui
+# ADR 0041: Reusable EUI components in plugin/ui
 
 Status: accepted, 2026-12-10
+
+This ADR first had the number 0005. Spec #336 gave it the number of spec #41, 0041, because a
+second ADR had the number 0005. PR #58 closed ticket #42 of spec #41.
 
 ## Context
 
