@@ -31,8 +31,8 @@ terminal: its install is for developers and lives in `dev/README.md`, section "I
 development". Docs for other MCP clients are a later spec.
 
 The index of `docs/` and the `nav` of `mkdocs.yml` have the same order: Quick start, Learn,
-Guides, Reference (the commands only), "Advanced (needs a terminal)", "Advanced: how the plugin
-works", Changelog. A guide that needs a terminal goes into "Advanced (needs a terminal)". The
+Guides, Reference (the commands only), "Advanced: how the plugin works", Changelog. Add the
+section "Advanced (needs a terminal)" after Reference only when a guide needs a terminal. The
 Reference pages for the MCP tools and the environment variables go into "Advanced: how the plugin
 works".
 
