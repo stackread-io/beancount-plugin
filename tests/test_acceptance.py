@@ -1,7 +1,7 @@
 """tools/acceptance_bank_austria.py — the import, checked against expected numbers.
 
-Runs on the anonymized sample. The expected numbers are computed here from
-the importer's rows, so the test checks the script's mechanics: a fresh test
+Runs on the synthetic sample of tools/generate_bank_austria_fixture.py. The
+expected numbers are computed here from the importer's rows, so the test checks the script's mechanics: a fresh test
 book, import through the plugin, comparison, and a failing report on a wrong
 number.
 """
