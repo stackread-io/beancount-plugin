@@ -37,9 +37,10 @@ describe('Catalog page #chat (PT-14)', () => {
     expect(comments()).toHaveLength(count);
   });
 
-  it('keeps the selected state in the hash (PG-3)', () => {
+  it('keeps the selected state in the hash (PG-3)', async () => {
     renderCatalog('#chat');
-    act(() => {
+    // Async: EUI updates the side menu of the catalog in a MutationObserver after the change.
+    await act(async () => {
       screen.getByRole('button', { name: 'Claude antwortet' }).click();
       window.dispatchEvent(new HashChangeEvent('hashchange'));
     });

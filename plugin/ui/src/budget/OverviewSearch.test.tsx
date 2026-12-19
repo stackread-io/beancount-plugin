@@ -178,7 +178,7 @@ describe('OverviewView: the menu "Gruppe" (V30)', () => {
 });
 
 describe('OverviewView: errors and the empty result (H-32, H-33, ST-2)', () => {
-  it('shows an error under the field after the pause, and the tables keep the last result', () => {
+  it('shows an error under the field after the pause, and the tables keep the last result', async () => {
     vi.useFakeTimers();
     renderWithEui(<OverviewView data={demo()} onReplace={vi.fn()} />);
     fireEvent.change(searchBox(), { target: { value: 'miete' } });
@@ -188,7 +188,8 @@ describe('OverviewView: errors and the empty result (H-32, H-33, ST-2)', () => {
       vi.advanceTimersByTime(QUERY_ERROR_DELAY_MS - 1);
     });
     expect(document.querySelector('.euiFormErrorText')).toBeNull();
-    act(() => {
+    // Async: EUI updates the text of the filter buttons in a MutationObserver after the changes.
+    await act(async () => {
       vi.advanceTimersByTime(1);
     });
     const error = document.querySelector('.euiFormErrorText');

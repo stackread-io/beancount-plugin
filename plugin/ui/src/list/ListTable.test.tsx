@@ -1,5 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { act, fireEvent, screen, waitFor, within } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
 import { titleSize } from '../test/headings';
 import { renderWithEui } from '../test/renderWithEui';
 import { ListTable, QUERY_ERROR_DELAY_MS, listedItems } from './ListTable';
@@ -76,11 +77,12 @@ describe('ListTable pagination (CR-9, TB-7 to TB-10)', () => {
   });
 
   it('offers 10, 25, 50 and 100 rows and saves the selected number', async () => {
+    const user = userEvent.setup();
     renderWithEui(<ListTable config={makeConfig()} items={items} />);
     fireEvent.click(screen.getByRole('button', { name: /Zeilen pro Seite/ }));
     const options = await screen.findAllByRole('menuitem');
     expect(options.map((option) => option.textContent)).toEqual(['10 Zeilen', '25 Zeilen', '50 Zeilen', '100 Zeilen']);
-    fireEvent.click(screen.getByRole('menuitem', { name: '10 Zeilen' }));
+    await user.click(screen.getByRole('menuitem', { name: '10 Zeilen' }));
     expect(bodyRows()).toHaveLength(10);
     expect(screen.getByText('1–10 von 45 Einträge')).toBeInTheDocument();
     expect(window.localStorage.getItem(PAGE_SIZE_STORAGE_KEY)).toBe('10');
@@ -300,9 +302,10 @@ describe('ListTable columns (PG-4 to PG-7, PG-11, CR-6)', () => {
   });
 
   it('hides and shows columns with "Spalten auswählen"', async () => {
+    const user = userEvent.setup();
     renderWithEui(<ListTable config={makeConfig()} items={items} />);
     fireEvent.click(screen.getByRole('button', { name: 'Spalten auswählen' }));
-    fireEvent.click(await screen.findByRole('option', { name: /Anzahl/ }));
+    await user.click(await screen.findByRole('option', { name: /Anzahl/ }));
     expect(screen.queryByRole('columnheader', { name: /Anzahl/ })).not.toBeInTheDocument();
   });
 });
@@ -366,6 +369,7 @@ describe('ListTable row actions while rows are selected (PG-10)', () => {
 
 describe('ListTable filters (FL-9)', () => {
   it('shows the count of options and "Filter zurücksetzen" for an active filter', async () => {
+    const user = userEvent.setup();
     renderWithEui(<ListTable config={makeConfig()} items={items} />);
     const button = screen.getByRole('button', { name: /^Status.*Filter verfügbar/ });
     expect(within(button).getByText('2')).toBeInTheDocument();
@@ -373,7 +377,7 @@ describe('ListTable filters (FL-9)', () => {
     fireEvent.click(button);
     fireEvent.click(await screen.findByRole('option', { name: /Offen/ }));
     expect(screen.getByText('1–15 von 15 Einträge')).toBeInTheDocument();
-    fireEvent.click(screen.getByRole('button', { name: 'Filter zurücksetzen' }));
+    await user.click(screen.getByRole('button', { name: 'Filter zurücksetzen' }));
     expect(screen.getByText('1–25 von 45 Einträge')).toBeInTheDocument();
     expect(screen.queryByRole('button', { name: 'Filter zurücksetzen' })).not.toBeInTheDocument();
   });
@@ -521,6 +525,8 @@ describe('ListTable search syntax feld:wert (spec #81, ADR 0009)', () => {
     type('status:offen');
     expect(screen.getByText('1–25 von 45 Einträge')).toBeInTheDocument();
     expect(statusFilter()).toHaveAccessibleName(/2 aktive Filter/);
+    // The popover stays open. The wait lets EUI move the popover after the change.
+    expect(await screen.findByRole('dialog')).toBeInTheDocument();
   });
 
   it('does not show an error that the user repairs during the pause', () => {
@@ -552,6 +558,7 @@ describe('ListTable search syntax feld:wert (spec #81, ADR 0009)', () => {
   });
 
   it('writes the clause of a filter button into the text and keeps the other text as typed', async () => {
+    const user = userEvent.setup();
     renderWithEui(<ListTable config={makeConfig()} items={items} />);
     type('Eintrag  betrag>100');
     fireEvent.click(statusFilter());
@@ -562,7 +569,7 @@ describe('ListTable search syntax feld:wert (spec #81, ADR 0009)', () => {
     expect(searchBox().value).toBe('Eintrag  betrag>100 status:(gebucht ODER offen)');
     expect(screen.getByText('1–25 von 34 Einträge')).toBeInTheDocument();
     fireEvent.click(screen.getByRole('option', { name: /Gebucht/ }));
-    fireEvent.click(screen.getByRole('option', { name: /Offen/ }));
+    await user.click(screen.getByRole('option', { name: /Offen/ }));
     expect(searchBox().value).toBe('Eintrag  betrag>100');
   });
 
@@ -578,6 +585,8 @@ describe('ListTable search syntax feld:wert (spec #81, ADR 0009)', () => {
     expect(screen.getByRole('option', { name: /Gebucht/ })).toHaveAttribute('aria-checked', 'false');
     type('betrag>100');
     expect(button).toHaveAccessibleName(/2 Filter verfügbar/);
+    // The popover stays open. The wait lets EUI move the popover after the change.
+    expect(await screen.findByRole('dialog')).toBeInTheDocument();
     expect(within(button).getByText('2')).toBeInTheDocument();
   });
 

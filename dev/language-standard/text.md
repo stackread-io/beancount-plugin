@@ -139,8 +139,8 @@ The tone changes with the situation. Select one of the four tones for each text.
 - **L-12** Do not use a period at the end of: headings, titles, labels, placeholders, and list
   items that are not full sentences.
 - **L-22** Write a slash command in UI text inside the sentence, in code format. End the sentence
-  with a period (L-11). Correct: "Ein neues Haushaltsbuch legst du im Chat mit `/beancount:init`
-  an." Incorrect: "Schreib im Chat: /beancount:init".
+  with a period (L-11). Correct: "Ein neues Haushaltsbuch legst du im Chat mit
+  `/beancount:onboarding` an." Incorrect: "Schreib im Chat: /beancount:onboarding".
 - **L-13** In English, use contractions when they make the text easier to read: "didn't",
   "can't". In German, use the forms that people usually speak, if they are correct in writing.
 

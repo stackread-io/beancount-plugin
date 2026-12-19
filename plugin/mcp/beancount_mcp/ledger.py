@@ -1644,6 +1644,62 @@ class Ledger:
             porcelain.reset(repo, "hard", head)
             raise
 
+    def commit_side_file(self, name: str, content: str | None, message: str) -> CommitResult:
+        """Write the file ``name`` of the book, or remove it when ``content`` is None, and
+        commit only this file.
+
+        For a file of the book that is no Beancount file, for example the record of a sort
+        (``sortierung.json``, spec #130). bean-check does not read it, so the method does
+        not run it. The caller holds ``write_lock``. If the commit fails, the file and the
+        index are as before. After a timeout (LedgerTimeoutError), the commit can still land,
+        so the file stays as written and the caller must say so.
+        """
+        path = self.root / name
+        existed = path.exists()
+        original = path.read_text(encoding="utf-8") if existed else None
+        try:
+            if content is None:
+                path.unlink(missing_ok=True)
+
+                def commit(repo: Repo) -> CommitResult:
+                    try:
+                        porcelain.remove(repo, [str(path)], cached=True)
+                    except porcelain.Error:
+                        pass  # not in the history: nothing to commit
+                    if not _has_staged_changes(repo):
+                        return CommitResult(commit=_short_head(repo) or "0000000", message="(no changes)")
+                    porcelain.commit(repo, message=_clean_message(message).encode("utf-8"), sign=False)
+                    return CommitResult(commit=_short_head(repo), message=message)
+
+                return self._git(commit, "commit")
+            self._write_atomic(path, content)
+            return self._commit(message, [name])
+        except LedgerTimeoutError:
+            raise  # the git thread can still commit: keep the file as written
+        except BaseException:
+            if original is None:
+                path.unlink(missing_ok=True)
+            else:
+                self._write_atomic(path, original)
+            self._unstage()
+            raise
+
+    def _unstage(self) -> None:
+        """Set the index back to the last commit, after a commit that failed.
+
+        Without it, a staged change of a failed commit lands in the next commit of an
+        other tool, under its message. The working tree does not change.
+        """
+        def reset(repo: Repo) -> None:
+            head = _head(repo)
+            if head is not None:
+                porcelain.reset(repo, "mixed", head)
+
+        try:
+            self._git(reset, "reset")
+        except Exception:
+            pass  # the original error is the one that the caller must see
+
     # ---- plumbing --------------------------------------------------------
     def _commit(self, message: str, paths: list[str]) -> CommitResult:
         """Stage exactly ``paths`` and commit them.
