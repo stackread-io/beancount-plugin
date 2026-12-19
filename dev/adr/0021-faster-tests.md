@@ -108,6 +108,14 @@ Measured results of the tickets, each on the same machine before and after:
 - The job `ui` restores the npm cache. `npm ci` takes less time on the second run.
 - Vitest keeps 2 workers on CI until the coordinator raises it (Q20).
 
+## Addendum: spec #360
+
+- Q5 of spec #360: in the part `ui` of `tools/check.sh`, the build and Vitest run at the same
+  time, after the install. `--serial` keeps the old order. No second CI job. Ticket #362:
+  `tools/check.sh --part ui` 138 s before, 113 s after, on 4 CPU.
+- Q6 of spec #360: `tools/check.sh` runs `npm ci` again when the hash of
+  `plugin/ui/package-lock.json` differs from the hash of the last `npm ci`.
+
 ## Sources
 
 - Spec #330 and tickets #331 to #335.

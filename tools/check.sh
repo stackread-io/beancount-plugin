@@ -29,7 +29,7 @@
 #      tests/test_issue_forms.py (both need the group docs). A broken link or anchor in docs/
 #      fails this step.
 # Part ui:
-#   3. Install of plugin/ui: npm ci, but only when node_modules is missing or older than
+#   3. Install of plugin/ui: npm ci, but only when node_modules is missing or does not match
 #      package-lock.json. After each npm ci, the step writes the SHA-256 of package-lock.json into
 #      plugin/ui/node_modules/.check-lock-sha256. When the hash is missing or different, the step
 #      runs npm ci and prints why. When the install fails, steps 4 and 5 are skipped.
@@ -189,14 +189,15 @@ part_ui() {
       # Each writes its own log and results. They follow in a fixed order (build, then tests).
       echo "The build and the tests of plugin/ui run at the same time."
       echo "Their logs follow when both end."
+      # Ctrl-C stops the whole process group. In the parallel mode of the parts, the trap of the
+      # main shell does this.
+      if [ "$parallel" -eq 0 ]; then
+        trap 'trap - INT; trap "" TERM; kill 0 2>/dev/null; exit 130' INT TERM
+      fi
       { results=ui-build; ui_build; } > "$tmp/ui-build.log" 2>&1 &
       local pid_build=$!
       { results=ui-tests; ui_tests; } > "$tmp/ui-tests.log" 2>&1 &
       local pid_tests=$!
-      # In the parallel mode of the parts, the trap of the main shell stops the whole group.
-      if [ "$parallel" -eq 0 ]; then
-        trap 'trap - INT; trap "" TERM; kill 0 2>/dev/null; exit 130' INT TERM
-      fi
       wait "$pid_build" || true
       wait "$pid_tests" || true
       if [ "$parallel" -eq 0 ]; then trap - INT TERM; fi

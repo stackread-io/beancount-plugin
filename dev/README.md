@@ -234,9 +234,10 @@ new slow test. Flags:
 - `--serial` runs the parts and the steps one after the other, with direct output. Use it for
   debugging.
 
-The part `ui` runs `npm ci` in `plugin/ui` when `node_modules` is missing or older than
-`package-lock.json`. It prints the reason. A hash of `package-lock.json` in
-`plugin/ui/node_modules/.check-lock-sha256` tells the age, not the file times.
+The part `ui` runs `npm ci` in `plugin/ui` when `node_modules` is missing or does not match
+`package-lock.json`, and prints the reason. After each `npm ci`, it writes the SHA-256 of
+`package-lock.json` into `plugin/ui/node_modules/.check-lock-sha256`. It compares this hash, not
+the file times. After an `npm ci` by hand, the next `tools/check.sh` runs `npm ci` once more.
 
 `tools/check.sh --help` lists the steps and all flags.
 
