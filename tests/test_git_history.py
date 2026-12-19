@@ -212,8 +212,11 @@ needs_git = pytest.mark.skipif(
 
 def run_git(root: Path, *args: str) -> str:
     env = {**os.environ, "GIT_CONFIG_NOSYSTEM": "1"}
+    # No automatic maintenance: git 2.56 on macOS starts it in the background after a commit, and
+    # its .git/objects/maintenance.lock breaks the copytree of the book (spec #360, Q2).
+    no_maintenance = ["-c", "maintenance.auto=false", "-c", "gc.auto=0"]
     return subprocess.run(
-        ["git", "-c", "commit.gpgsign=false", *args], cwd=root, env=env,
+        ["git", "-c", "commit.gpgsign=false", *no_maintenance, *args], cwd=root, env=env,
         capture_output=True, text=True, check=True,
     ).stdout
 
