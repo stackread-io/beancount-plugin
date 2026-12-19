@@ -22,7 +22,8 @@ The standard has two parts:
 - Before you design, plan, build or review with an EUI component, read its page on
   `eui.elastic.co/docs` (CR-15). The page of each component is in section 21 of
   [`components.md`](design-standard/components.md), the page of each chart component in section 22
-  of [`components-charts.md`](design-standard/components-charts.md) (IM-1).
+  of [`components-charts.md`](design-standard/components-charts.md), the page of each chat
+  component in section 23 of [`components-chat.md`](design-standard/components-chat.md) (IM-1).
 - Load the modules that the [load matrix](#load-matrix) names for the task. In the plan, list the
   modules that you loaded.
 - Apply each rule that is applicable to the element.
@@ -132,6 +133,7 @@ from its own load matrix.
 | [`implementation.md`](design-standard/implementation.md) | 16 | IM | Each prototype and each code change in the UI |
 | [`components.md`](design-standard/components.md) | 21 | none | Each prototype and each code change in the UI |
 | [`components-charts.md`](design-standard/components-charts.md) | 22 | none | Each chart, metric or sparkline in a prototype or in the code of the UI |
+| [`components-chat.md`](design-standard/components-chat.md) | 23 | none | Each chat with Claude (PT-14) in a prototype or in the code of the UI |
 
 Typical combinations (modules of the language standard in brackets):
 

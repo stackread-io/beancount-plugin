@@ -1026,8 +1026,9 @@ The chat shows a whole message. It does not stream text (D-3).
 ## Add a component
 
 1. Read the EUI page of each component that you use (CR-15, IM-1). The pages are in section 21 of
-   [`components.md`](../../dev/design-standard/components.md) and, for a chart, in section 22 of
-   [`components-charts.md`](../../dev/design-standard/components-charts.md).
+   [`components.md`](../../dev/design-standard/components.md), for a chart, in section 22 of
+   [`components-charts.md`](../../dev/design-standard/components-charts.md) and, for a chat, in
+   section 23 of [`components-chat.md`](../../dev/design-standard/components-chat.md).
 2. Start the file with a comment that names the EUI pages and the rules that it applies.
 3. Import only React, `@elastic/eui` and `@elastic/charts`. Do not import an app framework.
 4. Format each value with a function of `src/format.ts`. Do not format inside a component (F-13).

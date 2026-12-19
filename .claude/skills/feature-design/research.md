@@ -22,8 +22,9 @@ search, send a sub-agent with a fresh context and a precise question.
    is not a list of the sources to use.
 4. **The EUI documentation** (`eui.elastic.co/docs`), for K2 and K3. Read the page of each
    component that the design can use, with its guidelines (CR-15). Section 21 of
-   [`components.md`](../../../dev/design-standard/components.md) and section 22 of
-   [`components-charts.md`](../../../dev/design-standard/components-charts.md) give the page of each
+   [`components.md`](../../../dev/design-standard/components.md), section 22 of
+   [`components-charts.md`](../../../dev/design-standard/components-charts.md) and section 23 of
+   [`components-chat.md`](../../../dev/design-standard/components-chat.md) give the page of each
    component (IM-1).
 5. **External sources that you select for this request.** Select the products and documents
    that solve the same task for a similar end user. Use primary sources: the official
