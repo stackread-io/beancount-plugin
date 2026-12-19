@@ -459,7 +459,8 @@ TB13_MUST_NOT_FIRE = [
 
 
 def test_tb13_reports_a_table_without_the_toolbar(tmp_path: Path) -> None:
-    findings = checker.check_file(_write(tmp_path, "const a = 1;\n<EuiBasicTable items={rows} />"), "a.tsx")
+    findings = checker.check_file(
+        _write(tmp_path, "const a = 1;\n<EuiBasicTable items={rows} responsiveBreakpoint={false} />"), "a.tsx")
     assert [(f.line, f.rule) for f in findings] == [(2, "TB-13")]
     assert findings[0].message == "Table without the search toolbar."
     assert "ui-standard-ignore: TB-13 sub-table: <reason>" in findings[0].repair
@@ -483,3 +484,67 @@ def test_tb13_checks_only_tsx_and_jsx_files(tmp_path: Path) -> None:
 
 def test_tb13_has_no_baseline_entry() -> None:
     assert "TB-13" not in (ROOT / "tools" / "ui_standard_baseline.txt").read_text(encoding="utf-8")
+
+
+# --------------------------------------------------------------------------- PG-24
+
+PG24_MUST_FIRE = [
+    "<EuiBasicTable items={rows} columns={columns} />",
+    "<EuiInMemoryTable items={rows} columns={columns} />",
+    "<EuiTable tableLayout=\"auto\">\n  <EuiTableBody />\n</EuiTable>",
+    "<EuiBasicTable responsiveBreakpoint={true} items={rows} />",
+    "<EuiBasicTable responsiveBreakpoint=\"m\" items={rows} />",
+    # A spread does not show the value of the prop.
+    "<EuiBasicTable {...props} />",
+    # The prop of an element inside a prop value is not the prop of the table.
+    "<EuiBasicTable\n  noItemsMessage={<Inner responsiveBreakpoint={false} />}\n  items={rows}\n/>",
+]
+
+PG24_MUST_NOT_FIRE = [
+    "<EuiBasicTable items={rows} columns={columns} responsiveBreakpoint={false} />",
+    "<EuiInMemoryTable responsiveBreakpoint={ false } items={rows} />",
+    "<EuiTable tableLayout=\"auto\" scrollableInline responsiveBreakpoint={false}>",
+    "<EuiTableRow>",
+    "<EuiBasicTableColumn />",
+    "const columns: Array<EuiBasicTableColumn<Row>> = [];",
+    "// <EuiBasicTable items={rows} />",
+    "const example = `<EuiBasicTable items={rows} />`;",
+    "<EuiBasicTable items={rows} /> {/* ui-standard-ignore: PG-24 demo of the card view */}",
+]
+
+
+@pytest.mark.parametrize("source", PG24_MUST_FIRE)
+def test_pg24_fires(tmp_path: Path, source: str) -> None:
+    assert "PG-24" in _rules(tmp_path, source), f"PG-24 must fire on: {source}"
+
+
+@pytest.mark.parametrize("source", PG24_MUST_NOT_FIRE)
+def test_pg24_does_not_fire(tmp_path: Path, source: str) -> None:
+    assert "PG-24" not in _rules(tmp_path, source), f"PG-24 may not fire on: {source}"
+
+
+def test_pg24_reads_a_tag_across_many_lines(tmp_path: Path) -> None:
+    with_prop = (
+        "const a = 1;\n"
+        "<EuiBasicTable<Row> /* ui-standard-ignore: TB-13 sub-table: the postings */\n"
+        "  items={rows}\n"
+        "  columns={columns}\n"
+        "  onChange={({ page }) => setPage(page.index > 0 ? page.index : 0)}\n"
+        "  responsiveBreakpoint={false}\n"
+        "/>\n"
+    )
+    assert "PG-24" not in _rules(tmp_path, with_prop)
+    without_prop = with_prop.replace("  responsiveBreakpoint={false}\n", "")
+    findings = checker.check_file(_write(tmp_path, without_prop), "a.tsx")
+    assert [(f.line, f.rule) for f in findings] == [(2, "PG-24")]
+    assert findings[0].message == "Table without responsiveBreakpoint={false}."
+    assert "responsiveBreakpoint={false}" in findings[0].repair
+
+
+def test_pg24_checks_only_tsx_and_jsx_files(tmp_path: Path) -> None:
+    assert "PG-24" in _rules(tmp_path, "<EuiBasicTable items={rows} />", ".jsx")
+    assert "PG-24" not in _rules(tmp_path, "const html = '<EuiBasicTable />';", ".ts")
+
+
+def test_pg24_has_no_baseline_entry() -> None:
+    assert "PG-24" not in (ROOT / "tools" / "ui_standard_baseline.txt").read_text(encoding="utf-8")

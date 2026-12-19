@@ -1,11 +1,14 @@
 // Columns of ListTable by column type (PT-10).
 // EUI pages (read December 2026, CR-15, IM-1): components/tables/basic/,
-// components/tables/layout-guidelines/, getting-started/theming/utilities/typography/
+// components/tables/layout-guidelines/, utilities/text-truncation/ (EuiTextBlockTruncate: the CSS
+// line-clamp after a number of lines, for the text of the row link), getting-started/theming/utilities/typography/
 // (eui-textNumber, eui-textNoWrap), components/display/health/, components/display/badge/,
 // components/display/tooltip/ (EuiToolTip around an element that the keyboard reaches; a screen
 // reader reads the content as the description of the element).
-// Rules: PG-4 (numbers and amounts right, text left), PG-5 (no wrap of amounts, numbers, dates),
-// PG-6 (width in em), PG-7 (tabular numerals), PG-11 and CR-4 (status with a text), HS-7, HS-9 and
+// Rules: PG-4 (numbers and amounts right, text left), PG-5 (no wrap of amounts, numbers, dates;
+// text of the user wraps and is cut after 4 lines), PG-6 (width by the kind of column: text in em
+// with a maximum width, the sparkline with a fixed width in px), PG-7 (tabular numerals), PG-11
+// and CR-4 (status with a text), HS-7, HS-9 and
 // PG-12 (status colors of the theme: 3:1 for the dot, 4.5:1 for the badge text), CR-6 and F-13
 // (values only through src/format.ts), C-18 to C-20 (sparkline), F-4 and CR-4 (change with an icon
 // and a text), HS-3 (a warning status tells where the user repairs the object: `tooltip`), F-5
@@ -19,6 +22,7 @@ import {
   EuiFlexItem,
   EuiHealth,
   EuiLink,
+  EuiTextBlockTruncate,
   EuiToolTip,
   type EuiBasicTableColumn,
 } from '@elastic/eui';
@@ -67,7 +71,10 @@ export const SEVERITY_BADGE_COLOR: Record<
   danger: 'danger',
 };
 
-/** Alignment and width in em of each column type (PG-4, PG-6). Text and tags use `widthEm`. */
+/**
+ * Alignment and width in em of each column type (PG-4, PG-6). Text and tags use `widthEm`. The
+ * sparkline has a fixed width in px (`SPARKLINE_COLUMN_WIDTH_PX`).
+ */
 export const COLUMN_LAYOUT: Record<ColumnType, { align: 'left' | 'right'; widthEm?: number }> = {
   text: { align: 'left' },
   tags: { align: 'left' },
@@ -78,11 +85,36 @@ export const COLUMN_LAYOUT: Record<ColumnType, { align: 'left' | 'right'; widthE
   date: { align: 'left', widthEm: 7 },
   month: { align: 'left', widthEm: 10 },
   status: { align: 'left', widthEm: 10 },
-  sparkline: { align: 'left', widthEm: 9 },
+  sparkline: { align: 'left' },
   change: { align: 'right', widthEm: 7 },
 };
 
 const DEFAULT_TEXT_WIDTH_EM = 12;
+
+/** The column types with text of the user: they wrap, are cut after 4 lines and have a maximum width (PG-5, PG-6). */
+const USER_TEXT_TYPES: ReadonlySet<ColumnType> = new Set<ColumnType>(['text', 'tags']);
+
+/** The lines of a cell with text of the user before the cut (PG-5). */
+export const TEXT_LINES = 4;
+
+/** The width of the sparkline column in px: the plot and the padding of the cell (PG-6). */
+export const SPARKLINE_COLUMN_WIDTH_PX = 144;
+
+/** The width props of a column by the kind of column (PG-6). */
+function widthProps<T>(column: ListColumn<T>): { width: string; minWidth: string; maxWidth?: string } {
+  if (column.type === 'sparkline') {
+    // A fixed element: the same width in px for all three props.
+    const width = `${SPARKLINE_COLUMN_WIDTH_PX}px`;
+    return { width, minWidth: width, maxWidth: width };
+  }
+  const layout = COLUMN_LAYOUT[column.type];
+  // A status column can be wider than its default: a value without a status entry is a text.
+  const widthEm =
+    (column.type === 'status' ? column.widthEm : undefined) ?? layout.widthEm ?? column.widthEm ?? DEFAULT_TEXT_WIDTH_EM;
+  const props = { width: `${widthEm}em`, minWidth: `${widthEm}em` };
+  if (!USER_TEXT_TYPES.has(column.type)) return props;
+  return { ...props, maxWidth: `${column.maxWidthEm ?? 2 * widthEm}em` };
+}
 
 /** The data attribute of the link that opens the details of a row (PT-8). */
 export const ITEM_LINK_ATTRIBUTE = 'data-item-link';
@@ -156,17 +188,15 @@ export function toEuiColumn<T extends object>(
   link?: ItemLink<T>,
 ): EuiBasicTableColumn<T> {
   const layout = COLUMN_LAYOUT[column.type];
-  // A status column can be wider than its default: a value without a status entry is a text.
-  const widthEm =
-    (column.type === 'status' ? column.widthEm : undefined) ?? layout.widthEm ?? column.widthEm ?? DEFAULT_TEXT_WIDTH_EM;
   const base = {
     field: column.field,
     name: column.name,
     sortable: column.sortable ?? true,
     align: layout.align,
-    width: `${widthEm}em`,
-    minWidth: `${widthEm}em`,
-    truncateText: false,
+    ...widthProps(column),
+    // PG-5: text of the user wraps and is cut after 4 lines. Amounts, numbers, dates, months,
+    // status and changes do not wrap and are not cut.
+    truncateText: USER_TEXT_TYPES.has(column.type) ? { lines: TEXT_LINES } : false,
     // PG-5, H-4: nameTooltip puts a question-mark icon in the primary color with a tooltip next
     // to the title (components/tables/basic/). src/i18n.ts gives the icon its name "Erklärung".
     ...(column.help ? { nameTooltip: { content: column.help, iconProps: { color: 'primary' } } } : {}),
@@ -251,12 +281,15 @@ export function toEuiColumn<T extends object>(
     default:
       if (link) {
         // EuiLink without href renders a button with link style. The keyboard reaches it, and
-        // Enter opens the details (PT-8, PG-12).
+        // Enter opens the details (PT-8, PG-12). The button is a block of its own: the cut of the
+        // cell does not reach into it, so the text in the button has its own cut (PG-5).
         return {
           ...base,
           render: (value: unknown, item: T) => (
             <EuiLink {...{ [ITEM_LINK_ATTRIBUTE]: link.idOf(item) }} onClick={() => link.onOpen(item)}>
-              {String(value ?? '')}
+              <EuiTextBlockTruncate lines={TEXT_LINES} cloneElement>
+                <span>{String(value ?? '')}</span>
+              </EuiTextBlockTruncate>
             </EuiLink>
           ),
         };

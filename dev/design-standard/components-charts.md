@@ -4,7 +4,7 @@ This file is a module of the design standard. Read the core rules in
 [`dev/design-standard.md`](../design-standard.md) first. The rules in this module are mandatory in the
 same way. The rules for the use of these components are IM-1 and IM-2 in
 [`implementation.md`](implementation.md). The other components are in section 21 of
-[`components.md`](components.md).
+[`components.md`](components.md) and section 23 of [`components-chat.md`](components-chat.md).
 
 ## 22. Components for charts
 

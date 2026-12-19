@@ -10,9 +10,10 @@ The prototypes and [`plugin/ui/`](../../plugin/ui/README.md) use React with the 
 Elastic Charts.
 
 - **IM-1** Read the EUI page of each component before you design, plan, build or review with it.
-  Section 21 of [`components.md`](components.md) and section 22 of
-  [`components-charts.md`](components-charts.md) give the page of each component, under
-  `https://eui.elastic.co/docs/`.
+  These tables give the page of each component, under `https://eui.elastic.co/docs/`:
+  - section 21 of [`components.md`](components.md),
+  - section 22 of [`components-charts.md`](components-charts.md) for a chart,
+  - section 23 of [`components-chat.md`](components-chat.md) for a chat.
   Core rule CR-15 is the short form of this rule.
   1. Read the page and its guidelines tab, if the page has one.
   2. Use the props and the structure of the examples on the page. Do not write props from memory.
@@ -24,7 +25,8 @@ Elastic Charts.
   difference in the plan. If a component is not in a table, find its page in the menu of
   `eui.elastic.co/docs` and add a row to the table of section 21. Add a row for an Elastic Charts
   component to the table of section 22, for example "Metric card" for the metric chart (`Chart`,
-  `Settings`, `Metric`, page `dataviz/types/metric-chart/`). If the host is blocked, tell the
+  `Settings`, `Metric`, page `dataviz/types/metric-chart/`). Add a row for a component of a chat
+  (PT-14) to the table of section 23. If the host is blocked, tell the
   developer the host name.
 
 - **IM-2** Use no custom CSS where EUI or Elastic Charts gives a component, a prop or a utility
@@ -41,15 +43,15 @@ Elastic Charts.
      for example `eui-textNumber` for tabular numerals, `eui-textNoWrap` or `eui-textTruncate`.
   3. If neither exists, write custom CSS only for one of the kinds in the table below. Use theme
      tokens from `useEuiTheme()`, not fixed values (AP-15). A width in `em` or as a multiple of
-     `euiTheme.size.base` is allowed (PG-6). Put the marker
-     `ui-standard-ignore: IM-2 <kind>: <reason>` in a comment on the line that starts the custom
-     CSS.
+     `euiTheme.size.base` is allowed. A fixed element, for example a plot, takes `px` (PG-6).
+     Put the marker `ui-standard-ignore: IM-2 <kind>: <reason>` in a comment on the line that
+     starts the custom CSS.
 
   | Kind | Custom CSS that is allowed | The reason names |
   | --- | --- | --- |
   | a | The EUI page of the component shows it in an example, for example `overflow: hidden` on `EuiPanel` in the metric chart examples. | The EUI page |
   | b | A workaround for a bug of EUI or Elastic Charts. | The library, its version and the bug |
-  | c | A width, a minimum width or a maximum width of a content area, in `em` or as a multiple of `euiTheme.size.base`, where no prop exists (PG-6). | The content that needs the width |
+  | c | A width, a minimum width or a maximum width of a content area, in `em` or as a multiple of `euiTheme.size.base`, where no prop exists. A fixed element, for example a plot, in `px` (PG-6). | The content that needs the width |
   | d | A CSS variable of EUI that the EUI page of the component names, for example `--euiTableCellStickyBackgroundColor`. | The EUI page |
   | e | Layout that the page needs and that no EUI prop gives, only with theme tokens. | The rule or the spec that requires it |
 
