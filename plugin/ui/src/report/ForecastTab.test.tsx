@@ -82,6 +82,25 @@ describe('tab "Forecast": hash, horizon and chart', () => {
     expect(onNavigate).toHaveBeenLastCalledWith('#bericht/prognose/zahlungen/6');
   });
 
+  it('selects a horizon and a view with the keyboard, and writes them into the hash', async () => {
+    const onNavigate = vi.fn();
+    await renderReport('prognose/variabel/6', demoHousehold(), onNavigate);
+    within(group('Zeitraum des Forecasts')).getByRole('button', { name: `Nächste 12${NBSP}Monate` }).focus();
+    await userEvent.keyboard('{Enter}');
+    expect(onNavigate).toHaveBeenLastCalledWith('#bericht/prognose/variabel/12');
+    within(group('Ansicht des Forecasts')).getByRole('button', { name: 'Kommende Zahlungen' }).focus();
+    await userEvent.keyboard(' ');
+    expect(onNavigate).toHaveBeenLastCalledWith('#bericht/prognose/zahlungen/6');
+  });
+
+  it('gives each button of the two groups an id that is unique on the page', async () => {
+    await renderReport('prognose/zahlungen/6');
+    const ids = [group('Zeitraum des Forecasts'), group('Ansicht des Forecasts')]
+      .flatMap((item) => within(item).getAllByRole('button'))
+      .map((button) => button.id);
+    expect(ids.every((id) => id !== '' && document.querySelectorAll(`[id="${id}"]`).length === 1)).toBe(true);
+  });
+
   it('gives the band, "Heute" and "Jahreswechsel" a text label (D-36)', async () => {
     await renderReport('prognose/zahlungen/6');
     // The explanation line names the band with its limit.
@@ -210,6 +229,22 @@ describe('tab "Forecast": lists', () => {
     expect(screen.getByText('Den Forecast gibt es nur für das laufende Jahr.')).toBeInTheDocument();
     expect(screen.queryByRole('group', { name: 'Zeitraum des Forecasts' })).not.toBeInTheDocument();
     expect(screen.queryByText('Heute')).not.toBeInTheDocument();
+  });
+
+  it('shows the forecast from 1. Jänner of the next year when the book is booked to 31. Dezember (Q5 of spec #119)', async () => {
+    // The demo household booked to 31. Dezember, with 5.000 € less at the start: the balance goes
+    // below zero in 2027, so the page shows the warning badge.
+    const demo = demoHousehold();
+    await renderReport('prognose/zahlungen/6', { ...demo, today: '2026-12-31', openingBalance: demo.openingBalance - 5000 });
+    expect(
+      screen.getByRole('heading', {
+        level: 2,
+        name: 'Kontostand des Girokontos in € je Tag, Jänner 2026–Juni 2027: gebucht und erwartet',
+      }),
+    ).toBeInTheDocument();
+    expect(screen.getByText(/^Kontostand sinkt im \S+ 2027 auf −/).closest('.euiBadge')?.className).toMatch(/warning/);
+    expect(screen.queryByRole('heading', { name: 'Kein Forecast für 2026' })).not.toBeInTheDocument();
+    expect(document.querySelector('.euiCallOut--danger')).toBeNull();
   });
 });
 
