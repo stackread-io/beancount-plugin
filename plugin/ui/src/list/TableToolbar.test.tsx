@@ -3,6 +3,7 @@
 import { useState } from 'react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { act, fireEvent, screen, within } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
 import { EuiButtonEmpty } from '@elastic/eui';
 import { renderWithEui } from '../test/renderWithEui';
 import { TableCount, TableToolbar, useTableSearch } from './TableToolbar';
@@ -106,10 +107,10 @@ describe('useTableSearch and TableToolbar with a plain SearchSchema (TB-13)', ()
     expect(shownRows()).toHaveLength(3);
   });
 
-  it('writes the clause of a filter into the search text (FL-9)', () => {
+  it('writes the clause of a filter into the search text (FL-9)', async () => {
     renderWithEui(<Table />);
     fireEvent.click(screen.getByRole('button', { name: /Status/ }));
-    fireEvent.click(screen.getByRole('option', { name: /Über Budget/ }));
+    await userEvent.click(screen.getByRole('option', { name: /Über Budget/ }));
     expect(searchBox()).toHaveValue('status:"über budget"');
     expect(shownRows()).toEqual(['Lebensmittel']);
   });
@@ -127,10 +128,10 @@ describe('useTableSearch and TableToolbar with a plain SearchSchema (TB-13)', ()
     expect(screen.getByText('1 von 3 Kategorien, Ergebnis der letzten gültigen Suche')).toBeInTheDocument();
   });
 
-  it('gives the hidden columns of "Spalten auswählen" to the table', () => {
+  it('gives the hidden columns of "Spalten auswählen" to the table', async () => {
     renderWithEui(<Table />);
     fireEvent.click(screen.getByRole('button', { name: 'Spalten auswählen' }));
-    fireEvent.click(screen.getByRole('option', { name: /Erwartet bis Jahresende/ }));
+    await userEvent.click(screen.getByRole('option', { name: /Erwartet bis Jahresende/ }));
     expect(screen.getByTestId('hidden')).toHaveTextContent('expected');
   });
 

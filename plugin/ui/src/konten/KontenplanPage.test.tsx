@@ -67,7 +67,9 @@ async function renderPage(hash = KONTENPLAN_HASH, data: ReportData | 'pending' =
   const onHashChange = () => view.rerender(ui());
   window.addEventListener('hashchange', onHashChange);
   removeListener = () => window.removeEventListener('hashchange', onHashChange);
-  if (data !== 'pending') await waitFor(() => expect(screen.queryByRole('progressbar')).not.toBeInTheDocument());
+  // "pending": wait until the page asks for the data that never comes.
+  if (data === 'pending') await waitFor(() => expect(source.calls.reportBook).toBe(1));
+  else await waitFor(() => expect(screen.queryByRole('progressbar')).not.toBeInTheDocument());
   return view;
 }
 
