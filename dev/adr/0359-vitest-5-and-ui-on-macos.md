@@ -1,7 +1,8 @@
 # ADR 0359: Vitest 5, and the job ui on macOS again for main
 
 Status: accepted, 2026-12-19. Amends [ADR 0021](0021-faster-tests.md): Q4 (Vitest 5 is a later,
-separate spec), Q5 (Vitest on Ubuntu only) and Q11 (the job `ui` on Ubuntu only). The rule "macOS only for `main`" of
+separate spec), Q5 (Vitest on Ubuntu only), Q11 (the job `ui` on Ubuntu only) and the reason of
+Q4 of spec #360 in its addendum (3 workers because Vitest no longer runs on macOS). The rule "macOS only for `main`" of
 [ADR 0016](0016-ci-macos-only-for-main.md) now applies to both jobs.
 Spec [#359](https://github.com/b0r1sp/beancount-plugin/issues/359).
 
@@ -45,7 +46,10 @@ The decisions of spec #359. Q8 replaced Q1.
    was already on GitHub.
 6. **Q6. macOS in CI.** The job `ui` gets the matrix of the job `python`: Ubuntu for each run,
    macOS for a push to `main` and a pull request to `main`.
-7. **Q7. Workers.** Vitest keeps 2 workers on CI. The step to 3 workers stays with ADR 0021, Q20.
+7. **Q7. Workers.** The step from 2 to 3 workers on CI stays with ADR 0021: Q20, replaced by Q4
+   of spec #360. Ticket #363 made the step on Ubuntu before this spec reached `main`. Its reason
+   "Vitest no longer runs on macOS" no longer holds. The job `ui` runs with 3 workers on macOS
+   too, and the proof of Q4 ran with 3 workers.
 8. **Q9. Popover tests.** Eight tests of `plugin/ui/src/frame/AppFrame.test.tsx` click an item
    or press Escape in a popover right after it opens. Each test now finds the popover with the
    helper `findStablePopover`. The helper waits until EuiPopover is stable: the panel has no
