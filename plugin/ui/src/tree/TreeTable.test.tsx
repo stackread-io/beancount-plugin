@@ -102,9 +102,13 @@ describe('TreeTable (PT-17)', () => {
   it('indents each level with a token of the theme and keeps a slot for the arrow (AP-15)', () => {
     renderTree();
     const slot = (name: string) => row(name).querySelector<HTMLElement>('[data-tree-indent]')!.style.inlineSize;
-    expect(slot('Konten')).toBe('calc(24px + 0 * 16px)');
-    expect(slot('Bank')).toBe('calc(24px + 1 * 16px)');
-    expect(slot('Girokonto')).toBe('calc(24px + 2 * 16px)');
+    // The slot is euiTheme.size.l (24px) plus one euiTheme.size.base (16px) for each level below
+    // the first. jsdom 31 computes the calc() term, so the test compares the computed sum.
+    const l = 24;
+    const base = 16;
+    expect(slot('Konten')).toBe(`calc(${l}px)`);
+    expect(slot('Bank')).toBe(`calc(${l + 1 * base}px)`);
+    expect(slot('Girokonto')).toBe(`calc(${l + 2 * base}px)`);
     // A row without children has the same slot, without a button.
     expect(within(row('Girokonto')).queryByRole('button')).toBeNull();
   });

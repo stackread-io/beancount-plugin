@@ -11,7 +11,7 @@ Usage, in the root directory of the repository:
     uv run --project plugin python tools/gen_ui_types.py --check  compare the file, write nothing
 
 Exit code of `--check`: 0 when the file matches the schemas, 1 when it is older than the schemas
-or missing. tools/check.sh runs `--check` in step 1.
+or missing. tests/test_gen_ui_types.py runs `--check` in the pytest step of tools/check.sh.
 
 Run the script without `--check` after each change of a tool of `HTTP_TOOLS`: a new tool, a new
 argument, or a changed field of a result model.

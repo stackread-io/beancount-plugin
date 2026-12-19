@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from 'vitest';
-import { screen, waitFor, within } from '@testing-library/react';
+import { act, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { ERROR_STATES, NO_BOOK } from '../app/PageState';
 import { BookDataProvider } from '../data/BookData';
@@ -163,8 +163,8 @@ describe('OverviewView: the demo book (PT-16)', () => {
 describe('OverviewView: group rows that collapse', () => {
   it.each([
     ['the mouse', async (user: ReturnType<typeof userEvent.setup>, button: HTMLElement) => user.click(button)],
-    ['Enter', async (user: ReturnType<typeof userEvent.setup>, button: HTMLElement) => (button.focus(), user.keyboard('{Enter}'))],
-    ['Space', async (user: ReturnType<typeof userEvent.setup>, button: HTMLElement) => (button.focus(), user.keyboard(' '))],
+    ['Enter', async (user: ReturnType<typeof userEvent.setup>, button: HTMLElement) => (act(() => button.focus()), user.keyboard('{Enter}'))],
+    ['Space', async (user: ReturnType<typeof userEvent.setup>, button: HTMLElement) => (act(() => button.focus()), user.keyboard(' '))],
   ])('hides the categories of a group with %s and sets aria-expanded to false', async (_, activate) => {
     const user = userEvent.setup();
     renderWithEui(<OverviewView data={demo()} />);

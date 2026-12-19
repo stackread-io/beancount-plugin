@@ -87,10 +87,11 @@ To stop:
 
 ## Loop of the checks (step 7)
 
-1. Run `tools/check.sh`. It runs the steps in its header: tests, `tools/check_ui_standard.py`,
-   the build and the tests of `plugin/ui`, and the build of the docs site. Add `--look <url>` for
-   a change of a page in `plugin/ui`.
-2. Read the first failure. Repair its cause, not the test. Run `tools/check.sh` again.
+1. Run `tools/check.sh`. It runs the steps in its header, in the parts `python` and `ui` at the
+   same time. Add `--look <url>` for a change of a page in `plugin/ui`.
+2. Read the first failure. The summary at the end names each failed step. Repair its cause, not
+   the test. To repeat only one part, run `tools/check.sh --part python` or
+   `tools/check.sh --part ui`. Before the merge, run `tools/check.sh` again.
 3. Do not skip, delete or weaken a test to get a pass. Do not add an entry to
    `tools/ui_standard_baseline.txt`.
 4. If the same failure comes back 3 times, stop the loop. Write the failure and the output into

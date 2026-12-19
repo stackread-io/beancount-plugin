@@ -64,7 +64,9 @@ dependencies = [
 # get pytest. Run the tests with: uv run --project plugin --group test pytest
 [dependency-groups]
 # xlwt writes small made-up .xls files for the importer tests.
-test = ["pytest>=8,<9", "xlwt>=1.3,<2"]
+# pytest-xdist runs the tests on more processes (-n auto in tools/check.sh). Without -n, pytest
+# stays on one process.
+test = ["pytest>=8,<9", "pytest-xdist>=3.6,<4", "xlwt>=1.3,<2"]
 # The docs site (mkdocs.yml in the root). Build it with:
 # uv run --project plugin --group docs mkdocs build --strict
 # mkdocs 1.6 adds validation.anchors (mkdocs.yml).
