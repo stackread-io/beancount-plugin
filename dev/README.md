@@ -235,10 +235,11 @@ tests, so that you can see a new slow test. Flags:
 `tools/check.sh --help` lists the steps and all flags.
 
 GitHub Actions runs `tools/check.sh` for each pull request and each push to `main` or `spec/**`,
-in two jobs at the same time: `python` (`--part python`) and `ui` (`--part ui`). The job `ui` runs
-on Ubuntu only. The job `python` also runs on macOS for a push to `main` and a pull request to
-`main`. A new run on the same branch or pull request cancels the older run, except on `main`
-([ADR 0016](adr/0016-ci-macos-only-for-main.md), [ADR 0021](adr/0021-faster-tests.md)).
+in two jobs at the same time: `python` (`--part python`) and `ui` (`--part ui`). Both jobs run on
+Ubuntu, and also on macOS for a push to `main` and a pull request to `main`. A new run on the same
+branch or pull request cancels the older run, except on `main`
+([ADR 0016](adr/0016-ci-macos-only-for-main.md), [ADR 0021](adr/0021-faster-tests.md),
+[ADR 0022](adr/0022-vitest-5-and-ui-on-macos.md)).
 
 `tools/check.sh --look <url>` also renders a page and looks for defects with `tools/ui_look.mjs`.
 The script needs Playwright and its Chromium. Playwright is a dev dependency of `plugin/ui`, with
