@@ -211,6 +211,22 @@ describe('tab "Forecast": lists', () => {
     expect(screen.queryByRole('group', { name: 'Zeitraum des Forecasts' })).not.toBeInTheDocument();
     expect(screen.queryByText('Heute')).not.toBeInTheDocument();
   });
+
+  it('shows the forecast from 1. Jänner of the next year when the book is booked to 31. Dezember (Q5 of spec #119)', async () => {
+    // The demo household booked to 31. Dezember, with 5.000 € less at the start: the balance goes
+    // below zero in 2027, so the page shows the warning badge.
+    const demo = demoHousehold();
+    await renderReport('prognose/zahlungen/6', { ...demo, today: '2026-12-31', openingBalance: demo.openingBalance - 5000 });
+    expect(
+      screen.getByRole('heading', {
+        level: 2,
+        name: 'Kontostand des Girokontos in € je Tag, Jänner 2026–Juni 2027: gebucht und erwartet',
+      }),
+    ).toBeInTheDocument();
+    expect(screen.getByText(/^Kontostand sinkt im \S+ 2027 auf −/).closest('.euiBadge')?.className).toMatch(/warning/);
+    expect(screen.queryByRole('heading', { name: 'Kein Forecast für 2026' })).not.toBeInTheDocument();
+    expect(document.querySelector('.euiCallOut--danger')).toBeNull();
+  });
 });
 
 describe('warning badge for a low balance (E-20a, B-3)', () => {

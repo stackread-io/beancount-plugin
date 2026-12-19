@@ -61,7 +61,33 @@ describe('monthState and runningMonth', () => {
   it('gives only past months for a past year and only future months for a later year', () => {
     expect(monthState(book({ today: '2027-01-15' }), 12)).toBe('past');
     expect(runningMonth(book({ today: '2027-01-15' }))).toBeNull();
-    expect(monthState(book({ today: '2025-12-31' }), 1)).toBe('future');
+    // 31. Dezember 2025 is the last day of 2025: Jänner 2026 is the running month (Q5 of spec #119).
+    expect(monthState(book({ today: '2025-12-30' }), 1)).toBe('future');
+    expect(runningMonth(book({ today: '2025-12-30' }))).toBeNull();
+  });
+
+  it('counts a month that is booked to its last day as complete (Q5 of spec #119)', () => {
+    const november = book({ today: '2026-11-30' });
+    expect([11, 12].map((month) => monthState(november, month))).toEqual(['past', 'running']);
+    expect(runningMonth(november)).toBe(12);
+    // Februar 2026 has 28 days. 27. Februar leaves Februar running.
+    expect(runningMonth(book({ today: '2026-02-28' }))).toBe(3);
+    expect(runningMonth(book({ today: '2026-02-27' }))).toBe(2);
+    expect(runningMonth(book({ today: '2026-11-29' }))).toBe(11);
+  });
+
+  it('has no running month when Dezember is booked to its last day', () => {
+    const lastDay = book({ today: '2026-12-31' });
+    expect(monthState(lastDay, 12)).toBe('past');
+    expect(runningMonth(lastDay)).toBeNull();
+    // The book of the next year starts with Jänner as the running month.
+    expect(runningMonth(book({ year: 2027, today: '2026-12-31' }))).toBe(1);
+  });
+
+  it('gives no expected amount in a month that is booked to its last day', () => {
+    const [row] = categoryRows(book({ today: '2026-03-31' }), 'expense');
+    expect(row.months[2]).toMatchObject({ state: 'past', spent: 90, expected: null, difference: -310 });
+    expect(row.months[3]).toMatchObject({ state: 'running', spent: 0, expected: 400, difference: 0 });
   });
 
   it('gives the last booked day of the year', () => {
