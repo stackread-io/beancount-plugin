@@ -22,8 +22,8 @@ theme:
 plugins:
   - search
 
-# The order of docs/README.md: Quick start, Learn, Guides, Reference, Advanced (needs a terminal),
-# Advanced: how the plugin works, Changelog.
+# The order of docs/README.md: Quick start, Learn, Guides, Reference, Advanced: how the plugin
+# works, Changelog.
 nav:
   - Home: README.md
   - Quick start: quick-start/claude-desktop.md
@@ -48,8 +48,6 @@ nav:
       - reference/commands/assess.md
       - reference/commands/undo.md
       - reference/commands/inbox.md
-  - "Advanced (needs a terminal)":
-      - guides/examine-the-book-in-fava.md
   - "Advanced: how the plugin works":
       - reference/mcp-tools.md
       - reference/environment.md

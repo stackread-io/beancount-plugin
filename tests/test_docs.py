@@ -552,7 +552,7 @@ def test_installed_licence(fields: dict[str, str], classifiers: list[str], expec
     ("Beancount does the bookkeeping, not the LLM", "beancount-does-the-bookkeeping-not-the-llm"),
     ("Step 2: Import a file", "step-2-import-a-file"),
     ("Prompt and resource", "prompt-and-resource"),
-    ("Use [Fava](https://beancount.github.io/fava/)", "use-fava"),
+    ("Use [Viewer](https://example.org/viewer/)", "use-viewer"),
     ("Konto für Ausgaben", "konto-für-ausgaben"),
     ("_Note_", "note"),
     ("**Bold** text", "bold-text"),

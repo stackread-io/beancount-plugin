@@ -55,7 +55,7 @@ Paying a credit card (transfer between two of your accounts, no income/expense):
 
 - `*` = cleared/confirmed. Use for anything you're sure about.
 - `!` = pending/needs review. Use when a category is a guess or a match is uncertain — this surfaces
-  it in Fava and in reports instead of silently guessing wrong.
+  it in the page Haushaltsbuch and in reports instead of silently guessing wrong.
 
 ## Opening accounts
 
