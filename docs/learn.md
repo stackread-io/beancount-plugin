@@ -166,7 +166,6 @@ proposal: this is the **preview**. Only after you agree does the plugin write th
 
 A transaction that you must still check has the flag `!` in place of `*`.
 [The page in the browser](#the-page-in-the-browser) shows it as "Offen" in its list "Journal".
-[Fava](#fava) shows it as pending.
 
 For example, you type [`/beancount:ingest`](reference/commands/ingest.md) with a statement of 42
 rows. Claude shows: 42 rows, 1 to 30 November, 2 flagged rows, 11 payees with their proposed
@@ -271,7 +270,6 @@ book.
 - uv puts these packages in a private virtual environment in the plugin folder
   (`plugin/.venv`). It does not change the Python installation of your computer.
 - The book is plain Beancount text. Thus, a Beancount that you already use can read it.
-- `uvx fava` gets [Fava](#fava) separately.
 
 </details>
 
@@ -361,15 +359,3 @@ the book, and Claude answers it after you send a prepared message in the chat
 ([`/beancount:inbox`](reference/commands/inbox.md)). The page comes from
 the plugin on your computer. Only your computer can open it, and it works while the Claude
 desktop app runs.
-
-Next: [Fava](#fava) is a different program that shows the book in a browser.
-
-## Fava
-
-The page in the browser shows the budget overview, the report and two lists. Sometimes you want to browse all accounts,
-and click from a total to its entries.
-
-[Fava](https://beancount.github.io/fava/) is a web interface for Beancount. It reads the book and
-shows it in your browser. Fava is not part of the plugin, but it reads the same files.
-
-The steps are in the guide [Examine the book in Fava](guides/examine-the-book-in-fava.md).
