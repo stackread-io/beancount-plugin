@@ -305,11 +305,13 @@ panel header, the axes, the legend and the accessible text are the same in each 
   (D-37). An average is a dark line, its values a light line of the same hue (D-23). A budget or a
   plan is a dark neutral dashed line. Bands above or below a threshold, from a date. Reference
   lines at a value or at a date with a label ("0 €", "Jahreswechsel"). Markers with an icon, a
-  label and an optional count as text ("8 Kategorien", A-10). The time unit is a day (two levels on
-  the time axis, D-12) or a month ("Jän.", F-9). A month axis that covers more than one
-  calendar year has the year as its second level: a darker line at the first month of each
-  year, and the year under the month labels (D-12, D-12a). The first level keeps the short month
-  names of F-9. A first year with fewer than 3 months on the axis gets no year label: at a small
+  label and an optional count as text ("8 Kategorien", A-10). The time unit is a day or a month. The
+  first level of the time axis has the short month names of F-9 ("Jän.", "März"). A day axis
+  over about 2 months or more has one tick for each month; a shorter day axis shows the days
+  ("08.11.", D-14, F-8) on one level: the month is in the day label, not a level of its own (a
+  difference from D-12, spec #119, Q1). A time axis that covers more than one calendar year has the year as its second
+  level: a darker line at the first value of each year, and the year under the labels of the
+  first level (D-12, D-12a). A first year with fewer than 3 months on the axis gets no year label: at a small
   width, its label touches the label of the next year (D-15). The title names the first month
   with its year (D-7), so the axis keeps its context. Each series has its own hue with a contrast of 3:1 on the panel in each display
   mode (PG-12, D-20), 5 series at maximum (BU-1).

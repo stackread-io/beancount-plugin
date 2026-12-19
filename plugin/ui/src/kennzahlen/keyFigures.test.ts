@@ -117,6 +117,17 @@ describe('incomeExpensesChart (V5, D-33)', () => {
     );
   });
 
+  it('starts the value axis under zero only for a month with negative expenses (ticket #122)', () => {
+    expect(incomeExpensesChart(figures([3000, 3000, 3000], [2000, -420, 2800]))!.valueDomain).toEqual({
+      min: -500,
+      max: 3500,
+    });
+    expect(incomeExpensesChart(figures([3000, 3000, 3000], [2000, 2500, 2800]))!.valueDomain).toEqual({
+      min: 0,
+      max: 3500,
+    });
+  });
+
   it('shows only the complete months, not the running month', () => {
     const base = figures([3000, 3000, 500], [2000, 2000, 100]);
     const chart = incomeExpensesChart({ ...base, completeMonths: base.months.slice(0, 2) })!;

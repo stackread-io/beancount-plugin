@@ -10,7 +10,9 @@ skill, when the skill write-docs loses a file, a trigger word or its connection 
 the glossary of the language standard misses a target group or the load matrix, when the skill
 beancount-voice of the plugin (a module of the language standard) loses its rules CH-1 to CH-9,
 its row in the load matrix or the table "Words of the tools" of the glossary, when
-AGENTS.md no longer points to the workflow, or when CLAUDE.md no longer imports AGENTS.md.
+AGENTS.md no longer points to the workflow, when AGENTS.md loses the rules for findings, when a
+template of develop (also finding.md and the section "Findings" of the PR templates) is missing,
+or when CLAUDE.md no longer imports AGENTS.md.
 Each assertion message says what to repair.
 """
 
@@ -344,6 +346,15 @@ def test_agents_md_points_to_the_workflow() -> None:
             "without skill support can read the skill.")
 
 
+def test_agents_md_has_the_finding_rules() -> None:
+    text = AGENTS_MD.read_text(encoding="utf-8")
+    for needle in ("`finding/<n>-<slug>`", "finding PR", "label `finding`",
+                   ".claude/skills/develop/findings.md"):
+        assert needle in text, (
+            f"AGENTS.md must name {needle}: the branch, the merge rule and the triage of a finding "
+            "(spec #378, Q1 to Q4).")
+
+
 def test_claude_md_imports_agents_md() -> None:
     lines = CLAUDE_MD.read_text(encoding="utf-8").splitlines()
     assert "@AGENTS.md" in lines, (
@@ -399,8 +410,13 @@ def test_develop_templates_exist() -> None:
         "spec.md": ["## Decisions", "## Out of scope", "## Tickets"],
         "ticket.md": ["## Acceptance criteria", "## Docs", "- End-user docs:", "- Developer docs:",
                       "## Blocked by", "## Start prompt"],
-        "pr.md": ["Closes #", "## Checks", "## Docs", "## Assumptions", "## Open problems"],
-        "spec-pr.md": ["Closes #", "## Tickets", "## Assumptions", "## Open problems", "## Approval"],
+        "pr.md": ["Closes #", "## Checks", "## Docs", "## Assumptions", "## Findings",
+                  "## Open problems"],
+        "spec-pr.md": ["Closes #", "## Tickets", "## Assumptions", "## Findings", "## Open problems",
+                       "## Approval"],
+        # The form of a finding issue (spec #378, Q5).
+        "finding.md": ["## Where seen", "## What", "## Why not critical", "## Proposed fix",
+                       "## Found in"],
     }
     for name, headings in needed.items():
         path = DEVELOP_DIR / "templates" / name
@@ -412,7 +428,8 @@ def test_develop_templates_exist() -> None:
 
 @pytest.mark.parametrize("skill_dir, names", [
     (SKILL_DIR, ("research.md", "grilling.md", "prototype.md", "review.md")),
-    (DEVELOP_DIR, ("classify.md", "grilling.md", "spec.md", "afk.md", "coordinate.md")),
+    (DEVELOP_DIR, ("classify.md", "grilling.md", "spec.md", "afk.md", "coordinate.md",
+                   "findings.md")),
     (WRITE_DOCS_DIR, ("end-user.md", "developer.md", "review.md")),
 ], ids=["feature-design", "develop", "write-docs"])
 def test_skill_steps_name_their_files(skill_dir: Path, names: tuple[str, ...]) -> None:

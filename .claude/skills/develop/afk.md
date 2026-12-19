@@ -123,7 +123,22 @@ Send a sub-agent with a fresh context (step 9). Give it these inputs:
 
 Repair each finding for an acceptance criterion and for a "must" or "do not" rule. Run the loop of
 the checks again. Write the other findings into the PR, section "Review findings", with "repaired"
-or the reason why not.
+or the reason why not. Sort each of these other findings that you do not repair, as in
+[Findings](#findings): it can be a `finding` issue.
+
+## Findings
+
+You see a problem beside the ticket: a flaky test, a wrong line in a different document, a gap in
+a procedure. Sort it with [`findings.md`](findings.md#sort-a-finding).
+
+1. Critical: fix it on the ticket branch.
+2. Not critical: [file it](findings.md#file-a-finding). Do not fix it on the ticket branch.
+   Continue the ticket.
+3. List the number of each filed or commented issue in the PR, section "Findings". Write "none"
+   when you found nothing.
+
+A finding is not an open question. Do not stop the session for a finding, except for the stop
+cases above.
 
 ## Merge the ticket (step 10)
 
