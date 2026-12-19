@@ -41,17 +41,46 @@ def _real_browsers(monkeypatch):
     monkeypatch.setenv("PLAYWRIGHT_BROWSERS_PATH", BROWSERS)
 
 
-def _playwright_available() -> bool:
+# The probe loads the Playwright of plugin/ui by its path. A plain require('playwright') also finds a
+# global Playwright through NODE_PATH. tools/check.sh can run npm ci in plugin/ui at the same time
+# as pytest. Then the probe found the global Playwright of another build and passed, and the tests
+# failed later with the Playwright of plugin/ui.
+PLAYWRIGHT = (ROOT / "plugin" / "ui" / "node_modules" / "playwright").as_posix()
+
+
+def _chromium_start_error(browsers: str) -> str | None:
+    """Why the Playwright of plugin/ui cannot start its Chromium from the folder `browsers`, or None.
+
+    The probe starts Chromium as tools/ui_look.mjs does. A check of the file at `executablePath()`
+    is not enough: the headless start uses the separate headless shell. A folder with the full
+    Chromium of the build and without its headless shell made the tests fail instead of skip
+    (finding #385).
+    """
     if not shutil.which("node"):
-        return False
-    # tools/ui_look.mjs resolves Playwright from plugin/ui. The probe also needs its Chromium.
-    probe = subprocess.run(
-        ["node", "-e", "require('fs').accessSync(require('playwright').chromium.executablePath())"],
-        cwd=ROOT / "plugin" / "ui", capture_output=True, timeout=30)
-    return probe.returncode == 0
+        return "Node is missing"
+    try:
+        probe = subprocess.run(
+            ["node", "-e", f"require('{PLAYWRIGHT}').chromium.launch().then((b) => b.close(), (e) => {{"
+             " console.error(e.message.split('\\n')[0]); process.exit(1); })"],
+            cwd=ROOT / "plugin" / "ui", capture_output=True, text=True, timeout=60,
+            env={**os.environ, "PLAYWRIGHT_BROWSERS_PATH": browsers})
+    except subprocess.TimeoutExpired:
+        return "the start of Chromium took more than 60 s"
+    if probe.returncode == 0:
+        return None
+    lines = [line.strip() for line in probe.stderr.splitlines() if line.strip()]
+    return lines[0][:300] if lines else f"exit code {probe.returncode}"
 
 
-pytestmark = pytest.mark.skipif(not _playwright_available(), reason="Node with Playwright is missing")
+def _chromium_starts(browsers: str) -> bool:
+    return _chromium_start_error(browsers) is None
+
+
+_START_ERROR = _chromium_start_error(BROWSERS)
+pytestmark = pytest.mark.skipif(
+    _START_ERROR is not None,
+    reason=f"Chromium of the Playwright of plugin/ui does not start: {_START_ERROR} "
+           "(dev/README.md, section \"Tests\")")
 
 CLEAN = """<!doctype html><html lang="de"><body>
 <h1>Girokonto</h1><button type="button">Regel speichern</button>
