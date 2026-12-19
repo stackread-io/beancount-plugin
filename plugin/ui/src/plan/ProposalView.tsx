@@ -53,7 +53,7 @@ import {
   EuiTitle,
   useEuiTheme,
 } from '@elastic/eui';
-import { ERROR_STATES, hasNoData } from '../app/PageState';
+import { CommandTextView, ERROR_STATES, hasNoData } from '../app/PageState';
 import { TimeChart } from '../chart/TimeChart';
 import { useBookData, type BookData } from '../data/BookData';
 import type { DataSource, PlanProposal } from '../data/DataSource';
@@ -452,7 +452,7 @@ export function ProposalView({ proposal, noun = 'Vorschlag', title = noun, facts
         title="Die Seite kann die Zahlen des Haushaltsbuchs nicht lesen"
         text={
           <p>
-            Der {noun} und das Diagramm sind vollständig. {state.body}
+            Der {noun} und das Diagramm sind vollständig. <CommandTextView text={state.body} />
           </p>
         }
       />
