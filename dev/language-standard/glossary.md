@@ -56,6 +56,9 @@ Its heading is the German name of the target group.
 | Budget of `Expenses` minus the actual amount: the remaining amount (no "+", F-4) | Übrig | Restbudget | Plan-Rest |
 | Category that has booked amounts and no budget entries in the period | Ohne Budget | Ohne Budget | Ohne Plan |
 | Balance of the booked transactions | Gebucht | Gebucht | Gebucht |
+| Expected part of the balance line after the last booked day: the label of the line (`EXPECTED_LABEL` in `balanceChart.ts`) | Erwartet | Hochrechnung | Hochrechnung |
+| Bank account under `Assets` for the daily payments: the account of the balance line of the tab "Forecast" | Girokonto | Girokonto | Geschäftskonto |
+| Negative balance down to which the bank allows payments from the bank account (metadata `rahmen:` on the `open` directive of the bank account) | Überziehungsrahmen | Überziehungsrahmen | Überziehungsrahmen |
 | Note on a transaction or a difference (`narration`, metadata) | Notiz | Kommentar | Anmerkung |
 | Kinds of a rule: the rule matches the IBAN, the payee or the note (`narration`) | IBAN, Empfänger, Notiz | IBAN, Lieferant, Kommentar | IBAN, Lieferant, Anmerkung |
 | Way to a goal: steps and amounts over more than one period | Plan | Plan | Zielplan |

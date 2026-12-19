@@ -8,8 +8,10 @@ import {
   horizonEnd,
   largestPaymentBefore,
   lowestExpected,
+  plannedOutflowsUntil,
   upcomingPayments,
   variableBudget,
+  variableExpensesUntil,
 } from './forecast';
 import type { Book, Category, Schedule, Transaction } from './types';
 
@@ -313,5 +315,33 @@ describe('lowestExpected and largestPaymentBefore', () => {
     // Up to 20.12.2026: the paid rent does not count; the largest is the energy.
     expect(largestPaymentBefore(payments, '2026-12-20')).toMatchObject({ date: '2026-12-14', amount: -100 });
     expect(largestPaymentBefore(payments, '2026-12-01')).toBeNull();
+  });
+});
+
+describe('plannedOutflowsUntil and variableExpensesUntil (spec #119, Q2)', () => {
+  it('sums the payments that take money from the account up to a date, without the paid ones', () => {
+    const payments = upcomingPayments(book(), 3);
+    // Up to 31.12.2026: 50 (overdue telephone) + 100 (energy). The rent is paid, the salary is income.
+    expect(plannedOutflowsUntil(payments, '2026-12-31')).toBe(150);
+    // Up to 3.1.2027: + 1.000 (rent).
+    expect(plannedOutflowsUntil(payments, '2027-01-03')).toBe(1150);
+    expect(plannedOutflowsUntil(payments, '2026-12-01')).toBe(0);
+  });
+
+  it('sums the variable expenses of the days from the first expected day up to a date', () => {
+    const variable = variableBudget(book(), 3);
+    // (600 − 100) / 24 remaining days of Dezember, 12 days from 8.12. to 19.12.
+    expect(variableExpensesUntil(variable, '2026-12-08', '2026-12-19')).toBe(250);
+    // 500 (Dezember) + 15 × 600 / 31 (Jänner).
+    expect(variableExpensesUntil(variable, '2026-12-08', '2027-01-15')).toBe(790.32);
+    expect(variableExpensesUntil(variable, '2026-12-08', '2026-12-07')).toBe(0);
+  });
+
+  it('gives the same variable expenses as the daily balance', () => {
+    const only = book({ schedules: [] });
+    const days = dailyBalance(only, 3);
+    const lastDay = days[days.length - 1];
+    const drop = balanceToday(only) - lastDay.value;
+    expect(variableExpensesUntil(variableBudget(only, 3), '2026-12-08', lastDay.date)).toBeCloseTo(drop, 2);
   });
 });

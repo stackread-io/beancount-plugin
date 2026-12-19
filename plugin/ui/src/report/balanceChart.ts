@@ -21,9 +21,12 @@ import {
   horizonEnd,
   largestPaymentBefore,
   lowestExpected,
+  plannedOutflowsUntil,
+  variableExpensesUntil,
   type BalanceDay,
   type Horizon,
   type UpcomingPayment,
+  type VariableMonth,
 } from './forecast';
 import type { Book } from './types';
 
@@ -131,19 +134,31 @@ export interface BalanceWarning {
   body: string;
 }
 
+/** The cause (E-13) when the variable expenses take more from the account than the planned payments. */
+export const VARIABLE_CAUSE = 'Bis dahin senken die variablen Ausgaben laut Budget den Kontostand mehr als die kommenden Zahlungen.';
+
 /**
- * The warning when the expected balance goes below zero within the horizon, or `null`. `days` and
- * `payments` are the results of `dailyBalance()` and `upcomingPayments()` for the same horizon.
- * The title names the lowest day of the first time below zero, so the user sees when the problem
- * starts. A later and lower balance is in the chart.
+ * The warning when the expected balance goes below zero within the horizon, or `null`. `days`,
+ * `payments` and `variable` are the results of `dailyBalance()`, `upcomingPayments()` and
+ * `variableBudget()` for the same horizon. The title names the lowest day of the first time below
+ * zero, so the user sees when the problem starts. A later and lower balance is in the chart.
+ * The cause is the larger sum up to that day (spec #119, Q2): the planned payments, then the text
+ * names the largest one, or the variable expenses by budget.
  */
-export function balanceWarning(days: BalanceDay[], payments: UpcomingPayment[]): BalanceWarning | null {
+export function balanceWarning(
+  days: BalanceDay[],
+  payments: UpcomingPayment[],
+  variable: VariableMonth[],
+): BalanceWarning | null {
   const low = firstLowBelowZero(days);
   if (!low) return null;
+  const from = days.find((day) => day.expected)?.date ?? low.date;
+  const planned = plannedOutflowsUntil(payments, low.date);
   const largest = largestPaymentBefore(payments, low.date);
-  const cause = largest
-    ? `Die größte Zahlung davor ist „${largest.category}“ am ${formatLongDate(largest.date)} mit ${formatWholeAmount(Math.abs(largest.amount))}.`
-    : 'Davor ist keine Zahlung geplant: Die variablen Ausgaben laut Budget senken den Kontostand.';
+  const cause =
+    largest && planned > variableExpensesUntil(variable, from, low.date)
+      ? `Die größte Zahlung davor ist „${largest.category}“ am ${formatLongDate(largest.date)} mit ${formatWholeAmount(Math.abs(largest.amount))}.`
+      : VARIABLE_CAUSE;
   return {
     title: `Kontostand sinkt im ${formatMonth(low.date)} auf ${formatWholeAmount(low.value)}`,
     body: `${cause} Verschiebe eine Zahlung oder bring Geld auf das Girokonto.`,

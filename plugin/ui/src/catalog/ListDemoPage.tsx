@@ -4,12 +4,14 @@
 // transaction. The search text stays in the hash after "?q=" when the row or the tab changes:
 // "#buchungen/b-60?q=status%3Aoffen" (PG-3).
 // EUI pages (read December 2026, CR-15, IM-1): components/templates/page-template/,
-// components/forms/selection/button-group/ (EuiButtonGroup with legend and idSelected).
+// components/navigation/buttons/group/ (children API of EUI 124.0.0: `variant="selection"`,
+// `type="single"`, `legend`, one EuiButton child with an id that is unique on the page for each
+// state, `idSelected`, `onChange(id)`; no deprecated `options`, `color` or `name`).
 // Under the list, the catalog has a control for the state of the demo data: with data, without
 // data (empty state ST-1) and loading (skeleton ST-4). `stateControl={false}` hides
 // the control. The app "Haushaltsbuch" has its own pages in src/app/ and does not use these pages.
 import { useCallback, useMemo, useState } from 'react';
-import { EuiButtonGroup, EuiPageTemplate, EuiTitle, EuiSpacer } from '@elastic/eui';
+import { EuiButton, EuiButtonGroup, EuiPageTemplate, EuiTitle, EuiSpacer } from '@elastic/eui';
 import { formatCount } from '../format';
 import { findItemLink } from '../list/columns';
 import { keepHashQuery } from '../list/hashQuery';
@@ -30,6 +32,10 @@ const STATE_OPTIONS: Array<{ id: DemoState; label: string }> = [
   { id: 'loading', label: 'Wird geladen' },
 ];
 
+// The children API of EuiButtonGroup puts the id of each button into the DOM, so each id is
+// unique on the page.
+const STATE_ID_PREFIX = 'catalogDemoState-';
+
 export function DemoStateControl({ state, onChange }: { state: DemoState; onChange: (state: DemoState) => void }) {
   return (
     <EuiPageTemplate.Section color="subdued">
@@ -41,10 +47,17 @@ export function DemoStateControl({ state, onChange }: { state: DemoState; onChan
       <EuiSpacer size="m" />
       <EuiButtonGroup
         legend="Zustand im Katalog"
-        options={STATE_OPTIONS}
-        idSelected={state}
-        onChange={(id) => onChange(id as DemoState)}
-      />
+        variant="selection"
+        type="single"
+        idSelected={`${STATE_ID_PREFIX}${state}`}
+        onChange={(id) => onChange(id.slice(STATE_ID_PREFIX.length) as DemoState)}
+      >
+        {STATE_OPTIONS.map((item) => (
+          <EuiButton key={item.id} id={`${STATE_ID_PREFIX}${item.id}`}>
+            {item.label}
+          </EuiButton>
+        ))}
+      </EuiButtonGroup>
     </EuiPageTemplate.Section>
   );
 }

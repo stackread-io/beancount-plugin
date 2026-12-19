@@ -351,6 +351,20 @@ describe('ReportView: year grid of the tabs "Ausgaben" and "Einnahmen" (PT-13)',
     expect(onNavigate).toHaveBeenLastCalledWith('#bericht/einnahmen/budget');
   });
 
+  it('selects a view with the keyboard and puts it into the hash (PG-3)', async () => {
+    const user = userEvent.setup();
+    const onNavigate = vi.fn();
+    await renderReport(demo(), 'ausgaben', onNavigate);
+    const group = screen.getByRole('group', { name: 'Werte der Tabelle' });
+    // The toolbar keeps the focus state of its form rows, so the focus is a React update.
+    act(() => within(group).getByRole('button', { name: 'Budget' }).focus());
+    await user.keyboard('{Enter}');
+    expect(onNavigate).toHaveBeenLastCalledWith('#bericht/ausgaben/budget');
+    act(() => within(group).getByRole('button', { name: 'Unterschied' }).focus());
+    await user.keyboard(' ');
+    expect(onNavigate).toHaveBeenLastCalledWith('#bericht/ausgaben/unterschied');
+  });
+
   it('removes the view from the hash for the default view', async () => {
     const user = userEvent.setup();
     const onNavigate = vi.fn();
