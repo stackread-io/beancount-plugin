@@ -33,8 +33,9 @@ It does not apply to a session in a cloud container. A local session has these f
 
 - Run each `gh` command with the sandbox off. Inside the sandbox, `gh` fails with
   "x509: OSStatus -26276".
-- `tools/check.sh` runs `npm ci` in `plugin/ui` when `node_modules` is missing. `npm ci` needs
-  the host `registry.npmjs.org`. Allow this host when you run `tools/check.sh`.
+- `tools/check.sh` can run `npm ci` in `plugin/ui`
+  ([Tests](../../../dev/README.md#tests)). `npm ci` needs the host `registry.npmjs.org`. Allow
+  this host when you run `tools/check.sh`.
 - The Python steps of `tools/check.sh` run `uv`. `uv` needs the hosts `pypi.org` and
   `files.pythonhosted.org`. Allow these hosts when you run `tools/check.sh`.
 - `tests/test_webui.py` and `tests/test_shipped_page.py` open a local port. Inside the sandbox,

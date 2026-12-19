@@ -225,12 +225,19 @@ tools/check.sh
 ```
 
 `tools/check.sh` runs two parts at the same time: `python` (pytest, docs site) and `ui` (build
-and tests of `plugin/ui`, with `--page` also the check of the shipped page). The logs come after
-both parts end. The summary gives the seconds of each step. Each test suite prints its 10 slowest
-tests, so that you can see a new slow test. Flags:
+and tests of `plugin/ui`, with `--page` also the check of the shipped page). In the part `ui`,
+the build and the tests also run at the same time. The logs come after both parts end. The summary
+gives the seconds of each step. Each test suite prints its 10 slowest tests, so that you can see a
+new slow test. Flags:
 
 - `--part python` or `--part ui` runs only one part.
-- `--serial` runs the parts one after the other, with direct output. Use it for debugging.
+- `--serial` runs the parts and the steps one after the other, with direct output. Use it for
+  debugging.
+
+The part `ui` runs `npm ci` in `plugin/ui` when `node_modules` is missing or does not match
+`package-lock.json`, and prints the reason. After each `npm ci`, it writes the SHA-256 of
+`package-lock.json` into `plugin/ui/node_modules/.check-lock-sha256`. It compares this hash, not
+the file times. After an `npm ci` by hand, the next `tools/check.sh` runs `npm ci` once more.
 
 `tools/check.sh --help` lists the steps and all flags.
 
