@@ -1,5 +1,5 @@
 // MetricGrid: one row of metric cards with the heading of the row (pattern PT-19 "Metric grid",
-// spec #135, ADR 0018, ticket #279). Put it below the chart of an overview page (AP-1, B-3). The
+// spec #135, ADR 0135, ticket #279). Put it below the chart of an overview page (AP-1, B-3). The
 // component holds each use of the `@alpha` metric API of @elastic/charts.
 // EUI pages (read December 2026, CR-15, IM-1): dataviz/types/metric-chart/ (one `Metric` in a
 // `Chart`, a number value with `valueFormatter`, a trend or a progress bar but not both, "N/A" for
