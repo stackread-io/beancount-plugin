@@ -1,13 +1,16 @@
-"""The Bank Austria importer on anonymized real data.
+"""The Bank Austria importer on a synthetic export.
 
-tests/fixtures/bank_austria/ holds 200 rows of real exports, anonymized with
-tools/anonymize_bank_austria.py: people, IBANs and long numbers are replaced,
-amounts are scaled by one factor and dates shifted by one offset. The layout,
-the texts and the edge cases are real.
+tests/fixtures/bank_austria/ holds 200 rows of synthetic data that
+tools/generate_bank_austria_fixture.py makes with a fixed seed. The layout and
+the kinds of booking follow the real "Umsatzliste" export. No value comes from
+a real export. test_fixture_is_the_output_of_the_script fails when the
+committed files differ from the output of the script.
 """
 from __future__ import annotations
 
 import json
+import subprocess
+import sys
 from decimal import Decimal
 from pathlib import Path
 
@@ -19,6 +22,7 @@ from beancount_importers.common import normalise_iban
 FIXTURE = Path(__file__).parent / "fixtures" / "bank_austria"
 XLS = FIXTURE / "sample.xls"
 JSONL = FIXTURE / "rows.jsonl"
+SCRIPT = Path(__file__).resolve().parents[1] / "tools" / "generate_bank_austria_fixture.py"
 
 
 @pytest.fixture(scope="module")
@@ -29,8 +33,34 @@ def result():
 @pytest.fixture(scope="module")
 def jsonl_rows():
     lines = JSONL.read_text(encoding="utf-8").splitlines()
-    header = json.loads(lines[1])["header"]
-    return header, [json.loads(line)["cells"] for line in lines[2:]]
+    header = json.loads(lines[0])["header"]
+    return header, [json.loads(line)["cells"] for line in lines[1:]]
+
+
+def test_fixture_is_the_output_of_the_script():
+    run = subprocess.run([sys.executable, str(SCRIPT), "--check"], capture_output=True, text=True)
+    assert run.returncode == 0, run.stdout + run.stderr
+
+
+def test_check_fails_when_a_byte_differs(tmp_path):
+    for name in ("rows.jsonl", "sample.xls"):
+        (tmp_path / name).write_bytes((FIXTURE / name).read_bytes())
+    changed = (tmp_path / "rows.jsonl").read_bytes().replace(b"KONTOPAKET", b"KONTOPAKEX", 1)
+    (tmp_path / "rows.jsonl").write_bytes(changed)
+    run = subprocess.run([sys.executable, str(SCRIPT), "--check", "--out", str(tmp_path)],
+                         capture_output=True, text=True)
+    assert run.returncode == 1
+    assert "rows.jsonl" in run.stdout and "sample.xls" not in run.stdout
+
+
+def test_cells_are_numbers_or_text(jsonl_rows):
+    header, rows = jsonl_rows
+    assert len(header) == 17
+    numbers = {header.index(h) for h in ("Buchungsdatum", "Valutadatum", "Betrag")}
+    for cells in rows:
+        assert len(cells) == 17
+        for i, value in enumerate(cells):
+            assert isinstance(value, float if i in numbers else str), (header[i], value)
 
 
 def test_every_row_is_read(result, jsonl_rows):
