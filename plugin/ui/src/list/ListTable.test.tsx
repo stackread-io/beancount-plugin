@@ -299,7 +299,7 @@ describe('ListTable columns (PG-4 to PG-7, PG-11, CR-6)', () => {
     const longName = 'Ein sehr langer Empfänger mit einer Beschreibung über viele Zeilen '.repeat(4);
     renderWithEui(<ListTable config={makeConfig()} items={[{ ...items[0], name: longName }]} />);
     const style = screen.getByRole('columnheader', { name: /Name/ }).getAttribute('style') ?? '';
-    expect(style).toContain('width: 12em');
+    expect(style).toMatch(/(^|;\s*)width: 12em/);
     expect(style).toContain('min-width: 12em');
     expect(style).toContain('max-width: 24em');
     // EUI cuts the text with EuiTextBlockTruncate (truncateText: { lines: 4 }).
@@ -330,7 +330,7 @@ describe('ListTable columns (PG-4 to PG-7, PG-11, CR-6)', () => {
     });
     renderWithEui(<ListTable config={config} items={[{ ...items[1], tags: [] }]} />);
     const style = screen.getByRole('columnheader', { name: /Verlauf/ }).getAttribute('style') ?? '';
-    expect(style).toContain('width: 144px');
+    expect(style).toMatch(/(^|;\s*)width: 144px/);
     expect(style).toContain('min-width: 144px');
     expect(style).toContain('max-width: 144px');
   });

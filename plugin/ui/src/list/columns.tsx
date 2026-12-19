@@ -7,7 +7,8 @@
 // reader reads the content as the description of the element).
 // Rules: PG-4 (numbers and amounts right, text left), PG-5 (no wrap of amounts, numbers, dates;
 // text of the user wraps and is cut after 4 lines), PG-6 (width by the kind of column: text in em
-// with a maximum width, the sparkline with a fixed width in px), PG-24 (in ListTable), PG-7 (tabular numerals), PG-11 and CR-4 (status with a text), HS-7, HS-9 and
+// with a maximum width, the sparkline with a fixed width in px), PG-7 (tabular numerals), PG-11
+// and CR-4 (status with a text), HS-7, HS-9 and
 // PG-12 (status colors of the theme: 3:1 for the dot, 4.5:1 for the badge text), CR-6 and F-13
 // (values only through src/format.ts), C-18 to C-20 (sparkline), F-4 and CR-4 (change with an icon
 // and a text), HS-3 (a warning status tells where the user repairs the object: `tooltip`), F-5
