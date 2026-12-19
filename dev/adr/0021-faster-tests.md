@@ -123,7 +123,9 @@ Measured results of the tickets, each on the same machine before and after:
   302 s and 314 s: median 314 s. So Vitest uses 3 workers on CI.
 - The job times have a large spread between runs. With 2 workers, on the same part `ui`, the job
   took 244 s and 291 s before the 5 runs, and 354 s and 404 s just after them: median 323 s.
-  3 workers are not slower than 2. The target of spec #360, a median of at most 180 s, is not met with 2 or 3 workers.
+  The medians are close: 314 s with 3 workers, 323 s with 2. The spread is larger than the
+  difference. Each run with 3 workers took more than 200 s. The target of spec #360, a median
+  of at most 180 s and no run over 200 s, is not met with 2 or 3 workers.
 
 ## Sources
 
