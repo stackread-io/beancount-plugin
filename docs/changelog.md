@@ -142,11 +142,8 @@ The changes of the plugin that you can see, for each release. The newest release
   dashed line in steps, on top of the other lines.
 - The month charts of the tabs "Ausgaben" and "Einnahmen" of the page "Jahresbericht" are lines,
   not bars. The running month is a dashed segment "Erwartet bis Monatsende".
-- The page "Jahresbericht" counts a month as complete when the book has entries up to the last
-  day of that month. Example: entries up to 30 November. Then November is a complete month:
-  the line shows its spent amount, the table has no gray column for it, and the tab
-  "Unterschiede" lists it. December is the running month. With entries up to 31 December, the
-  year has no running month.
+- The page "Jahresbericht" counts a month as complete when the book has entries up to its last
+  day. With entries up to 31 December, the year has no running month.
 - The page "Haushaltsbuch" shows its headings in fewer, clearly different sizes. The title of a
   message such as "Noch keine Einnahmen" or "Keine Buchungen gefunden" is now as large as the
   title of a chart, not larger.

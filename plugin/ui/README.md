@@ -217,7 +217,7 @@ The page has these states:
 | No book has a transaction | The empty state "Noch keine Buchungen" fills the page (ST-3). |
 | No category of the book has a budget | The info callout "Noch kein Budget". |
 | No category of the tab has a budget | The chart shows only the booked amounts, and its title has no "Budget". |
-| The year has no running month: `today` is after the year, or on 31. Dezember | The chart and its title have no expected amount. The year grid has no gray column. On 31. Dezember, the tab "Forecast" starts the forecast on 1. Jänner of the next year. |
+| The year has no running month: `today` is after the year, on 31. Dezember of the year, or before 31. Dezember of the year before | The chart and its title have no expected amount. The year grid has no gray column. On 31. Dezember, the tab "Forecast" starts the forecast on 1. Jänner of the next year. |
 | The tab has no booked amount | The empty state "Noch keine Ausgaben" or "Noch keine Einnahmen" replaces the chart. |
 | The tab has no category with a budget or a booked amount | The empty state "Noch keine Kategorien" replaces the year grid. |
 | The book has no difference to the budget | The tab label is "Unterschiede (0)". The empty state "Keine Unterschiede zum Budget" replaces the list (ST-1). |
