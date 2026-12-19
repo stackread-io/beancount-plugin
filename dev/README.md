@@ -296,12 +296,19 @@ tools/check.sh
 ```
 
 `tools/check.sh` runs two parts at the same time: `python` (pytest, docs site) and `ui` (build
-and tests of `plugin/ui`, with `--page` also the check of the shipped page). The logs come after
-both parts end. The summary gives the seconds of each step. Each test suite prints its 10 slowest
-tests, so that you can see a new slow test. Flags:
+and tests of `plugin/ui`, with `--page` also the check of the shipped page). In the part `ui`,
+the build and the tests also run at the same time. The logs come after both parts end. The summary
+gives the seconds of each step. Each test suite prints its 10 slowest tests, so that you can see a
+new slow test. Flags:
 
 - `--part python` or `--part ui` runs only one part.
-- `--serial` runs the parts one after the other, with direct output. Use it for debugging.
+- `--serial` runs the parts and the steps one after the other, with direct output. Use it for
+  debugging.
+
+The part `ui` runs `npm ci` in `plugin/ui` when `node_modules` is missing or does not match
+`package-lock.json`, and prints the reason. After each `npm ci`, it writes the SHA-256 of
+`package-lock.json` into `plugin/ui/node_modules/.check-lock-sha256`. It compares this hash, not
+the file times. After an `npm ci` by hand, the next `tools/check.sh` runs `npm ci` once more.
 
 `tools/check.sh --help` lists the steps and all flags.
 
@@ -311,6 +318,12 @@ Ubuntu, and also on macOS for a push to `main` and a pull request to `main`. A n
 branch or pull request cancels the older run, except on `main`
 ([ADR 0016](adr/0016-ci-macos-only-for-main.md), [ADR 0021](adr/0021-faster-tests.md),
 [ADR 0359](adr/0359-vitest-5-and-ui-on-macos.md)).
+
+A test that commits with the git program must turn off the automatic maintenance of git:
+`git -c maintenance.auto=false -c gc.auto=0 …`. After a commit, git can start the maintenance in
+the background. The maintenance writes lock files in `.git/` for a short time. A test that copies
+or deletes the directory at that time fails at random. git 2.56 on macOS wrote
+`.git/objects/maintenance.lock` during a copy (`tests/test_git_history.py`, helper `run_git`).
 
 `tools/check.sh --look <url>` also renders a page and looks for defects with `tools/ui_look.mjs`.
 The script needs Playwright and its Chromium. Playwright is a dev dependency of `plugin/ui`, with

@@ -212,8 +212,11 @@ needs_git = pytest.mark.skipif(
 
 def run_git(root: Path, *args: str) -> str:
     env = {**os.environ, "GIT_CONFIG_NOSYSTEM": "1"}
+    # No automatic maintenance: git 2.56 on macOS starts it in the background after a commit, and
+    # its .git/objects/maintenance.lock breaks the copytree of the book (spec #360, Q2).
+    no_maintenance = ["-c", "maintenance.auto=false", "-c", "gc.auto=0"]
     return subprocess.run(
-        ["git", "-c", "commit.gpgsign=false", *args], cwd=root, env=env,
+        ["git", "-c", "commit.gpgsign=false", *no_maintenance, *args], cwd=root, env=env,
         capture_output=True, text=True, check=True,
     ).stdout
 
@@ -226,10 +229,6 @@ def git_made_book(root: Path) -> None:
     run_git(root, "init", "-q")
     run_git(root, "config", "user.name", "beancount-plugin")
     run_git(root, "config", "user.email", "beancount-plugin@localhost")
-    # A newer git starts a maintenance in the background after a commit. Its lock file
-    # .git/objects/maintenance.lock then comes and goes while the test copies the book.
-    run_git(root, "config", "maintenance.auto", "false")
-    run_git(root, "config", "gc.auto", "0")
     run_git(root, "add", "--", *BOOK_FILES)
     run_git(root, "commit", "-q", "-m", "Initialise book: Old")
     with open(root / "accounts.beancount", "a") as fh:
