@@ -40,6 +40,21 @@ const BOOK_BUTTON = 'Haushalt Muster, Haushaltsbuch wechseln';
 const LANGUAGE_BUTTON = 'Sprache wählen';
 const USER_BUTTON = 'Benutzermenü öffnen';
 
+/**
+ * Find the open popover and wait until EuiPopover is stable (spec #359, Q9). Until the next
+ * animation frame, the panel has `pointer-events: none`, and a click on an item fails. Until the
+ * open is stable, the focus trap is off: the focus is not in the popover, and Escape does not give
+ * the focus back to the button. On macOS CI, the tests acted before that point.
+ */
+async function findStablePopover(name: string) {
+  const popover = await screen.findByRole('dialog', { name });
+  await waitFor(() => {
+    expect(getComputedStyle(popover).pointerEvents).not.toBe('none');
+    expect(popover.contains(document.activeElement)).toBe(true);
+  });
+  return popover;
+}
+
 /** Run a test on a small screen (breakpoint xs). jsdom has a width of 1024 px. */
 async function onSmallScreen(test: () => Promise<void> | void) {
   window.innerWidth = 420;
@@ -268,7 +283,7 @@ describe('AppFrame book button', () => {
     const user = userEvent.setup();
     const button = header().getByRole('button', { name: BOOK_BUTTON });
     await user.click(button);
-    await screen.findByRole('dialog', { name: 'Haushaltsbücher' });
+    await findStablePopover('Haushaltsbücher');
     await user.keyboard('{Escape}');
     await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
     await waitFor(() => expect(button).toHaveFocus());
@@ -278,7 +293,7 @@ describe('AppFrame book button', () => {
     renderFrame();
     const user = userEvent.setup();
     await user.click(header().getByRole('button', { name: BOOK_BUTTON }));
-    const popover = await screen.findByRole('dialog', { name: 'Haushaltsbücher' });
+    const popover = await findStablePopover('Haushaltsbücher');
     await user.click(within(popover).getByRole('option'));
     await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
     await user.click(header().getByRole('button', { name: BOOK_BUTTON }));
@@ -471,7 +486,7 @@ describe('AppFrame language control (spec #131, Q2)', () => {
     renderFrame();
     const user = userEvent.setup();
     await user.click(header().getByRole('button', { name: LANGUAGE_BUTTON }));
-    const popover = await screen.findByRole('dialog', { name: 'Sprache wählen' });
+    const popover = await findStablePopover('Sprache wählen');
     await user.click(within(popover).getByRole('menuitem', { name: 'Deutsch (Österreich)' }));
     await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
   });
@@ -482,7 +497,7 @@ describe('AppFrame language control (spec #131, Q2)', () => {
     const button = header().getByRole('button', { name: LANGUAGE_BUTTON });
     act(() => button.focus());
     await user.keyboard('{Enter}');
-    await screen.findByRole('dialog', { name: 'Sprache wählen' });
+    await findStablePopover('Sprache wählen');
     await user.keyboard('{Escape}');
     await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
     await waitFor(() => expect(button).toHaveFocus());
@@ -539,7 +554,7 @@ describe('AppFrame user menu (spec #131, Q6)', () => {
     renderFrame();
     const user = userEvent.setup();
     await user.click(header().getByRole('button', { name: USER_BUTTON }));
-    const popover = await screen.findByRole('dialog', { name: 'Benutzermenü' });
+    const popover = await findStablePopover('Benutzermenü');
     await user.click(within(popover).getByRole('menuitem', { name: 'Einstellungen öffnen' }));
     await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
   });
@@ -550,7 +565,7 @@ describe('AppFrame user menu (spec #131, Q6)', () => {
     const button = header().getByRole('button', { name: USER_BUTTON });
     act(() => button.focus());
     await user.keyboard('{Enter}');
-    await screen.findByRole('dialog', { name: 'Benutzermenü' });
+    await findStablePopover('Benutzermenü');
     await user.keyboard('{Escape}');
     await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
     await waitFor(() => expect(button).toHaveFocus());
@@ -662,7 +677,7 @@ describe('AppFrame header on a small screen (spec #131, A3)', () => {
       const user = userEvent.setup();
       expect(modes()).toBe('LIGHT false');
       await user.click(header().getByRole('button', { name: USER_BUTTON }));
-      const popover = await screen.findByRole('dialog', { name: 'Benutzermenü' });
+      const popover = await findStablePopover('Benutzermenü');
       await user.click(within(popover).getByRole('menuitem', { name: DARK_ON }));
       expect(modes()).toBe('DARK false');
       expect(window.localStorage.getItem(COLOR_MODE_STORAGE_KEY)).toBe('dark');
@@ -684,7 +699,7 @@ describe('AppFrame header on a small screen (spec #131, A3)', () => {
       const button = header().getByRole('button', { name: USER_BUTTON });
       act(() => button.focus());
       await user.keyboard('{Enter}');
-      const popover = await screen.findByRole('dialog', { name: 'Benutzermenü' });
+      const popover = await findStablePopover('Benutzermenü');
       // jsdom has no layout, so the arrow keys of the menu find no item. The test sets the focus.
       act(() => within(popover).getByRole('menuitem', { name: DARK_ON }).focus());
       await user.keyboard('{Enter}');

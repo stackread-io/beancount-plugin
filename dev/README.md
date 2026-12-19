@@ -313,10 +313,11 @@ the file times. After an `npm ci` by hand, the next `tools/check.sh` runs `npm c
 `tools/check.sh --help` lists the steps and all flags.
 
 GitHub Actions runs `tools/check.sh` for each pull request and each push to `main` or `spec/**`,
-in two jobs at the same time: `python` (`--part python`) and `ui` (`--part ui`). The job `ui` runs
-on Ubuntu only. The job `python` also runs on macOS for a push to `main` and a pull request to
-`main`. A new run on the same branch or pull request cancels the older run, except on `main`
-([ADR 0016](adr/0016-ci-macos-only-for-main.md), [ADR 0021](adr/0021-faster-tests.md)).
+in two jobs at the same time: `python` (`--part python`) and `ui` (`--part ui`). Both jobs run on
+Ubuntu, and also on macOS for a push to `main` and a pull request to `main`. A new run on the same
+branch or pull request cancels the older run, except on `main`
+([ADR 0016](adr/0016-ci-macos-only-for-main.md), [ADR 0021](adr/0021-faster-tests.md),
+[ADR 0359](adr/0359-vitest-5-and-ui-on-macos.md)).
 
 A test that commits with the git program must turn off the automatic maintenance of git:
 `git -c maintenance.auto=false -c gc.auto=0 …`. After a commit, git can start the maintenance in
