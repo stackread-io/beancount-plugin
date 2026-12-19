@@ -348,6 +348,12 @@ an exact version. To run the look step:
 GitHub Actions does not run the look step,
 because it needs a running page ([ADR 0003](adr/0003-develop-workflow-afk.md)).
 
+`tests/test_ui_look.py` uses the same Chromium. When the Playwright of `plugin/ui` cannot start
+its Chromium, pytest skips these tests and gives the error of the start. A cloud session of Claude
+Code sets `PLAYWRIGHT_BROWSERS_PATH=/opt/pw-browsers`. When this folder has no Chromium build of
+the Playwright of `plugin/ui`, the tests skip. Step 1 installs that build and its headless shell
+into `/opt/pw-browsers`.
+
 `tools/check.sh --page` also checks that the shipped page in `plugin/mcp/beancount_mcp/webui/` is
 not older than its sources in `plugin/ui/`. GitHub Actions uses `--page` for a pull request to
 `main`. A ticket session does not use it: the coordinator builds the page. The rules and the
