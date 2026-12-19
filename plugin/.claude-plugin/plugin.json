@@ -1,7 +1,7 @@
 {
   "name": "beancount",
   "description": "Bookkeeping in the Claude desktop app: a local, git-backed Beancount book. Claude imports statements and receipts. Beancount checks each entry. The book opens in the browser. Reports as Excel.",
-  "version": "0.3.0",
+  "version": "0.4.0",
   "author": {
     "name": "b0r1sp"
   },
