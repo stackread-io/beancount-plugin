@@ -378,6 +378,8 @@ describe('proposal of a draft below the chat (spec #134, R6, ticket #191)', () =
     const banner = (await screen.findByText('Die Seite kann die Zahlen des Haushaltsbuchs nicht lesen', undefined, LOAD)).closest('.euiCallOut')!;
     expect(banner.className).toContain('danger');
     expect(banner.textContent).toContain('Prüfe das Buch im Chat mit /beancount:status.');
+    // The slash command is in code format (L-22).
+    expect(banner.querySelector('code')).toHaveTextContent('/beancount:status');
     expect(screen.getByRole('heading', { name: 'Vorschlag', level: 2 })).toBeInTheDocument();
     expect(screen.getByRole('list', { name: 'Legende' })).toBeInTheDocument();
     expect(screen.queryByRole('table')).toBeNull();
