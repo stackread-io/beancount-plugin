@@ -81,13 +81,10 @@ export default defineConfig(({ mode }) => ({
     css: { include: [/@elastic\/charts\/dist\/theme_only_(light|dark)\.css/] },
     // EUI pages render slowly in jsdom. On the macOS runner one page test took 5.1 s, so 5 s is too short.
     testTimeout: 20000,
-    // 3 workers on CI (ADR 0021, ticket #363). The limit of 2 came from the error
-    // `Timeout calling "onTaskUpdate"` on the macOS runner. Vitest now runs only on Ubuntu, and
-    // 5 runs with 3 workers had no such error.
+    // 3 workers on CI (ADR 0021, ticket #363). Vitest 3 stopped a run with
+    // `Timeout calling "onTaskUpdate"` when a worker waited more than 60 s for the main process.
+    // Vitest 5 has no such timeout, so the job ui runs on macOS again with 3 workers (ADR 0359).
     maxWorkers: loadEnv(mode, '.', 'CI').CI ? 3 : undefined,
-    poolOptions: {
-      forks: { execArgv: workerArgs },
-      threads: { execArgv: workerArgs },
-    },
+    execArgv: workerArgs,
   },
 }));

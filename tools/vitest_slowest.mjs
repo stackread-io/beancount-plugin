@@ -2,7 +2,7 @@
 //
 // tools/check.sh runs Vitest with `--reporter=json --outputFile=<file>` and then this script:
 //   node tools/vitest_slowest.mjs <file> [count]
-// Vitest 3.2 has no list of the slowest tests. The JSON report has the time of each test.
+// The JSON report has the time of each test.
 // The script never fails the check: a missing or broken report gives a note and exit code 0.
 
 import { readFileSync } from 'node:fs';

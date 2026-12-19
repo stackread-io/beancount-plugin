@@ -44,8 +44,14 @@ jobs:
         run: tools/check.sh --part python
 
   ui:
-    # Ubuntu only: Vitest stopped on macOS with 'Timeout calling "onTaskUpdate"' (ADR 0021).
-    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        # The same rule as the job python (ADR 0016): macOS only for a push to main and a pull
+        # request to main. Vitest 3 stopped on macOS with 'Timeout calling "onTaskUpdate"'
+        # (ADR 0021); Vitest 5 has no such timeout, so macOS runs again (ADR 0359).
+        os: ${{ fromJSON((github.ref == 'refs/heads/main' || github.base_ref == 'main') && '["ubuntu-latest", "macos-latest"]' || '["ubuntu-latest"]') }}
+    runs-on: ${{ matrix.os }}
     # The limit stops a run that hangs.
     timeout-minutes: 30
     steps:

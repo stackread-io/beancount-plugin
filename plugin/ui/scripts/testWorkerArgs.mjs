@@ -1,4 +1,4 @@
-// The Node flags of the vitest workers (`test.poolOptions` in vite.config.ts).
+// The Node flags of the vitest workers (`test.execArgv` in vite.config.ts).
 //
 // Node 25 and later turn on Web Storage by default. Its global `localStorage` breaks
 // `window.localStorage` of jsdom in the unit tests. So the test workers start without Web Storage.
