@@ -4,6 +4,8 @@ The changes of the plugin that you can see, for each release. The newest release
 
 ## Unreleased
 
+## 0.4.0 - 2026-12-19
+
 ### Added
 
 - The page of one difference of the page "Jahresbericht" ("Verlauf ansehen") has a search
@@ -168,8 +170,6 @@ The changes of the plugin that you can see, for each release. The newest release
   dashed line in steps, on top of the other lines.
 - The month charts of the tabs "Ausgaben" and "Einnahmen" of the page "Jahresbericht" are lines,
   not bars. The running month is a dashed segment "Erwartet bis Monatsende".
-- The page "Jahresbericht" counts a month as complete when the book has entries up to its last
-  day. With entries up to 31 December, the year has no running month.
 - The page "Haushaltsbuch" shows its headings in fewer, clearly different sizes. The title of a
   message such as "Noch keine Einnahmen" or "Keine Buchungen gefunden" is now as large as the
   title of a chart, not larger.
@@ -177,9 +177,6 @@ The changes of the plugin that you can see, for each release. The newest release
 - The page "Jahresbericht" shows a low balance in the forecast as a small yellow label, not as a
   large yellow box. The cause and the link "Kommende Zahlungen ansehen" are next to it. The cause
   gives the date as "15. März 2027" and the amount in whole euros.
-- The cause next to the label of a low balance names the larger sum before the lowest day. When
-  the variable expenses of the budget take more money than the upcoming payments, the cause names
-  the variable expenses. Otherwise it names the largest payment.
 - The syntax reference of each list opens from the button "Suchsyntax anzeigen" under the search
   field. You can change its width. Close it with the button at the upper right or with Escape.
 - To see the book in the browser, the plugin recommends the app "Haushaltsbuch"
@@ -237,9 +234,6 @@ The changes of the plugin that you can see, for each release. The newest release
 - Bank Austria: the import finds the IBAN of the counterparty also in the "Belegdaten" and in the
   booking text, if the account columns are empty.
 - An import into a book with its own included files no longer opens its accounts a second time.
-- The month charts of the page "Jahresbericht" (tabs "Ausgaben" and "Einnahmen") and of the page
-  "Kennzahlen" show a month with a negative sum under the zero line. Before, the line was cut. A
-  sum is negative when money comes back, for example on a credit card account.
 
 ## 0.2.0 - 2026-12-02
 

@@ -29,7 +29,8 @@ automated review (step 9, [`afk.md`](../develop/afk.md#automated-review)) uses
 | Guide | One task of the end user, with steps. |
 | Reference | One entry for each command, MCP tool and environment variable. |
 | Entry | The heading of one item in Reference. Its anchor is the name of the item. |
-| Changelog | `docs/changelog.md`. One entry for each change that the end user can see. |
+| Changelog | `docs/changelog.md`. One entry for each change that the end user can see. A release writes it from the fragments. |
+| Fragment | `changelog.d/<spec-n>.md`. The changelog entries of one spec, until the release. |
 
 Use these words in this sense only. Say "entry", not "API doc". Say "home", not "main page".
 
@@ -78,9 +79,10 @@ user and a body for the agent. Write each part with the branch file of its reade
 
 1. Write each text with its branch file and its template in [`templates/`](templates/).
 2. Use the terms of the [table of terms](#terms) and of the standards.
-3. For a change that the end user can see, add an entry to `docs/changelog.md` under
-   "Unreleased" ([`templates/changelog-entry.md`](templates/changelog-entry.md)). If
-   `docs/changelog.md` does not exist yet, write the entry into the PR, section "Docs".
+3. For a change that the end user can see, add an entry to the fragment `changelog.d/<spec-n>.md`
+   of the spec ([`templates/changelog-entry.md`](templates/changelog-entry.md)). Do not write
+   into `docs/changelog.md`: the release does that. The format is in
+   [`changelog.d/README.md`](../../../changelog.d/README.md).
 4. Render the PNG of each changed diagram again.
 
 **Gate:** each text from step 1 is written. Each template section has content, or the branch file
@@ -105,7 +107,7 @@ allows you to omit it.
   text of this skill.
 - `docs/` holds only documentation for end users. `dev/` holds documentation for developers.
   This rule comes from `AGENTS.md`.
-- Real book data stays local. Use the demo data and the anonymized fixtures in examples and
+- Real book data stays local. Use the demo data and the synthetic fixtures in examples and
   screenshots.
 - Do not copy a fact. Link to its home.
 
