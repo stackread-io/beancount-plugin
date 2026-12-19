@@ -54,21 +54,28 @@ Run these items in the turn of the release.
 
 ## Start a ticket session
 
-Take the start prompt of the ticket. Fill in the spec branch and the ID of the coordinator. Then
-use the first way that works.
+Take the start prompt of the ticket. Fill in the ticket number `<n>` and the ID of the
+coordinator. The author of the ticket wrote the spec branch and `<ticket-slug>`. If the start
+prompt has no line `Ticket-Branch`, add it with a slug from the title of the ticket (rule for
+branch names in `AGENTS.md`). Then use the first way that works.
 
 **Way 1: cloud session.**
 
-1. Call `create_session` with:
+1. Read the schema of `create_session`. Use the parameter that it offers for the branch of the
+   session. If it has no such parameter, leave `outcome_branch` out. The start prompt names the
+   branch.
+2. Call `create_session` with:
    - `source_url`: `https://github.com/OWNER/REPO`
    - `source_revision`: `<spec branch>`
+   - `outcome_branch`: `ticket/<n>-<ticket-slug>`
    - `prompt`: the filled-in start prompt
    - `title`: `Ticket #<n>: <title of the ticket>`
-2. Comment the ID of the new session on the ticket.
+3. Comment the ID of the new session on the ticket.
 
 In the Claude desktop app, way 1 is `mcp__ccd_session__start_session` with `context` "fresh",
-`target` "cloud", `title` and the filled-in start prompt as `prompt`. The tool has no
-`source_branch`; the start prompt names the spec branch.
+`target` "cloud", `title` and the filled-in start prompt as `prompt`. Read the schema of the tool
+first. If it has a parameter for the branch of the new session, set it to
+`ticket/<n>-<ticket-slug>`. If not, the start prompt names the branch.
 
 **Way 2: local session in its own worktree.** Use it when no cloud session starts, for example
 when `mcp__ccd_session__list_start_targets` shows `cloud.available: false`, with any reason.
@@ -86,6 +93,10 @@ when `mcp__ccd_session__list_start_targets` shows `cloud.available: false`, with
      [Local session](afk.md#local-session) of `afk.md`
    - `background`: the goal of the spec in one or two sentences
    - `permission_mode`: "auto"
+
+   Read the schema of the tool first. `source_branch` is the base of the worktree, not the branch
+   of the session. If the tool has a parameter for the branch of the new session, set it to
+   `ticket/<n>-<ticket-slug>`. If not, the start prompt names the branch.
 
    The mode `auto` lets the session work without prompts. The allow rules in
    `.claude/settings.json` cover the dev server and the merges.
@@ -166,6 +177,10 @@ Continue such a spec with these steps:
    A conflict in `plugin/mcp/beancount_mcp/webui/` needs no repair by hand: take one side, for
    example `git checkout --theirs -- plugin/mcp/beancount_mcp/webui && git add plugin/mcp/beancount_mcp/webui`.
    Item 2 builds the page again.
+   Then run `uv run --project plugin --group test pytest tests/test_design_docs.py -q`. If it
+   reports a duplicate ADR number, PT number or REF identifier, renumber the identifier of this
+   spec. The rules for the new number are in [`developer.md`](../write-docs/developer.md#adrs).
+   Change each link and each mention of it. Commit "Renumber <identifier> after the merge of main".
 2. Build the shipped page: `(cd plugin/ui && npm ci && npm run build:page)`. If
    `git status --short plugin/mcp/beancount_mcp/webui` shows a change, commit the directory:
    "Build the shipped page". The facts are in
@@ -173,7 +188,8 @@ Continue such a spec with these steps:
 3. Run `tools/check.sh --page` until it passes (loop of the checks in [`afk.md`](afk.md)). Run the
    path of the end user of each ticket once. Push: `git push origin <spec branch>`.
 4. Write the body with [`templates/spec-pr.md`](templates/spec-pr.md). Collect the assumptions,
-   the review findings and the open problems of each ticket PR.
+   the review findings, the findings and the open problems of each ticket PR. Add the findings
+   that this coordinator filed ([`findings.md`](findings.md)).
 5. Open the PR, not as a draft:
    `gh api repos/OWNER/REPO/pulls -f title='<title of the spec>' -f head=<spec branch> -f base=main -F body=@<file>`.
 6. Comment the URL of the PR on the spec.

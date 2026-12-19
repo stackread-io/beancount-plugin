@@ -4,6 +4,8 @@ The changes of the plugin that you can see, for each release. The newest release
 
 ## Unreleased
 
+## 0.4.0 - 2026-12-19
+
 ### Added
 
 - The page of one difference of the page "Jahresbericht" ("Verlauf ansehen") has a search

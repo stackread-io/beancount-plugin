@@ -1,6 +1,7 @@
 Closes #<ticket>
 
 Base: `spec/<spec-n>-<slug>`. Part of spec #<spec>.
+<For a finding PR: "Closes #<finding issue>" and "Base: `main`." Leave out "Acceptance criteria".>
 
 ## Summary
 
@@ -26,6 +27,10 @@ Base: `spec/<spec-n>-<slug>`. Part of spec #<spec>.
 ## Review findings
 
 - <axis, file:line, rule> — <repaired | reason>
+
+## Findings
+
+- #<finding issue> <title> | "none"
 
 ## Open problems
 

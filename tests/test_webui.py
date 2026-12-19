@@ -144,7 +144,9 @@ def test_a_request_without_the_cookie_gets_the_page_for_no_access(page):
         assert response.headers["content-type"].startswith("text/html")
         assert '<html lang="de">' in response.text
         assert "<h1>Diese Adresse gilt nicht mehr</h1>" in response.text
-        assert "<p>Öffne die Seite im Chat mit /beancount:report.</p>" in response.text
+        # The slash command is in code format inside the sentence (L-22).
+        assert ("<p>Öffne die Seite im Chat mit <code>/beancount:report</code>.</p>"
+                in response.text)
         assert PAGE not in response.text
         wrong = await client.get("/", headers={"Cookie": f"{ui.cookie_name}=wrong"})
         assert wrong.status_code == 403

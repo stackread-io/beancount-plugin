@@ -1,13 +1,13 @@
-# ADR 0007: Rebuild the report in plugin/ui with TimeChart and MonthGrid
+# ADR 0073: Rebuild the report in plugin/ui with TimeChart and MonthGrid
 
 Status: accepted, 2026-12-12. The warning callout of the second decision is changed by
-[ADR 0018](0018-key-figures-page.md) (spec #135, V6): the warning of a low balance is a warning
+[ADR 0135](0135-key-figures-page.md) (spec #135, V6): the warning of a low balance is a warning
 badge with the cause as small text and a link (E-20a).
 
 ## Context
 
 The developer asked to rebuild the report UI prototype from the reusable EUI components of spec #41
-([ADR 0005](0005-eui-component-library.md)). The prototype is on the branch
+([ADR 0041](0041-eui-component-library.md)). The prototype is on the branch
 `claude/wonderful-feynman-036dsc` (`plugin/report-ui-prototype/`). It shows one chart and one card
 with the tabs "Ausgaben", "Einnahmen", "Abweichungen" and "Prognose". UI class K3: the rebuild adds
 new pages to `plugin/ui`.
@@ -67,8 +67,8 @@ against the budget, the balance forecast with the overdraft limit, and the grid 
   - D-6a: a link in the panel header of `TimeChart` (Q3a).
   - D-29: the legend of `TimeChart` is under the chart at each width.
 - After the merge of T0 to T6, the branch `claude/wonderful-feynman-036dsc` is deleted (R2).
-- Two ADRs have the number 0005 (`0005-demo-books.md`, `0005-eui-component-library.md`). The
-  number 0006 is `0006-spec-branch-and-coordinator.md`. This ADR takes the next free number, 0007.
+- This ADR first had the number 0007, the next free number at that time. Spec #336 gave it the
+  number of spec #73, 0073, because a second ADR had the number 0007.
 
 ## Sources
 

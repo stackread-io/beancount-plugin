@@ -229,6 +229,10 @@ def git_made_book(root: Path) -> None:
     run_git(root, "init", "-q")
     run_git(root, "config", "user.name", "beancount-plugin")
     run_git(root, "config", "user.email", "beancount-plugin@localhost")
+    # A newer git starts a maintenance in the background after a commit. Its lock file
+    # .git/objects/maintenance.lock then comes and goes while the test copies the book.
+    run_git(root, "config", "maintenance.auto", "false")
+    run_git(root, "config", "gc.auto", "0")
     run_git(root, "add", "--", *BOOK_FILES)
     run_git(root, "commit", "-q", "-m", "Initialise book: Old")
     with open(root / "accounts.beancount", "a") as fh:

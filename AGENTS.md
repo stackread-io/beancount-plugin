@@ -60,11 +60,28 @@ its `SKILL.md` and follow the steps.
   start the skill `develop` (`.claude/skills/develop/SKILL.md`) before you write code. It
   calls `feature-design` for the UI classes K1 to K3.
 - `develop` replaces "plan first, build after approval": the developer releases the tickets in
-  step 5. Build only released tickets (label `ready-for-agent`).
+  step 5. Build only released tickets (label `ready-for-agent`), or a finding fix that the
+  developer started.
 - In an AFK session (phase B of `develop`), do not ask and wait. Write each assumption into the PR.
   Merge the ticket PR into the spec branch at the end. The coordinator archives the session.
-- Merge into `main` only the spec PR, and only after the developer approves it in the coordinator
-  session. A GitHub comment is not an approval. Never push to `main` directly.
+- Branch names never contain "claude". A spec branch is `spec/<spec-n>-<slug>`, a ticket branch
+  is `ticket/<n>-<slug>`, a finding branch is `finding/<n>-<slug>` (`<n>` is the number of the
+  `finding` issue), a release branch is `release/<version>`. The slug has at most 5 words, in
+  lower case, with hyphens.
+- Merge into `main` only the spec PR, a finding PR or a release PR, and only after the developer
+  approves it in the session. A GitHub comment is not an approval. Never push to `main` directly.
+  The release procedure is in `dev/README.md`, section "Make a release".
+- Sort each finding: a problem that you see beside the current work. A finding is critical in
+  these cases:
+  - It blocks the merge or the release of the current goal.
+  - `main` is red.
+  - It can lose book data or harm security.
+
+  Fix a critical finding in the current work, on the current branch. File each other finding as
+  an issue with the label `finding`, then continue the main work. The steps are in
+  `.claude/skills/develop/findings.md`.
+- Before you file a finding or open a spec, search the open issues with the labels `finding`,
+  `spec` and `ticket`. On a match, write a comment on that issue instead.
 - Follow `dev/design-standard.md` for the design and `dev/language-standard.md` for all text.
 - For each change of documentation (`README.md`, `docs/`, `dev/`, a skill, `AGENTS.md`,
   `CLAUDE.md`), start the skill `write-docs` (`.claude/skills/write-docs/SKILL.md`). Step 8 of
@@ -93,5 +110,6 @@ its `SKILL.md` and follow the steps.
 - Using an EUI component without reading its page on eui.elastic.co (CR-15).
 - Writing an inline `style` or a `css` prop where EUI has a prop (IM-2).
 - Copying a prototype into `main`. Write the code again in phase B of `develop`.
-- Building before the release of the tickets, or asking and waiting during an AFK session.
+- Building before the release of the tickets, or asking and waiting during an AFK session. A
+  finding fix that the developer started needs no ticket.
 - Stopping after the release instead of starting phase B in the same turn.

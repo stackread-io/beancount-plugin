@@ -134,10 +134,94 @@ describe('monthChartConfig', () => {
     });
   });
 
+  it('starts the value axis under zero only for a negative month, with 0 as a tick (C-4)', () => {
+    // The Testbuch "small-business": April −220 € and October −420 €.
+    expect(valueDomainOf([1200, -220, 5600, -420])).toEqual({ min: -500, max: 6000 });
+    expect(valueDomainOf([900, -220])).toEqual({ min: -250, max: 950 });
+    // Only negative amounts: one step above the zero line.
+    expect(valueDomainOf([-220, -420])).toEqual({ min: -450, max: 50 });
+    // No negative month: the axis starts at 0, not at −0.
+    expect(Object.is(valueDomainOf([900, 0]).min, 0)).toBe(true);
+    // 0 is a multiple of the step of the axis (500 and 50), so the axis has a tick at 0.
+    expect(Math.abs(valueDomainOf([1200, -220, 5600, -420]).min % 500)).toBe(0);
+    expect(Math.abs(valueDomainOf([900, -220]).min % 50)).toBe(0);
+  });
+
+  it('shows a negative month under the zero line, without a budget (C-4, D-33)', () => {
+    const config = monthChartConfig('expense', 2026, totals([1200, 900, 1100, -220, 800], 5, 0), false);
+    expect(config.valueDomain).toEqual({ min: -500, max: 1500 });
+    const april = config.series[0].data.find((point) => point.date === '2026-04')!;
+    expect(april.value).toBe(-220);
+    expect(april.value).toBeGreaterThan(config.valueDomain!.min);
+    expect(config.description).toBe(nb('Ausgaben je Monat 2026. Der größte Betrag ist 1.200 € im Jänner.'));
+  });
+
+  it('ends the dashed segment at the expected amount after a negative month (D-37)', () => {
+    // March −420 €, April is the running month with the expected amount 1.000 €.
+    const config = monthChartConfig('expense', 2026, totals([900, 1412, -420, 300], 4), true);
+    expect(config.valueDomain).toEqual({ min: -500, max: 1500 });
+    const [booked] = config.series;
+    const joint = seriesParts(booked).find((part) => part.id === 'booked-joint')!;
+    expect(joint.points.map((point) => [point.date, point.y])).toEqual([
+      ['2026-03', -420],
+      ['2026-04', 1000],
+    ]);
+    for (const point of joint.points) {
+      expect(point.y).toBeGreaterThanOrEqual(config.valueDomain!.min);
+      expect(point.y).toBeLessThanOrEqual(config.valueDomain!.max);
+    }
+  });
+
+  it('keeps the dashed segment in the plot for a negative running month (D-37)', () => {
+    // With a budget of 1.000 €, the expected amount of the running month −220 € is 1.000 €.
+    const config = monthChartConfig('expense', 2026, totals([900, 1412, 1100, -220], 4), true);
+    const parts = seriesParts(config.series[0]);
+    const projected = parts.find((part) => part.id === 'booked-projected')!;
+    expect(projected.points.map((point) => [point.date, point.y])).toEqual([['2026-04', 1000]]);
+    const joint = parts.find((part) => part.id === 'booked-joint')!;
+    for (const point of joint.points) {
+      expect(point.y).toBeGreaterThanOrEqual(config.valueDomain!.min);
+      expect(point.y).toBeLessThanOrEqual(config.valueDomain!.max);
+    }
+    // With a budget of 0 €, the expected amount of a negative running month is 0 €.
+    const noBudget = monthChartConfig('expense', 2026, totals([900, 1412, 1100, -220], 4, 0), true);
+    const zero = seriesParts(noBudget.series[0]).find((part) => part.id === 'booked-projected')!;
+    expect(zero.points.map((point) => [point.date, point.y])).toEqual([['2026-04', 0]]);
+    expect(noBudget.valueDomain).toEqual({ min: 0, max: 1500 });
+    // A past month under zero is not over the budget.
+    const past = monthChartConfig('expense', 2026, totals([900, -220], 3), true);
+    expect(past.valueDomain).toEqual({ min: -500, max: 1500 });
+    expect(past.description).toBe(
+      nb('Ausgaben je Monat 2026 gegen das Budget. Kein Monat von 2 liegt über dem Budget.'),
+    );
+  });
+
   it('gives a chart for the demo household', () => {
     const book = demoHousehold();
     const config = monthChartConfig('expense', book.year, monthTotals(categoryRows(book, 'expense')), hasBudget(book));
     expect(config.series[0].data).toHaveLength(12);
     expect(config.description).toMatch(/^Ausgaben je Monat 2026 gegen das Budget\. \d+ von 11 Monaten lieg/);
+  });
+
+  it('shows a month that is booked to its last day as a point of the solid line (Q5 of spec #119)', () => {
+    const book = { ...demoHousehold(), today: '2026-11-30' };
+    const config = monthChartConfig('expense', book.year, monthTotals(categoryRows(book, 'expense')), hasBudget(book));
+    const [booked] = config.series;
+    expect(booked.projected).toEqual({ from: '2026-12', label: 'Erwartet bis Monatsende' });
+    const parts = seriesParts(booked);
+    expect(parts[0].points.at(-1)!.date).toBe('2026-11');
+    expect(parts.find((part) => part.id === 'booked-projected')!.points.map((point) => point.date)).toEqual(['2026-12']);
+    expect(config.description).toMatch(/ von 11 Monaten lieg/);
+  });
+
+  it('has no dashed segment and no "erwartet" when Dezember is booked to its last day (D-7, D-37)', () => {
+    const book = { ...demoHousehold(), today: '2026-12-31' };
+    const config = monthChartConfig('expense', book.year, monthTotals(categoryRows(book, 'expense')), hasBudget(book));
+    expect(config.title).toBe('Ausgaben 2026 je Monat in €: ausgegeben und Budget');
+    const [booked] = config.series;
+    expect(booked.projected).toBeUndefined();
+    expect(seriesParts(booked).map((part) => part.id)).toEqual(['booked']);
+    expect(booked.data).toHaveLength(12);
+    expect(config.description).toMatch(/ von 12 Monaten lieg/);
   });
 });

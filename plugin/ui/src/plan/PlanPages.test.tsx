@@ -1,5 +1,6 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { act, screen, waitFor, within } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
 import { App } from '../app/App';
 import { POLL_MS } from '../data/BookData';
 import { DEMO_NOT_REACHABLE_ID, DEMO_PROPOSAL_ID, demoDrafts } from '../demo/plan';
@@ -335,6 +336,15 @@ describe('proposal of a draft below the chat (spec #134, R6, ticket #191)', () =
     expect(window.location.hash).toBe('#plan/entwurf/schulden-24?ansicht=monate');
   });
 
+  it('selects a year with the keyboard and puts it into the hash (PG-3)', async () => {
+    renderApp(proposalHash('?ansicht=monate'));
+    expect(await screen.findByRole('table', { name: 'Ausgaben des Plans in €, 2027, nach Kategorie und Monat' }, LOAD)).toBeInTheDocument();
+    within(screen.getByRole('group', { name: 'Jahr des Plans' })).getByRole('button', { name: '2028' }).focus();
+    await userEvent.keyboard('{Enter}');
+    expect(window.location.hash).toBe('#plan/entwurf/schulden-24?ansicht=monate&jahr=2028');
+    expect(await screen.findByRole('table', { name: 'Ausgaben des Plans in €, 2028, nach Kategorie und Monat' }, LOAD)).toBeInTheDocument();
+  });
+
   it('shows no button group for a plan of one year', async () => {
     renderApp(`${draftHash(DEMO_NOT_REACHABLE_ID)}?ansicht=monate`);
     expect(await screen.findByRole('table', { name: 'Ausgaben des Plans in €, 2027, nach Kategorie und Monat' }, LOAD)).toBeInTheDocument();
@@ -378,6 +388,8 @@ describe('proposal of a draft below the chat (spec #134, R6, ticket #191)', () =
     const banner = (await screen.findByText('Die Seite kann die Zahlen des Haushaltsbuchs nicht lesen', undefined, LOAD)).closest('.euiCallOut')!;
     expect(banner.className).toContain('danger');
     expect(banner.textContent).toContain('Prüfe das Buch im Chat mit /beancount:status.');
+    // The slash command is in code format (L-22).
+    expect(banner.querySelector('code')).toHaveTextContent('/beancount:status');
     expect(screen.getByRole('heading', { name: 'Vorschlag', level: 2 })).toBeInTheDocument();
     expect(screen.getByRole('list', { name: 'Legende' })).toBeInTheDocument();
     expect(screen.queryByRole('table')).toBeNull();

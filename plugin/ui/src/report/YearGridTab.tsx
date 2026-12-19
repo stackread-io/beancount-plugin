@@ -1,13 +1,14 @@
 // The content of the tabs "Ausgaben" and "Einnahmen" of the page "Bericht": a button group that
 // selects the values of the table, and MonthGrid (PT-13) with the categories and the months.
-// EUI pages (read December 2026, CR-15, IM-1): components/navigation/buttons/group/ (options API
-// with `legend`, `options` with a unique `id` each, `idSelected`, `onChange`; no `color`); see
-// src/grid/MonthGrid.tsx for the grid.
+// EUI pages (read December 2026, CR-15, IM-1): components/navigation/buttons/group/ (children API
+// of EUI 124.0.0: `variant="selection"`, `type="single"`, `legend`, one EuiButton child with an id
+// that is unique on the page for each view, `idSelected`, `onChange(id)`; no deprecated `options`,
+// `color` or `name`); see src/grid/MonthGrid.tsx for the grid.
 // Rules: PG-3 (the selected view and the search text are in the hash, so a reload shows the same
 // view and search), TB-13 (the grid has the search toolbar; the button group is at its left), IM-1
 // (a legend for the button group), V-11 and the glossary (the labels of the views).
 import { useMemo } from 'react';
-import { EuiButtonGroup } from '@elastic/eui';
+import { EuiButton, EuiButtonGroup } from '@elastic/eui';
 import { MonthGrid } from '../grid/MonthGrid';
 import type { CategoryRow } from './model';
 import { GRID_SEARCH_TEXTS, gridViews, monthGridConfig, type GridView } from './monthGrid';
@@ -32,7 +33,8 @@ export interface YearGridTabProps {
 }
 
 export function YearGridTab({ book, kind, rows, view, onSelectView, query, onQueryChange, emptyTitleLevel }: YearGridTabProps) {
-  // Each option needs an id that is unique on the page: the catalog shows two grids.
+  // Each button needs an id that is unique on the page: the id goes into the DOM, and the catalog
+  // shows two grids.
   const prefix = `reportGridView-${kind}-`;
   const config = useMemo(() => monthGridConfig(book, kind, rows, view), [book, kind, rows, view]);
   return (
@@ -43,10 +45,17 @@ export function YearGridTab({ book, kind, rows, view, onSelectView, query, onQue
       controls={
         <EuiButtonGroup
           legend="Werte der Tabelle"
-          options={gridViews(kind).map((item) => ({ id: `${prefix}${item.id}`, label: item.label }))}
+          variant="selection"
+          type="single"
           idSelected={`${prefix}${view}`}
           onChange={(id) => onSelectView(id.slice(prefix.length) as GridView)}
-        />
+        >
+          {gridViews(kind).map((item) => (
+            <EuiButton key={item.id} id={`${prefix}${item.id}`}>
+              {item.label}
+            </EuiButton>
+          ))}
+        </EuiButtonGroup>
       }
     />
   );
