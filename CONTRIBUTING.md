@@ -26,7 +26,7 @@ The maintainer starts the workflow `develop` for the issue.
 ## Rules for each change
 
 - Never commit real bank data: no names, IBANs, amounts or files from a real book. Use the demo
-  data and the anonymized fixtures in `tests/fixtures/`.
+  data and the synthetic fixtures in `tests/fixtures/`.
 - Run `tools/check.sh` before you open a pull request. The CI runs the same command
   ([Tests](dev/README.md#tests)).
 - Follow the [design standard](dev/design-standard.md) and the
