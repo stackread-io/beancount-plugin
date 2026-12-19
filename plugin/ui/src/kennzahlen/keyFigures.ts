@@ -1,4 +1,4 @@
-// Model of the page "Berichte › Kennzahlen" (spec #135, ADR 0018): the income and the expenses of
+// Model of the page "Berichte › Kennzahlen" (spec #135, ADR 0135): the income and the expenses of
 // each month of a period, the TimeChart configuration (PT-12) of the line chart of the page, and the
 // key figures and the metric cards (PT-19) of the row of the period (ticket #279), of the row of
 // the running month (ticket #280) and of the row "Ausblick" (ticket #281).

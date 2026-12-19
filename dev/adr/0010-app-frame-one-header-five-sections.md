@@ -1,14 +1,14 @@
 # ADR 0010: App frame with one header and a side menu of five sections
 
 Status: accepted, 2026-12-12. Changes decision 4 of
-[ADR 0005](0005-eui-component-library.md): one header row, no breadcrumbs.
+[ADR 0041](0041-eui-component-library.md): one header row, no breadcrumbs.
 
 ## Context
 
 The developer described the first journey of an end user (specs #129 to #136). After
 `/beancount:init`, the end user opens the app and sees a frame with one white header and a side
 menu with the sections Budget, Accounts, Plan, Reports and Settings. Today `AppFrame` (PT-11,
-[ADR 0005](0005-eui-component-library.md)) has a dark header row with a sitewide search, a light
+[ADR 0041](0041-eui-component-library.md)) has a dark header row with a sitewide search, a light
 row with breadcrumbs, and a menu with 2 groups. UI class K3: the app gets a new frame and new
 top-level sections. Spec #131.
 
