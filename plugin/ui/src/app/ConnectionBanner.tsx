@@ -1,8 +1,8 @@
 // The error banner of the app "Haushaltsbuch" (E-16): the server of the book gives no answer, and
 // the page shows its last data. AppFrame shows it at the top of the page, above the page header.
 // EUI pages (read December 2026, CR-15, IM-1): components/display/callout/ (danger color for an
-// error, always a title, `title` and `text`, few callouts), components/templates/page-template/
-// (a section holds content of the page; `text` accepts inline elements), components/display/icons/
+// error, always a title, `title` and `text`, few callouts; `text` accepts inline elements),
+// components/templates/page-template/ (a section holds content of the page), components/display/icons/
 // (src/app/bundledIcons.ts), components/display/code/ (EuiCode for inline code within text).
 // Rules: E-16 and HS-10 (one banner, only while the page shows data), E-11 and L-15 (active
 // voice), E-12 (the title is the problem), E-13 (the cause), E-14 (the recommendation), ST-2 (the
