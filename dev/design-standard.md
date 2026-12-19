@@ -20,10 +20,10 @@ The standard has two parts:
 
 - Read this file before you design or change a view.
 - Before you design, plan, build or review with an EUI component, read its page on
-  `eui.elastic.co/docs` (CR-15). The page of each component is in section 21 of
-  [`components.md`](design-standard/components.md), the page of each chart component in section 22
-  of [`components-charts.md`](design-standard/components-charts.md), the page of each chat
-  component in section 23 of [`components-chat.md`](design-standard/components-chat.md) (IM-1).
+  `eui.elastic.co/docs` (CR-15). The page of each component is in one of these tables (IM-1):
+  - section 21 of [`components.md`](design-standard/components.md),
+  - section 22 of [`components-charts.md`](design-standard/components-charts.md) for a chart,
+  - section 23 of [`components-chat.md`](design-standard/components-chat.md) for a chat.
 - Load the modules that the [load matrix](#load-matrix) names for the task. In the plan, list the
   modules that you loaded.
 - Apply each rule that is applicable to the element.

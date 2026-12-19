@@ -214,8 +214,8 @@ without `titleSize` (PG-17). It does not check the order of the heading levels.
 - **PG-5** Do not wrap or cut amounts, numbers, dates and short codes. Keep column titles short and
   do not cut them. For an explanation of a column, put a question-mark icon with a tooltip next to
   the title (H-4). For text of the user:
-  - Do not cut long text that identifies a row, for example a name or a payee.
   - Let text of the user wrap. Cut it only after 4 lines.
+  - Do not cut long text that identifies a row, for example a name or a payee, before line 4.
   - Give each column of user text a maximum width (PG-6).
 - **PG-6** Give each column a width that fits its content. Let a wide table scroll horizontally. Do
   not compress columns until they cannot be read. Set the width by the kind of column:
@@ -242,8 +242,8 @@ without `titleSize` (PG-17). It does not check the order of the heading levels.
   - 1200 px,
   - 2000 px.
 
-  At each width, the table scrolls horizontally, and no column is compressed until it cannot be
-  read (PG-6).
+  At each width, a table that is wider than the window scrolls horizontally. No column is
+  compressed until it cannot be read (PG-6).
 - **PG-9** Sort transactions by date, the newest first. Sort planned items, for example upcoming
   payments, by date, the soonest first. Sort categories by value, the largest first (C-7), if they
   have no natural order.

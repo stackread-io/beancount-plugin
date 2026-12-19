@@ -9,6 +9,8 @@ same way. The rules for the use of these components are IM-1 and IM-2 in
 ## 23. Components for a chat
 
 Use these components for a chat with Claude ([PT-14](../design/patterns.md#pt-14-chat-with-claude-in-a-page)).
+The chat also uses these rows of section 21: "Facts of one object (PT-14, BU-5)" and
+"Waiting in a small area (ST-4, PT-14)".
 
 | Pattern | Component | EUI page |
 | --- | --- | --- |
