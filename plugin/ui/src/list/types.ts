@@ -14,7 +14,8 @@ export type Severity = 'unknown' | 'good' | 'neutral' | 'warning' | 'risk' | 'da
 /**
  * The type of a column. It sets the alignment, the width in `em`, the tabular numerals and the
  * format function (PG-4 to PG-7, CR-6):
- * - `text`: left, the width of the column configuration.
+ * - `text`: left, the width of the column configuration, at most 2 × this width
+ *   (`maxWidthEm`). The text wraps and is cut after 4 lines (PG-5, PG-6).
  * - `amount`: right, `formatAmount`, tabular numerals. A cell without a value (`null`) is empty.
  *   With `currency`: `formatCurrencyAmount` (F-6).
  * - `wholeAmount`: right, `formatWholeAmount`, tabular numerals: the sum of a category in a period
@@ -26,10 +27,10 @@ export type Severity = 'unknown' | 'good' | 'neutral' | 'warning' | 'risk' | 'da
  * - `month`: left, `formatMonth`: "Oktober 2026" (F-9, F-10). The field holds an ISO month
  *   ("2026-10"), so the column sorts by time.
  * - `status`: `EuiHealth` or `EuiBadge` with the text and the severity color (PG-11, HS-7).
- * - `tags`: one hollow `EuiBadge` for each tag.
+ * - `tags`: one hollow `EuiBadge` for each tag. Width and cut as for `text`.
  * - `sparkline`: a line of 12 values or fewer, without axes, labels and tooltips (C-18 to C-20).
  *   The field holds the values (`number[]`). Give `ariaLabel` and `ariaDescription` (D-31, D-33).
- *   Not sortable.
+ *   Not sortable. A fixed width of 144 px (PG-6).
  * - `change`: right, a change in percent with an arrow icon and a text, `formatChangeOrNew`
  *   (F-4, CR-4). The field holds the percent, or `null` for "Neu". Not sortable.
  */
@@ -74,6 +75,11 @@ export interface ListColumn<T> extends SearchColumn<T> {
    * Give a `status` column more width when a value without a status entry shows as a long text.
    */
   widthEm?: number;
+  /**
+   * Only for `text` and `tags`: the maximum width in `em`. The default is 2 × `widthEm` (PG-6).
+   * Set it when the longest probable value needs a different limit.
+   */
+  maxWidthEm?: number;
   /** The column can be sorted. The default is true. */
   sortable?: boolean;
   /** The column shows when the list opens. The default is true. "Spalten auswählen" changes it. */

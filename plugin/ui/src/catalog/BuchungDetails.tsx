@@ -7,7 +7,7 @@
 // Rules: CR-2 ("Buchung bearbeiten", "Regeln anzeigen"), glossary ("Kategorie" for the target
 // group "Private", the same word as in the list), CR-6, F-1, F-8 and F-13 (all values
 // through format.ts), F-12 (short name of the account), PG-4 and PG-7 (amounts right-aligned with
-// tabular numerals), PG-9 (the newest first). No real book data (AGENTS.md).
+// tabular numerals), PG-9 (the newest first), PG-24 (no mobile card view). No real book data (AGENTS.md).
 // Editing a transaction is out of scope (ticket #45): "Buchung bearbeiten" shows a toast only.
 import { EuiBasicTable, EuiDescriptionList, EuiText, type EuiBasicTableColumn } from '@elastic/eui';
 import { DetailFlyout, type DetailFlyoutProps, type ReasonPart } from '../detail/DetailFlyout';
@@ -41,7 +41,7 @@ function RelatedTable({ items }: { items: Buchung[] }) {
       render: (value: number) => <span className="eui-textNumber eui-textNoWrap">{formatAmount(value)}</span>,
     },
   ];
-  return <EuiBasicTable tableCaption="Weitere Buchungen" items={items} columns={columns} compressed />; // ui-standard-ignore: TB-13 sub-table: other transactions of the payee in the detail flyout
+  return <EuiBasicTable tableCaption="Weitere Buchungen" items={items} columns={columns} compressed responsiveBreakpoint={false} />; // ui-standard-ignore: TB-13 sub-table: other transactions of the payee in the detail flyout
 }
 
 export interface BuchungDetailsProps {

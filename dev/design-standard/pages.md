@@ -235,7 +235,9 @@ without `titleSize` (PG-17). It does not check the order of the heading levels.
   a note in a list of entries. Do not show "0,00 €" and do not show a dash: an amount of zero is
   a value. The column that tells the type of the entry gives the reason.
 - **PG-24** Each data table sets `responsiveBreakpoint={false}`. It has no mobile card view. There
-  is no exception, also not for a table with 3 columns or fewer.
+  is no exception, also not for a table with 3 columns or fewer. `tools/check_ui_standard.py`
+  reports each `EuiBasicTable`, `EuiInMemoryTable` and `EuiTable` without
+  `responsiveBreakpoint={false}`.
 - **PG-25** Check each new or changed table at these widths of the window:
   - 400 px,
   - 600 px, or with a push flyout open, for example the syntax help,
