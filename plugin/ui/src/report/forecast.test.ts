@@ -262,6 +262,17 @@ describe('dailyBalance', () => {
     expect(valueOn('2027-03-31')).toBe(9960);
   });
 
+  it.each([
+    ['2026-11-30', '2026-12-01'],
+    ['2026-12-31', '2027-01-01'],
+    ['2026-12-07', '2026-12-08'],
+  ])('starts the forecast on the day after today %s (Q5 of spec #119)', (today, tomorrow) => {
+    const balance = dailyBalance(book({ today }), 3);
+    const first = balance.find((day) => day.expected)!;
+    expect(first.date).toBe(tomorrow);
+    expect(balance[balance.indexOf(first) - 1]).toMatchObject({ date: today, expected: false });
+  });
+
   it('gives only the booked balance of the year for a book without a forecast', () => {
     const past = dailyBalance(book({ today: '2027-01-15' }), 6);
     expect(past).toHaveLength(365);
