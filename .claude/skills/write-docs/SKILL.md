@@ -107,7 +107,7 @@ allows you to omit it.
   text of this skill.
 - `docs/` holds only documentation for end users. `dev/` holds documentation for developers.
   This rule comes from `AGENTS.md`.
-- Real book data stays local. Use the demo data and the anonymized fixtures in examples and
+- Real book data stays local. Use the demo data and the synthetic fixtures in examples and
   screenshots.
 - Do not copy a fact. Link to its home.
 
