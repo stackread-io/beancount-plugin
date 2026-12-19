@@ -63,7 +63,11 @@ _NOT_IN_VERSION = (".git", "reports")
 _CACHE_SUFFIX = ".picklecache"
 
 _NO_ACCESS_TITLE = "Diese Adresse gilt nicht mehr"
-_NO_ACCESS_BODY = "Öffne die Seite im Chat mit /beancount:report."
+# The slash command in code format inside the sentence (L-22). The plain text has no markup.
+_NO_ACCESS_BEFORE, _NO_ACCESS_COMMAND, _NO_ACCESS_AFTER = (
+    "Öffne die Seite im Chat mit ", "/beancount:report", ".")
+_NO_ACCESS_BODY = f"{_NO_ACCESS_BEFORE}{_NO_ACCESS_COMMAND}{_NO_ACCESS_AFTER}"
+_NO_ACCESS_BODY_HTML = f"{_NO_ACCESS_BEFORE}<code>{_NO_ACCESS_COMMAND}</code>{_NO_ACCESS_AFTER}"
 _NO_ACCESS_PAGE = f"""<!doctype html>
 <html lang="de">
 <head>
@@ -78,7 +82,7 @@ h1 {{ font-size: 1.5rem; }}
 </head>
 <body>
 <h1>{_NO_ACCESS_TITLE}</h1>
-<p>{_NO_ACCESS_BODY}</p>
+<p>{_NO_ACCESS_BODY_HTML}</p>
 </body>
 </html>
 """
