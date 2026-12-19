@@ -23,11 +23,17 @@ describe('Sparkline', () => {
 
   it('has its size in em, also with other values (IM-2, Chart size)', () => {
     const { container } = renderWithEui(<Sparkline values={[1, 2, 3]} ariaLabel={LABEL} ariaDescription={DESCRIPTION} />);
-    expect(container.querySelector('.echChart')).toHaveStyle({ width: '8em', height: '2em' });
+    // jsdom 31 computes `em` to `px` in getComputedStyle, so the test reads the inline style of the
+    // chart, where the unit stays as written.
+    const size = (chart: Element | null) => {
+      const { width, height } = (chart as HTMLElement).style;
+      return { width, height };
+    };
+    expect(size(container.querySelector('.echChart'))).toEqual({ width: '8em', height: '2em' });
     const other = renderWithEui(
       <Sparkline values={[1, 2, 3]} ariaLabel={LABEL} ariaDescription={DESCRIPTION} widthEm={6} heightEm={1.5} />,
     );
-    expect(other.container.querySelector('.echChart')).toHaveStyle({ width: '6em', height: '1.5em' });
+    expect(size(other.container.querySelector('.echChart'))).toEqual({ width: '6em', height: '1.5em' });
   });
 
   it('draws the line without dots (C-20)', () => {
