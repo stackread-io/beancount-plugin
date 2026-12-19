@@ -46,6 +46,10 @@ The decisions of spec #359. Q8 replaced Q1.
 6. **Q6. macOS in CI.** The job `ui` gets the matrix of the job `python`: Ubuntu for each run,
    macOS for a push to `main` and a pull request to `main`.
 7. **Q7. Workers.** Vitest keeps 2 workers on CI. The step to 3 workers stays with ADR 0021, Q20.
+8. **Q9. Focus tests.** Three tests of `plugin/ui/src/frame/AppFrame.test.tsx` press Escape in an
+   open popover. Each test now waits until the focus is inside the popover, then presses Escape.
+   `PeriodControl.test.tsx` already does this. The check that the focus goes back to the button
+   stays.
 
 ## Alternatives
 
@@ -67,6 +71,11 @@ The decisions of spec #359. Q8 replaced Q1.
   `Cannot read properties of null (reading 'edgesOut')`. npm 11 wrote the lock file. `npm ci` of
   npm 10.9.9 reads it.
 - The lock file changes only Vitest and its own dependencies.
+- The first run of `ui (macos-latest)` on Vitest 5 had no RPC timeout, but 2 of 1480 tests failed:
+  after Escape, the focus stayed on the body. The re-run passed all 1480 tests. EuiPopover moves
+  the focus into the popover only after it opens. Escape before that point can leave the focus on
+  the body. This cause is likely, but not proved: the error did not occur on Linux. Q9 repairs
+  the tests.
 
 ## Sources
 

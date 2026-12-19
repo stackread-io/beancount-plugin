@@ -268,7 +268,10 @@ describe('AppFrame book button', () => {
     const user = userEvent.setup();
     const button = header().getByRole('button', { name: BOOK_BUTTON });
     await user.click(button);
-    await screen.findByRole('dialog', { name: 'Haushaltsbücher' });
+    const popover = await screen.findByRole('dialog', { name: 'Haushaltsbücher' });
+    // The popover keeps the focus inside it (ownFocus). Escape before that point races with the
+    // focus trap of EuiPopover, and the focus can stay on the body (macOS CI, spec #359 Q9).
+    await waitFor(() => expect(popover.contains(document.activeElement)).toBe(true));
     await user.keyboard('{Escape}');
     await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
     await waitFor(() => expect(button).toHaveFocus());
@@ -482,7 +485,9 @@ describe('AppFrame language control (spec #131, Q2)', () => {
     const button = header().getByRole('button', { name: LANGUAGE_BUTTON });
     act(() => button.focus());
     await user.keyboard('{Enter}');
-    await screen.findByRole('dialog', { name: 'Sprache wählen' });
+    const popover = await screen.findByRole('dialog', { name: 'Sprache wählen' });
+    // Escape only after the focus is inside the popover (see the test of the book button).
+    await waitFor(() => expect(popover.contains(document.activeElement)).toBe(true));
     await user.keyboard('{Escape}');
     await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
     await waitFor(() => expect(button).toHaveFocus());
@@ -550,7 +555,9 @@ describe('AppFrame user menu (spec #131, Q6)', () => {
     const button = header().getByRole('button', { name: USER_BUTTON });
     act(() => button.focus());
     await user.keyboard('{Enter}');
-    await screen.findByRole('dialog', { name: 'Benutzermenü' });
+    const popover = await screen.findByRole('dialog', { name: 'Benutzermenü' });
+    // Escape only after the focus is inside the popover (see the test of the book button).
+    await waitFor(() => expect(popover.contains(document.activeElement)).toBe(true));
     await user.keyboard('{Escape}');
     await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
     await waitFor(() => expect(button).toHaveFocus());
