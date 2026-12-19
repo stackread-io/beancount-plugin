@@ -1,8 +1,8 @@
 """Check the issue forms in .github/ISSUE_TEMPLATE/ (spec #19, Q11; ticket #23).
 
-These tests need PyYAML. The dependency group "docs" brings it with mkdocs. Step 1 of
-tools/check.sh skips this file if PyYAML is not installed. The step "Docs site" of tools/check.sh
-runs it with the group "docs".
+These tests need PyYAML. The dependency group "docs" brings it with mkdocs. Step 1 (Tests) of
+tools/check.sh leaves this file out with --ignore. Step 2 (Docs site) of tools/check.sh runs it
+with the group "docs".
 
 Rules:
 

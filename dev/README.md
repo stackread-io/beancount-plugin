@@ -240,6 +240,12 @@ on Ubuntu only. The job `python` also runs on macOS for a push to `main` and a p
 `main`. A new run on the same branch or pull request cancels the older run, except on `main`
 ([ADR 0016](adr/0016-ci-macos-only-for-main.md), [ADR 0021](adr/0021-faster-tests.md)).
 
+A test that commits with the git program must turn off the automatic maintenance of git:
+`git -c maintenance.auto=false -c gc.auto=0 …`. After a commit, git can start the maintenance in
+the background. The maintenance writes lock files in `.git/` for a short time. A test that copies
+or deletes the directory at that time fails at random. git 2.56 on macOS wrote
+`.git/objects/maintenance.lock` during a copy (`tests/test_git_history.py`, helper `run_git`).
+
 `tools/check.sh --look <url>` also renders a page and looks for defects with `tools/ui_look.mjs`.
 The script needs Playwright and its Chromium. Playwright is a dev dependency of `plugin/ui`, with
 an exact version. To run the look step:
