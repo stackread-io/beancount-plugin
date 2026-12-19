@@ -1,5 +1,6 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { act, screen, waitFor, within } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
 import { App } from '../app/App';
 import { POLL_MS } from '../data/BookData';
 import { DEMO_NOT_REACHABLE_ID, DEMO_PROPOSAL_ID, demoDrafts } from '../demo/plan';
@@ -333,6 +334,15 @@ describe('proposal of a draft below the chat (spec #134, R6, ticket #191)', () =
     expect(await screen.findByRole('table', { name: 'Ausgaben des Plans in €, 2028, nach Kategorie und Monat' }, LOAD)).toBeInTheDocument();
     await act(async () => within(screen.getByRole('group', { name: 'Jahr des Plans' })).getByRole('button', { name: '2027' }).click());
     expect(window.location.hash).toBe('#plan/entwurf/schulden-24?ansicht=monate');
+  });
+
+  it('selects a year with the keyboard and puts it into the hash (PG-3)', async () => {
+    renderApp(proposalHash('?ansicht=monate'));
+    expect(await screen.findByRole('table', { name: 'Ausgaben des Plans in €, 2027, nach Kategorie und Monat' }, LOAD)).toBeInTheDocument();
+    within(screen.getByRole('group', { name: 'Jahr des Plans' })).getByRole('button', { name: '2028' }).focus();
+    await userEvent.keyboard('{Enter}');
+    expect(window.location.hash).toBe('#plan/entwurf/schulden-24?ansicht=monate&jahr=2028');
+    expect(await screen.findByRole('table', { name: 'Ausgaben des Plans in €, 2028, nach Kategorie und Monat' }, LOAD)).toBeInTheDocument();
   });
 
   it('shows no button group for a plan of one year', async () => {

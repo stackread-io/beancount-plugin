@@ -20,6 +20,7 @@ import {
   formatMonth,
   formatSignedAmount,
   formatShortMonth,
+  formatShortDate,
   formatAxisAmount,
   formatCurrencyAmount,
   formatMetricAmount,
@@ -260,6 +261,13 @@ describe('formatSignedAmount (F-4, F-2, F-5, F-7)', () => {
   it('gives 2 decimal places for exact values', () => {
     expect(formatSignedAmount(1234.5, 2)).toBe(`+1.234,50${NBSP}€`);
     expect(formatSignedAmount(-80.25, 2)).toBe(`${MINUS}80,25${NBSP}€`);
+  });
+});
+
+describe('formatShortDate (F-8)', () => {
+  it('gives day and month with two digits, without the year', () => {
+    expect(formatShortDate('2026-11-08')).toBe('08.11.');
+    expect(formatShortDate('2026-12-01')).toBe('01.12.');
   });
 });
 
