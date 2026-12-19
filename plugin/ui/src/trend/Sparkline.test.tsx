@@ -1,7 +1,7 @@
 import { describe, expect, it, vi } from 'vitest';
 import { stubChartSize } from '../test/chartSize';
 import { renderWithEui } from '../test/renderWithEui';
-import { SPARKLINE_MAX_VALUES, SPARKLINE_STYLE, Sparkline } from './Sparkline';
+import { SPARKLINE_HEIGHT_PX, SPARKLINE_MAX_VALUES, SPARKLINE_STYLE, SPARKLINE_WIDTH_PX, Sparkline } from './Sparkline';
 
 stubChartSize(128, 32);
 
@@ -21,19 +21,20 @@ describe('Sparkline', () => {
     expect(container.querySelector('figure[aria-labelledby]')).toHaveAccessibleDescription(DESCRIPTION);
   });
 
-  it('has its size in em, also with other values (IM-2, Chart size)', () => {
+  it('has its size in px, also with other values (PG-6, Chart size)', () => {
     const { container } = renderWithEui(<Sparkline values={[1, 2, 3]} ariaLabel={LABEL} ariaDescription={DESCRIPTION} />);
-    // jsdom 31 computes `em` to `px` in getComputedStyle, so the test reads the inline style of the
-    // chart, where the unit stays as written.
+    // The test reads the inline style of the chart, where the unit stays as written.
     const size = (chart: Element | null) => {
       const { width, height } = (chart as HTMLElement).style;
       return { width, height };
     };
-    expect(size(container.querySelector('.echChart'))).toEqual({ width: '8em', height: '2em' });
+    expect(SPARKLINE_WIDTH_PX).toBe(128);
+    expect(SPARKLINE_HEIGHT_PX).toBe(32);
+    expect(size(container.querySelector('.echChart'))).toEqual({ width: '128px', height: '32px' });
     const other = renderWithEui(
-      <Sparkline values={[1, 2, 3]} ariaLabel={LABEL} ariaDescription={DESCRIPTION} widthEm={6} heightEm={1.5} />,
+      <Sparkline values={[1, 2, 3]} ariaLabel={LABEL} ariaDescription={DESCRIPTION} widthPx={96} heightPx={24} />,
     );
-    expect(size(other.container.querySelector('.echChart'))).toEqual({ width: '6em', height: '1.5em' });
+    expect(size(other.container.querySelector('.echChart'))).toEqual({ width: '96px', height: '24px' });
   });
 
   it('draws the line without dots (C-20)', () => {

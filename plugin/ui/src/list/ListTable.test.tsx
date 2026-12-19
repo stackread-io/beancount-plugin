@@ -295,6 +295,46 @@ describe('ListTable columns (PG-4 to PG-7, PG-11, CR-6)', () => {
     expect(header.getAttribute('style')).toContain('9em');
   });
 
+  it('limits a text column to 2 × its width and cuts the text after 4 lines (PG-5, PG-6)', () => {
+    const longName = 'Ein sehr langer Empfänger mit einer Beschreibung über viele Zeilen '.repeat(4);
+    renderWithEui(<ListTable config={makeConfig()} items={[{ ...items[0], name: longName }]} />);
+    const style = screen.getByRole('columnheader', { name: /Name/ }).getAttribute('style') ?? '';
+    expect(style).toContain('width: 12em');
+    expect(style).toContain('min-width: 12em');
+    expect(style).toContain('max-width: 24em');
+    // EUI cuts the text with EuiTextBlockTruncate (truncateText: { lines: 4 }).
+    const cell = screen.getByText(longName.trim(), { exact: false }).closest('[class*="euiTextBlockTruncate"]');
+    expect(cell).not.toBeNull();
+    expect(screen.getByRole('columnheader', { name: /Betrag/ }).getAttribute('style')).not.toContain('max-width');
+  });
+
+  it('cuts the text of the row link after 4 lines inside the button (PG-5)', () => {
+    renderWithEui(<ListTable config={makeConfig({ linkField: 'name' })} items={items.slice(0, 1)} onOpenItem={() => undefined} />);
+    const link = screen.getByRole('button', { name: 'Eintrag 01' });
+    // The button is a block of its own: the cut of the cell does not reach into it.
+    expect(link.querySelector('[class*="euiTextBlockTruncate"]')).not.toBeNull();
+  });
+
+  it('gives a sparkline column a fixed width of 144 px (PG-6)', () => {
+    const config = makeConfig({
+      columns: [
+        { field: 'name', name: 'Name', type: 'text' },
+        {
+          field: 'tags',
+          name: 'Verlauf',
+          type: 'sparkline',
+          ariaLabel: (item) => `Verlauf ${item.name}`,
+          ariaDescription: () => 'Keine Werte.',
+        },
+      ],
+    });
+    renderWithEui(<ListTable config={config} items={[{ ...items[1], tags: [] }]} />);
+    const style = screen.getByRole('columnheader', { name: /Verlauf/ }).getAttribute('style') ?? '';
+    expect(style).toContain('width: 144px');
+    expect(style).toContain('min-width: 144px');
+    expect(style).toContain('max-width: 144px');
+  });
+
   it('shows the status as a dot with a text', () => {
     renderWithEui(<ListTable config={makeConfig()} items={items} />);
     expect(screen.getAllByText('Offen').length).toBeGreaterThan(0);

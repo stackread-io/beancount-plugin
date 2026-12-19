@@ -1,7 +1,7 @@
 // Tab "Unterschiede" of the page "Bericht": the list "Unterschiede zum Budget" in ListTable
 // (PT-10) and the details of one difference in DetailFlyout (PT-8).
 // EUI pages (read December 2026, CR-15, IM-1): components/tables/basic/ (the related transactions:
-// EuiBasicTable with tableCaption, compressed), components/containers/flyout/,
+// EuiBasicTable with tableCaption, compressed, responsiveBreakpoint={false} for PG-24), components/containers/flyout/,
 // components/display/badge/, components/display/tooltip/ and components/navigation/link/ through
 // ListTable.tsx, columns.tsx and DetailFlyout.tsx (see the comments at the top of these files),
 // components/display/text/, getting-started/theming/utilities/typography/ (eui-textNumber and
@@ -84,7 +84,7 @@ function TransactionsTable({ items, caption }: { items: Transaction[]; caption: 
       render: (value: number) => <span className="eui-textNumber eui-textNoWrap">{formatAmount(value)}</span>,
     },
   ];
-  return <EuiBasicTable tableCaption={caption} items={items} columns={columns} compressed />; // ui-standard-ignore: TB-13 sub-table: the transactions of one difference in the detail flyout
+  return <EuiBasicTable tableCaption={caption} items={items} columns={columns} compressed responsiveBreakpoint={false} />; // ui-standard-ignore: TB-13 sub-table: the transactions of one difference in the detail flyout
 }
 
 export interface DifferenceDetailsProps {

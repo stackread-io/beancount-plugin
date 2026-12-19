@@ -34,6 +34,11 @@ It also finds a table without the search toolbar (TB-13): a .tsx/.jsx file that 
 or `<EuiBasicTable` and imports neither `ListTable` nor `TableToolbar`. The finding is on the line
 of the table.
 
+It also finds a data table with the mobile card view (PG-24): in a .tsx/.jsx file, an opening tag
+`<EuiBasicTable`, `<EuiInMemoryTable` or `<EuiTable` without the literal prop
+`responsiveBreakpoint={false}`. It reads the whole tag with the parser of PG-16, also over many
+lines. The finding is on the first line of the tag.
+
 Usage:
     python3 tools/check_ui_standard.py FILE...          check these files
     python3 tools/check_ui_standard.py --all            check the default UI files of the repo
@@ -490,6 +495,14 @@ SIZE_PROP = re.compile(
 PROP_NAME = re.compile(r"(?<![\w-])(size|titleSize)\s*=")
 SPREAD = re.compile(r"\{\s*\.\.\.")
 TEMPLATE_STRING = re.compile(r"`(?:[^`\\]|\\.)*`")
+# PG-24: each data table sets responsiveBreakpoint={false}, so it has no mobile card view. The
+# check reads the whole opening tag with the parser of PG-16, also over many lines. Only the literal
+# prop counts: a spread {...props} does not show the value.
+TABLE_TAG = re.compile(r"<(EuiBasicTable|EuiInMemoryTable|EuiTable)(?![\w.])")
+RESPONSIVE_FALSE = re.compile(r"(?<![\w-])responsiveBreakpoint\s*=\s*\{\s*false\s*\}")
+PG24_SUFFIXES = {".tsx", ".jsx"}
+PG24_MESSAGE = "Table without responsiveBreakpoint={false}."
+PG24_REPAIR = "Set responsiveBreakpoint={false}: a data table has no mobile card view (PG-24)."
 # A quote starts a string only after one of these characters. After a letter it is an apostrophe
 # in JSX text, for example "Gibt's".
 STRING_START_AFTER = set("=({[,:?+!&|;<>") | {""}
@@ -540,13 +553,32 @@ def _scan(text: str, start: int, stop_at_tag_end: bool) -> tuple[int, list[int]]
     return n, depths
 
 
-def _parse_tags(source: str) -> list[_Tag]:
+def _skip_type_arguments(source: str, pos: int) -> int:
+    """The offset after the type arguments of a JSX tag (`<EuiBasicTable<Row>`), or pos."""
+    if pos >= len(source) or source[pos] != "<":
+        return pos
+    depth = 0
+    for i in range(pos, len(source)):
+        if source[i] == "<":
+            depth += 1
+        elif source[i] == ">":
+            depth -= 1
+            if depth == 0:
+                return i + 1
+    return pos
+
+
+def _parse_tags(source: str, pattern: re.Pattern[str] = JSX_TAG) -> list[_Tag]:
     tags = []
-    for m in JSX_TAG.finditer(source):
-        end, _ = _scan(source, m.end(), True)
-        attrs = source[m.end():end - 1]
+    for m in pattern.finditer(source):
+        attrs_start = _skip_type_arguments(source, m.end())
+        end, _ = _scan(source, attrs_start, True)
+        attrs = source[attrs_start:end - 1]
         _, depths = _scan(attrs, 0, False)
         props: dict[str, str | None] = {}
+        for pm in RESPONSIVE_FALSE.finditer(attrs):
+            if depths[pm.start()] == 0:
+                props["responsiveBreakpoint"] = "false"
         # Keep a prop only when it is at the top level of this tag, not in a nested element.
         for pm in SIZE_PROP.finditer(attrs):
             if depths[pm.start()] == 0:
@@ -613,9 +645,19 @@ def _heading_hits(source: str) -> list[tuple[int, int, str, str, str]]:
     return hits
 
 
-def _heading_findings(rel: str, code: str, raw_lines: list[str]) -> list[Finding]:
+def _table_hits(source: str) -> list[tuple[int, int, str, str, str]]:
+    """Findings of PG-24 as (start, end, rule, message, repair) with offsets."""
+    source = TEMPLATE_STRING.sub(lambda m: re.sub(r"[^\n]", " ", m.group(0)), source)
+    return [(tag.start, tag.end, "PG-24", PG24_MESSAGE, PG24_REPAIR)
+            for tag in _parse_tags(source, TABLE_TAG)
+            if tag.props.get("responsiveBreakpoint") != "false"]
+
+
+def _heading_findings(rel: str, code: str, raw_lines: list[str], tables: bool = False) -> list[Finding]:
+    """Findings of the rules that read a whole JSX tag: PG-16, PG-17 and, with tables, PG-24."""
     findings = []
-    for start, end, rule, message, repair in _heading_hits(code):
+    hits = _heading_hits(code) + (_table_hits(code) if tables else [])
+    for start, end, rule, message, repair in hits:
         first = code.count("\n", 0, start) + 1
         last = code.count("\n", 0, end) + 1
         # An ignore comment on any line of the element counts.
@@ -688,7 +730,7 @@ def check_file(path: Path, rel: str) -> list[Finding]:
             seen.add((rule, message))
             findings.append(Finding(rel, lineno, rule, message, repair, raw.strip()))
     if suffix in {".ts", ".tsx", ".js", ".jsx", ".mjs"}:
-        findings += _heading_findings(rel, "\n".join(code_lines), raw_lines)
+        findings += _heading_findings(rel, "\n".join(code_lines), raw_lines, suffix in PG24_SUFFIXES)
         findings.sort(key=lambda f: f.line)
     return findings
 
