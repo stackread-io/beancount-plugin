@@ -401,7 +401,17 @@ The test needs PyYAML from the dependency group `docs`. `tools/check.sh` runs it
 
 `tests/test_design_docs.py` checks the relative links of the workflow files, without anchors.
 
-The tests use only made-up data and anonymized data. Never put real bank data in the repository.
+`tools/generate_bank_austria_fixture.py` makes the Bank Austria fixture in
+`tests/fixtures/bank_austria/` (`rows.jsonl` and `sample.xls`). It uses only synthetic data and a
+fixed seed. Two runs give the same bytes. `--check` writes nothing. It exits 1 when a committed
+file differs from the output. `tests/test_bank_austria_fixture.py` runs `--check`. After a change
+of the script, write the files again and commit them:
+
+```bash
+uv run --project plugin --group test python tools/generate_bank_austria_fixture.py
+```
+
+The tests use only made-up and synthetic data. Never put real bank data in the repository.
 
 ## Docs site
 
@@ -519,19 +529,7 @@ pure functions without access to the book (`plugin/mcp/beancount_mcp/debt_plan.p
 [`debt-plan.md`](debt-plan.md) explains the usual month, the payment of a month, the order of
 the debts, the rounding and the limits.
 
-## Test data from real exports
-
-`tools/anonymize_bank_austria.py` makes test data from real Bank Austria exports. Run it on your
-own computer. It writes to `tmp/anonymized/`. Git ignores this directory.
-
-```bash
-uv run --project plugin --group test python tools/anonymize_bank_austria.py ~/path/to/*.xls
-```
-
-The tool replaces people, IBANs, account numbers and long numbers. It multiplies all amounts by
-one factor and moves all dates by one offset. Read `review.txt` before you use the result. It
-shows the names that the tool kept and the free texts of transfers. To replace more names, use
-`--names tmp/names.json`. Do not commit `review.txt` or `preview.csv`: they contain real names.
+## Test data from a real book
 
 `tools/anonymize_book.py` makes an anonymized copy of a Beancount book, for a Testbuch. Run it
 on your own computer, on your own book. It writes to `tmp/anonymized/`. It refuses an output
@@ -593,8 +591,8 @@ plugin/mcp/beancount_importers/   bank importers (Bank Austria), also as beangul
 plugin/commands/                  slash commands
 plugin/skills/                    the skills beancount-accounting, beancount-voice and debt-plan
 plugin/ui/                        the app "Haushaltsbuch", reusable EUI components and their catalog page (plugin/ui/README.md)
-tests/                            tests and anonymized test data (tests/fixtures/)
-tools/                            anonymizers, Testbuch generator, acceptance test for real exports,
+tests/                            tests and synthetic test data (tests/fixtures/)
+tools/                            anonymizer for books, Testbuch generator, acceptance test for real exports,
                                   gen_ui_types.py (the TypeScript types of plugin/ui from the MCP tools),
                                   export_report_ui.py (a command that writes the result of reportbook.py as a
                                   local book for `npm run dev` of plugin/ui, see plugin/ui/README.md,
