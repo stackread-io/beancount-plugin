@@ -144,7 +144,8 @@ def test_each_example_of_a_proposal_tells_the_limit_of_the_plan():
 def test_the_german_examples_have_no_finding_of_the_ui_standard():
     assert len(example_blocks()) >= 8
     assert checker.check_file(SKILL, "plugin/skills/debt-plan/SKILL.md") == []
-    # tools/check.sh runs the checker with --all: the skill must be one of its files.
+    # tests/test_check_ui_standard.py runs the checker with --all:
+    # the skill must be one of its files.
     assert SKILL in checker._default_files()
     # An amount and a percent value keep their sign on the same line (F-1, F-7, F-15).
     for block in example_blocks():

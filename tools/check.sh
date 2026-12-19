@@ -10,8 +10,8 @@
 #                                 after both parts end.
 #   tools/check.sh --part python  run only the part python
 #   tools/check.sh --part ui      run only the part ui
-#   tools/check.sh --serial       run the parts one after the other, with direct output
-#                                 (for debugging)
+#   tools/check.sh --serial       run the parts and the steps one after the other, with direct
+#                                 output (for debugging)
 #   tools/check.sh --page         also check that the shipped page is not older than its sources
 #                                 (part ui)
 #   tools/check.sh --look URL [--look URL]
@@ -29,16 +29,21 @@
 #      tests/test_issue_forms.py (both need the group docs). A broken link or anchor in docs/
 #      fails this step.
 # Part ui:
-#   3. Build of plugin/ui: npm ci (if node_modules is missing), type check and build
-#      (npm run build).
-#   4. Tests of plugin/ui: npm test (Vitest). It prints the 10 slowest tests
+#   3. Install of plugin/ui: npm ci, but only when node_modules is missing or does not match
+#      package-lock.json. After each npm ci, the step writes the SHA-256 of package-lock.json into
+#      plugin/ui/node_modules/.check-lock-sha256. When the hash is missing or different, the step
+#      runs npm ci and prints why. When the install fails, steps 4 and 5 are skipped.
+#   4. Build of plugin/ui: type check and build (npm run build).
+#   5. Tests of plugin/ui: npm test (Vitest). It prints the 10 slowest tests
 #      (tools/vitest_slowest.mjs).
-#   5. Shipped page, only with --page: node plugin/ui/scripts/page-hash.mjs --check. It fails when
+#   Steps 4 and 5 run at the same time, each with its own log. The logs come in a fixed order
+#   (build, then tests) after both steps end. With --serial, they run one after the other.
+#   6. Shipped page, only with --page: node plugin/ui/scripts/page-hash.mjs --check. It fails when
 #      plugin/mcp/beancount_mcp/webui/sources.sha256 does not match the sources in plugin/ui/. The
 #      repair is `npm run build:page` in plugin/ui/. The CI uses --page for a pull request to main.
 #      A ticket session does not use it: the coordinator builds the page (coordinate.md, step 12).
 # After the parts:
-#   6. Render and look for each --look URL. The page must already run (npm run dev). Playwright
+#   7. Render and look for each --look URL. The page must already run (npm run dev). Playwright
 #      and its Chromium must be installed (dev/README.md, section "Tests").
 #
 # The summary at the end gives the seconds of each step. No time fails a run.
@@ -124,28 +129,89 @@ part_python() {
 }
 
 components=plugin/ui
+# After each npm ci, install_components writes the SHA-256 of package-lock.json into this file.
+# A different or missing hash means that node_modules is older than package-lock.json. File times
+# do not tell this: a git checkout changes them.
+lock_hash_file="$components/node_modules/.check-lock-sha256"
+lock_hash() {
+  node -e 'process.stdout.write(require("crypto").createHash("sha256")
+    .update(require("fs").readFileSync(process.argv[1])).digest("hex"))' "$components/package-lock.json"
+}
+install_components() {
+  local current reason=""
+  current="$(lock_hash)" || return 1
+  if [ ! -d "$components/node_modules" ]; then
+    reason="node_modules is missing"
+  elif [ ! -f "$lock_hash_file" ]; then
+    reason="node_modules has no hash of package-lock.json"
+  elif [ "$(cat "$lock_hash_file")" != "$current" ]; then
+    reason="package-lock.json changed since the last npm ci"
+  fi
+  if [ -z "$reason" ]; then
+    echo "node_modules matches package-lock.json: no npm ci."
+    return 0
+  fi
+  echo "npm ci: $reason."
+  (cd "$components" && npm ci) && printf '%s\n' "$current" > "$lock_hash_file"
+}
 # npm run build runs the type check (tsc --noEmit) before vite build.
-build_components() { (cd "$components" && { [ -d node_modules ] || npm ci; } && npm run build); }
+build_components() { (cd "$components" && npm run build); }
 test_components() {
   (cd "$components" && npm test -- --reporter=default --reporter=json --outputFile="$tmp/vitest.json")
+}
+ui_build() {
+  step "ui 2/4 Build of plugin/ui"
+  run "plugin/ui build" build_components
+}
+ui_tests() {
+  step "ui 3/4 Tests of plugin/ui"
+  run "plugin/ui tests" test_components
+  node tools/vitest_slowest.mjs "$tmp/vitest.json" 10
 }
 part_ui() {
   results=ui
   local missing="$components/package.json is not on this branch"
-  step "ui 1/3 Build of plugin/ui"
-  if [ -f "$components/package.json" ]; then
-    run "plugin/ui build" build_components
-  else
+  step "ui 1/4 Install of plugin/ui"
+  if [ ! -f "$components/package.json" ]; then
+    skip "plugin/ui install" "$missing"
     skip "plugin/ui build" "$missing"
-  fi
-  step "ui 2/3 Tests of plugin/ui"
-  if [ -f "$components/package.json" ]; then
-    run "plugin/ui tests" test_components
-    node tools/vitest_slowest.mjs "$tmp/vitest.json" 10
-  else
     skip "plugin/ui tests" "$missing"
+  else
+    run "plugin/ui install" install_components
+    if [ "$(tail -n 1 "$tmp/results-ui" | cut -f 1)" = "FAIL" ]; then
+      skip "plugin/ui build" "the install failed"
+      skip "plugin/ui tests" "the install failed"
+    elif [ "$serial" -eq 1 ]; then
+      ui_build
+      ui_tests
+    else
+      # The build writes plugin/ui/dist/. Vitest does not read it, so both run at the same time.
+      # Each writes its own log and results. They follow in a fixed order (build, then tests).
+      echo "The build and the tests of plugin/ui run at the same time."
+      echo "Their logs follow when both end."
+      # Ctrl-C stops the whole process group. In the parallel mode of the parts, the trap of the
+      # main shell does this.
+      if [ "$parallel" -eq 0 ]; then
+        trap 'trap - INT; trap "" TERM; kill 0 2>/dev/null; exit 130' INT TERM
+      fi
+      { results=ui-build; ui_build; } > "$tmp/ui-build.log" 2>&1 &
+      local pid_build=$!
+      { results=ui-tests; ui_tests; } > "$tmp/ui-tests.log" 2>&1 &
+      local pid_tests=$!
+      wait "$pid_build" || true
+      wait "$pid_tests" || true
+      if [ "$parallel" -eq 0 ]; then trap - INT TERM; fi
+      cat "$tmp/ui-build.log" "$tmp/ui-tests.log"
+      for name in build tests; do
+        if [ -f "$tmp/results-ui-$name" ]; then
+          cat "$tmp/results-ui-$name" >> "$tmp/results-ui"
+        else
+          printf '%s\t%s\t%s\n' "FAIL" "-" "plugin/ui $name ended early" >> "$tmp/results-ui"
+        fi
+      done
+    fi
   fi
-  step "ui 3/3 Shipped page"
+  step "ui 4/4 Shipped page"
   if [ "$page" -eq 1 ]; then
     run "shipped page" node plugin/ui/scripts/page-hash.mjs --check
   else

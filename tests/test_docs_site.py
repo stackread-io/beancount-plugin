@@ -1,7 +1,7 @@
 """Check the docs site: mkdocs.yml and tools/mkdocs_hooks.py (spec #19, Q1; ticket #20).
 
-These tests need the dependency group "docs". Step 1 of tools/check.sh skips this file if mkdocs is
-not installed. The step "Docs site" of tools/check.sh runs it with the group "docs".
+These tests need the dependency group "docs". Step 1 (Tests) of tools/check.sh leaves this file out
+with --ignore. Step 2 (Docs site) of tools/check.sh runs it with the group "docs".
 
 The adversarial tests build a small site with the configuration of mkdocs.yml. The strict build
 must fail for a broken anchor and for a link that leaves docs/, and must pass without one.
