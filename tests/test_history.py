@@ -18,7 +18,7 @@ OTHER_IBAN = "DE89370400440532013000"
 HEADER = """\
 2020-01-01 open Assets:Giro EUR
 2020-01-01 open Assets:Kreditkarte EUR
-2020-01-01 open Assets:Kinder:Marie EUR
+2020-01-01 open Assets:Sparen:Kind EUR
 2020-01-01 open Expenses:Lebensmittel EUR
 2020-01-01 open Expenses:Drogerie EUR
 2020-01-01 open Expenses:Wohnen:Energie EUR
@@ -94,8 +94,8 @@ def test_different_accounts_make_it_ambiguous(tmp_path):
 
 
 def test_transfers_to_asset_accounts_count(tmp_path):
-    h = learn(tmp_path, txn("2026-01-23", "Sparefroh Marie", "-100.00", "Assets:Kinder:Marie"))
-    assert h.suggest(payee="Sparefroh Marie").account == "Assets:Kinder:Marie"
+    h = learn(tmp_path, txn("2026-01-23", "Sparbuch Kind", "-100.00", "Assets:Sparen:Kind"))
+    assert h.suggest(payee="Sparbuch Kind").account == "Assets:Sparen:Kind"
 
 
 def test_income_is_learned_too(tmp_path):
