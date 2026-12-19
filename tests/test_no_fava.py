@@ -9,32 +9,29 @@ release fills from `changelog.d/`.
 from __future__ import annotations
 
 import re
+import subprocess
 from pathlib import Path
 
 import pytest
 
 ROOT = Path(__file__).resolve().parent.parent
-CHECKED = [ROOT / "docs", ROOT / "plugin", ROOT / "README.md", ROOT / "dev" / "README.md"]
-SKIPPED_DIRS = {"node_modules", ".venv", "__pycache__", "dist", ".pytest_cache"}
-SKIPPED = [ROOT / "plugin" / "mcp" / "beancount_mcp" / "webui", ROOT / "docs" / "changelog.md"]
-SUFFIXES = {".md", ".py", ".json", ".yml", ".yaml", ".toml", ".ts", ".tsx", ".js", ".html",
-            ".css", ".txt", ".beancount", ".sh"}
+CHECKED = ["docs", "plugin", "README.md", "dev/README.md"]
+SKIPPED = ("plugin/mcp/beancount_mcp/webui/", "docs/changelog.md")
 FAVA = re.compile(r"fava(?!-option)", re.I)
 
 
-def _files() -> list[Path]:
-    files: list[Path] = []
-    for place in CHECKED:
-        paths = [place] if place.is_file() else sorted(place.rglob("*"))
-        for path in paths:
-            if not path.is_file() or path.suffix not in SUFFIXES:
-                continue
-            if SKIPPED_DIRS & set(path.relative_to(ROOT).parts):
-                continue
-            if any(path == skip or skip in path.parents for skip in SKIPPED):
-                continue
-            files.append(path)
-    return files
+def _files() -> list[str]:
+    """The tracked files only: local book data (AGENTS.md) stays out of the check."""
+    out = subprocess.run(["git", "ls-files", "-z", "--", *CHECKED], cwd=ROOT, check=True,
+                         capture_output=True).stdout.decode()
+    return [name for name in out.split("\0") if name and not name.startswith(SKIPPED)]
+
+
+def _text(name: str) -> str:
+    try:
+        return (ROOT / name).read_text(encoding="utf-8")
+    except (UnicodeDecodeError, FileNotFoundError):
+        return ""
 
 
 def matches(text: str) -> list[int]:
@@ -55,7 +52,7 @@ def test_matches_finds_fava_except_the_directive(text: str, expected: list[int])
 
 
 def test_the_docs_and_the_plugin_do_not_name_fava() -> None:
-    found = [f"{path.relative_to(ROOT)}:{n}"
-             for path in _files()
-             for n in matches(path.read_text(encoding="utf-8", errors="replace"))]
+    names = _files()
+    assert "docs/learn.md" in names and "plugin/mcp/beancount_mcp/ledger.py" in names
+    found = [f"{name}:{n}" for name in names for n in matches(_text(name))]
     assert found == [], "Remove the name Fava (spec #395): " + ", ".join(found)

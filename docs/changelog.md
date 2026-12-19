@@ -19,9 +19,8 @@ The changes of the plugin that you can see, for each release. The newest release
   [Undo a change](guides/undo-a-change.md).
 - The [Reference](README.md#reference): one page for each command.
 - Two sections "Advanced" in the [index](README.md): "Advanced (needs a terminal)" has the
-  guide "Examine the book in Fava". "Advanced: how the
-  plugin works" has one entry for each [MCP tool](reference/mcp-tools.md) and each
-  [environment variable](reference/environment.md).
+  guide "Examine the book in Fava". "Advanced: how the plugin works" has one entry for each
+  [MCP tool](reference/mcp-tools.md) and each [environment variable](reference/environment.md).
 - The guide [Use the plugin from your phone](guides/use-the-plugin-from-your-phone.md): give a
   task to the Claude desktop app from the Claude app on your phone (not tested).
 - A starter chart of accounts for a small business: an Einnahmen-Ausgaben-Rechnung with the
