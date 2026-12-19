@@ -4,8 +4,8 @@ You work alone. Nobody answers a question during this session. You merge your ti
 spec branch. The developer reads the result of all tickets later in the spec PR. Read this file
 at the start of each AFK session.
 
-The start prompt names the spec branch (`spec/<spec-n>-<slug>`) and the ID of the coordinator
-session.
+The start prompt names the spec branch (`spec/<spec-n>-<slug>`), the ID of the coordinator
+session and the ticket branch (`ticket/<n>-<ticket-slug>`).
 
 ## Start
 
@@ -18,10 +18,15 @@ If the session runs in a local worktree, not in a cloud container, read
    released." on the ticket and end the session.
 3. Check each "blocked by" issue: `gh api repos/b0r1sp/beancount-plugin/issues/<m> --jq .state`.
    If one is open, stop: comment on the ticket which blocker is open and end the session.
-4. Work on the branch that the session gives you. Start it from `origin/<spec branch>`:
-   `git fetch origin <spec branch> && git reset --hard origin/<spec branch>` on a new branch
-   without commits. If the session gives no branch, create `ticket/<n>-<slug>` from
-   `origin/<spec branch>`.
+4. Always work on the ticket branch `ticket/<n>-<ticket-slug>` that the start prompt names. The
+   name in the start prompt is the permission of the developer to use it instead of the branch of
+   the harness. Branch names never contain "claude" (`AGENTS.md`).
+   1. Run `git fetch origin <spec branch> ticket/<n>-<ticket-slug>`. If the ticket branch is not
+      on GitHub, run `git fetch origin <spec branch>` only.
+   2. If `git log origin/<spec branch>..origin/ticket/<n>-<ticket-slug>` shows commits, continue
+      on them: `git checkout -B ticket/<n>-<ticket-slug> origin/ticket/<n>-<ticket-slug>`.
+   3. Otherwise start the branch from the spec branch:
+      `git checkout -B ticket/<n>-<ticket-slug> origin/<spec branch>`.
 5. Load the modules of the standards that the ticket names. Read `AGENTS.md`.
 6. Read each EUI page that the ticket names under "EUI pages" (CR-15, IM-1). Read the page of
    each other EUI component before you use it.
@@ -122,11 +127,11 @@ or the reason why not.
 
 ## Merge the ticket (step 10)
 
-1. Push the branch: `git push -u origin <branch>`.
+1. Push the branch: `git push -u origin ticket/<n>-<ticket-slug>`.
 2. Write the body with [`templates/pr.md`](templates/pr.md). The body starts with
    `Closes #<ticket>`.
 3. Open the PR to the spec branch, not as a draft:
-   `gh api repos/b0r1sp/beancount-plugin/pulls -f title='<title of the ticket>' -f head=<branch> -f base=<spec branch> -F body=@<file>`.
+   `gh api repos/b0r1sp/beancount-plugin/pulls -f title='<title of the ticket>' -f head=ticket/<n>-<ticket-slug> -f base=<spec branch> -F body=@<file>`.
 4. Merge only when both conditions are true: `tools/check.sh` passes, and no finding for an
    acceptance criterion or for a "must" or "do not" rule is open. Otherwise follow the stop rules
    above.

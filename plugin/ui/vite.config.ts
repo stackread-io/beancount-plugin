@@ -83,7 +83,7 @@ export default defineConfig(({ mode }) => ({
     testTimeout: 20000,
     // Two workers on CI (ADR 0016, ADR 0021 Q20). Vitest 3 stopped a run with
     // `Timeout calling "onTaskUpdate"` when a worker waited more than 60 s for the main process;
-    // Vitest 5 has no such timeout (ADR 0022).
+    // Vitest 5 has no such timeout (ADR 0359).
     maxWorkers: loadEnv(mode, '.', 'CI').CI ? 2 : undefined,
     execArgv: workerArgs,
   },

@@ -1,4 +1,4 @@
-# ADR 0022: Vitest 5, and the job ui on macOS again for main
+# ADR 0359: Vitest 5, and the job ui on macOS again for main
 
 Status: accepted, 2026-12-19. Amends [ADR 0021](0021-faster-tests.md): Q4 (Vitest 5 is a later,
 separate spec), Q5 (Vitest on Ubuntu only) and Q11 (the job `ui` on Ubuntu only). The rule "macOS only for `main`" of
