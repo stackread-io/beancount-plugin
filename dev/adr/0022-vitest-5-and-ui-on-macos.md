@@ -1,7 +1,7 @@
 # ADR 0022: Vitest 5, and the job ui on macOS again for main
 
 Status: accepted, 2026-12-19. Amends [ADR 0021](0021-faster-tests.md): Q4 (Vitest 5 is a later,
-separate spec) and Q5 (Vitest on Ubuntu only). The rule "macOS only for `main`" of
+separate spec), Q5 (Vitest on Ubuntu only) and Q11 (the job `ui` on Ubuntu only). The rule "macOS only for `main`" of
 [ADR 0016](0016-ci-macos-only-for-main.md) now applies to both jobs.
 Spec [#359](https://github.com/b0r1sp/beancount-plugin/issues/359).
 
@@ -32,7 +32,7 @@ UI class: K0. The end user sees no change.
 
 ## Decision
 
-The decisions of spec #359. Q6 replaced the proof of Q4 with a job on macOS. Q8 replaced Q1.
+The decisions of spec #359. Q8 replaced Q1.
 
 1. **Q1, Q8. Repair.** `plugin/ui` uses Vitest `^5.1.2`. No higher `testTimeout`, no patch of
    `node_modules`, no downgrade.
@@ -57,9 +57,10 @@ The decisions of spec #359. Q6 replaced the proof of Q4 with a job on macOS. Q8 
 
 ## Consequences
 
-- The job `ui` shows as `ui (ubuntu-latest)` and, for `main`, also `ui (macos-latest)`. The rules
+- The job `ui` shows as `ui (ubuntu-latest)`. A push to `main` and a pull request to `main` add
+  `ui (macos-latest)`. The rules
   of ADR 0016 for macOS runners apply to it: GitHub can cancel it when no runner is free.
-- Vitest 5 needs Node.js `^22.12.0 || ^24.0.0 || >=26.0.0` and Vite `>=6.4.0`. CI uses Node.js 22.
+- Vitest 5 needs Node.js `^22.12.0 || ^24.0.0 || >=26.0.0` and Vite `^6.4.0 || ^7.0.0 || ^8.0.0`. CI uses Node.js 22.
   Node.js 25 is not supported: npm gives a warning only.
 - Vitest 5 sets `clearMocks: true` by default. Each test of `plugin/ui` passes with it.
 - `npm install` of npm 10.9.9 failed on the change of the version with
