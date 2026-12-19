@@ -11,6 +11,12 @@ pattern ("away from keyboard"): the developer works with the agent before and af
 agents build all tickets of a spec alone in between, on one spec branch. The developer reviews the
 spec PR; after the approval, the agent merges it into `main`.
 
+A finding is a problem that an agent sees beside the current work. A critical finding gets fixed in
+the current work. Each other finding becomes an issue with the label `finding`. The developer starts
+a finding fix when it suits: one session, a branch `finding/<n>-<slug>` and a finding PR to `main`
+after the approval. The steps are in
+[`develop/findings.md`](../.claude/skills/develop/findings.md).
+
 ![Workflow develop: phases with the developer before and after, an AFK run in between](workflow.png)
 
 The source of the diagram is [`workflow.html`](workflow.html).
@@ -37,6 +43,7 @@ To call a skill, type its slash command in the chat: `/develop`, `/feature-desig
 | Build a released ticket (phase B) | `/develop setze Ticket <n> um`, for example `/develop setze Ticket 12 um` |
 | Work in the review comments (phase C) | In the coordinator session: `Arbeite die Review-Kommentare von PR #<n> ein` |
 | Approve the spec PR (phase C) | In the coordinator session: `approved` |
+| Fix a finding | In a new session: `/develop fix finding #<n>`. Approve its PR in that session: `approved` |
 | Write, change or review docs | `/write-docs <request>`, for example `/write-docs prüfe docs/learn.md` |
 
 An agent with skill support also starts each skill without the slash command when the request
@@ -70,10 +77,13 @@ small change.
       A spec without the line counts as "minor" when its changelog entries have "Added", else as
       "patch". For another merge (`fix/…`, `docs/…`, `chore/…`), read its PR: a change that the
       end user can see counts as "patch", another change as "none".
-   5. Propose the version from the highest impact. Before 1.0, "major" and "minor" raise Y of
+   5. List the finding PRs since the tag. A finding PR is a squash commit, not a merge commit:
+      `git log --no-merges --first-parent --oneline v<last version>..origin/main`. Read the PR
+      of each one in the same way as a `fix/…` merge.
+   6. Propose the version from the highest impact. Before 1.0, "major" and "minor" raise Y of
       `X.Y.Z`, and "patch" raises Z. From 1.0, "major" raises X.
-   6. Show the list of specs with their impact and the proposed version. The developer confirms
-      the version.
+   7. Show the list of specs and finding PRs with their impact and the proposed version. The
+      developer confirms the version.
 3. The agent prepares the release PR:
    1. Create the branch from the newest `main`: `git fetch origin main`, then
       `git checkout -b release/<version> origin/main`.
