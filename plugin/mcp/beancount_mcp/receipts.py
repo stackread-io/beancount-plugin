@@ -570,8 +570,9 @@ def build_proposal(
     # --- the flag ---------------------------------------------------------
     # `!` whenever anything at all is uncertain, and `*` only when nothing is.
     # This is the property that makes a careless caller safe: the directive it
-    # pastes into `add_transactions` lands as a PENDING entry that shows up in
-    # Fava's "uncleared" view rather than as a settled one.
+    # pastes into `add_transactions` lands as a PENDING entry that shows as
+    # "Offen" in the list Journal of the page Haushaltsbuch rather than as a
+    # settled one.
     uncertain = (
         any(f["flag"] == "!" for f in fields.values()) or bool(warnings) or dropped > 0
     )

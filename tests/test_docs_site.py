@@ -41,16 +41,16 @@ def test_each_page_of_docs_is_in_the_navigation() -> None:
 
 def test_repeated_headings_get_the_github_ids() -> None:
     text = ("# Log\n\n## Added\n\n## Added\n\n```\n## Added\n```\n\n## Added\n\n## Own {#own}\n\n"
-            "## Use [Fava](https://x.org/)\n\n## Use [Fava](https://x.org/)\n")
+            "## Use [Viewer](https://x.org/)\n\n## Use [Viewer](https://x.org/)\n")
     assert github_ids(text) == (
         "# Log\n\n## Added\n\n## Added {#added-1}\n\n```\n## Added\n```\n\n## Added {#added-2}\n\n"
-        "## Own {#own}\n\n## Use [Fava](https://x.org/)\n\n## Use [Fava](https://x.org/) {#use-fava-1}\n")
+        "## Own {#own}\n\n## Use [Viewer](https://x.org/)\n\n## Use [Viewer](https://x.org/) {#use-viewer-1}\n")
 
 
 def test_the_site_ids_are_the_github_anchors(tmp_path: Path) -> None:
     page = _write(tmp_path / "docs" / "changelog.md",
                   "# Changelog\n\n## 1.0\n\n### Added\n\n### Changed\n\n## 0.9\n\n### Added\n\n"
-                  "### Changed\n\n## Konto für Ausgaben\n\n## Use [Fava](https://example.com/)\n")
+                  "### Changed\n\n## Konto für Ausgaben\n\n## Use [Viewer](https://example.com/)\n")
     html = _build(tmp_path, {"changelog.md": page.read_text(encoding="utf-8")})
     assert html.returncode == 0, html.stdout
     site = set(re.findall(r'id="([^"]+)"', (tmp_path / "site" / "changelog" / "index.html")

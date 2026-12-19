@@ -45,12 +45,6 @@ One entry for each command that you type in the chat:
 - [`/beancount:undo`](reference/commands/undo.md): revert a change.
 - [`/beancount:inbox`](reference/commands/inbox.md): let Claude run the messages that you wrote on a draft of a plan.
 
-## Advanced (needs a terminal)
-
-These guides need a terminal on your computer:
-
-- [Examine the book in Fava](guides/examine-the-book-in-fava.md)
-
 ## Advanced: how the plugin works
 
 These pages are for the curious. You do not need them to keep your book.
