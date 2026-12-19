@@ -120,7 +120,7 @@ _OPEN_PREFIXES = ("open ", "close ", "commodity ", "note ", "document ")
 # Beancount's configuration directives (`option`, `plugin`, `include`, `pushtag`,
 # `pushmeta`, ...) are undated, and one of them — `option "insert_pythonpath"` /
 # `plugin` — can switch validation off, which turns the whole validate-then-commit
-# pipeline into a formality. But `custom` is DATED and is how Fava is configured
+# pipeline into a formality. But `custom` is DATED and is how a Beancount viewer is configured
 # (`custom "fava-option" ...`), so it is refused too.
 # So: dated ledger entries by name, and nothing else.
 _ALLOWED_DATED_KINDS = frozenset(
@@ -203,7 +203,7 @@ BEAN_TIMEOUT = 120.0
 # (`os.getenv(...) is None`, loader.py:847), so it is set, never toggled.
 _VALIDATION_ENV = {"BEANCOUNT_DISABLE_LOAD_CACHE": "1"}
 
-# What a book's .gitignore holds. `*.picklecache` because bean-query (and Fava)
+# What a book's .gitignore holds. `*.picklecache` because bean-query (and a Beancount viewer)
 # still write the cache on a big book, and an untracked 14 MB pickle makes the
 # tree-clean invariant false on exactly the books nobody tests. The
 # glob matches the leading-dot `.main.beancount.picklecache`: gitignore globs,
@@ -875,7 +875,7 @@ class Ledger:
         # One `operating_currency` line per currency the book is FOR: the
         # base first, because every report adds up in the first one, then the
         # others the owner said they hold money in. Beancount takes the option
-        # repeatedly; Fava gives each its own column. Checked before anything is
+        # repeatedly; a Beancount viewer gives each its own column. Checked before anything is
         # written, because these land verbatim in `main.beancount` and a bad one
         # is a book bean-check refuses on its very first load.
         currencies = [currency]
@@ -1564,7 +1564,7 @@ class Ledger:
         A revert is a write like any other and had none of the safety: git
         applies it cleanly whenever the texts do not overlap, so reverting the
         commit that opened an account left a committed, bean-check-invalid book.
-        Fava will not load it, every read fails, and the only repair —
+        A Beancount viewer will not load it, every read fails, and the only repair —
         another write — also fails validation. The book is wedged with no
         in-product way out.
 
@@ -1601,7 +1601,7 @@ class Ledger:
 
         Raises ``LedgerError`` and leaves every file as it was when the commit
         is unknown, when it does not revert cleanly, or when uncommitted changes
-        (a Fava edit, for example) are in the way.
+        (an edit outside the plugin, for example) are in the way.
         """
         target = _resolve_commit(repo, ref)
         if target is None:
@@ -1705,7 +1705,7 @@ class Ledger:
         """Stage exactly ``paths`` and commit them.
 
         ``paths`` is required rather than defaulting to ``-A``: staging the whole
-        tree committed anything else lying around — a Fava edit, a crashed
+        tree committed anything else lying around — an edit outside the plugin, a crashed
         write's leftovers — under this write's message, so the commit
         message and its diff stopped describing the same change.
         """

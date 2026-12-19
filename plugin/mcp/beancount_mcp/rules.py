@@ -5,7 +5,7 @@
     2026-12-01 custom "rule" "text"  "PAYPAL.*Steam"            Expenses:Freizeit:Spiele
 
 The rules are plain Beancount: git versions them, bean-check parses them and
-Fava shows them. New books keep them in ``rules.beancount``, included from
+a Beancount viewer shows them. New books keep them in ``rules.beancount``, included from
 ``main.beancount``; a rule anywhere else in the book counts the same.
 
 Kinds, and what each one is compared with:

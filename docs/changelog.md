@@ -19,7 +19,7 @@ The changes of the plugin that you can see, for each release. The newest release
   [Undo a change](guides/undo-a-change.md).
 - The [Reference](README.md#reference): one page for each command.
 - Two sections "Advanced" in the [index](README.md): "Advanced (needs a terminal)" has the
-  guide [Examine the book in Fava](guides/examine-the-book-in-fava.md). "Advanced: how the
+  guide "Examine the book in Fava". "Advanced: how the
   plugin works" has one entry for each [MCP tool](reference/mcp-tools.md) and each
   [environment variable](reference/environment.md).
 - The guide [Use the plugin from your phone](guides/use-the-plugin-from-your-phone.md): give a
@@ -181,7 +181,7 @@ The changes of the plugin that you can see, for each release. The newest release
   field. You can change its width. Close it with the button at the upper right or with Escape.
 - To see the book in the browser, the plugin recommends the app "Haushaltsbuch"
   ([`/beancount:report`](reference/commands/report.md)) in place of Fava. The guide
-  [Examine the book in Fava](guides/examine-the-book-in-fava.md) stays.
+  "Examine the book in Fava" stays.
 - You do not install the git program any more. The plugin keeps the history of the book itself, in the same
   hidden `.git` folder. Books that you made before keep their history and their undo. See
   [The book](learn.md#the-book).

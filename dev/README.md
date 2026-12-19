@@ -511,11 +511,9 @@ Rules:
   is a running number without a year. `create_demo_book` shifts the dates by whole months, so the
   text would name another month or year (Q40, Q41).
 
-To read a Testbuch in Fava, use this command:
-
-```bash
-uvx fava plugin/mcp/beancount_mcp/demo/small-business/main.beancount
-```
+To read a Testbuch in the page "Haushaltsbuch", start the server with `BEANCOUNT_BOOK` set to
+the absolute path of `plugin/mcp/beancount_mcp/demo/small-business`, then call `open_ui`
+([Start the server](#start-the-server)).
 
 ## Files of a book
 
