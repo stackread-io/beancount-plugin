@@ -27,6 +27,10 @@ Closes #<spec>
 
 - #<ticket>: <axis, file:line, rule> — <repaired | reason>
 
+## Findings
+
+- #<ticket | "coordinator">: #<finding issue> <title> | "none"
+
 ## Open problems
 
 - <failing check with output, open question, or "none">

@@ -188,7 +188,8 @@ Continue such a spec with these steps:
 3. Run `tools/check.sh --page` until it passes (loop of the checks in [`afk.md`](afk.md)). Run the
    path of the end user of each ticket once. Push: `git push origin <spec branch>`.
 4. Write the body with [`templates/spec-pr.md`](templates/spec-pr.md). Collect the assumptions,
-   the review findings and the open problems of each ticket PR.
+   the review findings, the findings and the open problems of each ticket PR. Add the findings
+   that this coordinator filed ([`findings.md`](findings.md)).
 5. Open the PR, not as a draft:
    `gh api repos/OWNER/REPO/pulls -f title='<title of the spec>' -f head=<spec branch> -f base=main -F body=@<file>`.
 6. Comment the URL of the PR on the spec.
