@@ -6,7 +6,8 @@ import { renderWithEui } from '../test/renderWithEui';
 import { stubChartSize } from '../test/chartSize';
 import { App } from './App';
 import { CONNECTION_LOST_TEXT, CONNECTION_LOST_TITLE } from './ConnectionBanner';
-import { ERROR_STATES } from './PageState';
+import { ERROR_STATES, commandTextString } from './PageState';
+import { expectCommandText } from '../test/commandText';
 
 stubChartSize();
 
@@ -142,7 +143,7 @@ describe('page "Regeln" with the rules of the book (spec #71)', () => {
       renderApp(source);
       const text = ERROR_STATES[kind];
       expect(await screen.findByRole('heading', { name: text.title, level: 2 })).toBeInTheDocument();
-      expect(screen.getByText(text.body)).toBeInTheDocument();
+      expectCommandText(text.body);
       expect(pageHeader()).toBeInTheDocument();
       expect(screen.getByText('Regeln ordnen neue Buchungen einer Kategorie zu.')).toBeInTheDocument();
       expect(screen.queryByRole('table')).not.toBeInTheDocument();
@@ -155,13 +156,16 @@ describe('page "Regeln" with the rules of the book (spec #71)', () => {
 
   it('has the texts of the three kinds of error (plan of spec #71, section 4)', () => {
     expect(ERROR_STATES.noAnswer.title).toBe('Die Seite erreicht das Buch nicht');
-    expect(ERROR_STATES.noAnswer.body).toBe(
+    expect(commandTextString(ERROR_STATES.noAnswer.body)).toBe(
       'Die Claude-App ist geschlossen, oder sie hat das Plugin neu gestartet. Öffne die Seite im Chat mit /beancount:report neu.',
     );
     expect(ERROR_STATES.refused.title).toBe('Diese Seite hat keinen Zugang mehr zum Buch');
-    expect(ERROR_STATES.refused.body).toBe('Öffne die Seite im Chat mit /beancount:report neu.');
+    expect(commandTextString(ERROR_STATES.refused.body)).toBe('Öffne die Seite im Chat mit /beancount:report neu.');
     expect(ERROR_STATES.tool.title).toBe('Die Seite kann das Buch nicht lesen');
-    expect(ERROR_STATES.tool.body).toBe('Prüfe das Buch im Chat mit /beancount:status.');
+    expect(commandTextString(ERROR_STATES.tool.body)).toBe('Prüfe das Buch im Chat mit /beancount:status.');
+    expect(commandTextString(CONNECTION_LOST_TEXT)).toBe(
+      'Die Seite zeigt den letzten Stand. Die Claude-App ist geschlossen, oder sie hat das Plugin neu gestartet. Öffne die Seite im Chat mit /beancount:report neu.',
+    );
   });
 
   it('shows the error state when the first call of bookVersion gets no answer', async () => {
@@ -207,7 +211,7 @@ describe('page "Regeln" with the rules of the book (spec #71)', () => {
     source.version = 'noAnswer';
     await poll();
     const title = await screen.findByText(CONNECTION_LOST_TITLE);
-    expect(screen.getByText(CONNECTION_LOST_TEXT)).toBeInTheDocument();
+    expectCommandText(CONNECTION_LOST_TEXT);
     expect(patterns()).toEqual(['BILLA', 'HOFER']);
     // The banner is before the page header in the page.
     expect(title.compareDocumentPosition(pageHeader()!) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
@@ -262,7 +266,8 @@ describe('page "Regeln" with the rules of the book (spec #71)', () => {
     source.version = { has_book: false, version: '', build: 'b1' };
     renderApp(source);
     const title = await screen.findByRole('heading', { name: 'Noch kein Buch', level: 2 });
-    expect(screen.getByText('Lege ein Buch im Chat mit /beancount:onboarding an.')).toBeInTheDocument();
+    // The words stay; the command is in code format (L-22).
+    expectCommandText({ before: 'Lege ein Buch im Chat mit ', command: '/beancount:onboarding', after: ' an.' });
     expect(pageHeader()).toBeInTheDocument();
     expect(within(title.closest('.euiEmptyPrompt') as HTMLElement).queryByRole('button')).toBeNull();
     expect(source.calls.rules).toBe(0);

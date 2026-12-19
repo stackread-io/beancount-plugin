@@ -196,6 +196,9 @@ The changes of the plugin that you can see, for each release. The newest release
   new Claude experience and the **Code** tab. The install for Claude Code in a terminal moved to
   the developer docs:
   [Install for development](https://github.com/b0r1sp/beancount-plugin/blob/main/dev/README.md#install-for-development).
+- The page "Haushaltsbuch" shows the command in code format in the state "Noch kein Buch", in
+  each error state, in the banner of a lost connection and on the page "Diese Adresse gilt nicht
+  mehr", for example `/beancount:report`. The words stay the same.
 
 ### Removed
 
