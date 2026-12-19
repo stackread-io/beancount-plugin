@@ -139,7 +139,7 @@ def test_a_conflicting_revert_changes_nothing(ledger):
 def test_a_revert_keeps_a_change_that_is_not_committed(ledger):
     added = ledger.add_directives(COFFEE, "Add coffee")
     path = ledger.root / "transactions.beancount"
-    edited = path.read_text() + "; an edit in Fava\n"
+    edited = path.read_text() + "; an edit outside the plugin\n"
     path.write_text(edited)
     head = gitbook.head(ledger.root)
     with pytest.raises(LedgerError, match="Cannot revert"):
