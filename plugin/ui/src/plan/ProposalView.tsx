@@ -11,8 +11,10 @@
 // `mobileOptions.header` on each EuiTableRowCell; `setScopeRow`), components/tables/layout-guidelines/
 // (`scrollableInline` with `tableLayout="auto"`, `responsiveBreakpoint={false}`, numbers right,
 // no wrap of an amount, the tooltip of a column title through its tooltip prop with
-// `icon: 'question'`, not an EuiToolTip in the name), components/navigation/buttons/group/ (options API with
-// `legend`, a unique `id` for each option, `idSelected`, `onChange`), components/display/skeleton/,
+// `icon: 'question'`, not an EuiToolTip in the name), components/navigation/buttons/group/ (children API
+// of EUI 124.0.0: `variant="selection"`, `type="single"`, `legend`, one EuiButton child with an id
+// that is unique on the page for each year, `idSelected`, `onChange(id)`; no deprecated `options`,
+// `color` or `name`), components/display/skeleton/,
 // components/layout/panel/, components/display/title/, components/display/text/; see
 // src/chart/TimeChart.tsx for the chart and src/grid/MonthGrid.tsx for the grid.
 // Rules: AP-1 and BU-5 (no row of metric tiles: 4 facts in a description list), B-3 (the chart
@@ -32,6 +34,7 @@
 import { useId, type ReactNode } from 'react';
 import {
   EuiBasicTable,
+  EuiButton,
   EuiButtonGroup,
   EuiCallOut,
   EuiDescriptionList,
@@ -53,7 +56,7 @@ import {
   EuiTitle,
   useEuiTheme,
 } from '@elastic/eui';
-import { ERROR_STATES, hasNoData } from '../app/PageState';
+import { CommandTextView, ERROR_STATES, hasNoData } from '../app/PageState';
 import { TimeChart } from '../chart/TimeChart';
 import { useBookData, type BookData } from '../data/BookData';
 import type { DataSource, PlanProposal } from '../data/DataSource';
@@ -296,7 +299,7 @@ interface MonthsTabProps {
 }
 
 function MonthsTab({ proposal, noun, source, year, years, onSelectYear }: MonthsTabProps) {
-  // Each option needs an id that is unique on the page.
+  // Each button needs an id that is unique on the page: the id goes into the DOM.
   const prefix = `${useId()}-`;
   return (
     <Section title="Ausgaben nach Kategorie und Monat">
@@ -307,10 +310,17 @@ function MonthsTab({ proposal, noun, source, year, years, onSelectYear }: Months
           years.length > 1 ? (
             <EuiButtonGroup
               legend="Jahr des Plans"
-              options={years.map((value) => ({ id: `${prefix}${value}`, label: String(value) }))}
+              variant="selection"
+              type="single"
               idSelected={`${prefix}${year}`}
               onChange={(id) => onSelectYear(Number(id.slice(prefix.length)))}
-            />
+            >
+              {years.map((value) => (
+                <EuiButton key={value} id={`${prefix}${value}`}>
+                  {String(value)}
+                </EuiButton>
+              ))}
+            </EuiButtonGroup>
           ) : undefined
         }
       />
@@ -452,7 +462,7 @@ export function ProposalView({ proposal, noun = 'Vorschlag', title = noun, facts
         title="Die Seite kann die Zahlen des Haushaltsbuchs nicht lesen"
         text={
           <p>
-            Der {noun} und das Diagramm sind vollständig. {state.body}
+            Der {noun} und das Diagramm sind vollständig. <CommandTextView text={state.body} />
           </p>
         }
       />

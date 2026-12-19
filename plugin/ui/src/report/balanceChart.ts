@@ -4,12 +4,12 @@
 // Rules: C-3 and C-4 (a line for the balance), D-7, F-10 and F-11 (title with measure, unit, period
 // and split; the period follows the horizon), D-24 and D-37 (the expected part in the hue of the
 // booked part, dashed, with its own name), D-36 and CR-4 (the band and each line have a text
-// label; the explanation line names the band), D-12 and D-12a (TimeChart draws two levels on the
-// time axis; the line "Jahreswechsel" marks the new year), D-33 (description with the main
-// message), E-20, E-20a, T-2 and CR-2 (warning badge: the fact with its value and date, the
-// cause, the recommendation), F-2, F-5, F-8 and F-13 (each value through format.ts: whole euros
-// for the balance and for the payment of the cause, which is a summary; the date of the cause in
-// the running-text form "15. März 2027"), V-11 and the glossary (Gebucht).
+// label; the explanation line names the band), D-12 and D-12a (TimeChart draws the short month
+// names and the year marks on the time axis; the line "Jahreswechsel" marks the new year), D-33
+// (description with the main message), E-20, E-20a, T-2 and CR-2 (warning badge: the fact with its
+// value and date, the cause, the recommendation), F-2, F-5, F-8 and F-13 (each value through
+// format.ts: whole euros for the balance and for the payment of the cause, which is a summary; the
+// date of the cause in the running-text form "15. März 2027"), V-11 and the glossary (Gebucht).
 // The words "Erwartet", "Girokonto" and "Überziehungsrahmen" come from the plan of spec #73,
 // section 4.
 import type { TimeChartProps } from '../chart/TimeChart';
@@ -21,9 +21,12 @@ import {
   horizonEnd,
   largestPaymentBefore,
   lowestExpected,
+  plannedOutflowsUntil,
+  variableExpensesUntil,
   type BalanceDay,
   type Horizon,
   type UpcomingPayment,
+  type VariableMonth,
 } from './forecast';
 import type { Book } from './types';
 
@@ -131,19 +134,31 @@ export interface BalanceWarning {
   body: string;
 }
 
+/** The cause (E-13) when the variable expenses take more from the account than the planned payments. */
+export const VARIABLE_CAUSE = 'Bis dahin senken die variablen Ausgaben laut Budget den Kontostand mehr als die kommenden Zahlungen.';
+
 /**
- * The warning when the expected balance goes below zero within the horizon, or `null`. `days` and
- * `payments` are the results of `dailyBalance()` and `upcomingPayments()` for the same horizon.
- * The title names the lowest day of the first time below zero, so the user sees when the problem
- * starts. A later and lower balance is in the chart.
+ * The warning when the expected balance goes below zero within the horizon, or `null`. `days`,
+ * `payments` and `variable` are the results of `dailyBalance()`, `upcomingPayments()` and
+ * `variableBudget()` for the same horizon. The title names the lowest day of the first time below
+ * zero, so the user sees when the problem starts. A later and lower balance is in the chart.
+ * The cause is the larger sum up to that day (spec #119, Q2): the planned payments, then the text
+ * names the largest one, or the variable expenses by budget.
  */
-export function balanceWarning(days: BalanceDay[], payments: UpcomingPayment[]): BalanceWarning | null {
+export function balanceWarning(
+  days: BalanceDay[],
+  payments: UpcomingPayment[],
+  variable: VariableMonth[],
+): BalanceWarning | null {
   const low = firstLowBelowZero(days);
   if (!low) return null;
+  const from = days.find((day) => day.expected)?.date ?? low.date;
+  const planned = plannedOutflowsUntil(payments, low.date);
   const largest = largestPaymentBefore(payments, low.date);
-  const cause = largest
-    ? `Die größte Zahlung davor ist „${largest.category}“ am ${formatLongDate(largest.date)} mit ${formatWholeAmount(Math.abs(largest.amount))}.`
-    : 'Davor ist keine Zahlung geplant: Die variablen Ausgaben laut Budget senken den Kontostand.';
+  const cause =
+    largest && planned > variableExpensesUntil(variable, from, low.date)
+      ? `Die größte Zahlung davor ist „${largest.category}“ am ${formatLongDate(largest.date)} mit ${formatWholeAmount(Math.abs(largest.amount))}.`
+      : VARIABLE_CAUSE;
   return {
     title: `Kontostand sinkt im ${formatMonth(low.date)} auf ${formatWholeAmount(low.value)}`,
     body: `${cause} Verschiebe eine Zahlung oder bring Geld auf das Girokonto.`,

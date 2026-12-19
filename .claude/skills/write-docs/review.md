@@ -24,8 +24,9 @@ finding, or write the reason into the PR, section "Review findings".
    `CLAUDE.md`, `CONTRIBUTING.md`, `SECURITY.md`, `CODE_OF_CONDUCT.md` or `THIRD_PARTY_LICENSES.md`
    ([table of readers](SKILL.md#readers)).
 5. **Links.** Each relative link and each anchor resolves.
-6. **Changelog.** A change that the end user can see has an entry under "Unreleased" in
-   `docs/changelog.md`, or in the PR if the file does not exist yet.
+6. **Changelog.** A change that the end user can see has an entry in the fragment
+   `changelog.d/<spec-n>.md` of its spec ([format](../../../changelog.d/README.md)). The change
+   does not write into `docs/changelog.md`.
 7. **Diagrams.** Each changed diagram source has a new PNG. The diagram uses the names of its
    source of truth.
 8. **No personal data, no real book data.** The repository is public.

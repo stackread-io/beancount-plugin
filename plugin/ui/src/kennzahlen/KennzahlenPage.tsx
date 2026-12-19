@@ -1,4 +1,4 @@
-// Page "Berichte › Kennzahlen" of the app "Haushaltsbuch" (spec #135, ADR 0018, ticket #278): the
+// Page "Berichte › Kennzahlen" of the app "Haushaltsbuch" (spec #135, ADR 0135, ticket #278): the
 // page header with the period, then the line chart of the income and the expenses of the complete
 // months of the period, then the row of metric cards of the period (PT-19, ticket #279). Later
 // tickets add the rows of the running month and "Ausblick". Put it into AppFrame (PT-11) as a child.

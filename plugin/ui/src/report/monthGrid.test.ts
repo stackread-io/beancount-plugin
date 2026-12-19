@@ -136,6 +136,20 @@ describe('monthGridConfig', () => {
     expect(config.texts.explanation).toBeUndefined();
   });
 
+  it('takes the next month as the running month when the book is booked to the last day of a month (Q5)', () => {
+    const november: Book = { ...book, today: '2026-11-30' };
+    const config = monthGridConfig(november, 'expense', categoryRows(november, 'expense'), 'booked');
+    expect(config.runningMonth).toBe(12);
+    expect(config.texts.explanation).toBe('Dezember 2026 ist der laufende Monat. Seine Spalte hat einen grauen Hintergrund.');
+  });
+
+  it('has no running month and no text line when Dezember is booked to its last day', () => {
+    const lastDay: Book = { ...book, today: '2026-12-31' };
+    const config = monthGridConfig(lastDay, 'expense', categoryRows(lastDay, 'expense'), 'booked');
+    expect(config.runningMonth).toBeNull();
+    expect(config.texts.explanation).toBeUndefined();
+  });
+
   it('has the 4 terms of the popover "Begriffe" for the expenses and the income (H-26)', () => {
     const terms = monthGridConfig(book, 'expense', expenses, 'booked').texts.terms!;
     expect(terms.label).toBe('Begriffe');

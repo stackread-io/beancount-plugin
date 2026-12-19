@@ -4,6 +4,8 @@ Closes #<spec>
 
 <What changed for the end user, in 2 to 4 sentences.>
 
+- Release impact: <none | patch | minor | major> — <reason, copied from the spec>
+
 ## Tickets
 
 - #<ticket> <title of the ticket> — PR #<ticket PR>, merged into `spec/<spec-n>-<slug>`
@@ -24,6 +26,10 @@ Closes #<spec>
 ## Review findings
 
 - #<ticket>: <axis, file:line, rule> — <repaired | reason>
+
+## Findings
+
+- #<ticket | "coordinator">: #<finding issue> <title> | "none"
 
 ## Open problems
 

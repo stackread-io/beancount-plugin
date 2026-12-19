@@ -1,14 +1,18 @@
 """Keep the design and language standards, the workflows and AGENTS.md in sync.
 
-These tests fail when a rule identifier is defined twice or referenced but not defined, when a
-relative link breaks, when the router files grow past their size limit, when the skill develop
+These tests fail when a rule identifier is defined twice or referenced but not defined, when two
+ADRs in dev/adr/ have the same number, when a PT number of dev/design/patterns.md or a REF
+identifier of dev/design/references.md is defined twice, when a relative link breaks, when the
+router files grow past their size limit, when the skill develop
 loses its trigger words, when a load matrix and the module files differ, when the diagram of the
 workflow misses a step of the skill develop, when dev/README.md misses the slash command of a
 skill, when the skill write-docs loses a file, a trigger word or its connection to develop, when
 the glossary of the language standard misses a target group or the load matrix, when the skill
 beancount-voice of the plugin (a module of the language standard) loses its rules CH-1 to CH-9,
 its row in the load matrix or the table "Words of the tools" of the glossary, when
-AGENTS.md no longer points to the workflow, or when CLAUDE.md no longer imports AGENTS.md.
+AGENTS.md no longer points to the workflow, when AGENTS.md loses the rules for findings, when a
+template of develop (also finding.md and the section "Findings" of the PR templates) is missing,
+or when CLAUDE.md no longer imports AGENTS.md.
 Each assertion message says what to repair.
 """
 
@@ -51,6 +55,10 @@ DEFINITION = re.compile(r"^(?:- |\| )\*\*((?:" + PREFIXES + r")-\d+[a-z]?)\*\*",
 REFERENCE = re.compile(r"(?<![\w-])((?:" + PREFIXES + r")-\d+[a-z]?)(?![\w-])")
 PATTERN_DEF = re.compile(r"^## (PT-\d+):", re.M)
 PATTERN_REF = re.compile(r"(?<![\w-])(PT-\d+)(?![\w-])")
+# A reference of the catalog: "- **REF-A1 Envelope budget** …" or "- **REF-V2** …".
+REF_DEF = re.compile(r"^- \*\*(REF-[A-Z]+\d+[a-z]?)\b", re.M)
+# The number of an ADR: the first 4 digits of its file name (spec #336, Q6).
+ADR_NUMBER = re.compile(r"^(\d{4})-")
 LINK = re.compile(r"\]\(([^)\s]+)\)")
 
 # General trigger words of the skill develop. It must start for any wording of a request, not only
@@ -126,6 +134,52 @@ def test_referenced_patterns_exist() -> None:
             if ref not in defined:
                 missing.setdefault(ref, set()).add(_rel(path))
     assert not missing, f"Patterns referenced but not in dev/design/patterns.md: {missing}"
+
+
+def duplicate_adr_numbers(folder: Path) -> dict[str, list[str]]:
+    """Return each 4-digit ADR number that more than one file in folder has, with the files."""
+    files: dict[str, list[str]] = {}
+    for path in sorted(folder.glob("*.md")):
+        m = ADR_NUMBER.match(path.name)
+        if m:
+            files.setdefault(m.group(1), []).append(path.name)
+    return {n: names for n, names in files.items() if len(names) > 1}
+
+
+def duplicate_definitions(text: str, pattern: re.Pattern[str]) -> dict[str, int]:
+    """Return each identifier that pattern finds more than once in text, with the count."""
+    counts: dict[str, int] = {}
+    for ident in pattern.findall(text):
+        counts[ident] = counts.get(ident, 0) + 1
+    return {ident: n for ident, n in counts.items() if n > 1}
+
+
+def test_adr_numbers_are_unique() -> None:
+    duplicates = duplicate_adr_numbers(ADR_DIR)
+    assert not duplicates, (
+        f"ADR numbers used by more than one file in dev/adr/: {duplicates}. Give the ADR of your "
+        "spec the number of its spec issue, with 4 digits, and change each link to it.")
+
+
+@pytest.mark.parametrize("name, pattern", [("patterns.md", PATTERN_DEF), ("references.md", REF_DEF)])
+def test_catalog_ids_are_unique(name: str, pattern: re.Pattern[str]) -> None:
+    duplicates = duplicate_definitions((DESIGN / name).read_text(encoding="utf-8"), pattern)
+    assert not duplicates, (
+        f"Identifiers defined more than once in dev/design/{name}: {duplicates}. Give the entry of "
+        "your spec the next free identifier and change each reference to it.")
+
+
+def test_duplicate_adr_number_is_found(tmp_path: Path) -> None:
+    for name in ("0042-a.md", "0042-b.md", "0043-c.md"):
+        (tmp_path / name).write_text("# ADR\n", encoding="utf-8")
+    assert duplicate_adr_numbers(tmp_path) == {"0042": ["0042-a.md", "0042-b.md"]}
+
+
+def test_duplicate_catalog_ids_are_found() -> None:
+    patterns = "## PT-3: List\n\n## PT-4: Grid\n\n## PT-3: Other list\n"
+    assert duplicate_definitions(patterns, PATTERN_DEF) == {"PT-3": 2}
+    refs = "- **REF-A1 Envelope** (a)\n- **REF-B2** Tree\n- **REF-A1** Plan\n- see REF-A1\n"
+    assert duplicate_definitions(refs, REF_DEF) == {"REF-A1": 2}
 
 
 README_FILES = [ROOT / "README.md", ROOT / "dev" / "README.md", ROOT / "plugin" / "README.md",
@@ -292,6 +346,15 @@ def test_agents_md_points_to_the_workflow() -> None:
             "without skill support can read the skill.")
 
 
+def test_agents_md_has_the_finding_rules() -> None:
+    text = AGENTS_MD.read_text(encoding="utf-8")
+    for needle in ("`finding/<n>-<slug>`", "finding PR", "label `finding`",
+                   ".claude/skills/develop/findings.md"):
+        assert needle in text, (
+            f"AGENTS.md must name {needle}: the branch, the merge rule and the triage of a finding "
+            "(spec #378, Q1 to Q4).")
+
+
 def test_claude_md_imports_agents_md() -> None:
     lines = CLAUDE_MD.read_text(encoding="utf-8").splitlines()
     assert "@AGENTS.md" in lines, (
@@ -347,8 +410,13 @@ def test_develop_templates_exist() -> None:
         "spec.md": ["## Decisions", "## Out of scope", "## Tickets"],
         "ticket.md": ["## Acceptance criteria", "## Docs", "- End-user docs:", "- Developer docs:",
                       "## Blocked by", "## Start prompt"],
-        "pr.md": ["Closes #", "## Checks", "## Docs", "## Assumptions", "## Open problems"],
-        "spec-pr.md": ["Closes #", "## Tickets", "## Assumptions", "## Open problems", "## Approval"],
+        "pr.md": ["Closes #", "## Checks", "## Docs", "## Assumptions", "## Findings",
+                  "## Open problems"],
+        "spec-pr.md": ["Closes #", "## Tickets", "## Assumptions", "## Findings", "## Open problems",
+                       "## Approval"],
+        # The form of a finding issue (spec #378, Q5).
+        "finding.md": ["## Where seen", "## What", "## Why not critical", "## Proposed fix",
+                       "## Found in"],
     }
     for name, headings in needed.items():
         path = DEVELOP_DIR / "templates" / name
@@ -360,7 +428,8 @@ def test_develop_templates_exist() -> None:
 
 @pytest.mark.parametrize("skill_dir, names", [
     (SKILL_DIR, ("research.md", "grilling.md", "prototype.md", "review.md")),
-    (DEVELOP_DIR, ("classify.md", "grilling.md", "spec.md", "afk.md", "coordinate.md")),
+    (DEVELOP_DIR, ("classify.md", "grilling.md", "spec.md", "afk.md", "coordinate.md",
+                   "findings.md")),
     (WRITE_DOCS_DIR, ("end-user.md", "developer.md", "review.md")),
 ], ids=["feature-design", "develop", "write-docs"])
 def test_skill_steps_name_their_files(skill_dir: Path, names: tuple[str, ...]) -> None:
@@ -388,7 +457,8 @@ def test_write_docs_has_its_templates() -> None:
                             "## It's working if", "## Where it fits"],
         "guide.md": ["## Before you start", "## Steps", "## Result"],
         "reference-entry.md": ["Concept:"],
-        "changelog-entry.md": ["## Unreleased"],
+        "changelog-entry.md": ["changelog.d/<spec-n>.md", "### Added", "### Changed",
+                               "### Removed", "### Fixed"],
     }
     router = WRITE_DOCS.read_text(encoding="utf-8") + (WRITE_DOCS_DIR / "end-user.md").read_text(
         encoding="utf-8")

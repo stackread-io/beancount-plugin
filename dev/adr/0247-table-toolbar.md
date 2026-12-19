@@ -1,4 +1,4 @@
-# ADR 0017: One shared search toolbar for each table
+# ADR 0247: One shared search toolbar for each table
 
 Status: accepted, 2026-12-14
 
@@ -29,7 +29,7 @@ it. UI class K2.
 - A plain search field in the grid (run `2026-12-14-year-grid-search`): rejected, it is a second
   kind of search.
 - A grid mode of `ListTable`: rejected. `EuiBasicTable` has no group rows and pages cut the groups
-  apart (PG-13, ADR 0007 Q3b).
+  apart (PG-13, ADR 0073 Q3b).
 - Tickets for the tables of open specs in this spec: rejected. Each open spec adopts TB-13 in its
   own phase B.
 

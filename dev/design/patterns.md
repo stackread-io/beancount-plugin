@@ -27,14 +27,14 @@ The workflow that uses this catalog: `.claude/skills/feature-design/SKILL.md`.
 | PT-13 | Year grid | A grid of categories × the months of one year: booked amounts, budget and differences, with sums | `plugin/ui/src/grid/MonthGrid.tsx` | — |
 | PT-14 | Chat with Claude in a page | A task that the end user gives Claude in own words, with the result in the page: a plan for a goal | `plugin/ui/src/chat/Chat.tsx`, `plugin/ui/src/plan/PlanPages.tsx` | REF-E10, REF-U1 to REF-U5 |
 | PT-15 | Facts of one object | Facts of the book that the end user cannot change in the app: name, location, content, user | none yet: spec #136 builds the first page | REF-FV1, REF-A10, REF-E11 |
-| PT-16 | Grouped table for a period | An overview page of a period of whole months: the categories by group with the budget, the booked amount and the remaining amount, with a chart and a search | `plugin/ui/src/budget/GroupedPeriodTable.tsx` | REF-A9, REF-Y8, REF-E12 |
+| PT-16 | Grouped table for a period | An overview page of a period of whole months: the categories by group with the budget, the booked amount and the remaining amount, with a chart and a search | `plugin/ui/src/budget/GroupedPeriodTable.tsx` | REF-A9, REF-Y15, REF-E12 |
 | PT-17 | Tree table | A hierarchy of rows with an amount for each row: the chart of accounts with balances | `plugin/ui/src/tree/TreeTable.tsx` | REF-B5, REF-A11, REF-Y13 |
 | PT-18 | Timeline of events | A short list of dated events, the newest first: the `event` directives of the book | `plugin/ui/src/konten/EreignissePage.tsx` (spec #133) | REF-B3, REF-E13 |
 | PT-19 | Metric grid | Rows of key figures below the chart of an overview page: one value for each card, with a trend or a progress bar, and a click to the page that explains the value | `plugin/ui/src/kennzahlen/MetricGrid.tsx` | REF-E17, REF-A12, REF-FD1, REF-LM1 |
 
 PT-7 to PT-14 are reusable components in the package [`plugin/ui/`](../../plugin/ui/README.md)
-(spec #41, [ADR 0005](../adr/0005-eui-component-library.md); PT-12 and PT-13: spec #73,
-[ADR 0007](../adr/0007-report-in-plugin-ui.md)). PT-7 to PT-13 are built. The lists of PT-2, PT-4,
+(spec #41, [ADR 0041](../adr/0041-eui-component-library.md); PT-12 and PT-13: spec #73,
+[ADR 0073](../adr/0073-report-in-plugin-ui.md)). PT-7 to PT-13 are built. The lists of PT-2, PT-4,
 PT-5 and PT-6 use PT-10. PT-14 is built in parts: spec #134 builds it
 ([ADR 0013](../adr/0013-plan-from-a-chat-with-claude.md)). Its chat component, the read part of
 its pages, the input of the chat (the goal, an answer, a message and the hand-over to Claude) and
@@ -45,7 +45,7 @@ the forecast mode (spec #132,
 PT-17 and PT-18 come from spec #133
 ([ADR 0019](../adr/0019-accounts-tree-journal-events.md)). Both are built.
 PT-19 is built in parts: spec #135 builds it for the page "Berichte › Kennzahlen"
-([ADR 0018](../adr/0018-key-figures-page.md)). The component, the row of the period, the row of
+([ADR 0135](../adr/0135-key-figures-page.md)). The component, the row of the period, the row of
 the running month and the row "Ausblick" are built.
 The reference IDs are in [`references.md`](references.md). They show where an earlier run saw the
 pattern. They are examples, not a model to copy.
@@ -231,7 +231,7 @@ filters, statuses and actions.
   `TableCount` in `plugin/ui/src/list/TableToolbar.tsx`. `ListTable` uses them. A table without
   `ListTable`, for example a grid with group rows, uses them with its own `SearchSchema`. Each
   table of a page or a tab has this toolbar (TB-13,
-  [ADR 0017](../adr/0017-table-toolbar.md)). The steps are in
+  [ADR 0247](../adr/0247-table-toolbar.md)). The steps are in
   [`plugin/ui/README.md`](../../plugin/ui/README.md#search-on-a-page-without-listtable).
 - **Optional parts:** each list can add a trend column (the column type `sparkline`), a change
   column (the column type `change`) and an expanded row (`expandedRow`) in its `ListConfig`. A
@@ -246,7 +246,7 @@ filters, statuses and actions.
 - **Typical decisions:** Which columns and which filters? Which bulk actions? Does the data type
   show the metric row? Show it only if it answers the primary goal of the page (B-1). Each metric
   has its own panel (B-6), 4 at maximum (BU-5). This is an accepted conflict with AP-1
-  ([ADR 0005](../adr/0005-eui-component-library.md)). Does a delete give a toast with "Rückgängig
+  ([ADR 0041](../adr/0041-eui-component-library.md)). Does a delete give a toast with "Rückgängig
   machen" (the book can undo it) or a confirmation (FL-1, FL-2)?
 
 ## PT-11: App frame
@@ -305,11 +305,13 @@ panel header, the axes, the legend and the accessible text are the same in each 
   (D-37). An average is a dark line, its values a light line of the same hue (D-23). A budget or a
   plan is a dark neutral dashed line. Bands above or below a threshold, from a date. Reference
   lines at a value or at a date with a label ("0 €", "Jahreswechsel"). Markers with an icon, a
-  label and an optional count as text ("8 Kategorien", A-10). The time unit is a day (two levels on
-  the time axis, D-12) or a month ("Jän.", F-9). A month axis that covers more than one
-  calendar year has the year as its second level: a darker line at the first month of each
-  year, and the year under the month labels (D-12, D-12a). The first level keeps the short month
-  names of F-9. A first year with fewer than 3 months on the axis gets no year label: at a small
+  label and an optional count as text ("8 Kategorien", A-10). The time unit is a day or a month. The
+  first level of the time axis has the short month names of F-9 ("Jän.", "März"). A day axis
+  over about 2 months or more has one tick for each month; a shorter day axis shows the days
+  ("08.11.", D-14, F-8) on one level: the month is in the day label, not a level of its own (a
+  difference from D-12, spec #119, Q1). A time axis that covers more than one calendar year has the year as its second
+  level: a darker line at the first value of each year, and the year under the labels of the
+  first level (D-12, D-12a). A first year with fewer than 3 months on the axis gets no year label: at a small
   width, its label touches the label of the next year (D-15). The title names the first month
   with its year (D-7), so the axis keeps its context. Each series has its own hue with a contrast of 3:1 on the panel in each display
   mode (PG-12, D-20), 5 series at maximum (BU-1).
@@ -321,7 +323,7 @@ panel header, the axes, the legend and the accessible text are the same in each 
 - **Rules:** `charts` (D-1 to D-3, D-6a, D-7, D-12, D-14, D-17, D-23, D-24, D-27, D-29, D-31 to
   D-33, D-35 to D-38, C-3, C-4), `numbers` (F-1 to F-5, F-9, F-13), `implementation` (CR-15, IM-1).
   The rollover: the tooltip shows the date and each series at that date, without a crosshair line
-  or band (D-38, [ADR 0015](../adr/0015-charts-over-time-use-lines-and-a-rollover.md)).
+  or band (D-38, [ADR 0272](../adr/0272-charts-over-time-use-lines-and-a-rollover.md)).
 - **Typical decisions:** Does a series need bars (C-4: a line by default, bars only with a
   reason)? Which value is projected and from which date? Does the chart need a band, or is a reference line enough? Which link
   goes into the header? Do not put a metric row into the panel: a page puts metrics into their own
@@ -362,7 +364,7 @@ shows all rows on one page: pagination cuts the groups apart (PG-13, an exceptio
   the note is its tooltip. No mark uses color alone (CR-4, A-10).
 - **Base:** `MonthGrid` in `plugin/ui/src/grid/`, on a custom `EuiTable`. Not `EuiDataGrid`: it
   cuts amounts
-  ([ADR 0007](../adr/0007-report-in-plugin-ui.md), Q3b). Use it as
+  ([ADR 0073](../adr/0073-report-in-plugin-ui.md), Q3b). Use it as
   [`plugin/ui/README.md`](../../plugin/ui/README.md#use-monthgrid) tells. Use in the app:
   `plugin/ui/src/report/YearGridTab.tsx`. Demo: `#monatsraster` on the catalog page.
 - **Rules:** `pages` (PG-3 to PG-9, PG-13, TB-2, TB-13), `numbers` (F-1 to F-5, F-9, F-13), `help`
@@ -616,7 +618,7 @@ or that needs a search or more filters, uses PT-10 (TB-7 to TB-9).
 
 Rows of metric cards below the chart of an overview page (PT-1). Each card shows one key figure
 of the book. A click on a card opens the page that explains the number
-([ADR 0018](../adr/0018-key-figures-page.md)).
+([ADR 0135](../adr/0135-key-figures-page.md)).
 
 - **Structure:** below the chart that answers the primary goal (AP-1, B-3), one block for each
   row, from top to bottom:

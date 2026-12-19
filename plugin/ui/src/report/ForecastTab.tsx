@@ -1,8 +1,10 @@
 // Tab "Forecast" of the page "Bericht": the control of the horizon for the balance chart, and the
 // lists "Kommende Zahlungen" (PT-4) and "Variable Ausgaben laut Budget" through ListTable (PT-10).
-// EUI pages (read December 2026, CR-15, IM-1): components/navigation/buttons/group/ (options API
-// for a single selection; `legend` is required and visibly hidden; each option has a unique id;
-// no `color`), components/tables/basic/ (ListTable: `nameTooltip` for the help of a column),
+// EUI pages (read December 2026, CR-15, IM-1): components/navigation/buttons/group/ (children API
+// of EUI 124.0.0: `variant="selection"` and `type="single"`; `legend` is required and is the
+// accessible name; one EuiButton child with an id that is unique on the page for each option;
+// `idSelected`, `onChange(id)`; no deprecated `options`, `color` or `name`),
+// components/tables/basic/ (ListTable: `nameTooltip` for the help of a column),
 // components/display/tooltip/ (short plain text), components/display/badge/ and
 // components/display/health/ (status through ListTable), components/display/empty-prompt/.
 // Rules: PG-3 (the view and the horizon are in the hash), FL-8 and C-31 (the horizon is in the panel
@@ -15,7 +17,7 @@
 // states without a button: the schedules change only in the chat), V-11 and the glossary
 // (Empfänger, Kategorie, Budget).
 import { useMemo } from 'react';
-import { EuiButtonGroup, EuiEmptyPrompt, EuiSpacer } from '@elastic/eui';
+import { EuiButton, EuiButtonGroup, EuiEmptyPrompt, EuiSpacer } from '@elastic/eui';
 import { NBSP, formatMonth } from '../format';
 import { ListTable } from '../list/ListTable';
 import type { ListConfig } from '../list/types';
@@ -35,6 +37,11 @@ export const DEFAULT_FORECAST_VIEW: ForecastViewId = 'zahlungen';
 /** "Nächste 3 Monate" with a no-break space: the ranges of a forecast (FL-8, F-7). */
 export const horizonLabel = (months: Horizon): string => `Nächste ${months}${NBSP}Monate`;
 
+// The children API of EuiButtonGroup puts the id of each button into the DOM, so each id is
+// unique on the page.
+const HORIZON_ID_PREFIX = 'reportForecastHorizon-';
+const VIEW_ID_PREFIX = 'reportForecastView-';
+
 /**
  * The control of the horizon (FL-8). Put it into the panel of the balance chart: it sets the
  * period of the chart and of the list of payments.
@@ -43,10 +50,17 @@ export function HorizonControl({ months, onChange }: { months: Horizon; onChange
   return (
     <EuiButtonGroup
       legend="Zeitraum des Forecasts"
-      options={HORIZONS.map((value) => ({ id: `horizon-${value}`, label: horizonLabel(value) }))}
-      idSelected={`horizon-${months}`}
-      onChange={(id) => onChange(Number(id.replace('horizon-', '')) as Horizon)}
-    />
+      variant="selection"
+      type="single"
+      idSelected={`${HORIZON_ID_PREFIX}${months}`}
+      onChange={(id) => onChange(Number(id.slice(HORIZON_ID_PREFIX.length)) as Horizon)}
+    >
+      {HORIZONS.map((value) => (
+        <EuiButton key={value} id={`${HORIZON_ID_PREFIX}${value}`}>
+          {horizonLabel(value)}
+        </EuiButton>
+      ))}
+    </EuiButtonGroup>
   );
 }
 
@@ -164,10 +178,17 @@ export function ForecastTab({ book, view, months, payments, variable, onViewChan
     <>
       <EuiButtonGroup
         legend="Ansicht des Forecasts"
-        options={FORECAST_VIEWS.map((item) => ({ id: item.id, label: item.label }))}
-        idSelected={view}
-        onChange={(id) => onViewChange(id as ForecastViewId)}
-      />
+        variant="selection"
+        type="single"
+        idSelected={`${VIEW_ID_PREFIX}${view}`}
+        onChange={(id) => onViewChange(id.slice(VIEW_ID_PREFIX.length) as ForecastViewId)}
+      >
+        {FORECAST_VIEWS.map((item) => (
+          <EuiButton key={item.id} id={`${VIEW_ID_PREFIX}${item.id}`}>
+            {item.label}
+          </EuiButton>
+        ))}
+      </EuiButtonGroup>
       <EuiSpacer size="m" />
       {view === 'zahlungen' ? (
         <ListTable key="zahlungen" config={config} items={payments} query={query} onQueryChange={onQueryChange} />

@@ -59,6 +59,12 @@ describe('isLargeDifference', () => {
 });
 
 describe('differences', () => {
+  it('lists a month that is booked to its last day (Q5 of spec #119)', () => {
+    const transactions = [1, 2, 3].map((month) => spend('Lebensmittel', month, 400)).concat(spend('Lebensmittel', 4, 500));
+    expect(differences(book({ today: '2026-04-29', transactions }))).toEqual([]);
+    expect(differences(book({ today: '2026-04-30', transactions }))).toMatchObject([{ month: 4, spent: 500, difference: 100 }]);
+  });
+
   it('lists a complete month with a large difference, over or under the budget', () => {
     const items = differences(
       book({
@@ -204,5 +210,11 @@ describe('monthTransactions and lastCompleteMonth', () => {
     expect(lastCompleteMonth(book({ today: '2026-01-20' }))).toBeNull();
     expect(lastCompleteMonth(book({ today: '2027-03-01' }))).toBe(12);
     expect(lastCompleteMonth(book({ today: '2025-12-31' }))).toBeNull();
+  });
+
+  it('counts a month that is booked to its last day as complete (Q5 of spec #119)', () => {
+    expect(lastCompleteMonth(book({ today: '2026-11-30' }))).toBe(11);
+    expect(lastCompleteMonth(book({ today: '2026-12-31' }))).toBe(12);
+    expect(lastCompleteMonth(book({ today: '2026-01-31' }))).toBe(1);
   });
 });

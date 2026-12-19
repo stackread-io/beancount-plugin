@@ -6,7 +6,7 @@
 // A category without a budget in the whole year has no large difference: only a note lists it.
 // The list has the expenses only: its words are "Ausgegeben" and "Ausgaben" (glossary).
 // The model does not round to whole euros: format.ts does (F-5).
-import { categoryRows } from './model';
+import { categoryRows, monthState } from './model';
 import type { Book, Transaction } from './types';
 
 /** A large difference has this amount in euro at minimum. */
@@ -88,9 +88,8 @@ export function monthTransactions(book: Book, account: string, month: number): T
 
 /** The last complete month of the year of the book, 1 to 12, or `null` when no month is complete. */
 export function lastCompleteMonth(book: Book): number | null {
-  const todayYear = Number(book.today.slice(0, 4));
-  if (todayYear > book.year) return 12;
-  if (todayYear < book.year) return null;
-  const month = Number(book.today.slice(5, 7));
-  return month > 1 ? month - 1 : null;
+  for (let month = 12; month >= 1; month -= 1) {
+    if (monthState(book, month) === 'past') return month;
+  }
+  return null;
 }

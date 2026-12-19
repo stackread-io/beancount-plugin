@@ -10,10 +10,12 @@ Labels: `spec`. Language: English. No personal data, no real book data.
 
 - UI class: K<0|1|2|3> — <reason from classify.md>
 - Surfaces: <chat answer | tool message | Excel workbook | report UI | none>
+- Release impact: <none | patch | minor | major> — <reason>. The rules are in `dev/README.md`,
+  section "Make a release".
 
 ## Design
 
-- K1 to K3: ADR `dev/adr/<NNNN>-<slug>.md`, prototype branch `proto/<YYYY-MM-DD>-<slug>`, run
+- K1 to K3: ADR `dev/adr/<spec-n>-<slug>.md` (the spec number with 4 digits), prototype branch `proto/<YYYY-MM-DD>-<slug>`, run
   folder `dev/design/runs/<YYYY-MM-DD>-<slug>/`.
 - K0: none.
 - Modules of the standards: design <…>, language <…>.

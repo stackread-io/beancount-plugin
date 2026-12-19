@@ -11,7 +11,10 @@
 // The same rules apply to income. The model does not round to whole euros: format.ts does (F-5).
 import type { Book, Category, CategoryKind } from './types';
 
-/** `past`: the month is complete. `running`: the month of `book.today`. `future`: after it. */
+/**
+ * `past`: the month is complete: `book.today` is after it or on its last day. `running`: the first
+ * month that is not complete. `future`: after it.
+ */
 export type MonthState = 'past' | 'running' | 'future';
 
 export interface MonthCell {
@@ -54,18 +57,33 @@ function yearMonth(date: string): { year: number; month: number } {
   return { year: Number(date.slice(0, 4)), month: Number(date.slice(5, 7)) };
 }
 
-/** The state of a month of the year of the book, seen from `book.today`. */
-export function monthState(book: Book, month: number): MonthState {
-  const today = yearMonth(book.today);
-  if (today.year !== book.year) return today.year > book.year ? 'past' : 'future';
-  if (month === today.month) return 'running';
-  return month < today.month ? 'past' : 'future';
+/**
+ * The first month that is not complete, seen from `book.today` (Q5 of spec #119). A month is
+ * complete when `book.today` is after it or on its last day. 30. November gives Dezember,
+ * 31. Dezember 2026 gives Jänner 2027.
+ */
+function openMonth(book: Book): { year: number; month: number } {
+  const { year, month } = yearMonth(book.today);
+  const lastDay = new Date(Date.UTC(year, month, 0)).getUTCDate();
+  if (Number(book.today.slice(8, 10)) < lastDay) return { year, month };
+  return month === 12 ? { year: year + 1, month: 1 } : { year, month: month + 1 };
 }
 
-/** The running month of the book, 1 to 12, or `null` when `book.today` is not in its year. */
+/** The state of a month of the year of the book, seen from `book.today`. */
+export function monthState(book: Book, month: number): MonthState {
+  const open = openMonth(book);
+  if (open.year !== book.year) return open.year > book.year ? 'past' : 'future';
+  if (month === open.month) return 'running';
+  return month < open.month ? 'past' : 'future';
+}
+
+/**
+ * The running month of the book, 1 to 12: the first month that is not complete. `null` when that
+ * month is not in the year of the book, for example when its Dezember is complete.
+ */
 export function runningMonth(book: Book): number | null {
-  const today = yearMonth(book.today);
-  return today.year === book.year ? today.month : null;
+  const open = openMonth(book);
+  return open.year === book.year ? open.month : null;
 }
 
 /** The last booked day of the year of the book: `book.today`, or the last day of a past year. */
