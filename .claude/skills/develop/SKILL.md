@@ -195,11 +195,13 @@ coordinator.
   the stop rules of `afk.md`.
 - Find facts yourself. Ask the developer only for decisions.
 - Name the rule identifier for each decision that a rule of the standards controls.
-- Real book data stays local. Use the demo data and the anonymized fixtures in commits, issues
+- Real book data stays local. Use the demo data and the synthetic fixtures in commits, issues
   and screenshots.
 - Commit as `b0r1sp <b0r1sp@users.noreply.github.com>`, without agent lines (`AGENTS.md`).
-- An agent merges only these two kinds of PR: a ticket PR into its spec branch (step 10), and the
-  spec PR into `main` after the approval (step 14). An agent never pushes to `main` directly.
+- An agent merges only these kinds of PR: a ticket PR into its spec branch (step 10), the spec PR
+  into `main` after the approval (step 14), and a release PR into `main` after the approval
+  ([`dev/README.md`](../../../dev/README.md#make-a-release)). An agent never pushes to `main`
+  directly.
 
 ## Mistakes that agents often make
 

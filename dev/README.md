@@ -42,6 +42,67 @@ To call a skill, type its slash command in the chat: `/develop`, `/feature-desig
 An agent with skill support also starts each skill without the slash command when the request
 matches the `description` of the skill. Usually, `feature-design` starts from step 2 of `develop`.
 
+## Make a release
+
+A release brings the changes on `main` to the end user. Claude Code keeps an installed plugin on
+its cached copy until the version in `plugin/.claude-plugin/plugin.json` changes. Only the
+developer starts a release (spec #336, decision Q13). A release of a version is not the release
+of tickets in step 5 of `develop`.
+
+[`tools/release.py`](../tools/release.py) writes the changelog and the version in the working
+tree. Its docstring tells what it does and when it stops.
+
+Each spec has the line "Release impact" (none, patch, minor or major). "major" is a change that
+breaks a book or a workflow of the end user. "minor" is a new feature. "patch" is a repair or a
+small change.
+
+1. The developer asks for a release in a session, for example "release 0.4.0" or "make a
+   release".
+2. The agent proposes the version:
+   1. Get the history and the tags: `git fetch origin main --tags`. In a shallow clone, for
+      example in a cloud session, run `git fetch --unshallow origin main` first.
+   2. Find the last tag: `git describe --tags --abbrev=0 origin/main`, for example `v0.3.0`.
+   3. List the merge commits since the tag:
+      `git log --merges --first-parent --oneline v<last version>..origin/main`.
+   4. For each merged spec (branch `spec/<spec-n>-<slug>` or "Merge spec #<spec-n>"), read the
+      line "Release impact":
+      `gh api repos/b0r1sp/beancount-plugin/issues/<spec-n> --jq .body | grep "Release impact"`.
+      A spec without the line counts as "minor" when its changelog entries have "Added", else as
+      "patch". For another merge (`fix/…`, `docs/…`, `chore/…`), read its PR: a change that the
+      end user can see counts as "patch", another change as "none".
+   5. Propose the version from the highest impact. Before 1.0, "major" and "minor" raise Y of
+      `X.Y.Z`, and "patch" raises Z. From 1.0, "major" raises X.
+   6. Show the list of specs with their impact and the proposed version. The developer confirms
+      the version.
+3. The agent prepares the release PR:
+   1. Create the branch from the newest `main`: `git fetch origin main`, then
+      `git checkout -b release/<version> origin/main`.
+   2. Run `uv run --project plugin python tools/release.py <version>`. Keep the printed section
+      for step 4. The date is today; `--date YYYY-MM-DD` sets another date. The printed section
+      has absolute links to the docs site, so the links work on the release page.
+   3. Build the shipped page: `npm --prefix plugin/ui ci`, then
+      `npm --prefix plugin/ui run build:page`.
+   4. Run `tools/check.sh --page`. It must pass.
+   5. Run `git status --short --ignored`. The shipped page `plugin/mcp/beancount_mcp/webui/` must
+      be in the commit. Commit all changes with the message "Release <version>", with the
+      commit rules of [`AGENTS.md`](../AGENTS.md). Push the branch.
+   6. Open a PR from `release/<version>` to `main` with the title "Release <version>". The body
+      holds the printed section.
+4. After the approval of the developer in the session, the agent publishes the release:
+   1. Merge with a merge commit:
+      `gh api -X PUT repos/b0r1sp/beancount-plugin/pulls/<pr>/merge -f merge_method=merge`. The
+      answer holds the SHA of the merge commit.
+   2. Create the annotated tag object:
+      `gh api repos/b0r1sp/beancount-plugin/git/tags -f tag=v<version> -f message='Release <version>' -f object=<SHA of the merge commit> -f type=commit`.
+      The answer holds the SHA of the tag object.
+   3. Create the reference of the tag:
+      `gh api repos/b0r1sp/beancount-plugin/git/refs -f ref=refs/tags/v<version> -f sha=<SHA of the tag object>`.
+   4. Write the printed section of step 3.2 into a file. Create the GitHub release:
+      `gh api repos/b0r1sp/beancount-plugin/releases -f tag_name=v<version> -f name='<version>' -F body=@<file>`.
+   5. Tell the developer the URL of the release.
+5. The end user selects "Check for updates"
+   ([Get a new version](../docs/quick-start/claude-desktop.md#get-a-new-version)).
+
 ## Architecture
 
 The end user has two equal entry points: Claude in the chat and the browser page of
@@ -340,7 +401,17 @@ The test needs PyYAML from the dependency group `docs`. `tools/check.sh` runs it
 
 `tests/test_design_docs.py` checks the relative links of the workflow files, without anchors.
 
-The tests use only made-up data and anonymized data. Never put real bank data in the repository.
+`tools/generate_bank_austria_fixture.py` makes the Bank Austria fixture in
+`tests/fixtures/bank_austria/` (`rows.jsonl` and `sample.xls`). It uses only synthetic data and a
+fixed seed. Two runs give the same bytes. `--check` writes nothing. It exits 1 when a committed
+file differs from the output. `tests/test_bank_austria_fixture.py` runs `--check`. After a change
+of the script, write the files again and commit them:
+
+```bash
+uv run --project plugin --group test python tools/generate_bank_austria_fixture.py
+```
+
+The tests use only made-up and synthetic data. Never put real bank data in the repository.
 
 ## Docs site
 
@@ -458,19 +529,7 @@ pure functions without access to the book (`plugin/mcp/beancount_mcp/debt_plan.p
 [`debt-plan.md`](debt-plan.md) explains the usual month, the payment of a month, the order of
 the debts, the rounding and the limits.
 
-## Test data from real exports
-
-`tools/anonymize_bank_austria.py` makes test data from real Bank Austria exports. Run it on your
-own computer. It writes to `tmp/anonymized/`. Git ignores this directory.
-
-```bash
-uv run --project plugin --group test python tools/anonymize_bank_austria.py ~/path/to/*.xls
-```
-
-The tool replaces people, IBANs, account numbers and long numbers. It multiplies all amounts by
-one factor and moves all dates by one offset. Read `review.txt` before you use the result. It
-shows the names that the tool kept and the free texts of transfers. To replace more names, use
-`--names tmp/names.json`. Do not commit `review.txt` or `preview.csv`: they contain real names.
+## Test data from a real book
 
 `tools/anonymize_book.py` makes an anonymized copy of a Beancount book, for a Testbuch. Run it
 on your own computer, on your own book. It writes to `tmp/anonymized/`. It refuses an output
@@ -532,8 +591,8 @@ plugin/mcp/beancount_importers/   bank importers (Bank Austria), also as beangul
 plugin/commands/                  slash commands
 plugin/skills/                    the skills beancount-accounting, beancount-voice and debt-plan
 plugin/ui/                        the app "Haushaltsbuch", reusable EUI components and their catalog page (plugin/ui/README.md)
-tests/                            tests and anonymized test data (tests/fixtures/)
-tools/                            anonymizers, Testbuch generator, acceptance test for real exports,
+tests/                            tests and synthetic test data (tests/fixtures/)
+tools/                            anonymizer for books, Testbuch generator, acceptance test for real exports,
                                   gen_ui_types.py (the TypeScript types of plugin/ui from the MCP tools),
                                   export_report_ui.py (a command that writes the result of reportbook.py as a
                                   local book for `npm run dev` of plugin/ui, see plugin/ui/README.md,
@@ -541,9 +600,11 @@ tools/                            anonymizers, Testbuch generator, acceptance te
                                   UI standard checks, check.sh (all checks of the CI; --page checks the shipped
                                   page), vitest_slowest.mjs (the 10 slowest Vitest tests for check.sh),
                                   mkdocs_hooks.py (docs site),
+                                  release.py (prepares a release, see "Make a release"),
                                   proto_sampling_server.py (the test server of the spike for MCP sampling,
                                   dev/adr/0012-mcp-sampling-in-the-claude-desktop-app.md)
 mkdocs.yml                        configuration of the docs site (docs/ on GitHub Pages)
+changelog.d/                      changelog fragments, one for each spec, until the release (changelog.d/README.md)
 .github/workflows/                CI: tests.yml (jobs python and ui of tools/check.sh, ui with --page for a pull request to main), pages.yml (docs site)
 .github/ISSUE_TEMPLATE/           issue forms: bug.yml, feature.yml, config.yml
 dev/                              documentation for developers

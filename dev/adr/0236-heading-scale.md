@@ -1,4 +1,4 @@
-# ADR 0017: One scale of heading sizes and levels for the app
+# ADR 0236: One scale of heading sizes and levels for the app
 
 Status: accepted, 2026-12-14. Changed to variant B on 2026-12-15. Spec #236, ticket #237.
 

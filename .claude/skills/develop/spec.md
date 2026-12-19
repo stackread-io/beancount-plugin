@@ -57,8 +57,8 @@ Use [`templates/spec.md`](templates/spec.md). Title: `Spec: <result for the end 
   throwaway branch has, unless the ticket names the branch and the path.
 - For K0, write the decisions of the grilling into the section "Decisions".
 - "Out of scope" is mandatory. An AFK agent that sees a gap builds it, if nothing says no.
-- Name the spec branch in the section "Tickets": `spec/<spec number>-<slug>`. The slug is the
-  title in lower case, with hyphens, at most 5 words.
+- Name the spec branch in the section "Tickets": `spec/<spec number>-<slug>`. The slug is made
+  from the title. It follows the rule for branch names in `AGENTS.md`.
 
 A spec with one ticket is a normal spec. Use it for a K0 or K1 change that fits into one session.
 A section of the template can then be one line, or "none" with the reason. There is no separate
@@ -91,7 +91,9 @@ Rules for the slices:
 7. **Rules.** Each ticket names the modules of the standards to load and the rule identifiers
    that apply. Copy them from `plan.md`.
 8. **Start prompt.** Each ticket ends with the start prompt of its AFK session. It names the spec
-   branch. The coordinator fills in its session ID when it starts the session.
+   branch and the ticket branch `ticket/<n>-<ticket-slug>`. You write the ticket slug from the
+   title of the ticket (rule for branch names in `AGENTS.md`). The coordinator fills in `<n>` and
+   its session ID when it starts the session.
 
 After you created the tickets, write the list into the section "Tickets" of the spec.
 
@@ -138,8 +140,8 @@ describe an old `main`. So check each ticket at each release.
       `mcp__ccd_session__list_start_targets` shows `cloud.available: false`, with any reason, for
       example `not_on_screen`.
    3. The start prompts for the developer, only when ways 1 and 2 fail: a list with one code block
-      for each ticket, with the spec branch filled in. Then the developer starts the sessions and
-      archives them after the merge.
+      for each ticket, with the spec branch and the ticket branch `ticket/<n>-<ticket-slug>`
+      filled in. Then the developer starts the sessions and archives them after the merge.
 
    On way 2 or 3, the coordinator tells the developer in the same turn which way it used and why
    (item 5 of "Start of the coordinator"). The developer selects a permission mode without prompts

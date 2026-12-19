@@ -1,0 +1,201 @@
+{"header": ["EZ", "Buchungsdatum", "Valutadatum", "Buchungstext", "Interne Notiz", "Währung", "Betrag", "Belegdaten", "Belegnummer", "Auftraggebername", "Auftraggeberkonto", "Auftraggeber BIC", "Empfängername", "Empfängerkonto", "Empfänger BIC", "Verwendungszweck", "Referenz"]}
+{"cells": ["", 45658.0, 45658.0, "DA-NR.: 58572686427 zG/ Sportverein Muster", "", "EUR", -25.0, "", "", "", "", "", "", "", "", "", ""]}
+{"cells": ["", 45663.0, 45663.0, "E-COMM 87,60 GBP D11 06.01. 18:03 O MUSIC LESSONS LTD 641736 SPESEN: 0,56 KURS:183,589777 VOM:23.10.2025", "", "EUR", -78.53, "", "", "", "", "", "", "", "", "", ""]}
+{"cells": ["", 45666.0, 45666.0, "Entgelt für Info Nicht-Durchführung STORNOSPESEN", "", "EUR", -10.5, "", "", "", "", "", "", "", "", "", ""]}
+{"cells": ["", 45674.0, 45674.0, "SUPERMARKT SUED 3539 D11 17.01. 11:19 O", "", "EUR", -9.7, "", "", "", "", "", "", "", "", "", ""]}
+{"cells": ["", 45675.0, 45675.0, "POS 38,78 AT K11 18.01. 10:53 O TANKSTELLE OST 1178 5023", "", "EUR", -38.78, "", "", "", "", "", "", "", "", "", ""]}
+{"cells": ["", 45677.0, 45677.0, "AUTOMAT 200,00 AT D11 20.01. 10:26 O BANKOMAT FILIALE NORD 6576", "", "EUR", -200.0, "", "", "", "", "", "", "", "", "", ""]}
+{"cells": ["", 45679.0, 45679.0, "ATM 20,00 AT K11 22.01. 14:38 O BANKOMAT BAHNHOF 2699", "", "EUR", -20.0, "", "", "", "", "", "", "", "", "", ""]}
+{"cells": ["", 45682.0, 45682.0, "AUTOMAT 200,00 AT D11 25.01. 16:15 O BANKOMAT BAHNHOF 7768", "", "EUR", -200.0, "", "", "", "", "", "", "", "", "", ""]}
+{"cells": ["", 45686.0, 45686.0, "E-COMM 62,99 AT K11 29.01. 08:11 O STREAMING DIENST 571743", "", "EUR", -62.99, "", "", "", "", "", "", "", "", "", ""]}
+{"cells": ["", 45689.0, 45690.0, "SEPA Lastschrift a/Mobilfunk Beispiel GmbH", "", "EUR", -17.9, "SEPA LASTSCHRIFT Belegnr.: 694834.275.231.935 01.02.2025 EUR Zahlungspfl.: Konto Muster ! IBAN: AT611904300234573201: BKAUATWW ! Zahlungsgrund: Rechnung 1056225508 ! Mandatsref.: M-1056225508 ! Zahlungsempf.: Mobilfunk Beispiel GmbH ! IBAN: AT422463680582913411: BSPLDEMM ! Betrag: EUR 17,90", "'170102192809012", "Mobilfunk Beispiel GmbH", "AT422463680582913411", "BSPLDEMM", "Konto Muster", "AT611904300234573201", "BKAUATWW", "Rechnung 1056225508", ""]}
+{"cells": ["", 45692.0, 45692.0, "DA-NR.: 58572686427 zG/ Sportverein Muster", "", "EUR", -25.0, "", "", "", "", "", "", "", "", "", ""]}
+{"cells": ["", 45692.0, 45692.0, "BAECKEREI KIPFERL 3756 D11 04.02. 17:21 O", "", "EUR", -8.75, "", "", "", "", "", "", "", "", "", ""]}
+{"cells": ["", 45696.0, 45696.0, "ATM 150,00 AT K11 08.02. 09:10 O BANKOMAT BAHNHOF 4344", "", "EUR", -150.0, "", "", "", "", "", "", "", "", "", ""]}
+{"cells": ["", 45696.0, 45696.0, "ABHEBUNG AUTOMAT NR. 46388 AM 08.02. UM 9.12 UHR Fil. Musterplatz BANKCARD 11", "", "EUR", -200.0, "", "", "", "", "", "", "", "", "", ""]}
+{"cells": ["", 45699.0, 45699.0, "AUTOMAT 200,00 AT D11 11.02. 13:35 O BANKOMAT BAHNHOF 9827", "", "EUR", -200.0, "", "", "", "", "", "", "", "", "", ""]}
+{"cells": ["", 45709.0, 45709.0, "KIOSK PLATZ 4585 D11 21.02. 17:36 O", "", "EUR", -51.81, "", "", "", "", "", "", "", "", "", ""]}
+{"cells": ["", 45712.0, 45712.0, "POS 126,01 AT D11 24.02. 21:01 O SPORTHAUS LAUF 8101", "", "EUR", 126.01, "", "", "", "", "", "", "", "", "", ""]}
+{"cells": ["", 45718.0, 45718.0, "BAECKEREI KIPFERL 5196 K11 02.03. 07:23 O", "", "EUR", -49.95, "", "", "", "", "", "", "", "", "", ""]}
+{"cells": ["", 45719.0, 45719.0, "AUTOMAT 100,00 AT D11 03.03. 07:47 O BANKOMAT FILIALE NORD 9797", "", "EUR", -100.0, "", "", "", "", "", "", "", "", "", ""]}
+{"cells": ["", 45719.0, 45719.0, "IMBISS ECKE 3904 D11 03.03. 13:53 O", "", "EUR", -43.35, "", "", "", "", "", "", "", "", "", ""]}
+{"cells": ["", 45720.0, 45720.0, "ATM 150,00 AT D11 04.03. 19:37 O BANKOMAT BAHNHOF 7742", "", "EUR", -150.0, "", "", "", "", "", "", "", "", "", ""]}
+{"cells": ["", 45720.0, 45721.0, "SEPA Lastschrift a/Versicherung Muster AG", "", "EUR", -42.5, "SEPA LASTSCHRIFT Belegnr.: 370325.968.695.578 04.03.2025 EUR Zahlungspfl.: Konto Muster ! IBAN: AT611904300234573201: BKAUATWW ! Zahlungsgrund: Rechnung 5949589920 ! Mandatsref.: M-5949589920 ! Zahlungsempf.: Versicherung Muster AG ! IBAN: AT988240307153277957: MUSTDEFFXXX ! Betrag: EUR 42,50", "'591009286438444", "Versicherung Muster AG", "AT988240307153277957", "MUSTDEFFXXX", "Konto Muster", "AT611904300234573201", "BKAUATWW", "Rechnung 5949589920", ""]}
+{"cells": ["", 45720.0, 45720.0, "Gutschrift a/Beispiel Arbeitgeber GmbH REF.FBAWI59508134646 UETR: 85099401-6077-8437", "", "EUR", 2435.2, "", "'722137175337249", "Beispiel Arbeitgeber GmbH", "AT360655122570250222", "BSPLATW1", "Konto Muster", "AT611904300234573201", "BKAUATWW", "Zahlung 03/2025", ""]}
+{"cells": ["", 45721.0, 45721.0, "KIOSK PLATZ 8748 D11 05.03. 11:50 O", "", "EUR", -6.96, "", "", "", "", "", "", "", "", "", ""]}
+{"cells": ["", 45728.0, 45728.0, "POS 74,02 USD K11 12.03. 19:43 O SOFTWARE STUDIO INC 7170 SPESEN: 1,35 KURS:64,685159 VOM:26.02.2026", "", "EUR", -61.1, "", "", "", "", "", "", "", "", "", ""]}
+{"cells": ["", 45731.0, 45731.0, "EINZAHLUNG AUTOMAT NR. 69075 AM 15.03. / 10.05 UHRFil. Musterplatz BANKCARD 11 EIGENERLAG", "", "EUR", 250.0, "", "", "", "", "", "", "", "", "", ""]}
+{"cells": ["", 45747.0, 45747.0, "POS 58,93 CHF K11 31.03. 19:31 O BERGBAHN MUSTER 1126 SPESEN: 2,58 KURS:150,229943 VOM:11.07.2025", "", "EUR", -63.14, "", "", "", "", "", "", "", "", "", ""]}
+{"cells": ["", 45747.0, 45747.0, "'25,00 % KESt", "", "EUR", -0.24, "", "", "", "", "", "", "", "", "", ""]}
+{"cells": ["", 45747.0, 45747.0, "KONTOPAKET", "", "EUR", -21.9, "", "", "", "", "", "", "", "", "", ""]}
+{"cells": ["", 45747.0, 45747.0, "SOLLZINSEN", "", "EUR", -0.71, "", "", "", "", "", "", "", "", "", ""]}
+{"cells": ["", 45747.0, 45747.0, "HABENZINSEN", "", "EUR", 0.78, "", "", "", "", "", "", "", "", "", ""]}
+{"cells": ["", 45747.0, 45747.0, "Kartenpreis 1. Quartal 2025 BANKCARD 11", "", "EUR", -6.5, "", "", "", "", "", "", "", "", "", ""]}
+{"cells": ["", 45747.0, 45747.0, "Prämie u.Gebühr KontoAushaftungsVers. 28295817688", "", "EUR", -4.6, "", "", "", "", "", "", "", "", "", ""]}
+{"cells": ["", 45749.0, 45749.0, "E-COMM 68,55 CZK D11 02.04. 19:15 O PENSION MUSTER 630820 SPESEN: 1,95 KURS:193,925020 VOM:31.03.2026", "", "EUR", -72.44, "", "", "", "", "", "", "", "", "", ""]}
+{"cells": ["", 45750.0, 45750.0, "POS 67,08 GBP D11 03.04. 21:52 O MUSIC LESSONS LTD 2312 SPESEN: 1,03 KURS:45,482910 VOM:05.03.2025", "", "EUR", -72.56, "", "", "", "", "", "", "", "", "", ""]}
+{"cells": ["", 45757.0, 45757.0, "POS 24,38 GBP K11 10.04. 09:55 O MUSIC LESSONS LTD 3604 SPESEN: 2,39 KURS:93,577302 VOM:02.01.2026", "", "EUR", -22.58, "", "", "", "", "", "", "", "", "", ""]}
+{"cells": ["", 45757.0, 45757.0, "BAECKEREI KIPFERL 4989 K11 10.04. 14:39 O", "", "EUR", -51.36, "", "", "", "", "", "", "", "", "", ""]}
+{"cells": ["", 45759.0, 45759.0, "AUTOMAT 150,00 AT K11 12.04. 21:29 O BANKOMAT BAHNHOF 2885", "", "EUR", -150.0, "", "", "", "", "", "", "", "", "", ""]}
+{"cells": ["", 45761.0, 45761.0, "Gutschrift a/Finanzamt Beispiel REF.FBAWI28759453292 UETR: 46494031-9761-4135", "", "EUR", 526.8, "", "'421850461895585", "Finanzamt Beispiel", "DE58575369187371370942", "MUSTATWWXXX", "Konto Muster", "AT611904300234573201", "BKAUATWW", "Zahlung 04/2025", ""]}
+{"cells": ["", 45761.0, 45761.0, "Information über Nicht-Durchführung Storno SEPA Lastschrift vom 11.04./Rückgabe mangels Deckun", "", "EUR", 75.1, "", "", "", "", "", "", "", "", "", ""]}
+{"cells": ["", 45762.0, 45762.0, "E-COMM 28,70 HUF K11 15.04. 11:54 O THERME BEISPIEL 209093 SPESEN: 2,19 KURS:373,952105 VOM:14.03.2026", "", "EUR", -30.29, "", "", "", "", "", "", "", "", "", ""]}
+{"cells": ["", 45765.0, 45765.0, "Echtzeitüberweisung zG/Fitnessclub Muster 18.04/13:13 Ref: 8659648966804127", "", "EUR", -45.19, "", "", "", "", "", "", "", "", "", ""]}
+{"cells": ["", 45767.0, 45768.0, "SEPA Lastschrift a/Stadtwerke Beispiel GmbH", "", "EUR", -83.0, "SEPA LASTSCHRIFT Belegnr.: 127376.944.282.857 20.04.2025 EUR Zahlungspfl.: Konto Muster ! IBAN: AT611904300234573201: BKAUATWW ! Zahlungsgrund: Rechnung 5253481623 ! Mandatsref.: M-5253481623 ! Zahlungsempf.: Stadtwerke Beispiel GmbH ! IBAN: AT406062299237703483: MUSTATWWXXX ! Betrag: EUR 83,00", "'423396449881141", "Stadtwerke Beispiel GmbH", "AT406062299237703483", "MUSTATWWXXX", "Konto Muster", "AT611904300234573201", "BKAUATWW", "Rechnung 5253481623", ""]}
+{"cells": ["", 45772.0, 45772.0, "KIOSK PLATZ 6017 K11 25.04. 09:55 O", "", "EUR", -9.96, "", "", "", "", "", "", "", "", "", ""]}
+{"cells": ["", 45773.0, 45773.0, "Überweisung zG/Versand Muster GmbH REF.FBAWI49639052260 UETR: 48099656-3556-6099", "", "EUR", -394.97, "ÜBERWEISUNG Belegnr.: 308182.599.474.395 26.04.2025 EUR Zahlungsempf.: Versand Muster GmbH ! IBAN: AT020199079982892823 BIC: MUSTATWWXXX ! Auftraggeber: Konto Muster ! IBAN: AT611904300234573201: BKAUATWW ! Betrag: EUR 394,97", "'145163828922563", "Konto Muster", "AT611904300234573201", "BKAUATWW", "Versand Muster GmbH", "AT020199079982892823", "MUSTATWWXXX", "Bestellung 331756", ""]}
+{"cells": ["", 45774.0, 45774.0, "E-COMM 56,39 AT D11 27.04. 15:59 O TICKETS ONLINE 252608", "", "EUR", -56.39, "", "", "", "", "", "", "", "", "", ""]}
+{"cells": ["", 45777.0, 45777.0, "DA-NR.: 58572686427 zG/ Sportverein Muster", "", "EUR", -25.0, "", "", "", "", "", "", "", "", "", ""]}
+{"cells": ["", 45785.0, 45785.0, "POS 40,93 AT D11 08.05. 21:51 O SPORTHAUS LAUF 9992", "", "EUR", 40.93, "", "", "", "", "", "", "", "", "", ""]}
+{"cells": ["", 45787.0, 45787.0, "Online Überweisung vom 10.05. zG/ Person Ef", "", "EUR", -42.99, "", "", "", "", "", "", "", "", "", ""]}
+{"cells": ["", 45798.0, 45798.0, "E-COMM 36,24 AT K11 21.05. 20:59 O CLOUD SPEICHER 446129", "", "EUR", -36.24, "", "", "", "", "", "", "", "", "", ""]}
+{"cells": ["", 45806.0, 45806.0, "E-COMM 37,55 USD D11 29.05. 19:29 O APP STORE MUSTER 420785 SPESEN: 0,69 KURS:238,659939 VOM:13.10.2025", "", "EUR", -36.59, "", "", "", "", "", "", "", "", "", ""]}
+{"cells": ["", 45807.0, 45807.0, "Überweisung zG/Person Ij REF.FBAWI37075402011 UETR: 89275256-2179-7832", "", "EUR", -273.28, "ÜBERWEISUNG Belegnr.: 695147.670.122.417 30.05.2025 EUR Zahlungsempf.: Person Ij ! IBAN: AT024611976211720063 BIC: MUSTATWWXXX ! Auftraggeber: Konto Muster ! IBAN: AT611904300234573201: BKAUATWW ! Betrag: EUR 273,28", "'840466589397745", "Konto Muster", "AT611904300234573201", "BKAUATWW", "Person Ij", "AT024611976211720063", "MUSTATWWXXX", "Bestellung 703809", ""]}
+{"cells": ["", 45811.0, 45811.0, "Entgelt für Info Nicht-Durchführung STORNOSPESEN", "", "EUR", -10.5, "", "", "", "", "", "", "", "", "", ""]}
+{"cells": ["", 45812.0, 45812.0, "Online Überweisung vom 04.06. zG/ Person Cd", "", "EUR", -160.64, "", "", "", "", "", "", "", "", "", ""]}
+{"cells": ["", 45813.0, 45813.0, "Echtzeitüberweisung zG/Person Gh 05.06/09:03 Ref: 4843996383315539", "", "EUR", -136.72, "", "", "", "", "", "", "", "", "", ""]}
+{"cells": ["", 45814.0, 45814.0, "ZAHLDIENST *BEISPIELLADEN 8424 D11 06.06. 15:36 O", "", "EUR", -40.82, "", "", "", "", "", "", "", "", "", ""]}
+{"cells": ["", 45816.0, 45816.0, "Überweisung zG/Handwerk Muster OG REF.FBAWI41598779862 UETR: 78233402-8520-2838", "", "EUR", -83.68, "ÜBERWEISUNG Belegnr.: 600423.898.576.993 08.06.2025 EUR Zahlungsempf.: Handwerk Muster OG ! IBAN: AT610659883279472503 BIC: BSPLATW1 ! Auftraggeber: Konto Muster ! IBAN: AT611904300234573201: BKAUATWW ! Betrag: EUR 83,68", "'853502045344944", "Konto Muster", "AT611904300234573201", "BKAUATWW", "Handwerk Muster OG", "AT610659883279472503", "BSPLATW1", "Bestellung 776983", ""]}
+{"cells": ["", 45818.0, 45818.0, "SEPA Lastschrift a/Mobilfunk Beispiel GmbH", "", "EUR", -19.9, "", "", "", "", "", "", "", "", "", ""]}
+{"cells": ["", 45821.0, 45821.0, "E-COMM 39,91 AT K11 13.06. 14:13 O BEISPIELSHOP 153490", "", "EUR", -39.91, "", "", "", "", "", "", "", "", "", ""]}
+{"cells": ["", 45822.0, 45822.0, "E-COMM 44,82 AT D11 14.06. 07:54 O STREAMING DIENST 145067", "", "EUR", -44.82, "", "", "", "", "", "", "", "", "", ""]}
+{"cells": ["", 45823.0, 45824.0, "SEPA Lastschrift a/Stadtwerke Beispiel GmbH", "", "EUR", -83.0, "SEPA LASTSCHRIFT Belegnr.: 706066.676.743.761 15.06.2025 EUR Zahlungspfl.: Konto Muster ! IBAN: AT611904300234573201: BKAUATWW ! Zahlungsgrund: Rechnung 7988239434 ! Mandatsref.: M-7988239434 ! Zahlungsempf.: Stadtwerke Beispiel GmbH ! IBAN: AT406062299237703483: BSPLDEMM ! Betrag: EUR 83,00", "'712590395119636", "Stadtwerke Beispiel GmbH", "AT406062299237703483", "BSPLDEMM", "Konto Muster", "AT611904300234573201", "BKAUATWW", "Rechnung 7988239434", ""]}
+{"cells": ["", 45825.0, 45825.0, "SUPERMARKT SUED 5833 K11 17.06. 22:24 O", "", "EUR", -25.5, "", "", "", "", "", "", "", "", "", ""]}
+{"cells": ["", 45829.0, 45829.0, "EINZAHLUNG AUTOMAT NR. 72794 AM 21.06. / 10.05 UHRFil. Musterplatz BANKCARD 11 EIGENERLAG", "", "EUR", 500.0, "", "", "", "", "", "", "", "", "", ""]}
+{"cells": ["", 45834.0, 45834.0, "Überweisung zG/Handwerk Muster OG REF.FBAWI81788270135 UETR: 66851656-8521-3867", "", "EUR", -202.29, "ÜBERWEISUNG Belegnr.: 511042.812.657.983 26.06.2025 EUR Zahlungsempf.: Handwerk Muster OG ! IBAN: AT610659883279472503 BIC: BSPLATW1 ! Auftraggeber: Konto Muster ! IBAN: AT611904300234573201: BKAUATWW ! Betrag: EUR 202,29", "'534348032543633", "Konto Muster", "AT611904300234573201", "BKAUATWW", "Handwerk Muster OG", "AT610659883279472503", "BSPLATW1", "Bestellung 876231", ""]}
+{"cells": ["", 45835.0, 45835.0, "KIOSK PLATZ 9881 K11 27.06. 13:36 O", "", "EUR", -36.4, "", "", "", "", "", "", "", "", "", ""]}
+{"cells": ["", 45838.0, 45838.0, "'25,00 % KESt", "", "EUR", -0.29, "", "", "", "", "", "", "", "", "", ""]}
+{"cells": ["", 45838.0, 45838.0, "KONTOPAKET", "", "EUR", -21.9, "", "", "", "", "", "", "", "", "", ""]}
+{"cells": ["", 45838.0, 45838.0, "SOLLZINSEN", "", "EUR", -1.09, "", "", "", "", "", "", "", "", "", ""]}
+{"cells": ["", 45838.0, 45838.0, "HABENZINSEN", "", "EUR", 0.23, "", "", "", "", "", "", "", "", "", ""]}
+{"cells": ["", 45838.0, 45838.0, "Kartenpreis 2. Quartal 2025 BANKCARD 11", "", "EUR", -6.5, "", "", "", "", "", "", "", "", "", ""]}
+{"cells": ["", 45838.0, 45838.0, "Prämie u.Gebühr KontoAushaftungsVers. 47526847753", "", "EUR", -4.6, "", "", "", "", "", "", "", "", "", ""]}
+{"cells": ["", 45839.0, 45839.0, "DA-NR.: 22585391197 zG/ Person Ab", "", "EUR", -50.0, "", "", "", "", "", "", "", "", "", ""]}
+{"cells": ["", 45848.0, 45848.0, "POS 69,73 CZK D11 10.07. 20:11 O PENSION MUSTER 1246 SPESEN: 0,86 KURS:29,560348 VOM:06.03.2025", "", "EUR", -67.03, "", "", "", "", "", "", "", "", "", ""]}
+{"cells": ["", 45858.0, 45858.0, "Gutschrift a/Person Kl REF.FBAWI14574136781 UETR: 25161802-2614-4605", "", "EUR", 157.03, "", "'490803328304219", "Person Kl", "AT524105114026960350", "BSPLATW1", "Konto Muster", "AT611904300234573201", "BKAUATWW", "Zahlung 07/2025", ""]}
+{"cells": ["", 45859.0, 45859.0, "POS 69,76 AT K11 21.07. 11:20 O APOTHEKE ZUM BAUM 3191 2362", "", "EUR", -69.76, "", "", "", "", "", "", "", "", "", ""]}
+{"cells": ["", 45859.0, 45859.0, "Gutschrift a/Beispiel Arbeitgeber GmbH REF.FBAWI48733948246 UETR: 69563660-8334-3195", "", "EUR", 2435.2, "", "'949001849547394", "Beispiel Arbeitgeber GmbH", "AT360655122570250222", "MUSTDEFFXXX", "Konto Muster", "AT611904300234573201", "BKAUATWW", "Zahlung 07/2025", ""]}
+{"cells": ["", 45862.0, 45862.0, "Echtzeitüberweisung zG/Reisebuero Beispiel GmbH 24.07/16:29 Ref: 4954541534709324", "", "EUR", -158.5, "", "", "", "", "", "", "", "", "", ""]}
+{"cells": ["", 45862.0, 45862.0, "Information über Nicht-Durchführung Storno SEPA Lastschrift vom 21.07./Rückgabe mangels Deckun", "", "EUR", 61.9, "", "", "", "", "", "", "", "", "", ""]}
+{"cells": ["", 45863.0, 45863.0, "ABHEBUNG AUTOMAT NR. 42568 AM 25.07. UM 17.12 UHR Fil. Musterplatz BANKCARD 11", "", "EUR", -50.0, "", "", "", "", "", "", "", "", "", ""]}
+{"cells": ["", 45873.0, 45873.0, "Echtzeitüberweisung zG/Fitnessclub Muster AT76147601294079467804.08/09:56 Ref: 9293001344300472", "", "EUR", -191.65, "", "", "", "", "", "", "", "", "", ""]}
+{"cells": ["", 45877.0, 45877.0, "ABHEBUNG AUTOMAT NR. 34495 AM 08.08. UM 11.12 UHR Fil. Musterplatz BANKCARD 11", "", "EUR", -200.0, "", "", "", "", "", "", "", "", "", ""]}
+{"cells": ["", 45877.0, 45877.0, "BAECKEREI KIPFERL 1108 K11 08.08. 09:39 O", "", "EUR", -4.7, "", "", "", "", "", "", "", "", "", ""]}
+{"cells": ["", 45878.0, 45878.0, "SUPERMARKT SUED 1608 K11 09.08. 18:18 O", "", "EUR", -8.27, "", "", "", "", "", "", "", "", "", ""]}
+{"cells": ["", 45879.0, 45879.0, "DA-NR.: 22943616577 zG/ Hausverwaltung Beispiel GmbH", "", "EUR", -640.0, "", "", "", "", "", "", "", "", "", ""]}
+{"cells": ["", 45882.0, 45882.0, "E-COMM 69,22 AT D11 13.08. 15:32 O TICKETS ONLINE 502236", "", "EUR", -69.22, "", "", "", "", "", "", "", "", "", ""]}
+{"cells": ["", 45882.0, 45882.0, "Echtzeitüberweisung zG/Fitnessclub Muster AT76147601294079467813.08/08:57 Ref: 2223356463548398", "", "EUR", -176.48, "", "", "", "", "", "", "", "", "", ""]}
+{"cells": ["", 45883.0, 45883.0, "EINZAHLUNG AUTOMAT NR. 63661 AM 14.08. / 10.05 UHRFil. Musterplatz BANKCARD 11 EIGENERLAG", "", "EUR", 250.0, "", "", "", "", "", "", "", "", "", ""]}
+{"cells": ["", 45883.0, 45883.0, "BAECKEREI KIPFERL 5022 K11 14.08. 20:42 O", "", "EUR", -33.07, "", "", "", "", "", "", "", "", "", ""]}
+{"cells": ["", 45889.0, 45890.0, "SEPA Lastschrift a/Versicherung Muster AG", "", "EUR", -42.5, "SEPA LASTSCHRIFT Belegnr.: 792148.891.620.887 20.08.2025 EUR Zahlungspfl.: Konto Muster ! IBAN: AT611904300234573201: BKAUATWW ! Zahlungsgrund: Rechnung 8279705282 ! Mandatsref.: M-8279705282 ! Zahlungsempf.: Versicherung Muster AG ! IBAN: AT988240307153277957: MUSTATWWXXX ! Betrag: EUR 42,50", "'477614633147498", "Versicherung Muster AG", "AT988240307153277957", "MUSTATWWXXX", "Konto Muster", "AT611904300234573201", "BKAUATWW", "Rechnung 8279705282", ""]}
+{"cells": ["", 45892.0, 45892.0, "Gutschrift a/Beispiel Arbeitgeber GmbH REF.FBAWI68134289958 UETR: 90057173-9356-7659", "", "EUR", 2400.0, "", "'669756856671278", "Beispiel Arbeitgeber GmbH", "AT360655122570250222", "MUSTDEFFXXX", "Konto Muster", "AT611904300234573201", "BKAUATWW", "Zahlung 08/2025", ""]}
+{"cells": ["", 45894.0, 45894.0, "POS 27,37 AT D11 25.08. 19:27 O CAFE MITTAG 1975 9561", "", "EUR", -27.37, "", "", "", "", "", "", "", "", "", ""]}
+{"cells": ["", 45897.0, 45897.0, "E-COMM 43,37 AT K11 28.08. 13:37 O BEISPIELSHOP 366321", "", "EUR", -43.37, "", "", "", "", "", "", "", "", "", ""]}
+{"cells": ["", 45897.0, 45897.0, "Gutschrift a/Beispiel Arbeitgeber GmbH REF.FBAWI75154819885 UETR: 82339768-9776-8386", "", "EUR", 2435.2, "", "'169906709754491", "Beispiel Arbeitgeber GmbH", "AT360655122570250222", "BSPLDEMM", "Konto Muster", "AT611904300234573201", "BKAUATWW", "Zahlung 08/2025", ""]}
+{"cells": ["", 45899.0, 45899.0, "BAECKEREI KIPFERL 1910 K11 30.08. 13:24 O", "", "EUR", -57.27, "", "", "", "", "", "", "", "", "", ""]}
+{"cells": ["", 45905.0, 45905.0, "POS 140,26 AT D11 05.09. 15:30 O ELEKTRO FUNKE 9803", "", "EUR", 140.26, "", "", "", "", "", "", "", "", "", ""]}
+{"cells": ["", 45905.0, 45905.0, "Gutschrift a/Beispiel Arbeitgeber GmbH REF.FBAWI29356133223 UETR: 81201896-6838-9798", "", "EUR", 2435.2, "", "'457934310713336", "Beispiel Arbeitgeber GmbH", "AT360655122570250222", "BSPLATW1", "Konto Muster", "AT611904300234573201", "BKAUATWW", "Zahlung 09/2025", ""]}
+{"cells": ["", 45915.0, 45915.0, "POS 33,53 AT D11 15.09. 09:41 O MODEHAUS FADEN 3508", "", "EUR", 33.53, "", "", "", "", "", "", "", "", "", ""]}
+{"cells": ["", 45916.0, 45916.0, "ATM 2765,16 CZK D11 16.09. 22:16 O BANKOMAT MUSTERPLATZ 9720 SPESEN: 1,33 KURS:195,838426 VOM:18.05.2025", "", "EUR", -102.7, "", "", "", "", "", "", "", "", "", ""]}
+{"cells": ["", 45916.0, 45916.0, "DA-NR.: 22943616577 zG/ Hausverwaltung Beispiel GmbH", "", "EUR", -640.0, "", "", "", "", "", "", "", "", "", ""]}
+{"cells": ["", 45920.0, 45920.0, "Überweisung zG/Person Ij REF.FBAWI71259553683 UETR: 94992140-5115-6125", "", "EUR", -102.06, "ÜBERWEISUNG Belegnr.: 772219.279.299.829 20.09.2025 EUR Zahlungsempf.: Person Ij ! IBAN: AT024611976211720063 BIC: MUSTATWWXXX ! Auftraggeber: Konto Muster ! IBAN: AT611904300234573201: BKAUATWW ! Betrag: EUR 102,06", "'504520981615891", "Konto Muster", "AT611904300234573201", "BKAUATWW", "Person Ij", "AT024611976211720063", "MUSTATWWXXX", "Bestellung 454929", ""]}
+{"cells": ["", 45921.0, 45921.0, "ATM 150,00 AT K11 21.09. 09:43 O BANKOMAT FILIALE NORD 9877", "", "EUR", -150.0, "", "", "", "", "", "", "", "", "", ""]}
+{"cells": ["", 45922.0, 45922.0, "E-COMM 13,34 AT K11 22.09. 17:38 O TICKETS ONLINE 202051", "", "EUR", -13.34, "", "", "", "", "", "", "", "", "", ""]}
+{"cells": ["", 45925.0, 45925.0, "ATM 150,00 AT K11 25.09. 13:35 O BANKOMAT FILIALE NORD 5468", "", "EUR", -150.0, "", "", "", "", "", "", "", "", "", ""]}
+{"cells": ["", 45930.0, 45930.0, "'25,00 % KESt", "", "EUR", -0.02, "", "", "", "", "", "", "", "", "", ""]}
+{"cells": ["", 45930.0, 45930.0, "KONTOPAKET", "", "EUR", -21.9, "", "", "", "", "", "", "", "", "", ""]}
+{"cells": ["", 45930.0, 45930.0, "SOLLZINSEN", "", "EUR", -3.93, "", "", "", "", "", "", "", "", "", ""]}
+{"cells": ["", 45930.0, 45930.0, "HABENZINSEN", "", "EUR", 0.24, "", "", "", "", "", "", "", "", "", ""]}
+{"cells": ["", 45930.0, 45930.0, "Kartenpreis 3. Quartal 2025 BANKCARD 11", "", "EUR", -6.5, "", "", "", "", "", "", "", "", "", ""]}
+{"cells": ["", 45930.0, 45930.0, "Prämie u.Gebühr KontoAushaftungsVers. 51259467626", "", "EUR", -4.6, "", "", "", "", "", "", "", "", "", ""]}
+{"cells": ["", 45934.0, 45934.0, "Echtzeitüberweisung zG/Reisebuero Beispiel GmbH DE9251942514890283457004.10/21:58 Ref: 4986859974955763", "", "EUR", -189.86, "", "", "", "", "", "", "", "", "", ""]}
+{"cells": ["", 45935.0, 45935.0, "Online Überweisung vom 05.10. zG/ Person Cd", "", "EUR", -128.86, "", "", "", "", "", "", "", "", "", ""]}
+{"cells": ["", 45938.0, 45938.0, "Überweisung zG/Zeitschrift Beispiel GmbH REF.FBAWI30351645464 UETR: 22859598-1732-3362", "", "EUR", -273.15, "ÜBERWEISUNG Belegnr.: 353960.602.974.911 08.10.2025 EUR Zahlungsempf.: Zeitschrift Beispiel GmbH ! IBAN: AT477021291368123104 BIC: BSPLDEMM ! Auftraggeber: Konto Muster ! IBAN: AT611904300234573201: BKAUATWW ! Betrag: EUR 273,15", "'626014297879698", "Konto Muster", "AT611904300234573201", "BKAUATWW", "Zeitschrift Beispiel GmbH", "AT477021291368123104", "BSPLDEMM", "Bestellung 297856", ""]}
+{"cells": ["", 45939.0, 45939.0, "E-COMM 71,73 CHF K11 09.10. 15:29 O BERGBAHN MUSTER 975285 SPESEN: 1,87 KURS:399,969033 VOM:17.10.2025", "", "EUR", -73.21, "", "", "", "", "", "", "", "", "", ""]}
+{"cells": ["", 45941.0, 45942.0, "SEPA Lastschrift a/Versicherung Muster AG", "", "EUR", -42.5, "SEPA LASTSCHRIFT Belegnr.: 113673.699.802.754 11.10.2025 EUR Zahlungspfl.: Konto Muster ! IBAN: AT611904300234573201: BKAUATWW ! Zahlungsgrund: Rechnung 7629891635 ! Mandatsref.: M-7629891635 ! Zahlungsempf.: Versicherung Muster AG ! IBAN: AT988240307153277957: BSPLDEMM ! Betrag: EUR 42,50", "'419048238214600", "Versicherung Muster AG", "AT988240307153277957", "BSPLDEMM", "Konto Muster", "AT611904300234573201", "BKAUATWW", "Rechnung 7629891635", ""]}
+{"cells": ["", 45944.0, 45944.0, "Online Überweisung vom 14.10. zG/ Person Ef", "", "EUR", -21.19, "", "", "", "", "", "", "", "", "", ""]}
+{"cells": ["", 45947.0, 45947.0, "Überweisung zG/Person Ij REF.FBAWI17215805256 UETR: 60982689-7327-1765", "", "EUR", -195.3, "ÜBERWEISUNG Belegnr.: 844451.830.897.994 17.10.2025 EUR Zahlungsempf.: Person Ij ! IBAN: AT024611976211720063 BIC: MUSTDEFFXXX ! Auftraggeber: Konto Muster ! IBAN: AT611904300234573201: BKAUATWW ! Betrag: EUR 195,30", "'169554867162818", "Konto Muster", "AT611904300234573201", "BKAUATWW", "Person Ij", "AT024611976211720063", "MUSTDEFFXXX", "Bestellung 998171", ""]}
+{"cells": ["", 45953.0, 45953.0, "IMBISS ECKE 1505 D11 23.10. 08:27 O", "", "EUR", -51.88, "", "", "", "", "", "", "", "", "", ""]}
+{"cells": ["", 45954.0, 45954.0, "Gutschrift a/Beispiel Arbeitgeber GmbH REF.FBAWI54018813821 UETR: 40622770-5207-4883", "", "EUR", 2400.0, "", "'477637926641115", "Beispiel Arbeitgeber GmbH", "AT360655122570250222", "MUSTDEFFXXX", "Konto Muster", "AT611904300234573201", "BKAUATWW", "Zahlung 10/2025", ""]}
+{"cells": ["", 45962.0, 45962.0, "POS 103,76 AT D11 01.11. 20:47 O SPORTHAUS LAUF 8809", "", "EUR", 103.76, "", "", "", "", "", "", "", "", "", ""]}
+{"cells": ["", 45973.0, 45973.0, "E-COMM 38,85 USD D11 12.11. 12:41 O SOFTWARE STUDIO INC 490939 SPESEN: 1,03 KURS:217,663496 VOM:02.09.2025", "", "EUR", -40.11, "", "", "", "", "", "", "", "", "", ""]}
+{"cells": ["", 45975.0, 45975.0, "AUTOMAT 50,00 AT D11 14.11. 20:24 O BANKOMAT BAHNHOF 6788", "", "EUR", -50.0, "", "", "", "", "", "", "", "", "", ""]}
+{"cells": ["", 45982.0, 45982.0, "Echtzeitüberweisung zG/Person Gh 21.11/20:02 Ref: 9994059363592011", "", "EUR", -135.09, "", "", "", "", "", "", "", "", "", ""]}
+{"cells": ["", 45985.0, 45985.0, "ATM 20,00 AT D11 24.11. 07:46 O BANKOMAT FILIALE NORD 5299", "", "EUR", -20.0, "", "", "", "", "", "", "", "", "", ""]}
+{"cells": ["", 45985.0, 45985.0, "Online Überweisung vom 24.11. zG/ Musikschule Beispiel", "", "EUR", -41.14, "", "", "", "", "", "", "", "", "", ""]}
+{"cells": ["", 45986.0, 45986.0, "POS 106,67 AT D11 25.11. 16:29 O SPORTHAUS LAUF 6873", "", "EUR", 106.67, "", "", "", "", "", "", "", "", "", ""]}
+{"cells": ["", 45986.0, 45986.0, "Überweisung zG/Versand Muster GmbH REF.FBAWI72301119678 UETR: 24568718-1470-1160", "", "EUR", -175.96, "ÜBERWEISUNG Belegnr.: 166566.299.365.123 25.11.2025 EUR Zahlungsempf.: Versand Muster GmbH ! IBAN: AT020199079982892823 BIC: MUSTDEFFXXX ! Auftraggeber: Konto Muster ! IBAN: AT611904300234573201: BKAUATWW ! Betrag: EUR 175,96", "'858617817682447", "Konto Muster", "AT611904300234573201", "BKAUATWW", "Versand Muster GmbH", "AT020199079982892823", "MUSTDEFFXXX", "Bestellung 584849", ""]}
+{"cells": ["", 45987.0, 45987.0, "POS 39,18 AT D11 26.11. 15:36 O TANKSTELLE OST 2251 6922", "", "EUR", -39.18, "", "", "", "", "", "", "", "", "", ""]}
+{"cells": ["", 45988.0, 45988.0, "Information über Nicht-Durchführung Storno SEPA Lastschrift vom 24.11./Rückgabe mangels Deckun", "", "EUR", 106.89, "", "", "", "", "", "", "", "", "", ""]}
+{"cells": ["", 45989.0, 45989.0, "Online Überweisung vom 28.11. zG/ Musikschule Beispiel", "", "EUR", -133.47, "", "", "", "", "", "", "", "", "", ""]}
+{"cells": ["", 45989.0, 45989.0, "Gutschrift a/Beispiel Arbeitgeber GmbH REF.FBAWI28835554304 UETR: 69414530-9022-5041", "", "EUR", 2435.2, "", "'363256276708000", "Beispiel Arbeitgeber GmbH", "AT360655122570250222", "MUSTATWWXXX", "Konto Muster", "AT611904300234573201", "BKAUATWW", "Zahlung 11/2025", ""]}
+{"cells": ["", 45990.0, 45990.0, "Online Überweisung vom 29.11. zG/ Verein Gemeinsam", "", "EUR", -298.61, "", "", "", "", "", "", "", "", "", ""]}
+{"cells": ["", 45991.0, 45991.0, "Überweisung zG/Zeitschrift Beispiel GmbH REF.FBAWI48009588584 UETR: 49167263-9238-9257", "", "EUR", -224.87, "ÜBERWEISUNG Belegnr.: 866017.868.749.223 30.11.2025 EUR Zahlungsempf.: Zeitschrift Beispiel GmbH ! IBAN: AT477021291368123104 BIC: MUSTATWWXXX ! Auftraggeber: Konto Muster ! IBAN: AT611904300234573201: BKAUATWW ! Betrag: EUR 224,87", "'659314566810113", "Konto Muster", "AT611904300234573201", "BKAUATWW", "Zeitschrift Beispiel GmbH", "AT477021291368123104", "MUSTATWWXXX", "Bestellung 850014", ""]}
+{"cells": ["", 45997.0, 45997.0, "ATM 100,00 AT K11 06.12. 22:48 O BANKOMAT BAHNHOF 3481", "", "EUR", -100.0, "", "", "", "", "", "", "", "", "", ""]}
+{"cells": ["", 46002.0, 46002.0, "Gutschrift a/Beispiel Arbeitgeber GmbH REF.FBAWI91343170194 UETR: 69146260-4597-3411", "", "EUR", 2400.0, "", "'758357440154286", "Beispiel Arbeitgeber GmbH", "AT360655122570250222", "MUSTATWWXXX", "Konto Muster", "AT611904300234573201", "BKAUATWW", "Zahlung 12/2025", ""]}
+{"cells": ["", 46005.0, 46005.0, "Überweisung zG/Versand Muster GmbH REF.FBAWI92380037448 UETR: 73480545-7517-2656", "", "EUR", -139.93, "ÜBERWEISUNG Belegnr.: 348329.193.569.148 14.12.2025 EUR Zahlungsempf.: Versand Muster GmbH ! IBAN: AT020199079982892823 BIC: BSPLATW1 ! Auftraggeber: Konto Muster ! IBAN: AT611904300234573201: BKAUATWW ! Betrag: EUR 139,93", "'437992832631170", "Konto Muster", "AT611904300234573201", "BKAUATWW", "Versand Muster GmbH", "AT020199079982892823", "BSPLATW1", "Bestellung 727913", ""]}
+{"cells": ["", 46007.0, 46007.0, "Online Überweisung vom 16.12. zG/ Verein Gemeinsam", "", "EUR", -190.15, "", "", "", "", "", "", "", "", "", ""]}
+{"cells": ["", 46013.0, 46013.0, "POS 59,38 AT D11 22.12. 12:34 O ELEKTRO FUNKE 5581", "", "EUR", 59.38, "", "", "", "", "", "", "", "", "", ""]}
+{"cells": ["", 46017.0, 46017.0, "Echtzeitüberweisung zG/Person Gh AT29819490451087081026.12/14:36 Ref: 6948419606707709", "", "EUR", -141.08, "", "", "", "", "", "", "", "", "", ""]}
+{"cells": ["", 46018.0, 46018.0, "POS 96,70 USD D11 27.12. 07:22 O APP STORE MUSTER 6269 SPESEN: 1,96 KURS:81,528886 VOM:21.05.2025", "", "EUR", -103.47, "", "", "", "", "", "", "", "", "", ""]}
+{"cells": ["", 46022.0, 46022.0, "'25,00 % KESt", "", "EUR", -0.14, "", "", "", "", "", "", "", "", "", ""]}
+{"cells": ["", 46022.0, 46022.0, "KONTOPAKET", "", "EUR", -21.9, "", "", "", "", "", "", "", "", "", ""]}
+{"cells": ["", 46022.0, 46022.0, "SOLLZINSEN", "", "EUR", -2.88, "", "", "", "", "", "", "", "", "", ""]}
+{"cells": ["", 46022.0, 46022.0, "HABENZINSEN", "", "EUR", 1.18, "", "", "", "", "", "", "", "", "", ""]}
+{"cells": ["", 46022.0, 46022.0, "Kartenpreis 4. Quartal 2025 BANKCARD 11", "", "EUR", -6.5, "", "", "", "", "", "", "", "", "", ""]}
+{"cells": ["", 46022.0, 46022.0, "Prämie u.Gebühr KontoAushaftungsVers. 34956264084", "", "EUR", -4.6, "", "", "", "", "", "", "", "", "", ""]}
+{"cells": ["", 46023.0, 46023.0, "SEPA Lastschrift a/Stadtwerke Beispiel GmbH", "", "EUR", -85.0, "", "", "", "", "", "", "", "", "", ""]}
+{"cells": ["", 46036.0, 46036.0, "Entgelt für Info Nicht-Durchführung STORNOSPESEN", "", "EUR", -10.5, "", "", "", "", "", "", "", "", "", ""]}
+{"cells": ["", 46038.0, 46038.0, "POS 74,20 AT K11 16.01. 17:13 O MODEHAUS FADEN 6109", "", "EUR", 74.2, "", "", "", "", "", "", "", "", "", ""]}
+{"cells": ["", 46043.0, 46043.0, "POS 109,27 AT D11 21.01. 14:48 O MODEHAUS FADEN 8176", "", "EUR", 109.27, "", "", "", "", "", "", "", "", "", ""]}
+{"cells": ["", 46046.0, 46046.0, "Gutschrift a/Beispiel Arbeitgeber GmbH REF.FBAWI19296339572 UETR: 38608157-1859-4056", "", "EUR", 2400.0, "", "'111179922525302", "Beispiel Arbeitgeber GmbH", "AT360655122570250222", "BSPLATW1", "Konto Muster", "AT611904300234573201", "BKAUATWW", "Zahlung 01/2026", ""]}
+{"cells": ["", 46049.0, 46049.0, "POS 18,96 AT K11 27.01. 14:45 O MARKT AM ECK 3054 8403", "", "EUR", -18.96, "", "", "", "", "", "", "", "", "", ""]}
+{"cells": ["", 46051.0, 46052.0, "SEPA Lastschrift a/Stadtwerke Beispiel GmbH", "", "EUR", -85.0, "SEPA LASTSCHRIFT Belegnr.: 104610.141.614.222 29.01.2026 EUR Zahlungspfl.: Konto Muster ! IBAN: AT611904300234573201: BKAUATWW ! Zahlungsgrund: Rechnung 8716664616 ! Mandatsref.: M-8716664616 ! Zahlungsempf.: Stadtwerke Beispiel GmbH ! IBAN: AT406062299237703483: MUSTDEFFXXX ! Betrag: EUR 85,00", "'985734367599808", "Stadtwerke Beispiel GmbH", "AT406062299237703483", "MUSTDEFFXXX", "Konto Muster", "AT611904300234573201", "BKAUATWW", "Rechnung 8716664616", ""]}
+{"cells": ["", 46061.0, 46061.0, "E-COMM 36,99 CHF K11 08.02. 11:45 O BERGBAHN MUSTER 274895 SPESEN: 2,16 KURS:229,137842 VOM:02.05.2026", "", "EUR", -30.9, "", "", "", "", "", "", "", "", "", ""]}
+{"cells": ["", 46066.0, 46066.0, "POS 85,23 AT K11 13.02. 15:50 O SPORTHAUS LAUF 6508", "", "EUR", 85.23, "", "", "", "", "", "", "", "", "", ""]}
+{"cells": ["", 46071.0, 46071.0, "KIOSK PLATZ 1116 D11 18.02. 13:53 O", "", "EUR", -13.38, "", "", "", "", "", "", "", "", "", ""]}
+{"cells": ["", 46075.0, 46075.0, "POS 98,06 HUF D11 22.02. 20:45 O THERME BEISPIEL 8470 SPESEN: 2,62 KURS:5,604800 VOM:23.10.2025", "", "EUR", -94.58, "", "", "", "", "", "", "", "", "", ""]}
+{"cells": ["", 46077.0, 46077.0, "DA-NR.: 22585391197 zG/ Person Ab", "", "EUR", -50.0, "", "", "", "", "", "", "", "", "", ""]}
+{"cells": ["", 46081.0, 46081.0, "POS 79,97 AT D11 28.02. 11:28 O DROGERIE BLAU 9216 9377", "", "EUR", -79.97, "", "", "", "", "", "", "", "", "", ""]}
+{"cells": ["", 46081.0, 46081.0, "Information über Nicht-Durchführung Storno SEPA Lastschrift vom 25.02./Rückgabe mangels Deckun", "", "EUR", 92.0, "", "", "", "", "", "", "", "", "", ""]}
+{"cells": ["", 46082.0, 46082.0, "DA-NR.: 22585391197 zG/ Person Ab", "", "EUR", -50.0, "", "", "", "", "", "", "", "", "", ""]}
+{"cells": ["", 46089.0, 46089.0, "KIOSK PLATZ 9404 D11 08.03. 14:46 O", "", "EUR", -46.25, "", "", "", "", "", "", "", "", "", ""]}
+{"cells": ["", 46092.0, 46092.0, "E-COMM 29,96 USD K11 11.03. 21:56 O APP STORE MUSTER 572200 SPESEN: 1,70 KURS:246,435332 VOM:07.02.2025", "", "EUR", -26.59, "", "", "", "", "", "", "", "", "", ""]}
+{"cells": ["", 46103.0, 46104.0, "SEPA Lastschrift a/Mobilfunk Beispiel GmbH", "", "EUR", -21.4, "SEPA LASTSCHRIFT Belegnr.: 849147.669.933.319 22.03.2026 EUR Zahlungspfl.: Konto Muster ! IBAN: AT611904300234573201: BKAUATWW ! Zahlungsgrund: Rechnung 9302601680 ! Mandatsref.: M-9302601680 ! Zahlungsempf.: Mobilfunk Beispiel GmbH ! IBAN: AT422463680582913411: MUSTDEFFXXX ! Betrag: EUR 21,40", "'593265342461994", "Mobilfunk Beispiel GmbH", "AT422463680582913411", "MUSTDEFFXXX", "Konto Muster", "AT611904300234573201", "BKAUATWW", "Rechnung 9302601680", ""]}
+{"cells": ["", 46108.0, 46108.0, "BAECKEREI KIPFERL 1572 D11 27.03. 18:09 O", "", "EUR", -56.21, "", "", "", "", "", "", "", "", "", ""]}
+{"cells": ["", 46112.0, 46112.0, "'25,00 % KESt", "", "EUR", -0.1, "", "", "", "", "", "", "", "", "", ""]}
+{"cells": ["", 46112.0, 46112.0, "KONTOPAKET", "", "EUR", -21.9, "", "", "", "", "", "", "", "", "", ""]}
+{"cells": ["", 46112.0, 46112.0, "SOLLZINSEN", "", "EUR", -2.66, "", "", "", "", "", "", "", "", "", ""]}
+{"cells": ["", 46112.0, 46112.0, "HABENZINSEN", "", "EUR", 0.12, "", "", "", "", "", "", "", "", "", ""]}
+{"cells": ["", 46112.0, 46112.0, "Kartenpreis 1. Quartal 2026 BANKCARD 11", "", "EUR", -6.5, "", "", "", "", "", "", "", "", "", ""]}
+{"cells": ["", 46112.0, 46112.0, "Prämie u.Gebühr KontoAushaftungsVers. 58234552476", "", "EUR", -4.6, "", "", "", "", "", "", "", "", "", ""]}
+{"cells": ["", 46113.0, 46113.0, "DA-NR.: 22943616577 zG/ Hausverwaltung Beispiel GmbH", "", "EUR", -640.0, "", "", "", "", "", "", "", "", "", ""]}
+{"cells": ["", 46114.0, 46114.0, "ABHEBUNG AUTOMAT NR. 82489 AM 02.04. UM 14.12 UHR Fil. Musterplatz BANKCARD 11", "", "EUR", -100.0, "", "", "", "", "", "", "", "", "", ""]}
+{"cells": ["", 46117.0, 46117.0, "POS 39,66 AT K11 05.04. 19:44 O DROGERIE BLAU 2248 2543", "", "EUR", -39.66, "", "", "", "", "", "", "", "", "", ""]}
+{"cells": ["", 46129.0, 46129.0, "IMBISS ECKE 1010 K11 17.04. 21:40 O", "", "EUR", -13.18, "", "", "", "", "", "", "", "", "", ""]}
+{"cells": ["", 46131.0, 46131.0, "E-COMM 19,12 AT K11 19.04. 20:05 O BUECHER ONLINE 420934", "", "EUR", -19.12, "", "", "", "", "", "", "", "", "", ""]}
+{"cells": ["", 46133.0, 46133.0, "POS 17,36 AT D11 21.04. 17:53 O SUPERMARKT NORD 9737 8464", "", "EUR", -17.36, "", "", "", "", "", "", "", "", "", ""]}
+{"cells": ["", 46140.0, 46140.0, "POS 31,85 AT D11 28.04. 20:10 O APOTHEKE ZUM BAUM 4871 8679", "", "EUR", -31.85, "", "", "", "", "", "", "", "", "", ""]}
+{"cells": ["", 46144.0, 46144.0, "Entgelt für Info Nicht-Durchführung STORNOSPESEN", "", "EUR", -10.5, "", "", "", "", "", "", "", "", "", ""]}
+{"cells": ["", 46144.0, 46144.0, "Überweisung zG/Versand Muster GmbH REF.FBAWI26114373731 UETR: 11753713-4706-6273", "", "EUR", -377.52, "ÜBERWEISUNG Belegnr.: 300877.533.479.444 02.05.2026 EUR Zahlungsempf.: Versand Muster GmbH ! IBAN: AT020199079982892823 BIC: BSPLDEMM ! Auftraggeber: Konto Muster ! IBAN: AT611904300234573201: BKAUATWW ! Betrag: EUR 377,52", "'344887581700094", "Konto Muster", "AT611904300234573201", "BKAUATWW", "Versand Muster GmbH", "AT020199079982892823", "BSPLDEMM", "Bestellung 394767", ""]}
+{"cells": ["", 46147.0, 46147.0, "E-COMM 27,89 AT D11 05.05. 09:51 O MUSTER VERSAND 821476", "", "EUR", -27.89, "", "", "", "", "", "", "", "", "", ""]}
+{"cells": ["", 46150.0, 46150.0, "Überweisung zG/Handwerk Muster OG REF.FBAWI84239211818 UETR: 28471877-4676-5270", "", "EUR", -201.38, "ÜBERWEISUNG Belegnr.: 711048.591.820.235 08.05.2026 EUR Zahlungsempf.: Handwerk Muster OG ! IBAN: AT610659883279472503 BIC: BSPLATW1 ! Auftraggeber: Konto Muster ! IBAN: AT611904300234573201: BKAUATWW ! Betrag: EUR 201,38", "'845734146320341", "Konto Muster", "AT611904300234573201", "BKAUATWW", "Handwerk Muster OG", "AT610659883279472503", "BSPLATW1", "Bestellung 744154", ""]}
+{"cells": ["", 46154.0, 46154.0, "Überweisung zG/Zeitschrift Beispiel GmbH REF.FBAWI92616499161 UETR: 68532418-6392-5069", "", "EUR", -223.13, "ÜBERWEISUNG Belegnr.: 695019.218.441.646 12.05.2026 EUR Zahlungsempf.: Zeitschrift Beispiel GmbH ! IBAN: AT477021291368123104 BIC: BSPLATW1 ! Auftraggeber: Konto Muster ! IBAN: AT611904300234573201: BKAUATWW ! Betrag: EUR 223,13", "'121678376625820", "Konto Muster", "AT611904300234573201", "BKAUATWW", "Zeitschrift Beispiel GmbH", "AT477021291368123104", "BSPLATW1", "Bestellung 549529", ""]}
+{"cells": ["", 46161.0, 46161.0, "Echtzeitgutschrift v/Person Mn 19.05/11:15", "", "EUR", 78.43, "", "'839559648982306", "Person Mn", "AT855359778606041595", "MUSTATWWXXX", "Konto Muster", "AT611904300234573201", "BKAUATWW", "Anteil Ausflug", ""]}
+{"cells": ["", 46163.0, 46163.0, "POS 129,88 AT D11 21.05. 11:30 O SPORTHAUS LAUF 2265", "", "EUR", 129.88, "", "", "", "", "", "", "", "", "", ""]}
+{"cells": ["", 46166.0, 46166.0, "ABHEBUNG AUTOMAT NR. 61936 AM 24.05. UM 11.12 UHR Fil. Musterplatz BANKCARD 11", "", "EUR", -200.0, "", "", "", "", "", "", "", "", "", ""]}
+{"cells": ["", 46169.0, 46169.0, "POS 76,76 AT K11 27.05. 16:41 O DROGERIE BLAU 6746 9761", "", "EUR", -76.76, "", "", "", "", "", "", "", "", "", ""]}
+{"cells": ["", 46171.0, 46171.0, "AUTOMAT 50,00 AT D11 29.05. 13:28 O BANKOMAT BAHNHOF 9122", "", "EUR", -50.0, "", "", "", "", "", "", "", "", "", ""]}
+{"cells": ["", 46175.0, 46175.0, "AUTOMAT 100,00 AT D11 02.06. 19:09 O BANKOMAT FILIALE NORD 6476", "", "EUR", -100.0, "", "", "", "", "", "", "", "", "", ""]}
+{"cells": ["", 46180.0, 46180.0, "ATM 20,00 AT D11 07.06. 07:10 O BANKOMAT BAHNHOF 7568", "", "EUR", -20.0, "", "", "", "", "", "", "", "", "", ""]}
+{"cells": ["", 46182.0, 46182.0, "POS 86,53 AT K11 09.06. 17:14 O BIOLADEN SONNE 8789 2628", "", "EUR", -86.53, "", "", "", "", "", "", "", "", "", ""]}
+{"cells": ["", 46188.0, 46188.0, "ABHEBUNG AUTOMAT NR. 14036 AM 15.06. UM 10.12 UHR Fil. Musterplatz BANKCARD 11", "", "EUR", -50.0, "", "", "", "", "", "", "", "", "", ""]}
+{"cells": ["", 46193.0, 46193.0, "POS 50,20 AT K11 20.06. 17:03 O SPORTHAUS LAUF 4125", "", "EUR", 50.2, "", "", "", "", "", "", "", "", "", ""]}
+{"cells": ["", 46196.0, 46196.0, "POS 110,04 USD K11 23.06. 11:42 O SOFTWARE STUDIO INC 8464 SPESEN: 2,09 KURS:380,324390 VOM:03.02.2025", "", "EUR", -110.65, "", "", "", "", "", "", "", "", "", ""]}
+{"cells": ["", 46200.0, 46200.0, "DA-NR.: 22943616577 zG/ Hausverwaltung Beispiel GmbH", "", "EUR", -640.0, "", "", "", "", "", "", "", "", "", ""]}
+{"cells": ["", 46203.0, 46203.0, "'25,00 % KESt", "", "EUR", -0.26, "", "", "", "", "", "", "", "", "", ""]}
+{"cells": ["", 46203.0, 46203.0, "KONTOPAKET", "", "EUR", -21.9, "", "", "", "", "", "", "", "", "", ""]}
+{"cells": ["", 46203.0, 46203.0, "SOLLZINSEN", "", "EUR", -0.39, "", "", "", "", "", "", "", "", "", ""]}
+{"cells": ["", 46203.0, 46203.0, "HABENZINSEN", "", "EUR", 0.52, "", "", "", "", "", "", "", "", "", ""]}
+{"cells": ["", 46203.0, 46203.0, "Kartenpreis 2. Quartal 2026 BANKCARD 11", "", "EUR", -6.5, "", "", "", "", "", "", "", "", "", ""]}
+{"cells": ["", 46203.0, 46203.0, "Prämie u.Gebühr KontoAushaftungsVers. 90251563666", "", "EUR", -4.6, "", "", "", "", "", "", "", "", "", ""]}
