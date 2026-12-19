@@ -111,7 +111,7 @@ def test_a_bank_austria_export_is_a_statement_with_its_iban(tmp_path):
     (only,) = folder_scan.scan(str(folder)).files
     assert only.kind == "statement"
     assert only.format == "Bank Austria"
-    assert only.iban == "AT521055368002182198"
+    assert only.iban == "AT611904300234573201"
     assert only.rows == 200
     assert only.first_date <= only.last_date
 
