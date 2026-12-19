@@ -33,12 +33,17 @@ Reply to the developer in the language of the developer's message, in the style 
 | Spec branch | The branch `spec/<spec-n>-<slug>`. Each ticket of the spec gets merged into it. It goes to `main` only after the approval. |
 | Coordinator | The session of phase A. In phase B it starts the ticket sessions, archives each finished session and opens the spec PR. |
 | Spec PR | The PR from the spec branch to `main`. The developer reviews it in phase C. |
-| Approval | An explicit message of the developer in the coordinator session, for example "approved". A GitHub review or comment is not an approval. |
+| Approval | An explicit message of the developer in the coordinator session, for example "approved". For a finding PR, the message is in the session of the finding fix. A GitHub review or comment is not an approval. |
 | Check command | `tools/check.sh`. It runs all automatic checks. The CI runs the same command. |
+| Finding | A problem that an agent sees beside the current work. A non-critical finding becomes an issue with the label `finding`. |
+| Finding PR | The PR from `finding/<n>-<slug>` to `main` that fixes one `finding` issue. |
 
 ## Phase A: with the developer, before the run
 
 ### 1. Classify
+
+For a request "fix finding #<n>", skip the phases. Follow
+[`findings.md`](findings.md#fix-a-finding).
 
 Search the open tickets for the request first. On a match, follow
 [`spec.md`](spec.md#request-that-matches-an-open-ticket-step-1). Then read [`classify.md`](classify.md).
@@ -189,6 +194,13 @@ closes the spec. The steps are in [`coordinate.md`](coordinate.md#merge-to-main-
 **Gate:** the spec PR is merged, the spec is closed, and no session of the spec is open except the
 coordinator.
 
+## Findings
+
+Sort each finding in each phase and each session: fix a critical finding in the current work,
+file each other finding as a `finding` issue, list the numbers in the PR, section "Findings". The
+criteria and the steps are in [`findings.md`](findings.md#sort-a-finding). A finding fix starts
+only on a request of the developer ([`findings.md`](findings.md#fix-a-finding)).
+
 ## Rules for all steps
 
 - Do not skip a gate. If a gate cannot be met, tell the developer why and ask. In phase B, follow
@@ -199,7 +211,8 @@ coordinator.
   and screenshots.
 - Commit as `b0r1sp <b0r1sp@users.noreply.github.com>`, without agent lines (`AGENTS.md`).
 - An agent merges only these kinds of PR: a ticket PR into its spec branch (step 10), the spec PR
-  into `main` after the approval (step 14), and a release PR into `main` after the approval
+  into `main` after the approval (step 14), a finding PR into `main` after the approval
+  ([`findings.md`](findings.md#fix-a-finding)), and a release PR into `main` after the approval
   ([`dev/README.md`](../../../dev/README.md#make-a-release)). An agent never pushes to `main`
   directly.
 
