@@ -115,6 +115,17 @@ Measured results of the tickets, each on the same machine before and after:
   `tools/check.sh --part ui` 138 s before, 113 s after, on 4 CPU.
 - Q6 of spec #360: `tools/check.sh` runs `npm ci` again when the hash of
   `plugin/ui/package-lock.json` differs from the hash of the last `npm ci`.
+- Q4 of spec #360 replaces Q20 of this ADR. Q20 asked for 20 green CI runs before 3 workers. Q4
+  asks for 5 runs of the job `ui` with no `onTaskUpdate` error. Reason: Vitest no longer runs on
+  macOS, and the act warnings are 0 (#334).
+- Ticket #363 ran the job `ui` 5 times with 3 workers, on the part `ui` of Q5. No run had the
+  error `Timeout calling "onTaskUpdate"` or a test timeout. The job took 401 s, 257 s, 412 s,
+  302 s and 314 s: median 314 s. So Vitest uses 3 workers on CI.
+- The job times have a large spread between runs. With 2 workers, on the same part `ui`, the job
+  took 244 s and 291 s before the 5 runs, and 354 s and 404 s just after them: median 323 s.
+  The medians are close: 314 s with 3 workers, 323 s with 2. The spread is larger than the
+  difference. Each run with 3 workers took more than 200 s. The target of spec #360, a median
+  of at most 180 s and no run over 200 s, is not met with 2 or 3 workers.
 
 ## Sources
 
