@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { act, render, screen } from '@testing-library/react';
+import { act, render, screen, within } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
 import { EuiProvider } from '@elastic/eui';
 import { Catalog } from './Catalog';
 
@@ -45,5 +46,16 @@ describe('Catalog page #chat (PT-14)', () => {
     });
     expect(window.location.hash).toBe('#chat/antwortet');
     expect(screen.getByText('antwortet…')).toBeInTheDocument();
+  });
+
+  it('selects a state with the keyboard and keeps it in the hash (PG-3)', async () => {
+    renderCatalog('#chat');
+    within(screen.getByRole('group', { name: 'Zustand der Aufgabe' })).getByRole('button', { name: 'Vorschlag liegt vor' }).focus();
+    await userEvent.keyboard('{Enter}');
+    act(() => {
+      window.dispatchEvent(new HashChangeEvent('hashchange'));
+    });
+    expect(window.location.hash).toBe('#chat/vorschlag');
+    expect(screen.getByRole('button', { name: 'Vorschlag liegt vor' })).toHaveAttribute('aria-pressed', 'true');
   });
 });

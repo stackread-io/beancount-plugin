@@ -27,16 +27,19 @@ Write the body into a file in the scratchpad first. `-F body=@<file>` reads the 
 | Create the spec branch | `git fetch origin main && git push origin origin/main:refs/heads/spec/<spec number>-<slug>` |
 | Close an issue | `gh api -X PATCH repos/OWNER/REPO/issues/<number> -f state=closed -f state_reason=completed` |
 | Close an issue as not planned | `gh api -X PATCH repos/OWNER/REPO/issues/<number> -f state=closed -f state_reason=not_planned` |
-| Search the open tickets | `gh api -X GET search/issues -f q='repo:OWNER/REPO is:issue is:open label:ticket <terms>'` |
+| Search the open tickets | `gh api -X GET search/issues -f q='repo:OWNER/REPO is:issue is:open label:finding,spec,ticket <terms>'` |
 | Get the creation date of a spec | `gh api repos/OWNER/REPO/issues/<spec number> --jq .created_at` |
 | Find the commits on `main` for a ticket | `git fetch origin main`, then `git log --oneline --since=<created_at of the spec> origin/main -- <paths of the ticket>` |
 
 ## Request that matches an open ticket (step 1)
 
 At step 1, before the classification, search the open tickets with the words of the request
-(table of commands, "Search the open tickets"). A review finding is a request too.
+(table of commands, "Search the open tickets"). The search also finds the open specs and the
+open `finding` issues. Sort a review finding with [`findings.md`](findings.md#sort-a-finding).
 
 - **No match:** continue with step 1.
+- **Match with a `finding` issue:** write a comment on it. If the developer asks for the fix,
+  follow [`findings.md`](findings.md#fix-a-finding).
 - **Match, and the spec names a coordinator session that is not archived:** do not take the spec.
   Tell the developer the spec and the coordinator session. That coordinator owns the spec. Check
   the state with `get_session` ([Tools](coordinate.md#tools)).
@@ -62,7 +65,8 @@ Use [`templates/spec.md`](templates/spec.md). Title: `Spec: <result for the end 
 
 A spec with one ticket is a normal spec. Use it for a K0 or K1 change that fits into one session.
 A section of the template can then be one line, or "none" with the reason. There is no separate
-fast path: the spec, the ticket, the release and the spec PR stay.
+fast path: the spec, the ticket, the release and the spec PR stay. Only a `finding` issue takes a
+shorter path ([`findings.md`](findings.md#fix-a-finding)).
 
 At the end of step 3, rename this session `Spec #<spec-n>: <title of the spec>`. Remove the
 prefix "Spec: " of the issue title. Example: `Spec #322: Release whole specs with current tickets`.

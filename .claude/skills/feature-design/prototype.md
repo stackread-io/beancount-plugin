@@ -23,7 +23,7 @@ and for each open question about logic. For class K1, write the texts into the p
 ### UI prototype
 
 - **Sub-shape A (preferred):** put the variants into an existing page of `plugin/ui/`: a tab of
-  the page "Bericht" (`plugin/ui/src/report/`) or a page of the catalog (`catalogPages` in
+  the page "Jahresbericht" (`plugin/ui/src/report/`) or a page of the catalog (`catalogPages` in
   `plugin/ui/src/catalog/Catalog.tsx`). Real header, real data shape, real density.
 - **Sub-shape B:** a new page only if no existing page can hold it. Add the page to `appPages` in
   `plugin/ui/src/app/App.tsx` with a hash such as `#konto-prototyp`.
