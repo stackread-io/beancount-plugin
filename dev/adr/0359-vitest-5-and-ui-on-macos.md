@@ -46,10 +46,10 @@ The decisions of spec #359. Q8 replaced Q1.
 6. **Q6. macOS in CI.** The job `ui` gets the matrix of the job `python`: Ubuntu for each run,
    macOS for a push to `main` and a pull request to `main`.
 7. **Q7. Workers.** Vitest keeps 2 workers on CI. The step to 3 workers stays with ADR 0021, Q20.
-8. **Q9. Focus tests.** Three tests of `plugin/ui/src/frame/AppFrame.test.tsx` press Escape in an
-   open popover. Each test now waits until the focus is inside the popover, then presses Escape.
-   `PeriodControl.test.tsx` already does this. The check that the focus goes back to the button
-   stays.
+8. **Q9. Popover tests.** Eight tests of `plugin/ui/src/frame/AppFrame.test.tsx` click an item
+   or press Escape in a popover right after it opens. Each test now finds the popover with the
+   helper `findStablePopover`. The helper waits until EuiPopover is stable: the panel has no
+   `pointer-events: none`, and the focus is inside the popover. Each check of the tests stays.
 
 ## Alternatives
 
@@ -72,10 +72,14 @@ The decisions of spec #359. Q8 replaced Q1.
   npm 10.9.9 reads it.
 - The lock file changes only Vitest and its own dependencies.
 - The first run of `ui (macos-latest)` on Vitest 5 had no RPC timeout, but 2 of 1480 tests failed:
-  after Escape, the focus stayed on the body. The re-run passed all 1480 tests. EuiPopover moves
-  the focus into the popover only after it opens. Escape before that point can leave the focus on
-  the body. This cause is likely, but not proved: the error did not occur on Linux. Q9 repairs
-  the tests.
+  after Escape, the focus stayed on the body. The re-run passed all 1480 tests. After the merge
+  of `main`, one more test failed on macOS: a click on a menu item found `pointer-events: none`.
+  The cause is in `@elastic/eui/es/components/popover/popover.js`. The panel has
+  `pointer-events: none` until the next animation frame after the open. The focus trap and the
+  return of the focus start only when the open is stable (`isOpenStable`). A test that acts
+  before that point fails. In jsdom, the dialog exists before both points; on Linux,
+  `findByRole` returns only after them, so the error occurs only on the slower macOS runner. Q9
+  repairs the tests.
 
 ## Sources
 
