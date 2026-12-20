@@ -293,6 +293,23 @@ returns a Pydantic model and needs an entry in `HTTP_TOOL_ARGUMENTS` of `tests/t
 
 A request that fails check 2 or 3 gets 403. The page shows this as the error kind `refused`.
 
+Each response of the endpoint has the headers of `SECURITY_HEADERS` in `webui.py`, also a
+refusal (ticket #433). The middleware `_Gate` adds them in one place:
+
+- `Content-Security-Policy` with `frame-ancestors 'none'` and `X-Frame-Options: DENY` stop a
+  different site from showing the page in a frame.
+- The policy allows scripts only from the address of the endpoint, and tool calls only to that
+  address. It allows
+  inline styles, because EUI and Emotion add style elements. It allows `data:` images for the
+  styles of EUI.
+- `X-Content-Type-Options: nosniff` stops the browser from guessing the type of a file.
+
+If the page loads a script, style, image, font or connection from a new source, add the source to
+`CONTENT_SECURITY_POLICY` in `webui.py`. Then check the page:
+
+1. Open the page in Chromium.
+2. Read the console for a refusal of the policy.
+
 Most tools of the list read only. To add a tool that writes:
 
 1. Add the tool to `HTTP_TOOLS` and to `HTTP_WRITE_TOOLS` of `server.py`, and its name to
