@@ -31,6 +31,8 @@ from datetime import date as _date
 from decimal import Decimal, InvalidOperation
 from pathlib import Path
 
+from . import file_reading
+
 #: Largest receipt this will store (10 MB). A legible photo is well under it.
 MAX_RECEIPT_BYTES = 10 * 1024 * 1024
 
@@ -115,9 +117,18 @@ def read_input(file_path: str = "", content_base64: str = "") -> bytes:
             "entry."
         )
     if path:
+        # Only a regular file, and at most the limit: a FIFO or a device would
+        # otherwise be read without an end (file_reading.read_regular_file).
         target = Path(path).expanduser()
         try:
-            data = target.read_bytes()
+            data = file_reading.read_regular_file(target, MAX_RECEIPT_BYTES)
+        except file_reading.NotARegularFile as e:
+            raise ReceiptInputError(
+                f"{target} is {e.kind}, not a receipt file. Nothing was stored. "
+                f"Give the path of a photo or a PDF of the receipt."
+            ) from None
+        except file_reading.FileTooLarge as e:
+            raise ReceiptInputError(_too_large(e.size)) from None
         except OSError as e:
             raise ReceiptInputError(f"Could not read {target}: {e}") from None
     else:
@@ -131,12 +142,18 @@ def read_input(file_path: str = "", content_base64: str = "") -> bytes:
     if not data:
         raise ReceiptInputError("That file is empty; there is nothing to store.")
     if len(data) > MAX_RECEIPT_BYTES:
-        raise ReceiptInputError(
-            f"That file is {len(data)} bytes and the limit is "
-            f"{MAX_RECEIPT_BYTES}. Photograph the receipt rather than scanning "
-            f"it at print resolution — a legible photo is well under this."
-        )
+        raise ReceiptInputError(_too_large(len(data)))
     return data
+
+
+def _too_large(size: int | None) -> str:
+    """The refusal for a receipt above the limit. ``None``: it grew during the read."""
+    told = f"{size} bytes" if size is not None else f"more than {MAX_RECEIPT_BYTES} bytes"
+    return (
+        f"That file is {told} and the limit is "
+        f"{MAX_RECEIPT_BYTES}. Photograph the receipt rather than scanning "
+        f"it at print resolution — a legible photo is well under this."
+    )
 
 
 def store(book, data: bytes, content_type: str) -> dict:
