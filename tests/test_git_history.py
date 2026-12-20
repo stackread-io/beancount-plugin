@@ -111,6 +111,29 @@ def test_a_failed_revert_commit_rolls_back(ledger, monkeypatch):
     assert gitbook.is_clean(ledger.root)
 
 
+def test_a_failed_revert_commit_keeps_the_changes_that_are_not_committed(ledger, monkeypatch):
+    # Ticket #435: the rollback after a failed commit gives back only the files of the revert.
+    added = ledger.add_directives(COFFEE, "Add coffee")
+    transactions = (ledger.root / "transactions.beancount").read_text()
+    prices = ledger.root / "prices.beancount"
+    edited = prices.read_text() + "; an edit outside the plugin\n"
+    prices.write_text(edited)
+    head = gitbook.head(ledger.root)
+
+    def broken(*args, **kwargs):
+        raise OSError("disk full")
+
+    monkeypatch.setattr(ledger_module.porcelain, "commit", broken)
+    with pytest.raises(LedgerError, match="git revert failed: disk full"):
+        ledger.revert(added.commit)
+    assert prices.read_text() == edited
+    assert (ledger.root / "transactions.beancount").read_text() == transactions
+    assert gitbook.head(ledger.root) == head
+    status = subprocess.run(["git", "-C", str(ledger.root), "status", "--porcelain"],
+                            capture_output=True, text=True, check=True).stdout
+    assert status.splitlines() == [" M prices.beancount"]
+
+
 def test_a_revert_that_breaks_the_book_is_undone(ledger):
     # Reverting the commit that opened the accounts leaves a transaction on an
     # account that is not open: bean-check fails, the revert commit goes away.

@@ -1716,12 +1716,12 @@ class Ledger:
         head = _head(repo)
         if head is None or head == before:
             return
-        changed = sorted({
-            path
-            for (old, new), _modes, _shas in repo.object_store.tree_changes(
-                repo[before].tree, repo[head].tree)
-            for path in (old, new) if path is not None
-        })
+        Ledger._give_back(repo, before, _changed_paths(repo, before, head))
+
+    @staticmethod
+    def _give_back(repo: Repo, before: bytes, changed: list[bytes]) -> None:
+        """Set HEAD and the index to ``before``, and the files ``changed`` to their content
+        at ``before``. Each other file of the work tree stays as it is."""
         porcelain.reset(repo, "mixed", before)  # HEAD and the index; no file changes
         before_tree = repo[repo[before].tree]
         for path in changed:
@@ -1794,8 +1794,11 @@ class Ledger:
             porcelain.commit(repo, message=message.encode("utf-8"), sign=False)
         except BaseException:
             # The revert is in the working tree and the index. Without this
-            # reset the next write would commit it under its own message.
-            porcelain.reset(repo, "hard", head)
+            # reset the next write would commit it under its own message. Only
+            # the files of the revert go back: a reset --hard also removed the
+            # uncommitted changes of other files (ticket #435).
+            Ledger._give_back(
+                repo, head, _changed_paths(repo, target.id, target.parents[0]))
             raise
 
     def commit_side_file(self, name: str, content: str | None, message: str) -> CommitResult:
@@ -2046,6 +2049,16 @@ def _subject(message: bytes) -> str:
     text = message.decode("utf-8", "replace").strip("\n")
     paragraph = text.split("\n\n", 1)[0]
     return " ".join(line.strip() for line in paragraph.splitlines())
+
+
+def _changed_paths(repo: Repo, old: bytes, new: bytes) -> list[bytes]:
+    """The paths of the files that differ between the commits ``old`` and ``new``."""
+    return sorted({
+        path
+        for (old_path, new_path), _modes, _shas in repo.object_store.tree_changes(
+            repo[old].tree, repo[new].tree)
+        for path in (old_path, new_path) if path is not None
+    })
 
 
 def _clean_message(message: str) -> str:

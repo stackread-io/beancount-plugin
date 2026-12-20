@@ -569,7 +569,12 @@ def test_the_page_approves_a_draft_undoes_the_approval_and_deletes_a_draft(serve
         written = await tool("approve_plan", {"draft_id": draft_id, "preview_id": preview["preview_id"]})
         active = await tool("active_plan", {})
         drafts = await tool("list_plan_drafts", {})
-        await tool("revert", {"commit": active["plan"]["commit"]})
+        undone = await tool("revert", {"commit": active["plan"]["commit"]})
+        # The toast of the undo has "Rückgängig machen": it reverts the revert (ticket #435).
+        await tool("revert", {"commit": undone["commit"]})
+        again = await tool("active_plan", {})
+        assert again["plan"]["name"] == "Weniger ausgeben"
+        await tool("revert", {"commit": again["plan"]["commit"]})
         after_undo = await tool("active_plan", {})
         other = server.request_claude_task("plan", GOAL).draft_id
         before_delete = gitbook.head(testbuch)
@@ -612,12 +617,12 @@ def test_the_page_reverts_only_an_approval_and_the_chat_reverts_each_commit(
         assert result["isError"] and "structuredContent" not in result
     text = refused["content"][0]["text"]
     assert text.endswith(
-        f"Nicht rückgängig gemacht. Die Änderung {other} ist keine Freigabe eines Plans. "
+        f"Nicht rückgängig gemacht. Der gespeicherte Stand {other} ist keine Freigabe eines Plans. "
         "Hier machst du nur eine Freigabe rückgängig. "
-        f"Andere Änderungen machst du im Chat rückgängig: /beancount:undo {other}.")
+        f"Andere Änderungen machst du im Chat mit /beancount:undo {other} rückgängig.")
     assert "Traceback" not in text
     assert unknown["content"][0]["text"].endswith(
-        "Nicht rückgängig gemacht. Das Haushaltsbuch hat keine Änderung nothere. "
+        "Nicht rückgängig gemacht. Das Haushaltsbuch hat keinen gespeicherten Stand nothere. "
         "Lade die Seite neu und versuch es noch einmal.")
     # The book does not change.
     assert gitbook.head(testbuch)[:7] == other and gitbook.is_clean(testbuch)
