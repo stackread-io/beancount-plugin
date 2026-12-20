@@ -345,6 +345,27 @@ Source: `github.com/beancount/fava` at commit `9370388` and
   default; an account with a balance always shows. A switch "At Cost", "At Market Value",
   "Units".
 
+Sources of REF-B6, REF-A13 and REF-E18: read 2026-12-20 for spec #459 (run
+`2026-12-20-split-kontenplan-ist`).
+
+- **REF-B6 Account filter of Fava**
+  (`raw.githubusercontent.com/beancount/fava/main/src/fava/help/filters.md`). Three text inputs
+  above each report: time, account, filter. The account filter takes a full account name, a part
+  of a name or a regular expression. It selects "any entry this account is part of". More than
+  one filter selects the entries that match all of them.
+- **REF-A13 Filters of the account register of Actual Budget**
+  (`actualbudget.org/docs/transactions/filters`, `actualbudget.org/docs/tour/accounts`). A button
+  "Filter" opens a list of the fields. Each active filter shows above the table with "×" to
+  remove it. The user can save a set of filters under a name. A search field searches all fields.
+- **REF-E18 Filter with many values, tooltip, flyout from a flyout**
+  (`eui.elastic.co/docs/components/navigation/buttons/filter-group/`,
+  `/docs/components/forms/selection/selectable/`, `/docs/components/containers/popover/`,
+  `/docs/components/display/tooltip/`, `/docs/components/containers/flyout/`). A filter with many
+  values is an `EuiFilterButton` in an `EuiPopover` with a searchable `EuiSelectable`. A tooltip
+  holds only plain text. A popover is for a simple task, and a popover does not open a popover.
+  `EuiSelectable` has group labels and no levels. A push flyout has no focus trap and does not
+  close on Escape. The session management of flyouts (a child flyout, a back button) is beta.
+
 Source of REF-E14 to REF-E16: the EUI docs and their source in `github.com/elastic/eui`, read
 2026-12-14 for spec #236. Sources of the scale of headings
 ([ADR 0236](../adr/0236-heading-scale.md), PG-16 to PG-22).
