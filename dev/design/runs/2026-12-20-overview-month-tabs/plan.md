@@ -103,9 +103,33 @@ Proposals. The grilling decides the labels.
 
 - Needed: yes, UI (class K2), unless the developer decides against it.
 - Branch: `proto/2026-12-20-overview-month-tabs`
-- Variants (proposal): A: one table with month columns and group rows that collapse, values by a
-  button group. B: budget and booked amount as two lines in each cell. C: `MonthGrid` as on
-  "Jahresbericht", groups that do not collapse.
+- Built on 2026-12-20 on the request of the developer, before the answers to round 1 of the
+  grilling. The prototype uses the recommendations of round 1 as working assumptions. They are
+  not decisions.
+- Variants:
+  - A (`/?variant=A#budget/uebersicht`): one table with month columns and group rows that
+    collapse. A button group selects the value: "Gebucht", "Budget", "Unterschied zum Budget".
+  - B (`/?variant=B#budget/uebersicht`): the same table without the button group. Each cell has
+    the booked amount and, under it, the budget.
+  - C (`MonthGrid` as on "Jahresbericht") is not built: `MonthGrid` shows only one year.
+- Code: `plugin/ui/src/budget/MonthTablePrototype.tsx` and the marked parts of
+  `OverviewPage.tsx`. The tab is in the hash as `?tab=zeitraum`. "Forecast" has no tabs in the
+  prototype.
+- Pictures with the demo data: `screenshots/a-monate.png`, `screenshots/b-monate.png`,
+  `screenshots/zeitraum.png`, `screenshots/a-monate-18-months.png`.
+- Check: the dev server showed both variants without a console error. The UI checker reports 0
+  findings. Look at 1440 px and 600 px: the table scrolls in its panel, the page does not. The
+  screenshot tool `tools/ui_look.mjs` did not start in the cloud session (the Chromium of its
+  Playwright version is not installed); a script with the installed Chromium made the pictures.
+- Defects that the look found:
+  - Variant B: a cell with a budget and no booked amount showed the budget alone, in the middle
+    of the cell. Repaired: the first line stays empty.
+  - The column "Summe" of a row is the rounded sum of the period (the value of the tab
+    "Zeitraum"). The rounded months of a row can add to 1 € more or less. Open for the grilling.
+  - The view "Gebucht" is not a term of income and expenses in the glossary of "Übersicht"
+    ("Ausgegeben", "Eingenommen"). Open for the grilling.
+  - The text line "Budget und Status zählen nur die Monate mit Budget" shows on both tabs. The
+    month tab has no status. Open for the grilling.
 
 ## 9. Decisions
 

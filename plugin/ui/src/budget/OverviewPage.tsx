@@ -98,6 +98,8 @@ import {
   EuiSelectable,
   EuiSkeletonRectangle,
   EuiSpacer,
+  EuiTab,
+  EuiTabs,
   EuiText,
   EuiTitle,
 } from '@elastic/eui';
@@ -125,6 +127,14 @@ import {
 } from './forecast';
 import { GroupedPeriodTable } from './GroupedPeriodTable';
 import {
+  MonthTablePrototype,
+  PROTOTYPE_TABS,
+  PrototypeVariantBar,
+  prototypeTab,
+  prototypeTabQuery,
+  prototypeVariant,
+} from './MonthTablePrototype';
+import {
   budgetMonths,
   daysSinceLastBooking,
   GROUP_ORDER,
@@ -134,6 +144,7 @@ import {
   periodRows,
   runningYearPeriod,
   type Period,
+  type PeriodRow,
 } from './model';
 import { actualRanges, parsePeriod, samePeriod, type PeriodRange } from './period';
 import { PeriodControl } from './PeriodControl';
@@ -394,6 +405,8 @@ interface BudgetLayoutProps<I extends FilterItem> {
   rowCount: number;
   terms: MonthGridTerm[];
   budgetNote: string | null;
+  /** PROTOTYPE of spec #454: the rows of the tab "Monate" and the hash of the page. Without them: no tabs. */
+  prototype?: { rows: PeriodRow[]; base: string; subPath?: string };
 }
 
 /** The parts of both pages (V10, V11). The page computes the content; this component shows it. */
@@ -418,8 +431,12 @@ function BudgetLayout<I extends FilterItem>({
   rowCount,
   terms,
   budgetNote,
+  prototype,
 }: BudgetLayoutProps<I>) {
   const { query, collapsed, changeQuery, toggleGroup, selectPeriod } = view;
+  // PROTOTYPE of spec #454: the tab is in the query of the hash, next to the search (PG-3).
+  const currentQuery = viewQuery({ query, collapsed }, prototype?.subPath);
+  const tab = prototype ? prototypeTab(currentQuery) : 'zeitraum';
   const { queryError, counts, examples } = filter;
   const pressed = pressedStatuses(query, search.filterFields);
   const activeGroups = selectedGroups(query, groupNames, search.filterFields);
@@ -595,6 +612,22 @@ function BudgetLayout<I extends FilterItem>({
                 </>
               )}
               <EuiPanel hasBorder>
+                {prototype && (
+                  <>
+                    <EuiTabs size="m" aria-label="Tabellen der Übersicht">
+                      {PROTOTYPE_TABS.map((item) => (
+                        <EuiTab
+                          key={item.id}
+                          href={`${prototype.base}${prototypeTabQuery(currentQuery, item.id)}`}
+                          isSelected={item.id === tab}
+                        >
+                          {item.label}
+                        </EuiTab>
+                      ))}
+                    </EuiTabs>
+                    <EuiSpacer size="m" />
+                  </>
+                )}
                 {/* TB-2: the count at the upper left. H-25: the link to the terms at the upper right. */}
                 <EuiFlexGroup gutterSize="m" alignItems="center" justifyContent="spaceBetween" responsive={false} wrap>
                   <EuiFlexItem grow={false}>
@@ -608,11 +641,21 @@ function BudgetLayout<I extends FilterItem>({
                   </EuiFlexItem>
                 </EuiFlexGroup>
                 <EuiSpacer size="s" />
-                {tables.income && (
+                {prototype && tab === 'monate' && period && (
+                  <MonthTablePrototype
+                    rows={prototype.rows}
+                    period={period}
+                    withBudget={withBudget}
+                    collapsed={collapsed}
+                    onToggleGroup={toggleGroup}
+                    variant={prototypeVariant()}
+                  />
+                )}
+                {tab === 'zeitraum' && tables.income && (
                   <GroupedPeriodTable config={tables.income} collapsed={collapsed} onToggleGroup={toggleGroup} />
                 )}
-                {tables.income && tables.expenses && <EuiSpacer size="l" />}
-                {tables.expenses && (
+                {tab === 'zeitraum' && tables.income && tables.expenses && <EuiSpacer size="l" />}
+                {tab === 'zeitraum' && tables.expenses && (
                   <GroupedPeriodTable config={tables.expenses} collapsed={collapsed} onToggleGroup={toggleGroup} />
                 )}
                 {budgetNote && (
@@ -632,6 +675,7 @@ function BudgetLayout<I extends FilterItem>({
       {/* Announces the error of the search, which shows after a pause. Present from the first
           render (utilities/accessibility/). */}
       <EuiScreenReaderLive>{queryError ?? ''}</EuiScreenReaderLive>
+      {prototype && <PrototypeVariantBar />}
       {isHelpOpen && (
         <SyntaxHelp
           config={search.config}
@@ -727,6 +771,7 @@ export function OverviewView({
       rowCount={rows.length}
       terms={overviewTerms(withBudget)}
       budgetNote={period ? budgetMonthsText(withBudgetMonths, monthsOf(period).length) : null}
+      prototype={{ rows, base: OVERVIEW_HASH, subPath }}
     />
   );
 }
