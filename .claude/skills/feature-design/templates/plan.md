@@ -9,7 +9,7 @@
 
 ## 2. Pattern and base
 
-- Pattern: <PT-x> (`dev/design/patterns.md`)
+- Pattern: <PT-x> (pattern catalog of the config)
 - Base in the code: <file, branch> — <reuse | adapt | build new>
 - Data source: <MCP tool, query, export, custom entries>
 

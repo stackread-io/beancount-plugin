@@ -6,6 +6,6 @@
 
 ## New references
 
-Add each new external finding to `dev/design/references.md` too.
+Add each new external finding to the reference catalog of the config too.
 
 - <source URL>, read <YYYY-MM-DD>: <finding>

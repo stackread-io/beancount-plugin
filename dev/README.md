@@ -9,45 +9,80 @@ Each change goes through the workflow `develop`
 ([`.claude/skills/develop/SKILL.md`](../.claude/skills/develop/SKILL.md)). It follows the AFK
 pattern ("away from keyboard"): the developer works with the agent before and after a run, and the
 agents build all tickets of a spec alone in between, on one spec branch. The developer reviews the
-spec PR; after the approval, the agent merges it into `main`.
+spec PR; after the approval, the agent merges it into `main`. A small change takes the fast lane:
+one ticket, one session, one PR to `main`.
 
-A finding is a problem that an agent sees beside the current work. A critical finding gets fixed in
-the current work. Each other finding becomes an issue with the label `finding`. The developer starts
-a finding fix when it suits: one session, a branch `finding/<n>-<slug>` and a finding PR to `main`
-after the approval. The steps are in
-[`develop/findings.md`](../.claude/skills/develop/findings.md).
+The workflow is the package
+[`stackread/agent-dev-workflow`](https://github.com/stackread/agent-dev-workflow). Its README
+describes the skills, the phases and the scripts. This repository holds a read-only copy of
+version [`.claude/workflow/VERSION`](../.claude/workflow/VERSION) (spec #408, ADR
+[0408](adr/0408-switch-to-agent-dev-workflow.md)):
 
-![Workflow develop: phases with the developer before and after, an AFK run in between](workflow.png)
+| Path | Content |
+| --- | --- |
+| `.claude/skills/` | The 8 skills of the package. |
+| [`.claude/skills/develop/rules.md`](../.claude/skills/develop/rules.md) | The rules of the workflow: branch names, merges, commits, issues and PRs, findings. |
+| [`.claude/workflow/config.md`](../.claude/workflow/config.md) | The facts of this repository for the skills. Only this file of the copy changes in this repository. |
+| `.claude/workflow/scripts/` | `update.sh`, `session-facts.sh`, `frontier.mjs`, `check.mjs`. |
+| `.claude/workflow/checksums` | The SHA-256 checksum of each copied file. |
+| `.claude/settings.json` | The `SessionStart` hook: after a resume or a compaction, `session-facts.sh` prints the facts of the session. |
 
-The source of the diagram is [`workflow.html`](workflow.html).
+The rules for a finding are in [`develop`, section "Findings"](../.claude/skills/develop/SKILL.md#findings).
+A gap of the workflow itself is a `finding` issue in `stackread/agent-dev-workflow`, not in this
+repository.
+
+### Update the workflow
+
+Do not change a copied file by hand. `node .claude/workflow/scripts/check.mjs` (step "Workflow
+copy" of `tools/check.sh`) fails on each changed or missing file. An update is a fast-lane change:
+
+1. Clone the package: `git clone https://github.com/stackread/agent-dev-workflow <folder>`.
+2. Run `bash .claude/workflow/scripts/update.sh v<version> --from <folder>`.
+3. Read the changelog entries that the script prints. Write them into the PR. For a MAJOR version,
+   write the migration steps into the PR.
+4. Add each new key of the package config to `.claude/workflow/config.md`.
+5. Run `tools/check.sh`.
+
+`update.sh` keeps `.github/workflows/release.yml`: this repository adapted its copy.
 
 ### Skills and standards
 
 | Item | Use it for |
 | --- | --- |
 | Skill [`develop`](../.claude/skills/develop/SKILL.md) | Each change, from the request to the merge into `main`. |
+| Skill [`grilling`](../.claude/skills/grilling/SKILL.md) | The questions to the developer about the open decisions of a request. |
 | Skill [`feature-design`](../.claude/skills/feature-design/SKILL.md) | The design phase of `develop` for a visible change (UI class K1 to K3). |
 | Skill [`write-docs`](../.claude/skills/write-docs/SKILL.md) | Each change of documentation, for end users and for developers. |
+| Skill [`review`](../.claude/skills/review/SKILL.md) | The automated review of a diff or of a merge commit by sub-agents. |
+| Skill [`release`](../.claude/skills/release/SKILL.md) | A version release ([Make a release](#make-a-release)). |
+| Skill [`sweep`](../.claude/skills/sweep/SKILL.md) | A report of the sessions, branches and issues that the workflow leaves behind. |
+| Skill [`retro`](../.claude/skills/retro/SKILL.md) | The gaps of a finished spec. It files each gap of the workflow in the package repository. |
 | [`design-standard.md`](design-standard.md) | Design rules. |
 | [`language-standard.md`](language-standard.md) | Rules for all text, with the language for each audience. |
 | [`AGENTS.md`](../AGENTS.md) | Working rules for each agent in this repository. [`CLAUDE.md`](../CLAUDE.md) imports it for Claude. |
 
-To call a skill, type its slash command in the chat: `/develop`, `/feature-design` or
-`/write-docs`. Write the request after the command. The steps of each phase are in
+To call a skill, type its slash command in the chat, for example `/develop`. Write the request
+after the command. The steps of each phase are in
 [`develop`](../.claude/skills/develop/SKILL.md).
 
 | Situation | Call |
 | --- | --- |
 | Start a new change (phase A) | `/develop <request>`, for example `/develop Demobuch als Testdaten` |
+| Get questions about a plan | `/grilling <plan>` |
 | Start the design phase directly when you know the class (K1 to K3) | `/feature-design <request>` |
 | Build a released ticket (phase B) | `/develop setze Ticket <n> um`, for example `/develop setze Ticket 12 um` |
 | Work in the review comments (phase C) | In the coordinator session: `Arbeite die Review-Kommentare von PR #<n> ein` |
 | Approve the spec PR (phase C) | In the coordinator session: `approved` |
 | Fix a finding | In a new session: `/develop fix finding #<n>`. Approve its PR in that session: `approved` |
 | Write, change or review docs | `/write-docs <request>`, for example `/write-docs prüfe docs/learn.md` |
+| Review a diff | `/review <branch or PR>` |
+| Make a version release | `/release` or `/release <version>` |
+| Clean up sessions, branches and issues | `/sweep` |
+| Collect the gaps of a finished spec | `/retro <spec-n>` |
 
 An agent with skill support also starts each skill without the slash command when the request
 matches the `description` of the skill. Usually, `feature-design` starts from step 2 of `develop`.
+Only the developer starts `release`, `sweep` and `retro`.
 
 ## Make a release
 
@@ -65,8 +100,11 @@ Each spec has the line "Release impact" (none, patch, minor or major). "major" i
 breaks a book or a workflow of the end user. "minor" is a new feature. "patch" is a repair or a
 small change.
 
-1. The developer asks for a release in a session, for example "release 0.4.0" or "make a
-   release".
+The skill [`release`](../.claude/skills/release/SKILL.md) is the home of the procedure. It reads
+the facts of [`.claude/workflow/config.md`](../.claude/workflow/config.md), section "Release".
+These steps give the commands of this repository for each step of the skill.
+
+1. The developer types `/release` or `/release <version>` in a session.
 2. The agent proposes the version:
    1. Get the history and the tags: `git fetch origin main --tags`. In a shallow clone, for
       example in a cloud session, run `git fetch --unshallow origin main` first.
@@ -415,7 +453,7 @@ Links:
 - Each relative link and each anchor in `README.md`, `THIRD_PARTY_LICENSES.md`, `CONTRIBUTING.md`,
   `SECURITY.md`, `CODE_OF_CONDUCT.md`, `docs/**/*.md` and `dev/README.md` resolves.
 - No relative link in `docs/` leaves `docs/`. The docs site publishes only `docs/`. The rule is in
-  [`end-user.md`](../.claude/skills/write-docs/end-user.md#rules-for-end-user-text).
+  [Rules of this repository for `docs/`](#rules-of-this-repository-for-docs).
 - The check ignores links in code blocks and code spans. These links are examples.
 
 Community files:
@@ -433,7 +471,10 @@ Community files:
 The test needs PyYAML from the dependency group `docs`. `tools/check.sh` runs it in the step
 "Docs site".
 
-`tests/test_design_docs.py` checks the relative links of the workflow files, without anchors.
+`tests/test_design_docs.py` checks the relative links of the workflow files of this repository
+(standards, catalogs, ADRs, `AGENTS.md`, `CLAUDE.md`, `.claude/workflow/config.md`), without
+anchors. It does not check the copied skills: the package checks them, and the step "Workflow
+copy" of `tools/check.sh` checks the copy.
 
 `tools/generate_bank_austria_fixture.py` makes the Bank Austria fixture in
 `tests/fixtures/bank_austria/` (`rows.jsonl` and `sample.xls`). It uses only synthetic data and a
@@ -463,7 +504,7 @@ uv run --project plugin --group docs mkdocs serve
 Then open <http://127.0.0.1:8000/beancount-plugin/>. The preview updates when you save a page.
 
 The strict build fails for a page that is not in `nav` of `mkdocs.yml`
-([rules for end-user text](../.claude/skills/write-docs/end-user.md#rules-for-end-user-text)).
+([Rules of this repository for `docs/`](#rules-of-this-repository-for-docs)).
 
 The anchors of the site are the anchors of GitHub. A link with an anchor works on GitHub and on
 the site:
@@ -480,6 +521,35 @@ Checks:
 
 Deployment: on each push to `main`, `.github/workflows/pages.yml` deploys the site to GitHub
 Pages. The Pages source of the repository must be "GitHub Actions" (Settings, Pages).
+
+### Rules of this repository for `docs/`
+
+The skill `write-docs` holds the general rules for end-user docs
+([`end-user.md`](../.claude/skills/write-docs/end-user.md)). These are the facts and the rules of
+this repository (spec #408, Q5):
+
+- The end-user docs have one mode: the Claude desktop app (Cowork, the new Claude experience, the
+  **Code** tab), also from the phone through Dispatch. The mode has one quick start. Do not write
+  a quick start for Claude Code in a terminal: its install is for developers and lives in
+  [Install for development](#install-for-development).
+- The index of `docs/` and the `nav` of `mkdocs.yml` have the same order: Quick start, Learn,
+  Guides, Reference (the commands only), "Advanced: how the plugin works", Changelog. Add the
+  section "Advanced (needs a terminal)" after Reference only when a guide needs a terminal. The
+  Reference pages for the MCP tools and the environment variables go into "Advanced: how the
+  plugin works".
+- When you add a page to `docs/`, add it to `nav` in `mkdocs.yml`.
+- In `docs/`, write relative links only to files of `docs/`. For a file outside `docs/`, write its
+  GitHub URL.
+- Reference has one entry for each item:
+
+  | Item | Source of truth | Entry |
+  | --- | --- | --- |
+  | Command `/beancount:<name>` | `plugin/commands/<name>.md` | A page in `docs/reference/commands/` |
+  | MCP tool | The tools in `plugin/mcp/beancount_mcp/server.py` | `docs/reference/mcp-tools.md` |
+  | Environment variable `BEANCOUNT_*` | The code that reads the variable | `docs/reference/environment.md` |
+
+  The coverage check `tests/test_docs.py` fails when an item has no entry, or when an entry names
+  an item that does not exist.
 
 ## Testbücher
 
@@ -650,8 +720,7 @@ dev/debt-plan.md                  arithmetic of a debt plan and its limits
 dev/architecture.html             source of the architecture diagram (dev/architecture-v4.png)
 dev/architecture-interfaces.html  source of the diagram of the components and interfaces (dev/architecture-interfaces.png)
 dev/sequence-*.html               sources of the sequence diagrams, one for each use case (dev/sequence-*.png)
-dev/workflow.html                 source of the workflow diagram (dev/workflow.png)
-.claude/skills/develop/           development workflow for each change (AFK pattern)
-.claude/skills/feature-design/    design phase of develop for visible changes
-.claude/skills/write-docs/        documentation workflow for end users and developers
+.claude/skills/                   the 8 skills of the package agent-dev-workflow (read-only copy, see "Development workflow")
+.claude/workflow/                 config.md (the facts of this repository), the scripts, VERSION and checksums of the package
+.claude/settings.json             permissions and the SessionStart hook of the workflow
 ```

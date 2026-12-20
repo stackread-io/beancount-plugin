@@ -2,7 +2,7 @@
 
 ## 1. Automatic check
 
-Command: `python3 tools/check_ui_standard.py <files>`
+Command: `<UI checker of the config> <files>`
 Result: <no findings | list>
 
 ## 2. Checklist
