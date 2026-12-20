@@ -114,7 +114,7 @@ def test_create_book_refuses_a_relative_path(server, isolated_home, start_folder
 @pytest.mark.parametrize("path", ["relative/dir", "demo"])
 def test_create_demo_book_refuses_a_relative_path(server, isolated_home, start_folder, path):
     with pytest.raises(LedgerError, match="not a full path"):
-        server.create_demo_book("small-business", path)
+        server.create_demo_book(path)
     assert not (isolated_home / ".beancount" / "config.json").exists()
     assert list(start_folder.iterdir()) == []
 
