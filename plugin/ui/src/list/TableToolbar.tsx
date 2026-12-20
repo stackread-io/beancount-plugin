@@ -43,6 +43,7 @@ import {
 } from '@elastic/eui';
 import type { EuiIconType } from '@elastic/eui/src/components/icon/icon';
 import { formatCount } from '../format';
+import { DateRangeControl, ProtoVariantBar } from './DateRangeProto';
 import {
   executeQuery,
   fieldMatches,
@@ -253,6 +254,10 @@ export function TableToolbar<T>({ search: state, controls, extra, columns, openI
   };
 
   const filters = schema.filters ?? [];
+  // PROTOTYPE of spec #451: a column of days with the title "Datum".
+  const dateField = fields.find(
+    (field) => field.kind === 'date' && field.name === 'datum' && schema.columns.some((column) => column.field === field.field && column.type === 'date'),
+  );
   // Each element beside the search field sits in an EuiFormRow with display="center": the row is
   // as high as the search field, so the element stays in line with it when the error line opens
   // under the field (components/forms/layouts/row/).
@@ -283,6 +288,16 @@ export function TableToolbar<T>({ search: state, controls, extra, columns, openI
               the primary color (H-21, V31). A click opens and closes the reference. */}
           <SyntaxHelpButton isOpen={isHelpOpen} onClick={toggleHelp} buttonRef={helpButtonRef} />
         </EuiFlexItem>
+        {/* PROTOTYPE of spec #451: the date control beside the search field, for a table with the
+            date field "datum". */}
+        {dateField && (
+          <EuiFlexItem grow={false}>
+            <EuiFormRow display="center">
+              <DateRangeControl search={search} fields={fields} field={dateField} items={items} changeSearch={changeSearch} />
+            </EuiFormRow>
+            <ProtoVariantBar />
+          </EuiFlexItem>
+        )}
         {filters.length > 0 && (
           <EuiFlexItem grow={false}>
             <EuiFilterGroup>

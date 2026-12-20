@@ -96,7 +96,31 @@ Proposal, open (Q2, Q3):
   - A: a filter button with a popover: ranges and `EuiDatePickerRange`.
   - B: `EuiDatePickerRange` inline in the toolbar, without ranges.
   - C: `EuiSuperDatePicker` with German tokens and the ranges of FL-8.
-- Page of the prototype: "Konten › Journal" with the demo data.
+- Page of the prototype: "Konten › Journal" with the demo data. The control shows in each table
+  with a column "Datum" of days: also the entry table of "Kontenplan" and "Kommende Zahlungen".
+- Files: `plugin/ui/src/list/dateRange.ts` (logic), `plugin/ui/src/list/DateRangeProto.tsx`
+  (variants and switch bar), `plugin/ui/src/list/TableToolbar.tsx` (the place in the toolbar).
+- URLs: `http://localhost:5173/?variant=A#konten/journal`, `?variant=B`, `?variant=C`.
+
+Results of the check on 2026-12-20 (Chromium, 1440 px, 600 px, 400 px):
+
+- Each variant writes `datum>=01.11.2026 datum<=30.11.2026` into the search text. The hash keeps
+  it in `q`. A typed condition marks the control in each variant.
+- The calendar is German with the import `moment/dist/locale/de-at`: "März", "Mo" to "So", the
+  week starts on Monday. The import `moment/locale/de-at` does not work with Vite: the calendar
+  stays English. This removes the reason "English texts" of ADR 0014 for `EuiDatePicker`.
+- No variant gives a horizontal overflow of the page at 400 px and 600 px.
+- A: the button shows "Datum" or the range "01.03.–15.03.2026". Defect: the calendar opens as a
+  second layer over the popover and is wider than it. Defect: the ranges use the last day of the
+  rows as the running day; the build takes `today` of the book.
+- B: the two fields use about 400 px of the toolbar at 1440 px. "Spalten auswählen" wraps to a
+  second row when a range is set. No ranges.
+- C: the fields cut the dates at 1440 px ("01.01.20…"). The popover keeps the tabs "Relativ" and
+  "Jetzt", a list of times of day ("00:00", "00:30") and the quick select "Letzte 15 Minutes".
+  Without a range it shows the first and the last day of the rows as if a range was set. The
+  ranges use the day of the browser, not the last day of the book.
+- Open: one request of variant A gives HTTP 404 in the dev server. The cause is not found. An
+  icon request is probable (see finding #444).
 
 ## 9. Decisions
 
