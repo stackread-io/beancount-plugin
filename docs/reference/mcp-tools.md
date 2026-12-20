@@ -109,12 +109,13 @@ Creates a new, empty book: a git repository with `main.beancount` and the other 
 
 | Parameter | Meaning | Default |
 | --- | --- | --- |
-| `name` | The name of the book. | `My Books` |
+| `name` | The name of the book, on one line. It can have letters, digits, spaces and signs such as `&` or `-`. It cannot have a quotation mark (`"`), a backslash (`\`), a line break, a tab or another control character. | `My Books` |
 | `currency` | The operating currency. | `USD` |
 | `path` | The full path of a directory for the book. If given, the tool also saves it as the location, as [`set_book_location`](#set_book_location) does. | The current location |
 
 Returns the name, the currency, the directory and the commit. Errors:
 
+- The name has a character that it cannot have. The tool creates no directory and no file.
 - A book already exists in the directory.
 - The directory has files with the names of the files of a book. The tool names them and
   overwrites nothing.
