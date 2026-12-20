@@ -878,7 +878,7 @@ def _check_bql(bql: str) -> None:
     if word.upper() not in _READ_STATEMENTS:
         cause = (
             "The query is empty." if not word
-            else f"It starts with '{word}', and that is not a statement that reads the book."
+            else f"It starts with '{word}'. That is not a statement that reads the book."
         )
         raise LedgerError(
             "The query did not run. "
@@ -889,7 +889,7 @@ def _check_bql(bql: str) -> None:
     if _second_statement(text):
         raise LedgerError(
             "The query did not run. "
-            "It has a second statement after ';', and run_query runs one statement "
+            "It has a second statement after ';'. run_query runs one statement "
             "in each call. Send each statement in its own call to run_query."
         )
 

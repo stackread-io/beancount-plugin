@@ -396,8 +396,11 @@ The tool refuses these texts and runs nothing:
 
 - A command of the `bean-query` shell, for example `.output` or `run`.
 - A text that starts with `-`.
-- A different statement, for example `CREATE TABLE` or `INSERT`.
+- A statement that does not read the book, for example `CREATE TABLE` or `INSERT`.
 - A second statement after `;`. Send each statement in its own call.
+
+For a refused text, it returns a message that starts with "The query did not run." The message
+names the cause.
 
 Concept: [Beancount does the bookkeeping, not the LLM](../learn.md#beancount-does-the-bookkeeping-not-the-llm)
 
