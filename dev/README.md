@@ -321,9 +321,12 @@ Most tools of the list read only. To add a tool that writes:
    with the annotation `destructive` (`approve_plan`, `revert`, `delete_plan_draft`) also goes into
    `HTTP_DESTRUCTIVE_TOOLS` of `tests/test_webui.py`. Give it to the page only with a confirmation
    or an undo in the page.
-3. Add a test that proves: without the XSRF value, the server refuses the call and nothing
+3. A tool that changes the files of the book gets the mark `@_book_write(problem=...)`, as
+   `_page_revert` does. A tool that changes no file of the book goes into `ALLOWED_DURING_TASK`.
+   The rule is in [Working state of a book](#working-state-of-a-book).
+4. Add a test that proves: without the XSRF value, the server refuses the call and nothing
    changes. The model is `test_a_write_without_the_xsrf_value_is_refused_and_stores_no_task`.
-4. In the page, add a method to `DataSource` and call it with `useBookWrite()`
+5. In the page, add a method to `DataSource` and call it with `useBookWrite()`
    ([Data of the book](../plugin/ui/README.md#data-of-the-book)).
 
 The page can need less than the tool of the chat. Then give the page a narrower function with
