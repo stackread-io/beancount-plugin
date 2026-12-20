@@ -1,7 +1,8 @@
 ## `<name>`
 
-<!-- Reference entry for an MCP tool or an environment variable in docs/reference/. The heading is
-the exact name of the item. Its anchor is the name. Commands use command-page.md. -->
+<!-- Reference entry for a tool or an environment variable in <docs>/reference/ (the end-user
+docs folder of the config). The heading is the exact name of the item. Its anchor is the name.
+Commands use command-page.md. -->
 
 <What it does, in one or two sentences.>
 

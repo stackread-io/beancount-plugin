@@ -2,7 +2,8 @@
 # Run all automatic checks of this repository.
 #
 # The CI (.github/workflows/tests.yml) and the AFK sessions of the workflow develop
-# (.claude/skills/develop/afk.md) run this command. A change passes when this command exits 0.
+# (.claude/skills/develop/afk.md, key "Check command" of .claude/workflow/config.md) run this
+# command. A change passes when this command exits 0.
 #
 # Usage:
 #   tools/check.sh                run the parts python and ui at the same time. Each part writes
@@ -29,26 +30,30 @@
 #   2. Docs site: mkdocs build --strict into site/ (git ignores it), tests/test_docs_site.py and
 #      tests/test_issue_forms.py (both need the group docs). A broken link or anchor in docs/
 #      fails this step.
+#   3. Workflow copy: node .claude/workflow/scripts/check.mjs. It fails when a file of the
+#      package agent-dev-workflow in .claude/skills/ or .claude/workflow/scripts/ is missing or
+#      differs from .claude/workflow/checksums. The repair is
+#      bash .claude/workflow/scripts/update.sh v<version of .claude/workflow/VERSION>.
 # Part ui:
-#   3. Install of plugin/ui: npm ci, but only when node_modules is missing or does not match
+#   4. Install of plugin/ui: npm ci, but only when node_modules is missing or does not match
 #      package-lock.json. After each npm ci, the step writes the SHA-256 of package-lock.json into
 #      plugin/ui/node_modules/.check-lock-sha256. When the hash is missing or different, the step
-#      runs npm ci and prints why. When the install fails, steps 4 and 5 are skipped.
+#      runs npm ci and prints why. When the install fails, steps 5 and 6 are skipped.
 #      When both parts run at the same time, this step runs before the parts start. Its output
 #      comes before the logs of the parts. The reason: npm ci deletes node_modules, and
 #      tests/test_ui_look.py of the part python reads it.
-#   4. Build of plugin/ui: type check and build (npm run build).
-#   5. Tests of plugin/ui: npm test (Vitest). It prints the 10 slowest tests
+#   5. Build of plugin/ui: type check and build (npm run build).
+#   6. Tests of plugin/ui: npm test (Vitest). It prints the 10 slowest tests
 #      (tools/vitest_slowest.mjs).
-#   Steps 4 and 5 run at the same time, each with its own log. The logs come in a fixed order
+#   Steps 5 and 6 run at the same time, each with its own log. The logs come in a fixed order
 #   (build, then tests) after both steps end. With --serial, they run one after the other.
-#   6. Shipped page, only with --page: node plugin/ui/scripts/page-hash.mjs --check. It fails when
+#   7. Shipped page, only with --page: node plugin/ui/scripts/page-hash.mjs --check. It fails when
 #      plugin/mcp/beancount_mcp/webui/sources.sha256 does not match the sources in plugin/ui/. The
 #      repair is `npm run build:page` in plugin/ui/. Only the release builds and commits
 #      plugin/mcp/beancount_mcp/webui/ (dev/README.md, section "Make a release"). So the CI uses
 #      --page only for a pull request from release/*.
 # After the parts:
-#   7. Render and look for each --look URL. The page must already run (npm run dev). Playwright
+#   8. Render and look for each --look URL. The page must already run (npm run dev). Playwright
 #      and its Chromium must be installed (dev/README.md, section "Tests").
 #
 # The summary at the end gives the seconds of each step. No time fails a run.
@@ -126,10 +131,12 @@ docs_site() {
 }
 part_python() {
   results=python
-  step "python 1/2 Tests"
+  step "python 1/3 Tests"
   run "pytest" run_pytest
-  step "python 2/2 Docs site"
+  step "python 2/3 Docs site"
   run "docs site" docs_site
+  step "python 3/3 Workflow copy"
+  run "workflow copy" node .claude/workflow/scripts/check.mjs
   : > "$tmp/done-python"
 }
 

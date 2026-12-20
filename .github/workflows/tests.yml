@@ -16,8 +16,8 @@ concurrency:
   cancel-in-progress: ${{ github.ref != 'refs/heads/main' }}
 
 # tools/check.sh is the same command that the AFK sessions run (.claude/skills/develop/afk.md).
-# Each job runs one part of it (ADR 0021): python (pytest, docs site) and ui (build and tests of
-# plugin/ui). The two jobs run at the same time.
+# Each job runs one part of it (ADR 0021): python (pytest, docs site, copy check of the package
+# agent-dev-workflow) and ui (build and tests of plugin/ui). The two jobs run at the same time.
 jobs:
   python:
     strategy:
@@ -36,7 +36,8 @@ jobs:
       # Same start-up path as the plugin: uv provisions Python and the
       # dependencies from plugin/pyproject.toml. The test group adds pytest.
       - uses: astral-sh/setup-uv@v6
-      # tests/test_shipped_page.py runs plugin/ui/scripts/page-hash.mjs with Node.js.
+      # tests/test_shipped_page.py runs plugin/ui/scripts/page-hash.mjs with Node.js. The copy
+      # check runs .claude/workflow/scripts/check.mjs with Node.js.
       - uses: actions/setup-node@v4
         with:
           node-version: 22

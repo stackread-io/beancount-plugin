@@ -34,5 +34,19 @@
       "mcp__ccd_session_mgmt__list_events",
       "mcp__ccd_pr__get_status"
     ]
+  },
+  "hooks": {
+    "SessionStart": [
+      {
+        "matcher": "resume|compact",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "bash \"$CLAUDE_PROJECT_DIR\"/.claude/workflow/scripts/session-facts.sh",
+            "timeout": 5
+          }
+        ]
+      }
+    ]
   }
 }
