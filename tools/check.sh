@@ -13,7 +13,7 @@
 #   tools/check.sh --part ui      run only the part ui
 #   tools/check.sh --serial       run the parts and the steps one after the other, with direct
 #                                 output (for debugging)
-#   tools/check.sh --page         also check that the shipped page is not older than its sources
+#   tools/check.sh --page         also check that the shipped page is the build of its sources
 #                                 (part ui). The CI uses it only for a pull request from
 #                                 release/*.
 #   tools/check.sh --look URL [--look URL]
@@ -23,13 +23,13 @@
 #
 # Part python:
 #   1. Tests: pytest with pytest-xdist on more processes (-n auto --dist worksteal). It prints
-#      the 10 slowest tests. It leaves out tests/test_docs_site.py and tests/test_issue_forms.py:
-#      step 2 runs them. The tests also run tools/check_ui_standard.py --all
-#      (tests/test_check_ui_standard.py) and tools/gen_ui_types.py --check
-#      (tests/test_gen_ui_types.py).
-#   2. Docs site: mkdocs build --strict into site/ (git ignores it), tests/test_docs_site.py and
-#      tests/test_issue_forms.py (both need the group docs). A broken link or anchor in docs/
-#      fails this step.
+#      the 10 slowest tests. It leaves out tests/test_docs_site.py, tests/test_issue_forms.py and
+#      tests/test_workflows.py: step 2 runs them. The tests also run
+#      tools/check_ui_standard.py --all (tests/test_check_ui_standard.py) and
+#      tools/gen_ui_types.py --check (tests/test_gen_ui_types.py).
+#   2. Docs site: mkdocs build --strict into site/ (git ignores it), tests/test_docs_site.py,
+#      tests/test_issue_forms.py and tests/test_workflows.py (all need the group docs). A broken
+#      link or anchor in docs/ fails this step.
 #   3. Workflow copy: node .claude/workflow/scripts/check.mjs. It fails when a file of the
 #      package agent-dev-workflow in .claude/skills/ or .claude/workflow/scripts/ is missing or
 #      differs from .claude/workflow/checksums. The repair is
@@ -47,11 +47,17 @@
 #      (tools/vitest_slowest.mjs).
 #   Steps 5 and 6 run at the same time, each with its own log. The logs come in a fixed order
 #   (build, then tests) after both steps end. With --serial, they run one after the other.
-#   7. Shipped page, only with --page: node plugin/ui/scripts/page-hash.mjs --check. It fails when
-#      plugin/mcp/beancount_mcp/webui/sources.sha256 does not match the sources in plugin/ui/. The
-#      repair is `npm run build:page` in plugin/ui/. Only the release builds and commits
-#      plugin/mcp/beancount_mcp/webui/ (dev/README.md, section "Make a release"). So the CI uses
-#      --page only for a pull request from release/*.
+#   7. Shipped page, only with --page:
+#      a. node plugin/ui/scripts/page-hash.mjs --check. It fails when
+#         plugin/mcp/beancount_mcp/webui/sources.sha256 does not match the sources in plugin/ui/.
+#      b. node tools/check_page_build.mjs, only after a pass of a and of step 4. It builds the
+#         page from the sources into a temporary folder (vite build --mode page, with the
+#         node_modules of step 4) and compares each file with webui/, without sources.sha256.
+#         It fails with the list of the files that differ. It writes nothing into webui/.
+#      The repair of both is `npm --prefix plugin/ui ci`, then
+#      `npm --prefix plugin/ui run build:page`. Only the release builds
+#      and commits plugin/mcp/beancount_mcp/webui/ (dev/README.md, section "Make a release"). So
+#      the CI uses --page only for a pull request from release/*.
 # After the parts:
 #   8. Render and look for each --look URL. The page must already run (npm run dev). Playwright
 #      and its Chromium must be installed (dev/README.md, section "Tests").
@@ -123,11 +129,11 @@ skip() {  # skip <name> <reason>
 
 run_pytest() {
   uv run --project plugin --group test pytest tests -q -n "$workers" --dist worksteal \
-    --durations=10 --ignore=tests/test_docs_site.py --ignore=tests/test_issue_forms.py
+    --durations=10 --ignore=tests/test_docs_site.py --ignore=tests/test_issue_forms.py --ignore=tests/test_workflows.py
 }
 docs_site() {
   NO_MKDOCS_2_WARNING=1 uv run --project plugin --group docs mkdocs build --strict --site-dir site &&
-    uv run --project plugin --group docs --group test pytest tests/test_docs_site.py tests/test_issue_forms.py -q
+    uv run --project plugin --group docs --group test pytest tests/test_docs_site.py tests/test_issue_forms.py tests/test_workflows.py -q
 }
 part_python() {
   results=python
@@ -200,6 +206,15 @@ ui_install() {
     fi
   fi
 }
+# Step 7: the hash of the sources, then the comparison with a fresh build of the page.
+shipped_page() {
+  node plugin/ui/scripts/page-hash.mjs --check || return 1
+  if [ "$ui_ready" -ne 1 ]; then
+    echo "The fresh build of the page needs the install of plugin/ui (step 4). It did not pass."
+    return 1
+  fi
+  node tools/check_page_build.mjs
+}
 part_ui() {
   results=ui
   # In the parallel mode of the parts, the main shell ran the install before the parts started.
@@ -237,7 +252,7 @@ part_ui() {
   fi
   step "ui 4/4 Shipped page"
   if [ "$page" -eq 1 ]; then
-    run "shipped page" node plugin/ui/scripts/page-hash.mjs --check
+    run "shipped page" shipped_page
   else
     skip "shipped page" "no --page"
   fi

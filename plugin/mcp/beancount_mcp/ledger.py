@@ -36,6 +36,7 @@ import subprocess
 import sys
 import threading
 import time
+import unicodedata
 from collections import Counter
 from collections.abc import Callable, Iterable
 from contextlib import contextmanager
@@ -127,6 +128,13 @@ _ALLOWED_DATED_KINDS = frozenset(
     {"open", "close", "commodity", "balance", "pad", "note", "document",
      "price", "event"}
 )
+
+# The configuration keywords that can switch validation off or re-point the book.
+# At column 0 they fall out of the allow-list above. Indented, bean-check refuses
+# them today; the gate refuses them too, so the rule does not depend on a parser
+# detail. A posting starts with an account and a metadata line with `key:`, so
+# neither can start with one of these words.
+_CONFIG_KEYWORDS = frozenset({"option", "plugin", "include"})
 
 # `include "file"` at the start of a line, in any book file.
 _INCLUDE_LINE_RE = re.compile(r'^include\s+"([^"]+)"', re.MULTILINE)
@@ -830,7 +838,108 @@ def _bean_query_child(main: str, bql: str) -> None:
         writer.writerows(qr.render_rows(rows, renderers, ctx))
 
     shell.FORMATS["csv"] = render_csv
-    shell.main(["-f", "csv", main, bql], prog_name="bean-query")
+    # "--": the book path and the query are arguments, never options, even if
+    # one starts with "-". ``_check_bql`` refuses such a query before this.
+    shell.main(["-f", "csv", "--", main, bql], prog_name="bean-query")
+
+
+# The BQL statements that only read the book. bean-query's shell also runs its
+# own commands (".output FILE" writes a file, "run", "set" and others without
+# the dot) and CREATE TABLE ... USING, which reads any CSV file on the disk.
+# ``Ledger.query`` runs none of these.
+_READ_STATEMENTS = ("SELECT", "BALANCES", "JOURNAL", "PRINT")
+_FIRST_WORD_RE = re.compile(r"[A-Za-z_][A-Za-z0-9_]*|\S{1,40}")
+_QUERY_EXAMPLE = "SELECT account, sum(position) GROUP BY account"
+
+
+def _second_statement(text: str) -> bool:
+    """True if a ``;`` outside a string or a ``/* */`` comment has more text after it.
+
+    BQL reads the rest of a line after ``;`` as a comment, so bean-query would
+    run only the first statement and drop the second one without a word.
+    """
+    i = 0
+    while i < len(text):
+        char = text[i]
+        if char in "'\"" or text.startswith("/*", i):
+            close = char if char in "'\"" else "*/"
+            end = text.find(close, i + len(close))
+            if end < 0:
+                return False  # not closed: bean-query reports the syntax
+            i = end + len(close)
+            continue
+        if char == ";":
+            return bool(text[i + 1:].strip())
+        i += 1
+    return False
+
+
+def _check_bql(bql: str) -> None:
+    """Refuse a text that is not ONE BQL statement that reads the book.
+
+    Runs before the query child starts, so a refused text never reaches
+    bean-query's shell or its argument parser.
+    """
+    text = bql.strip()
+    first = _FIRST_WORD_RE.match(text)
+    word = first.group(0) if first else ""
+    if word.upper() not in _READ_STATEMENTS:
+        cause = (
+            "The query is empty." if not word
+            else f"It starts with '{word}'. That is not a statement that reads the book."
+        )
+        raise LedgerError(
+            "The query did not run. "
+            f"{cause} run_query runs only BQL statements that start with "
+            f"SELECT, BALANCES, JOURNAL or PRINT. Write the query as one of them, "
+            f"for example: {_QUERY_EXAMPLE}"
+        )
+    if _second_statement(text):
+        raise LedgerError(
+            "The query did not run. "
+            "It has a second statement after ';'. run_query runs one statement "
+            "in each call. Send each statement in its own call to run_query."
+        )
+
+
+def _unsafe_name_char(name: str) -> str | None:
+    """The first character of ``name`` that would break ``option "title"``,
+    in words, or None.
+
+    The name goes between the quotes of one line of main.beancount. A quote or
+    a backslash ends or escapes that string, and a line break or another
+    control character starts a new line or hides text in it.
+    """
+    for char in name:
+        if char in "\r\n\u2028\u2029\x85\x0b\x0c":
+            return "a line break"
+        if char == "\t":
+            return "a tab"
+        if char == '"':
+            return 'a quotation mark (")'
+        if char == "\\":
+            return "a backslash (\\)"
+        if unicodedata.category(char) == "Cc":
+            return "a control character"
+    return None
+
+
+def check_book_name(name: str) -> None:
+    """Refuse a book name that the line ``option "title"`` cannot hold safely.
+
+    One check for each caller that writes the title. ``Ledger.init`` calls it
+    before it creates a folder or a file.
+    """
+    found = _unsafe_name_char(name)
+    if found is None:
+        return
+    raise LedgerError(
+        "The tool created no book. "
+        f"The name has {found}. A name can have letters, digits, spaces and "
+        "signs such as & or -. A name cannot have a quotation mark (\"), a "
+        "backslash (\\), a line break, a tab or another control character. "
+        "Give the name on one line without these characters."
+    )
 
 
 def _query_argv(main: str, bql: str) -> list[str]:
@@ -873,6 +982,9 @@ class Ledger:
     ) -> CommitResult:
         if self.exists():
             raise LedgerError(f"A book already exists at {self.root}")
+        # The name goes verbatim into `option "title"`: checked before any
+        # folder or file exists, so a refused name leaves nothing behind.
+        check_book_name(name)
         # One `operating_currency` line per currency the book is FOR: the
         # base first, because every report adds up in the first one, then the
         # others the owner said they hold money in. Beancount takes the option
@@ -1405,13 +1517,23 @@ class Ledger:
         """
         for number, line in enumerate(text.splitlines(), start=1):
             stripped = line.strip()
-            # Continuation lines (postings, metadata) are indented; a directive
-            # begins at column 0. Same rule ``_route`` uses, deliberately.
-            if not stripped or line[0].isspace() or stripped.startswith(";"):
+            if not stripped or stripped.startswith(";"):
                 continue
-
             token = stripped.split()
             head = token[0]
+            # Continuation lines (postings, metadata) are indented; a directive
+            # begins at column 0. Same rule ``_route`` uses, deliberately. An
+            # indented configuration keyword is still refused.
+            if line[0].isspace():
+                if head not in _CONFIG_KEYWORDS:
+                    continue
+                raise LedgerError(
+                    f'Rejected: the indented "{head}" line (line {number}) is a '
+                    "configuration directive. The write tools accept no configuration "
+                    "directives, because a configuration directive can turn off "
+                    "validation or point the book at other files. Edit main.beancount "
+                    "by hand for those."
+                )
             if _DATE_RE.match(head):
                 kind = token[1] if len(token) > 1 else ""
                 if kind == "txn" or (len(kind) == 1 and kind in _TXN_FLAGS):
@@ -1492,8 +1614,10 @@ class Ledger:
         """Run a BQL query via bean-query and return rows as dicts.
 
         Rates print in full; every other amount at its display precision (see
-        ``_bean_query_child``).
+        ``_bean_query_child``). Only one statement that reads the book runs:
+        ``_check_bql`` refuses every other text before the child starts.
         """
+        _check_bql(bql)
         proc = self._run(*_query_argv(str(self.main), bql), check=False)
         if proc.returncode != 0:
             raise LedgerError(
@@ -1591,10 +1715,56 @@ class Ledger:
             try:
                 self.validate()
             except LedgerError:
-                self._git(lambda repo: porcelain.reset(repo, "hard", before), "reset")
+                self._git(lambda repo: self._roll_back_revert(repo, before), "reset")
                 raise
             head = self._git(_short_head, "rev-parse")
             return CommitResult(commit=head, message=f"Revert {ref}")
+
+    @staticmethod
+    def _roll_back_revert(repo: Repo, before: bytes) -> None:
+        """Remove the commit of a revert, and give back only the files that it changed.
+
+        A ``reset --hard`` also removed each uncommitted change in the book folder, for
+        example an edit in a text editor (ticket #435). ``_apply_revert`` refuses a revert
+        when a file that it changes has uncommitted changes. Thus the files of the revert
+        were clean before it. Their content at ``before`` is exactly the content before the revert.
+        The other files stay as they are.
+        """
+        head = _head(repo)
+        if head is None or head == before:
+            return
+        Ledger._give_back(repo, before, _changed_paths(repo, before, head))
+
+    @staticmethod
+    def _give_back(repo: Repo, before: bytes, changed: list[bytes]) -> None:
+        """Set HEAD and the index to ``before``, and the files ``changed`` to their content
+        at ``before``. Each other file of the work tree stays as it is."""
+        porcelain.reset(repo, "mixed", before)  # HEAD and the index; no file changes
+        before_tree = repo[repo[before].tree]
+        for path in changed:
+            try:
+                before_tree.lookup_path(repo.object_store.__getitem__, path)
+            except KeyError:
+                # The revert added the file: it did not exist before.
+                (Path(repo.path) / path.decode("utf-8")).unlink(missing_ok=True)
+                continue
+            porcelain.reset_file(repo, path.decode("utf-8"), before)
+
+    def commit_subject(self, ref: str) -> tuple[str, str] | None:
+        """The full hash and the subject of the commit ``ref``, or None when the book does
+        not have it. ``ref`` is a hash (full or short), ``HEAD`` or a branch, as for
+        ``revert``."""
+        ref = ref.strip()
+        if not ref or ref.startswith("-"):
+            return None
+
+        def look_up(repo: Repo) -> tuple[str, str] | None:
+            commit = _resolve_commit(repo, ref)
+            if commit is None:
+                return None
+            return commit.id.decode("ascii"), _subject(commit.message)
+
+        return self._git(look_up, "rev-parse")
 
     @staticmethod
     def _apply_revert(repo: Repo, ref: str) -> None:
@@ -1641,8 +1811,11 @@ class Ledger:
             porcelain.commit(repo, message=message.encode("utf-8"), sign=False)
         except BaseException:
             # The revert is in the working tree and the index. Without this
-            # reset the next write would commit it under its own message.
-            porcelain.reset(repo, "hard", head)
+            # reset the next write would commit it under its own message. Only
+            # the files of the revert go back: a reset --hard also removed the
+            # uncommitted changes of other files (ticket #435).
+            Ledger._give_back(
+                repo, head, _changed_paths(repo, target.id, target.parents[0]))
             raise
 
     def commit_side_file(self, name: str, content: str | None, message: str) -> CommitResult:
@@ -1825,6 +1998,10 @@ class Ledger:
                 list(args),
                 cwd=cwd or self.root,
                 capture_output=True,
+                # Never the stdin of the server: over stdio it carries the MCP
+                # messages, and bean-query reads a query from stdin when it
+                # gets none as an argument.
+                stdin=subprocess.DEVNULL,
                 text=True,
                 timeout=budget,
                 # Overlaid on the inherited environment, never a replacement:
@@ -1889,6 +2066,16 @@ def _subject(message: bytes) -> str:
     text = message.decode("utf-8", "replace").strip("\n")
     paragraph = text.split("\n\n", 1)[0]
     return " ".join(line.strip() for line in paragraph.splitlines())
+
+
+def _changed_paths(repo: Repo, old: bytes, new: bytes) -> list[bytes]:
+    """The paths of the files that differ between the commits ``old`` and ``new``."""
+    return sorted({
+        path
+        for (old_path, new_path), _modes, _shas in repo.object_store.tree_changes(
+            repo[old].tree, repo[new].tree)
+        for path in (old_path, new_path) if path is not None
+    })
 
 
 def _clean_message(message: str) -> str:

@@ -79,3 +79,27 @@ def test_no_module_of_the_server_has_the_html_report():
     from beancount_mcp import reporting
 
     assert not hasattr(reporting, "generate_html") and not hasattr(reporting, "render_html")
+
+
+FORMULA_TEXT = """2026-03-01 ! "=1+1" "@SUM(A1)"
+  Expenses:Lebensmittel   10.00 EUR
+  Assets:Bank:Giro       -10.00 EUR
+
+2026-03-02 * "+HYPERLINK(1)" "-2+3"
+  Expenses:Lebensmittel   5.00 EUR
+  Assets:Bank:Giro       -5.00 EUR
+"""
+
+
+def test_xlsx_writes_book_text_that_looks_like_a_formula_as_text(filled):
+    filled.add_transactions(FORMULA_TEXT)
+    path = Path(filled.generate_report("xlsx", "2026-12-31").removeprefix("Report written to "))
+    workbook = load_workbook(path)
+    cells = [cell for sheet in workbook.worksheets for row in sheet.iter_rows() for cell in row
+             if cell.value is not None]
+    assert [cell.coordinate for cell in cells if cell.data_type == "f"] == []
+    texts = {cell.value: cell.data_type for cell in cells if isinstance(cell.value, str)}
+    for value in ("=1+1", "@SUM(A1)", "+HYPERLINK(1)", "-2+3"):
+        assert texts[value] == "s", value
+    check = list(workbook["To check"].iter_rows(min_row=5, values_only=True))
+    assert check[1][1:3] == ("=1+1", "@SUM(A1)")
