@@ -54,6 +54,7 @@ import {
 import { formatCount, formatCountRange } from '../format';
 import { toEuiColumn, type ItemLink } from './columns';
 import { PAGE_SIZE_OPTIONS, loadPageSize, savePageSize } from './pageSize';
+import { TermsPopover } from '../grid/MonthGrid';
 import { TableToolbar, countNoun, useTableSearch } from './TableToolbar';
 import type { ActionResult, Confirmation, ListConfig } from './types';
 import { LAST_VALID_NOTE } from './useQuerySearch';
@@ -373,6 +374,8 @@ export function ListTable<T extends object>({
       search={tableSearch}
       openItemId={openItemId}
       onCloseItem={onCloseItem}
+      // PROTOTYPE of spec #450: the legend of definitions at the right end of the toolbar (H-25).
+      extra={config.terms ? <TermsPopover label={config.terms.label} items={config.terms.items} /> : undefined}
       columns={{
         options: config.columns.map((column) => ({
           key: column.field,

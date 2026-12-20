@@ -293,6 +293,11 @@ export interface ListConfig<T> {
   /** The text fields that the search field reads. */
   searchFields: Array<keyof T & string>;
   filters?: Array<ListFilter<T>>;
+  /**
+   * PROTOTYPE of spec #450: the legend of definitions of the table (H-25 to H-27). ListTable shows
+   * the link as the last element of the toolbar.
+   */
+  terms?: { label: string; items: Array<{ term: string; definition: string }> };
   status?: StatusConfig<T>;
   /**
    * The text column whose value is the link that opens the details of a row (PT-8). ListTable

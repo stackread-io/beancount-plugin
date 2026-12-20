@@ -19,6 +19,7 @@
 import { useMemo } from 'react';
 import { EuiButton, EuiButtonGroup, EuiEmptyPrompt, EuiSpacer } from '@elastic/eui';
 import { NBSP, formatMonth } from '../format';
+import { protoVariant, TERMS, TERMS_LINK, tooltipOf } from '../help/terms';
 import { ListTable } from '../list/ListTable';
 import type { ListConfig } from '../list/types';
 import { PAYMENT_STATUS_VALUES } from './paymentStatus';
@@ -87,7 +88,8 @@ export function paymentsConfig(months: Horizon): ListConfig<PaymentRow> {
       { field: 'amount', name: 'Betrag', type: 'amount' },
       { field: 'status', name: 'Status', type: 'status' },
       // The balance after a payment depends on the order by date, so the column does not sort.
-      { field: 'balanceAfter', name: 'Kontostand danach', type: 'amount', sortable: false },
+      // PROTOTYPE of spec #450: a table with one term has a tooltip in both variants (H-4).
+      { field: 'balanceAfter', name: 'Kontostand danach', type: 'amount', sortable: false, help: tooltipOf(TERMS.balanceAfter) },
     ],
     searchFields: ['payee', 'category'],
     filters: [{ field: 'status', label: 'Status' }],
@@ -108,6 +110,8 @@ interface VariableRow extends VariableMonth {
 }
 
 // The months have a natural order, so no column sorts (PG-9).
+const TIPS = protoVariant() === 'B';
+
 const VARIABLE_CONFIG: ListConfig<VariableRow> = {
   title: 'Variable Ausgaben laut Budget',
   itemId: 'month',
@@ -124,16 +128,12 @@ const VARIABLE_CONFIG: ListConfig<VariableRow> = {
   },
   columns: [
     { field: 'label', name: 'Monat', type: 'text', widthEm: 10, sortable: false },
-    { field: 'budget', name: 'Budget', type: 'wholeAmount', sortable: false },
-    { field: 'spent', name: 'Schon ausgegeben', type: 'wholeAmount', sortable: false },
-    {
-      field: 'inForecast',
-      name: 'Im Forecast',
-      type: 'wholeAmount',
-      sortable: false,
-      help: 'Im Forecast: das Budget minus die schon gebuchten Ausgaben des Monats. Der Forecast verteilt den Betrag gleichmäßig auf die restlichen Tage.',
-    },
+    // PROTOTYPE of spec #450. Variant B: one tooltip for each term. Variant A: the legend.
+    { field: 'budget', name: 'Budget', type: 'wholeAmount', sortable: false, ...(TIPS ? { help: tooltipOf(TERMS.budget) } : {}) },
+    { field: 'spent', name: 'Schon ausgegeben', type: 'wholeAmount', sortable: false, ...(TIPS ? { help: tooltipOf(TERMS.alreadySpent) } : {}) },
+    { field: 'inForecast', name: 'Im Forecast', type: 'wholeAmount', sortable: false, ...(TIPS ? { help: tooltipOf(TERMS.inForecast) } : {}) },
   ],
+  ...(TIPS ? {} : { terms: { label: TERMS_LINK, items: [TERMS.budget, TERMS.alreadySpent, TERMS.inForecast] } }),
   searchFields: ['label'],
 };
 

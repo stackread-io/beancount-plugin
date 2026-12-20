@@ -88,6 +88,31 @@ The definition of each term is written in the first ticket and approved by the d
 - Variants: depend on Q4. A: legend "Begriffe anzeigen" on each table with 2 or more terms.
   B: a tooltip at each column header, no legend. Pages for the prototype: "Jahresbericht" (tab
   "Unterschiede") and "Kennzahlen".
+- Built on 2026-12-20, before the answers to round 1. The developer asked for the prototype. It
+  uses the recommendations of round 1 as assumptions, not as decisions.
+- URLs (dev server `npm run dev` in `plugin/ui`):
+  - `http://localhost:5173/?variant=A#bericht/unterschiede` and `?variant=B`: `a-unterschiede.png`,
+    `b-unterschiede.png`
+  - `http://localhost:5173/?variant=A#bericht/prognose/variabel/6` and `?variant=B`:
+    `a-forecast-variabel.png`, `b-forecast-variabel.png`
+  - `http://localhost:5173/?variant=A#bericht/prognose/zahlungen/6`: a table with one term has a
+    tooltip in both variants, `ab-forecast-zahlungen.png`
+  - `http://localhost:5173/?variant=A#berichte/kennzahlen`: `a-kennzahlen.png`
+- Code of the prototype: `plugin/ui/src/help/terms.tsx` (one definition for each term, the
+  variant, the switch bar), `terms` of `ListConfig`, `MetricGrid.tsx`, `DifferencesTab.tsx`,
+  `ForecastTab.tsx`, `monthGrid.ts` (link text).
+- Check: `tsc --noEmit` passes. No console error on the 6 URLs. No horizontal overflow.
+  `tools/check_ui_standard.py` gives 0 findings on the 8 changed files. The screenshot tool of the
+  config did not start: the Chromium of the Playwright version of `plugin/ui` is not installed in
+  the cloud session. The screenshots come from the pre-installed Playwright.
+- Defects seen in the screenshots:
+  1. The title of the popover is "Begriffe anzeigen" (H-26: the words of the link). It reads as
+     an action. Open: title "Begriffe".
+  2. The popover of `TermsPopover` is narrow at the right edge of the page: 3 to 6 words in a
+     line.
+  3. Variant B on "Kennzahlen" does not exist: a card is a chart of `@elastic/charts`, and its
+     title takes no icon. Only the legend of the row is possible there.
+  4. Variant B gives 3 icons in one header row beside the sort icons ("Unterschiede").
 
 ## 9. Decisions
 

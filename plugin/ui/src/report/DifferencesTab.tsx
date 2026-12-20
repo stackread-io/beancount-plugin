@@ -19,6 +19,7 @@ import { useMemo } from 'react';
 import { EuiBasicTable, EuiText, type EuiBasicTableColumn } from '@elastic/eui';
 import { DetailFlyout } from '../detail/DetailFlyout';
 import { formatAmount, formatDate, formatMonth, formatSignedAmount, formatWholeAmount } from '../format';
+import { protoVariant, TERMS, TERMS_LINK, tooltipOf } from '../help/terms';
 import { findItemLink } from '../list/columns';
 import { ListTable } from '../list/ListTable';
 import type { ListConfig } from '../list/types';
@@ -36,6 +37,7 @@ function emptyBody(book: Book): string {
 
 /** The configuration of the list "Unterschiede zum Budget". */
 export function differencesConfig(book: Book, onOpen: (item: Difference) => void): ListConfig<Difference> {
+  const tips = protoVariant() === 'B';
   return {
     title: 'Unterschiede zum Budget',
     itemId: 'id',
@@ -51,12 +53,14 @@ export function differencesConfig(book: Book, onOpen: (item: Difference) => void
     columns: [
       { field: 'monthKey', name: 'Monat', type: 'month' },
       { field: 'label', name: 'Kategorie', type: 'text', widthEm: 12 },
-      { field: 'budget', name: 'Budget', type: 'wholeAmount' },
-      { field: 'spent', name: 'Ausgegeben', type: 'wholeAmount' },
-      { field: 'difference', name: 'Unterschied', type: 'signedAmount' },
+      // PROTOTYPE of spec #450. Variant B: one tooltip for each term (H-4). Variant A: the legend.
+      { field: 'budget', name: 'Budget', type: 'wholeAmount', ...(tips ? { help: tooltipOf(TERMS.budget) } : {}) },
+      { field: 'spent', name: 'Ausgegeben', type: 'wholeAmount', ...(tips ? { help: tooltipOf(TERMS.spent) } : {}) },
+      { field: 'difference', name: 'Unterschied', type: 'signedAmount', ...(tips ? { help: tooltipOf(TERMS.difference) } : {}) },
       // Not sortable: the value of a missing note is not a text of the user.
       { field: 'noteStatus', name: 'Notiz', type: 'status', widthEm: 18, sortable: false },
     ],
+    ...(tips ? {} : { terms: { label: TERMS_LINK, items: [TERMS.budget, TERMS.spent, TERMS.difference] } }),
     searchFields: ['label', 'note'],
     // A note shows as its text. Only the missing note is a status (HS-3).
     status: { field: 'noteStatus', display: 'badge', values: { [NOTE_MISSING]: NOTE_MISSING_STATUS } },

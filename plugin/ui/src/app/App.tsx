@@ -165,6 +165,9 @@ export function resolveHash(hash: string, menu: MenuConfig = appMenu): ResolvedH
   return { link: undefined, page, subPath, hasPage: false };
 }
 
+// PROTOTYPE of spec #450. An import in the middle of the file keeps the diff of the prototype small.
+import { VariantBar } from '../help/terms';
+
 function currentHash(): string {
   return window.location.hash || APP_HOME;
 }
@@ -238,6 +241,8 @@ export function App({ source = demoSource, onNewBuild }: AppProps) {
       {/* One toast list for the app: a toast stays when a write opens a different page (ST-6). */}
       <AppToastProvider>
         <Pages hash={hash} />
+        {/* PROTOTYPE of spec #450: the switch bar of the variants. */}
+        <VariantBar />
       </AppToastProvider>
     </BookDataProvider>
   );

@@ -29,6 +29,7 @@ import { useId } from 'react';
 import { Chart, DARK_THEME, LayoutDirection, LIGHT_THEME, Metric, Settings, type MetricDatum, type PartialTheme } from '@elastic/charts';
 import {
   EuiFlexGrid,
+  EuiFlexGroup,
   EuiFlexItem,
   EuiIcon,
   EuiPanel,
@@ -41,6 +42,8 @@ import {
   type UseEuiTheme,
 } from '@elastic/eui';
 import { formatMetricAmount, NOT_AVAILABLE } from '../format';
+import { TermsPopover } from '../grid/MonthGrid';
+import { TERMS, TERMS_LINK } from '../help/terms';
 import { SEVERITY_BADGE_COLOR } from '../list/columns';
 import type { Severity } from '../list/types';
 
@@ -126,6 +129,10 @@ function TargetIcon({ color }: { color: string }) {
 }
 
 export function MetricGrid({ heading, description, cards, onNavigate = setLocationHash }: MetricGridProps) {
+  // PROTOTYPE of spec #450: the terms of the cards of this row that have a definition.
+  const terms = Object.values(TERMS).filter((item) =>
+    cards.some((card) => card.title === item.term || card.extra?.label === item.term),
+  );
   const theme = useEuiTheme();
   const { colorMode, euiTheme } = theme;
   const headingId = useId();
@@ -188,9 +195,19 @@ export function MetricGrid({ heading, description, cards, onNavigate = setLocati
   return (
     <section aria-labelledby={headingId} aria-describedby={description ? descriptionId : undefined}>
       <EuiSpacer size="xxl" />
-      <EuiTitle size="m">
-        <h2 id={headingId}>{heading}</h2>
-      </EuiTitle>
+      {/* PROTOTYPE of spec #450: the legend of definitions at the upper right of the row (H-25). */}
+      <EuiFlexGroup alignItems="center" justifyContent="spaceBetween" gutterSize="m" responsive={false}>
+        <EuiFlexItem grow={false}>
+          <EuiTitle size="m">
+            <h2 id={headingId}>{heading}</h2>
+          </EuiTitle>
+        </EuiFlexItem>
+        {terms && terms.length > 0 && (
+          <EuiFlexItem grow={false}>
+            <TermsPopover label={TERMS_LINK} items={terms} />
+          </EuiFlexItem>
+        )}
+      </EuiFlexGroup>
       {description && (
         <EuiScreenReaderOnly>
           <p id={descriptionId}>{description}</p>
