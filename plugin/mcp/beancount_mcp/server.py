@@ -13,6 +13,8 @@ The book is a directory on this machine, chosen in this order:
 from __future__ import annotations
 
 import asyncio
+import functools
+import inspect
 import json
 import os
 import subprocess
@@ -155,6 +157,39 @@ def _require(ledger: Ledger) -> Ledger:
     return ledger
 
 
+def _book_write(*, problem: str = "", confirmed=None):
+    """Mark a tool that changes the files of the book (ticket #436).
+
+    While a task of the page runs, the tool refuses and changes nothing
+    (`tasks.refuse_book_writes`). The tools of the task and the tools of the
+    working state stay allowed. `problem`: the German problem line of a tool
+    whose messages are German (E-12). Empty: the message is English.
+    tests/test_no_writes_during_task.py fails for a write tool without this
+    mark that is not on its list of exceptions.
+
+    `confirmed(ledger, started, arguments)`: True lets this call write during a
+    task, because the user confirmed it on the page before the task started.
+    `started` is the start of the task, `arguments` the arguments of the call.
+    Only `set_debt_data` has it.
+    """
+    def mark(fn):
+        signature = inspect.signature(fn)
+
+        @functools.wraps(fn)
+        def tool(*args, **kwargs):
+            ledger = _book()
+            running = tasks.running_task(ledger) if ledger.exists() else None
+            if running is not None:
+                arguments = signature.bind(*args, **kwargs).arguments
+                if confirmed is None or not confirmed(ledger, running[2], arguments):
+                    raise tasks.refusal(*running[:2], problem)
+            return fn(*args, **kwargs)
+
+        tool.refuses_during_task = True
+        return tool
+    return mark
+
+
 # --------------------------------------------------------------- lifecycle ---
 @mcp.tool(**_tool("Where is the book", 'read', destructive=False, idempotent=True))
 def book_location() -> str:
@@ -217,6 +252,9 @@ def create_book(name: str = "My Books", currency: str = "USD", path: str = "") -
     in. When given, it is also saved as the book location (as
     `set_book_location` does), so every other tool uses the new book. Without
     it, the book goes in the current location (see `book_location`).
+
+    `name` is one line. The tool refuses a name with `"`, `\\`, a line break,
+    a tab or another control character. Then it creates nothing.
 
     Safe to call once per book; errors if a book already exists at the location.
     """
@@ -328,6 +366,7 @@ def set_user_name(name: str) -> str:
 
 # ---------------------------------------------------------------- writes -----
 @mcp.tool(**_tool("Record transactions", 'write', destructive=False, idempotent=False))
+@_book_write()
 def add_transactions(beancount_text: str) -> str:
     """Append one or more transactions (raw Beancount syntax) to the book.
 
@@ -344,6 +383,7 @@ def add_transactions(beancount_text: str) -> str:
 
 
 @mcp.tool(**_tool("Open accounts", 'write', destructive=False, idempotent=False))
+@_book_write()
 def open_accounts(beancount_text: str) -> str:
     """Add account `open` (or close/commodity) directives to the book.
 
@@ -358,6 +398,7 @@ def open_accounts(beancount_text: str) -> str:
 
 
 @mcp.tool(**_tool("Write ledger entries", 'write', destructive=False, idempotent=False))
+@_book_write()
 def add_directives(beancount_text: str, message: str = "Update ledger via AI") -> str:
     """Append arbitrary Beancount directives (auto-routed by kind) and commit.
 
@@ -410,6 +451,10 @@ def run_query(bql: str) -> str:
     """Run a Beancount Query Language (BQL) query and return CSV-style rows.
 
     Example: `SELECT account, sum(position) WHERE account ~ 'Expenses' GROUP BY account`
+
+    Give ONE statement that starts with SELECT, BALANCES, JOURNAL or PRINT.
+    The tool refuses a command of the bean-query shell (".output", "run"),
+    a text that starts with "-", and a second statement after ";".
     """
     rows = _require(_book()).query(bql)
     if not rows:
@@ -515,6 +560,7 @@ def propose_sort(path: str, account_names: dict[str, str] | None = None) -> fold
 
 
 @mcp.tool(**_tool("Sort the files of a folder", 'write', destructive=False, idempotent=False))
+@_book_write()
 def sort_files(path: str, proposal_id: str) -> folder_sort.SortResult:
     """Move the files of a proposal of `propose_sort` into their folders.
 
@@ -536,6 +582,7 @@ def sort_files(path: str, proposal_id: str) -> folder_sort.SortResult:
 
 
 @mcp.tool(**_tool("Undo the sort of a folder", 'write', destructive=True, idempotent=False))
+@_book_write()
 def undo_sort(path: str) -> folder_sort.UndoResult:
     """Move the files of the last sort of `sort_files` back to their old places.
 
@@ -652,6 +699,7 @@ def propose_transactions(
 
 
 @mcp.tool(**_tool("Write a proposed import", 'write', destructive=False, idempotent=True))
+@_book_write()
 def commit_proposal(
     proposal_id: str, overrides: str = "", open_new_accounts: bool = False, remember: bool = False,
 ) -> str:
@@ -706,6 +754,7 @@ def list_rules() -> rules.RuleList:
 
 
 @mcp.tool(**_tool("Add a categorisation rule", 'write', destructive=False, idempotent=True))
+@_book_write()
 def add_rule(kind: str, pattern: str, account: str) -> str:
     """Add a rule that puts imported rows on `account`, and commit it.
 
@@ -721,6 +770,7 @@ def add_rule(kind: str, pattern: str, account: str) -> str:
 
 
 @mcp.tool(**_tool("Remove a categorisation rule", 'write', destructive=True, idempotent=False))
+@_book_write()
 def remove_rule(kind: str, pattern: str) -> str:
     """Remove the rule with this kind and pattern from rules.beancount, and
     commit. A rule written elsewhere in the book is named, not removed."""
@@ -783,10 +833,22 @@ def account_balances() -> account_balances_book.AccountBalances:
     return account_balances_book.list_balances(_require(_book()))
 
 
+def _debt_data_confirmed(ledger: Ledger, started: float, arguments: dict) -> bool:
+    """During a task: the first call writes nothing. The second call writes only
+    values that had the same preview before the task started (ticket #436).
+
+    The skill debt-plan shows the preview on the page and writes the values in
+    the task of the answer "Werte speichern".
+    """
+    proposal_id = str(arguments.get("proposal_id", "")).strip()
+    return not proposal_id or debts.previewed_before(ledger.root, proposal_id, started)
+
+
 # Not destructive: a new value replaces the old one, as `add_rule` replaces a
 # rule, and `revert` brings the old value back. Not idempotent: each first call
 # makes a new preview, and a preview is written one time only.
 @mcp.tool(**_tool("Set the data of a debt", 'write', destructive=False, idempotent=False))
+@_book_write(problem=debts.UNCHANGED, confirmed=_debt_data_confirmed)
 def set_debt_data(
     account: str = "", interest_rate: str = "", minimum_payment: str = "", proposal_id: str = "",
 ) -> str:
@@ -806,6 +868,11 @@ def set_debt_data(
     ONE commit. `revert` with that commit removes the values again.
 
     A value outside its range is refused, and the message names the range.
+
+    While a task of the page runs, the second call writes only when a preview
+    from before the task has the same account and values: the user confirmed
+    that preview on the page. The `proposal_id` can come from a new preview in
+    the task.
     """
     book = _require(_book())
     if proposal_id.strip():
@@ -962,6 +1029,7 @@ def delete_plan_draft(draft_id: str) -> plans.DeletedDraft:
 
 # ------------------------------------------------------------------- plan ----
 @mcp.tool(**_tool("Approve a plan draft", 'write', destructive=True, idempotent=False))
+@_book_write(problem=approval._NOT_APPROVED)
 def approve_plan(draft_id: str, preview_id: str = "") -> approval.PlanApproval:
     """Approve a draft of a plan (Freigabe): its proposal becomes the budget of the book.
 
@@ -1059,10 +1127,12 @@ def stage_receipt(
     document for the entry it becomes, and an entry whose evidence was thrown
     away is a promise we cannot keep two years from now.
 
-    Give it EITHER `file_path` (a photo or PDF on this machine) OR
+    Give it EITHER `file_path` (the FULL path of a photo or PDF on this machine,
+    for example `~/Downloads/receipt.jpg`) OR
     `content_base64` (the raw bytes, base64-encoded). `declared_name` is recorded in the
     reply for your convenience and is used for NOTHING else — never for the
-    file type, never for where the bytes are stored.
+    file type, never for where the bytes are stored. The tool refuses a relative
+    path and a hidden file or folder below the home folder.
 
     Returns JSON with the bucket key and the content hash. Pass both to
     `propose_receipt_transaction`. Then read the image yourself: this tool does
@@ -1189,11 +1259,30 @@ def history(limit: int = 20) -> str:
 
 
 @mcp.tool(**_tool("Undo a change", 'write', destructive=True, idempotent=False))
+@_book_write()
 def revert(commit: str) -> webui.Reverted:
     """Revert a specific commit (undo a change), creating a new commit."""
     res = _require(_book()).revert(commit)
     return webui.Reverted(reverted=commit, commit=res.commit,
                           message=f"Reverted {commit} → {res.commit}")
+
+
+@_book_write(problem=approval._NOT_UNDONE)
+def _page_revert(commit: str) -> webui.Reverted:
+    """Undo the approval of a plan: revert the commit of the approval, or of the revert
+    of an approval, creating a new commit. The browser page calls this tool. It refuses
+    every other commit and changes nothing then."""
+    book = _require(_book())
+    sha = approval.approval_to_undo(book, commit)
+    # The full hash: the same commit that the check read, also when HEAD moves.
+    res = book.revert(sha)
+    return webui.Reverted(reverted=commit, commit=res.commit,
+                          message=f"Reverted {commit} → {res.commit}")
+
+
+# The page calls this tool with the name "revert" (ticket #435). The tool `revert` of the
+# chat keeps its behaviour: it reverts each commit.
+_page_revert.__name__ = _page_revert.__qualname__ = "revert"
 
 
 # ------------------------------------------------------- tasks for Claude ----
@@ -1241,6 +1330,11 @@ def start_claude_task(task_id: str) -> tasks.ClaudeTask:
     `ask_plan_question` or `save_plan_proposal`. A task that is done is refused.
     If the chat of the draft already has your answer after the message of the
     task, do not answer again: call `complete_claude_task`.
+
+    While the task runs, the tools that change the book refuse, for example
+    `add_transactions`. `set_debt_data` stays open for the skill debt-plan.
+    The task runs until `complete_claude_task`, until the user deletes its
+    draft, or for at most 30 minutes after its start.
     """
     return tasks.start_task(_require(_book()), task_id)
 
@@ -1413,8 +1507,10 @@ HTTP_TOOLS = [
     list_claude_tasks, request_claude_task,
     # The numbers of today next to the proposal of a draft (ticket #191).
     usual_month, list_debts, account_balances,
-    # The approval of a draft, its undo and the delete of a draft (ticket #192).
-    approve_plan, revert, delete_plan_draft,
+    # The approval of a draft, its undo and the delete of a draft (ticket #192). The
+    # undo is _page_revert under the name "revert": it reverts only an approval or
+    # the revert of an approval (ticket #435).
+    approve_plan, _page_revert, delete_plan_draft,
 ]
 # request_claude_task changes the working state (`.plugin/`), not the entries
 # of the book. A book without the ignore rule for `.plugin/` gets one commit
@@ -1423,8 +1519,9 @@ HTTP_TOOLS = [
 # the page of a draft is the preview of approve_plan; delete_plan_draft follows
 # a confirmation dialog; revert is the action "Rückgängig machen" or
 # "Freigabe rückgängig machen" of an approval, and its commit comes from
-# approve_plan or active_plan.
-HTTP_WRITE_TOOLS = [request_claude_task, approve_plan, revert, delete_plan_draft]
+# approve_plan or active_plan. The toast after the undo reverts the revert. The
+# tool of the page refuses every other commit (ticket #435).
+HTTP_WRITE_TOOLS = [request_claude_task, approve_plan, _page_revert, delete_plan_draft]
 
 
 _OPEN_BROWSER = "import sys, webbrowser; sys.exit(0 if webbrowser.open(sys.argv[1]) else 1)"

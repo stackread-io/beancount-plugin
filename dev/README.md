@@ -293,6 +293,23 @@ returns a Pydantic model and needs an entry in `HTTP_TOOL_ARGUMENTS` of `tests/t
 
 A request that fails check 2 or 3 gets 403. The page shows this as the error kind `refused`.
 
+Each response of the endpoint has the headers of `SECURITY_HEADERS` in `webui.py`, also a
+refusal (ticket #433). The middleware `_Gate` adds them in one place:
+
+- `Content-Security-Policy` with `frame-ancestors 'none'` and `X-Frame-Options: DENY` stop a
+  different site from showing the page in a frame.
+- The policy allows scripts only from the address of the endpoint, and tool calls only to that
+  address. It allows
+  inline styles, because EUI and Emotion add style elements. It allows `data:` images for the
+  styles of EUI.
+- `X-Content-Type-Options: nosniff` stops the browser from guessing the type of a file.
+
+If the page loads a script, style, image, font or connection from a new source, add the source to
+`CONTENT_SECURITY_POLICY` in `webui.py`. Then check the page:
+
+1. Open the page in Chromium.
+2. Read the console for a refusal of the policy.
+
 Most tools of the list read only. To add a tool that writes:
 
 1. Add the tool to `HTTP_TOOLS` and to `HTTP_WRITE_TOOLS` of `server.py`, and its name to
@@ -304,10 +321,17 @@ Most tools of the list read only. To add a tool that writes:
    with the annotation `destructive` (`approve_plan`, `revert`, `delete_plan_draft`) also goes into
    `HTTP_DESTRUCTIVE_TOOLS` of `tests/test_webui.py`. Give it to the page only with a confirmation
    or an undo in the page.
-3. Add a test that proves: without the XSRF value, the server refuses the call and nothing
+3. A tool that changes the files of the book gets the mark `@_book_write(problem=...)`, as
+   `_page_revert` does. A tool that changes no file of the book goes into `ALLOWED_DURING_TASK`.
+   The rule is in [Working state of a book](#working-state-of-a-book).
+4. Add a test that proves: without the XSRF value, the server refuses the call and nothing
    changes. The model is `test_a_write_without_the_xsrf_value_is_refused_and_stores_no_task`.
-4. In the page, add a method to `DataSource` and call it with `useBookWrite()`
+5. In the page, add a method to `DataSource` and call it with `useBookWrite()`
    ([Data of the book](../plugin/ui/README.md#data-of-the-book)).
+
+The page can need less than the tool of the chat. Then give the page a narrower function with
+the same name. Example: `_page_revert` of `server.py` has the name `revert`. It reverts only the
+commit of an approval and the commit of the revert of an approval (ticket #435).
 
 The first tool that writes is `request_claude_task`. It changes the working state (`.plugin/`),
 not the entries of the book. One exception: a book without the ignore rule for `.plugin/` gets one commit that adds the rule to `.gitignore`. A new
@@ -398,7 +422,8 @@ the Playwright of `plugin/ui`, the tests skip. Step 1 installs that build and it
 into `/opt/pw-browsers`.
 
 `tools/check.sh --page` also checks that the shipped page in `plugin/mcp/beancount_mcp/webui/` is
-not older than its sources in `plugin/ui/`. Only the release builds and commits the page. So
+the build of its sources in `plugin/ui/`: the hash of the sources, then a comparison with a fresh
+build. Only the release builds and commits the page. So
 GitHub Actions uses `--page` only for a pull request from `release/*`. The rules and the
 repair are in [`plugin/ui/README.md`](../plugin/ui/README.md#the-shipped-page).
 `tests/test_shipped_page.py` checks the directory that git holds: its files are package data, and
@@ -468,8 +493,16 @@ Community files:
 - The first element of each form is the notice that the repository is public.
 - `config.yml` turns off blank issues and links to the private security report.
 
-The test needs PyYAML from the dependency group `docs`. `tools/check.sh` runs it in the step
-"Docs site".
+`tests/test_workflows.py` checks the CI workflows in `.github/workflows/`:
+
+- In a job without a `git push` step, each `actions/checkout` step sets
+  `persist-credentials: false`. So the checkout does not keep the GitHub token in `.git/config`.
+- A job with a `git push` step can keep the token. Its checkout step must set
+  `persist-credentials: true`. Today this is the job `release` of `release.yml`. It pushes the
+  tag of a release.
+
+`tests/test_issue_forms.py` and `tests/test_workflows.py` need PyYAML from the dependency group
+`docs`. `tools/check.sh` runs them in the step "Docs site".
 
 `tests/test_design_docs.py` checks the relative links of the workflow files of this repository
 (standards, catalogs, ADRs, `AGENTS.md`, `CLAUDE.md`, `.claude/workflow/config.md`), without
@@ -623,6 +656,25 @@ Rules for a new kind of file:
   `working_state_version` then changes its value: it reads the inode, the time and the size of
   each file in `.plugin/`, and it skips each name that starts with a dot.
 
+While a task for Claude runs, the tools that change the files of the book refuse (ticket #436).
+`tasks.running_task` finds the running task: the state `rechnet`, a draft that exists, and a
+start less than `RUN_LIMIT` (30 minutes) ago. The start is the time of the task file:
+`start_task` writes the file one time, when the task goes to `rechnet`. Do not write the file of
+a running task again, or the time limit starts again.
+
+A new MCP tool that changes the files of the book gets the mark `@_book_write()` of `server.py`,
+under `@mcp.tool`. When the messages of the tool are German, give the German problem line of the
+tool: `@_book_write(problem=...)` (E-12). A write tool that changes no file of the book goes into
+`ALLOWED_DURING_TASK` of `tests/test_no_writes_during_task.py`, with its reason. The test
+`test_each_write_tool_that_changes_the_book_refuses_during_a_task` fails for a write tool that
+has neither.
+
+One tool writes the book during a task: `set_debt_data`. The skill `debt-plan` calls it in the
+task of the answer "Werte speichern", after the end user confirmed its preview on the page
+(`plugin/commands/inbox.md`). So its mark has the parameter `confirmed`
+(`_debt_data_confirmed`, `debts.previewed_before`). During a task, the tool writes only when a
+preview from before the task has the same account and values.
+
 ## Debt plan
 
 The tool `plan_debt_payoff` calculates the goal "pay off debts by a date". The arithmetic is in
@@ -702,7 +754,8 @@ tools/                            anonymizer for books, Testbuch generator, acce
                                   local book for `npm run dev` of plugin/ui, see plugin/ui/README.md,
                                   "Show a local book"),
                                   UI standard checks, check.sh (all checks of the CI; --page checks the shipped
-                                  page), vitest_slowest.mjs (the 10 slowest Vitest tests for check.sh),
+                                  page), check_page_build.mjs (compares the shipped page with a fresh build,
+                                  for check.sh --page), vitest_slowest.mjs (the 10 slowest Vitest tests for check.sh),
                                   mkdocs_hooks.py (docs site),
                                   release.py (prepares a release and prints its notes, see "Make a release"),
                                   proto_sampling_server.py (the test server of the spike for MCP sampling,

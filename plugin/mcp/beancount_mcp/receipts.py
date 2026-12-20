@@ -31,6 +31,8 @@ from datetime import date as _date
 from decimal import Decimal, InvalidOperation
 from pathlib import Path
 
+from . import file_reading
+
 #: Largest receipt this will store (10 MB). A legible photo is well under it.
 MAX_RECEIPT_BYTES = 10 * 1024 * 1024
 
@@ -115,11 +117,22 @@ def read_input(file_path: str = "", content_base64: str = "") -> bytes:
             "entry."
         )
     if path:
-        target = Path(path).expanduser()
+        target = _checked_receipt_path(path)
+        # Only a regular file, and at most the limit: a FIFO or a device would
+        # otherwise be read without an end (file_reading.read_regular_file).
         try:
-            data = target.read_bytes()
+            data = file_reading.read_regular_file(target, MAX_RECEIPT_BYTES)
+        except file_reading.NotARegularFile as e:
+            raise ReceiptInputError(
+                f"{target} is {e.kind}, not a receipt file. Nothing was stored. "
+                f"Give the path of a photo or a PDF of the receipt."
+            ) from None
+        except file_reading.FileTooLarge as e:
+            raise ReceiptInputError(_too_large(e.size)) from None
         except OSError as e:
-            raise ReceiptInputError(f"Could not read {target}: {e}") from None
+            raise ReceiptInputError(
+                f"Could not read {target}: {e.strerror or e}. Check the path of the receipt."
+            ) from None
     else:
         # Strict: base64 that silently skips unrecognised characters decodes a
         # damaged upload into a shorter, valid-looking image whose hash nobody
@@ -131,12 +144,63 @@ def read_input(file_path: str = "", content_base64: str = "") -> bytes:
     if not data:
         raise ReceiptInputError("That file is empty; there is nothing to store.")
     if len(data) > MAX_RECEIPT_BYTES:
-        raise ReceiptInputError(
-            f"That file is {len(data)} bytes and the limit is "
-            f"{MAX_RECEIPT_BYTES}. Photograph the receipt rather than scanning "
-            f"it at print resolution — a legible photo is well under this."
-        )
+        raise ReceiptInputError(_too_large(len(data)))
     return data
+
+
+def _checked_receipt_path(path: str) -> Path:
+    """Return the path of a receipt. Refuse a relative path and a hidden path below home.
+
+    A relative path depends on the folder the server runs in, so the same words
+    can name two different files. A hidden folder or file below the home folder
+    (``~/.ssh``, ``~/.config``, ``~/.netrc``) holds keys and settings, never a
+    receipt. The plugin keeps a copy of the file as evidence, and the agent then
+    reads it. The check runs on the path as given and on the path with its links
+    followed, so a link in a folder that is not hidden cannot point into a
+    hidden one.
+    """
+    if not (path.startswith("~") or Path(path).is_absolute()):
+        raise ReceiptInputError(
+            f"The receipt path '{path}' is not a full path. Nothing was stored. "
+            f"A relative path depends on the folder that the server runs in. "
+            f"Give the full path, for example ~/Downloads/receipt.jpg."
+        )
+    try:
+        target = Path(path).expanduser()
+    except RuntimeError:
+        # "~name" of a user that does not exist (Python 3.13 raises here).
+        target = Path(path)
+    if not target.is_absolute():
+        # "~name" of a user that does not exist (older Python keeps it as it is).
+        raise ReceiptInputError(
+            f"The receipt path '{path}' starts with ~ and a user name that does not "
+            f"exist on this machine. Nothing was stored. Give the full path, for "
+            f"example ~/Downloads/receipt.jpg."
+        )
+    home = Path.home()
+    for candidate, base in ((target, home), (target.resolve(), home.resolve())):
+        try:
+            below = candidate.relative_to(base).parts
+        except ValueError:
+            continue
+        if any(part.startswith(".") and part != ".." for part in below):
+            raise ReceiptInputError(
+                f"'{target}' points to a hidden file or a hidden folder of your home "
+                f"folder. Nothing was stored. Hidden files and folders hold keys and "
+                f"settings, not receipts. Copy the receipt to a folder that is not "
+                f"hidden, for example ~/Downloads, and give that path."
+            )
+    return target
+
+
+def _too_large(size: int | None) -> str:
+    """The refusal for a receipt above the limit. ``None``: it grew during the read."""
+    told = f"{size} bytes" if size is not None else f"more than {MAX_RECEIPT_BYTES} bytes"
+    return (
+        f"That file is {told} and the limit is "
+        f"{MAX_RECEIPT_BYTES}. Photograph the receipt rather than scanning "
+        f"it at print resolution — a legible photo is well under this."
+    )
 
 
 def store(book, data: bytes, content_type: str) -> dict:
@@ -313,6 +377,10 @@ def _quote(text: str) -> str:
     return '"' + text.replace("\\", "\\\\").replace('"', '\\"').replace("\n", " ") + '"'
 
 
+# C0 and C1 control characters, DEL, and the Unicode line and paragraph
+# separators: each of them can end a line for some reader of the book.
+_CONTROL_CHARS = re.compile("[\x00-\x1f\x7f-\x9f\u2028\u2029]")
+
 _MERCHANT_SAFE = re.compile(r"[^\w &'./,()+-]", re.UNICODE)
 
 
@@ -443,7 +511,9 @@ def build_proposal(
     kept: list[dict] = []
     dropped = 0
     for item in line_items or []:
-        desc = str(item.get("description", "")).strip()
+        # The description goes into a comment line of the entry. A control
+        # character (a line break above all) would start a new line there.
+        desc = _CONTROL_CHARS.sub(" ", str(item.get("description", ""))).strip()
         amt = _amount(str(item.get("amount", "")))
         try:
             conf = float(item.get("confidence", 0.0))

@@ -318,6 +318,19 @@ def test_agents_md_has_the_rules_of_this_repository() -> None:
             f"AGENTS.md must name {needle}: {why} (spec #408, Q5 and Q8).")
 
 
+def test_agents_md_has_the_rules_for_pull_requests() -> None:
+    text = AGENTS_MD.read_text(encoding="utf-8")
+    login = re.search(r"Commit author: `(\S+) <", WORKFLOW_CONFIG.read_text(encoding="utf-8"))
+    assert login, f"{_rel(WORKFLOW_CONFIG)} lost the key \"Commit author\"."
+    for needle, why in (
+        (f"select(.user.login == \"{login.group(1)}\")",
+         "the --jq filter that keeps only the PR comments of the developer"),
+        ("only in a cloud session", "the rule that a PR from a fork runs only in a cloud session"),
+        ("dev/adr/0425-harden-tools-page-ci.md", "the ADR of the two rules"),
+    ):
+        assert needle in text, f"AGENTS.md must name {needle}: {why} (spec #425)."
+
+
 def test_claude_md_imports_agents_md() -> None:
     lines = CLAUDE_MD.read_text(encoding="utf-8").splitlines()
     assert "@AGENTS.md" in lines, (
