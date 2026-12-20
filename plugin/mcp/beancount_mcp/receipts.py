@@ -130,7 +130,9 @@ def read_input(file_path: str = "", content_base64: str = "") -> bytes:
         except file_reading.FileTooLarge as e:
             raise ReceiptInputError(_too_large(e.size)) from None
         except OSError as e:
-            raise ReceiptInputError(f"Could not read {target}: {e}") from None
+            raise ReceiptInputError(
+                f"Could not read {target}: {e.strerror or e}. Check the path of the receipt."
+            ) from None
     else:
         # Strict: base64 that silently skips unrecognised characters decodes a
         # damaged upload into a shorter, valid-looking image whose hash nobody

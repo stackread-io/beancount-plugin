@@ -197,7 +197,9 @@ def read_statement_file(file_path: str) -> tuple[bytes, str]:
             f"{MAX_STATEMENT_BYTES:,}. Export a shorter date range."
         ) from None
     except OSError as exc:
-        raise ProposalError(f"Could not read {target}: {exc.strerror or exc}") from None
+        raise ProposalError(
+            f"Could not read {target}: {exc.strerror or exc}. Check the path of the statement file."
+        ) from None
 
 
 def stage_statement(book_root, data: bytes, filename: str = "") -> dict:

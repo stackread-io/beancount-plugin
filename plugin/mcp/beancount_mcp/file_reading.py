@@ -59,7 +59,7 @@ def kind_of(mode: int) -> str:
         return "a device"
     if stat.S_ISSOCK(mode):
         return "a socket"
-    return "not a regular file"
+    return "a special file"
 
 
 def read_regular_file(path: Path, limit: int) -> bytes:
@@ -78,7 +78,9 @@ def read_regular_file(path: Path, limit: int) -> bytes:
 
     # O_NONBLOCK: if the path became a FIFO after the check above, open()
     # returns at once instead of waiting for a writer. It has no effect on the
-    # read of a regular file.
+    # read of a regular file. Accepted trade-off: on Linux, the open of a
+    # regular file with a lease (Samba, NFS) then fails at once with
+    # EWOULDBLOCK instead of waiting; the caller reports "could not read".
     flags = os.O_RDONLY | getattr(os, "O_NONBLOCK", 0) | getattr(os, "O_BINARY", 0)
     fd = os.open(path, flags)
     try:

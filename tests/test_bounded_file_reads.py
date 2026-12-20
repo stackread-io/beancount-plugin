@@ -68,7 +68,7 @@ def test_refuses_a_fifo_without_a_writer_at_once(tmp_path, read, error, noun):
 @needs_mkfifo
 @pytest.mark.parametrize("read, error, noun", READERS)
 def test_refuses_a_fifo_with_an_endless_writer_and_reads_at_most_one_chunk(
-    tmp_path, read, error, noun
+    tmp_path, read, error, noun, monkeypatch
 ):
     fifo = tmp_path / "receipt.png"
     os.mkfifo(fifo)
@@ -85,8 +85,18 @@ def test_refuses_a_fifo_with_an_endless_writer_and_reads_at_most_one_chunk(
 
     writer = threading.Thread(target=endless_writer, daemon=True)
     writer.start()
+    reads: list[int] = []
+    real_read = os.read
+
+    def counting_read(fd, n):
+        data = real_read(fd, n)
+        reads.append(len(data))
+        return data
+
+    monkeypatch.setattr(os, "read", counting_read)
     try:
         outcome = _run_with_timeout(lambda: read(fifo))
+        monkeypatch.undo()
     finally:
         stop.set()
         # Open and close a read end, so that a writer that still waits in
@@ -96,6 +106,10 @@ def test_refuses_a_fifo_with_an_endless_writer_and_reads_at_most_one_chunk(
         writer.join(5)
     assert isinstance(outcome.get("error"), error)
     assert "a named pipe" in str(outcome["error"])
+    # Refused before the open: not one byte of the endless stream is read,
+    # which is less than the limit plus one chunk.
+    assert sum(reads) <= file_reading.CHUNK_BYTES
+    assert sum(reads) == 0
 
 
 @pytest.mark.parametrize("read, error, noun", READERS)
