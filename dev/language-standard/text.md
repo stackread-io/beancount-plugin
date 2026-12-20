@@ -59,7 +59,7 @@ The voice is the character of the UI text. It is the same in all products.
 
   Without a recommendation:
 
-  > Welche Umsatzliste soll ich zuerst übernehmen?
+  > Von welchem Konto soll ich die Umsatzliste zuerst übernehmen?
   >
   > 1. Girokonto
   > 2. Kreditkarte

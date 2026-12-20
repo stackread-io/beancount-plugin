@@ -119,7 +119,7 @@ Good:
 > 1. Testbuch ansehen (empfohlen)
 > 2. Eigenes Haushaltsbuch anlegen
 
-Bad (no list, no recommendation, exclamation mark):
+Bad (no list, no recommendation, exclamation mark, "Buch" in place of "Haushaltsbuch"):
 
 > Du kannst entweder ein Testbuch erstellen oder ein eigenes Buch anlegen oder auch erst einmal
 > nur den Speicherort ändern, ganz wie du möchtest!

@@ -2,7 +2,7 @@
 
 This file is a module of the language standard. Read the core rules in
 [`dev/language-standard.md`](../language-standard.md) first. The rules in this module are mandatory in the
-same way. The end user is described in the section [End user](../language-standard.md#end-user).
+same way. The section [End user](../language-standard.md#end-user) describes the end user.
 
 ## Use of the glossary
 
