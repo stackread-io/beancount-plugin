@@ -36,6 +36,7 @@ import subprocess
 import sys
 import threading
 import time
+import unicodedata
 from collections import Counter
 from collections.abc import Callable, Iterable
 from contextlib import contextmanager
@@ -830,7 +831,108 @@ def _bean_query_child(main: str, bql: str) -> None:
         writer.writerows(qr.render_rows(rows, renderers, ctx))
 
     shell.FORMATS["csv"] = render_csv
-    shell.main(["-f", "csv", main, bql], prog_name="bean-query")
+    # "--": the book path and the query are arguments, never options, even if
+    # one starts with "-". ``_check_bql`` refuses such a query before this.
+    shell.main(["-f", "csv", "--", main, bql], prog_name="bean-query")
+
+
+# The BQL statements that only read the book. bean-query's shell also runs its
+# own commands (".output FILE" writes a file, "run", "set" and others without
+# the dot) and CREATE TABLE ... USING, which reads any CSV file on the disk.
+# ``Ledger.query`` runs none of these.
+_READ_STATEMENTS = ("SELECT", "BALANCES", "JOURNAL", "PRINT")
+_FIRST_WORD_RE = re.compile(r"[A-Za-z_][A-Za-z0-9_]*|\S{1,40}")
+_QUERY_EXAMPLE = "SELECT account, sum(position) GROUP BY account"
+
+
+def _second_statement(text: str) -> bool:
+    """True if a ``;`` outside a string or a ``/* */`` comment has more text after it.
+
+    BQL reads the rest of a line after ``;`` as a comment, so bean-query would
+    run only the first statement and drop the second one without a word.
+    """
+    i = 0
+    while i < len(text):
+        char = text[i]
+        if char in "'\"" or text.startswith("/*", i):
+            close = char if char in "'\"" else "*/"
+            end = text.find(close, i + len(close))
+            if end < 0:
+                return False  # not closed: bean-query reports the syntax
+            i = end + len(close)
+            continue
+        if char == ";":
+            return bool(text[i + 1:].strip())
+        i += 1
+    return False
+
+
+def _check_bql(bql: str) -> None:
+    """Refuse a text that is not ONE BQL statement that reads the book.
+
+    Runs before the query child starts, so a refused text never reaches
+    bean-query's shell or its argument parser.
+    """
+    text = bql.strip()
+    first = _FIRST_WORD_RE.match(text)
+    word = first.group(0) if first else ""
+    if word.upper() not in _READ_STATEMENTS:
+        cause = (
+            "The query is empty." if not word
+            else f"It starts with '{word}'. That is not a statement that reads the book."
+        )
+        raise LedgerError(
+            "The query did not run. "
+            f"{cause} run_query runs only BQL statements that start with "
+            f"SELECT, BALANCES, JOURNAL or PRINT. Write the query as one of them, "
+            f"for example: {_QUERY_EXAMPLE}"
+        )
+    if _second_statement(text):
+        raise LedgerError(
+            "The query did not run. "
+            "It has a second statement after ';'. run_query runs one statement "
+            "in each call. Send each statement in its own call to run_query."
+        )
+
+
+def _unsafe_name_char(name: str) -> str | None:
+    """The first character of ``name`` that would break ``option "title"``,
+    in words, or None.
+
+    The name goes between the quotes of one line of main.beancount. A quote or
+    a backslash ends or escapes that string, and a line break or another
+    control character starts a new line or hides text in it.
+    """
+    for char in name:
+        if char in "\r\n\u2028\u2029\x85\x0b\x0c":
+            return "a line break"
+        if char == "\t":
+            return "a tab"
+        if char == '"':
+            return 'a quotation mark (")'
+        if char == "\\":
+            return "a backslash (\\)"
+        if unicodedata.category(char) == "Cc":
+            return "a control character"
+    return None
+
+
+def check_book_name(name: str) -> None:
+    """Refuse a book name that the line ``option "title"`` cannot hold safely.
+
+    One check for each caller that writes the title. ``Ledger.init`` calls it
+    before it creates a folder or a file.
+    """
+    found = _unsafe_name_char(name)
+    if found is None:
+        return
+    raise LedgerError(
+        "The tool created no book. "
+        f"The name has {found}. A name can have letters, digits, spaces and "
+        "signs such as & or -. A name cannot have a quotation mark (\"), a "
+        "backslash (\\), a line break, a tab or another control character. "
+        "Give the name on one line without these characters."
+    )
 
 
 def _query_argv(main: str, bql: str) -> list[str]:
@@ -873,6 +975,9 @@ class Ledger:
     ) -> CommitResult:
         if self.exists():
             raise LedgerError(f"A book already exists at {self.root}")
+        # The name goes verbatim into `option "title"`: checked before any
+        # folder or file exists, so a refused name leaves nothing behind.
+        check_book_name(name)
         # One `operating_currency` line per currency the book is FOR: the
         # base first, because every report adds up in the first one, then the
         # others the owner said they hold money in. Beancount takes the option
@@ -1492,8 +1597,10 @@ class Ledger:
         """Run a BQL query via bean-query and return rows as dicts.
 
         Rates print in full; every other amount at its display precision (see
-        ``_bean_query_child``).
+        ``_bean_query_child``). Only one statement that reads the book runs:
+        ``_check_bql`` refuses every other text before the child starts.
         """
+        _check_bql(bql)
         proc = self._run(*_query_argv(str(self.main), bql), check=False)
         if proc.returncode != 0:
             raise LedgerError(
@@ -1825,6 +1932,10 @@ class Ledger:
                 list(args),
                 cwd=cwd or self.root,
                 capture_output=True,
+                # Never the stdin of the server: over stdio it carries the MCP
+                # messages, and bean-query reads a query from stdin when it
+                # gets none as an argument.
+                stdin=subprocess.DEVNULL,
                 text=True,
                 timeout=budget,
                 # Overlaid on the inherited environment, never a replacement:

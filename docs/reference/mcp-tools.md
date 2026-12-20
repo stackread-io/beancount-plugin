@@ -109,12 +109,13 @@ Creates a new, empty book: a git repository with `main.beancount` and the other 
 
 | Parameter | Meaning | Default |
 | --- | --- | --- |
-| `name` | The name of the book. | `My Books` |
+| `name` | The name of the book, on one line. It can have letters, digits, spaces and signs such as `&` or `-`. It cannot have a quotation mark (`"`), a backslash (`\`), a line break, a tab or another control character. | `My Books` |
 | `currency` | The operating currency. | `USD` |
 | `path` | The full path of a directory for the book. If given, the tool also saves it as the location, as [`set_book_location`](#set_book_location) does. | The current location |
 
 Returns the name, the currency, the directory and the commit. Errors:
 
+- The name has a character that it cannot have. The tool creates no directory and no file.
 - A book already exists in the directory.
 - The directory has files with the names of the files of a book. The tool names them and
   overwrites nothing.
@@ -382,7 +383,8 @@ Concept: [Beancount does the bookkeeping, not the LLM](../learn.md#beancount-doe
 
 ## `run_query`
 
-Runs a query in the Beancount Query Language (BQL) with `bean-query`.
+Runs a query in the Beancount Query Language (BQL) with `bean-query`. It runs only one statement
+that reads the book: a statement that starts with `SELECT`, `BALANCES`, `JOURNAL` or `PRINT`.
 
 | Parameter | Meaning | Default |
 | --- | --- | --- |
@@ -390,6 +392,16 @@ Runs a query in the Beancount Query Language (BQL) with `bean-query`.
 
 Returns the rows as JSON, or "(no rows)". A query with an error returns the error of
 `bean-query`.
+
+The tool refuses these texts and runs nothing:
+
+- A command of the `bean-query` shell, for example `.output` or `run`.
+- A text that starts with `-`.
+- A statement that does not read the book, for example `CREATE TABLE` or `INSERT`.
+- A second statement after `;`. Send each statement in its own call.
+
+For a refused text, it returns a message that starts with "The query did not run." The message
+names the cause.
 
 Concept: [Beancount does the bookkeeping, not the LLM](../learn.md#beancount-does-the-bookkeeping-not-the-llm)
 
@@ -494,7 +506,7 @@ Claude.
 | Parameter | Meaning | Default |
 | --- | --- | --- |
 | `account` | The account of the statement, for example `Assets:Bank:Giro`. | Required |
-| `file_path` | The full path of the statement file. The server reads the file in place. It does not copy the file into the book. Maximum 8 MB. | One source is required |
+| `file_path` | The full path of the statement file. It must be a regular file. The server reads the file in place. It does not copy the file into the book. Maximum 8 MB. | One source is required |
 | `statement_id` | The id (`stm_…`) of a statement that the plugin already keeps. | One source is required |
 | `content` | The text of the statement, or its bytes in base64. Only for a client without file access. | One source is required |
 | `content_encoding` | `auto`, `text` or `base64`: the encoding of `content`. | `auto` |
@@ -556,8 +568,9 @@ Add your IBAN to the account like this:
 
 If the plugin cannot find your IBAN, it stops the import. The book does not change.
 
-Errors: no account; not exactly one source; a file larger than 8 MB; a file that the plugin
-cannot read; the currency is not clear.
+Errors: no account; not exactly one source; a path that is not a regular file, for example a
+directory or a named pipe; a file larger than 8 MB; a file that the plugin cannot read; the
+currency is not clear.
 
 Concept: [Proposal and preview](../learn.md#proposal-and-preview)
 
@@ -1125,7 +1138,7 @@ Keeps a photo or a PDF file of a receipt as evidence and returns a reference. Th
 
 | Parameter | Meaning | Default |
 | --- | --- | --- |
-| `file_path` | The path of the photo or the PDF file. | One source is required |
+| `file_path` | The path of the photo or the PDF file. It must be a regular file. | One source is required |
 | `content_base64` | The bytes of the file, in base64. | One source is required |
 | `declared_name` | A name for the record. The tool does not use it for the file type. | None |
 
@@ -1134,8 +1147,9 @@ from the file name.
 
 Give exactly one of `file_path` and `content_base64`. Maximum 10 MB.
 
-Returns JSON with the key and the SHA-256 hash of the file. Errors: not exactly one source; an
-empty file; a file larger than 10 MB; base64 that is not valid; an unknown file type; the file
+Returns JSON with the key and the SHA-256 hash of the file. Errors: not exactly one source; a
+path that is not a regular file, for example a directory or a named pipe; an empty file; a file
+larger than 10 MB; base64 that is not valid; an unknown file type; the file
 cannot be stored.
 
 Concept: [Location of your data](../learn.md#location-of-your-data)
