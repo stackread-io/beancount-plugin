@@ -1,9 +1,9 @@
 """Test of the command /beancount:onboarding (ticket #307 of spec #130).
 
 - Each tool that `onboarding.md` names exists in server.py (also the criterion of ticket #55).
-- The table of the target groups matches the starter charts and the Testbücher of the package.
-- The choices have the options of the design: the route and the target group in alphabetical
-  order without a recommendation, the app with "(empfohlen)" first.
+- The command asks no target group and uses the words of Private (ticket #422, spec #48 Q45, Q46).
+- The choices have the options of the design: the route in alphabetical order without a
+  recommendation, the app with "(empfohlen)" first.
 - Each German answer of the command keeps the budget BU-12 and the text rules of
   `tools/check_ui_standard.py`.
 """
@@ -16,7 +16,6 @@ from pathlib import Path
 
 import pytest
 
-from beancount_mcp import charts, demo_books
 from test_check_ui_standard import checker
 from test_voice import MAX_QUESTIONS, MAX_SENTENCES, MAX_WORDS, _running_text, _sentences
 
@@ -27,7 +26,6 @@ SERVER = ROOT / "plugin" / "mcp" / "beancount_mcp" / "server.py"
 # A name in code format with an underscore, as `create_book` or `create_demo_book(`.
 CODE_NAME = re.compile(r"`([a-z][a-z0-9]*(?:_[a-z0-9]+)+)[`(]")
 TEXT_FENCE = re.compile(r"^(\s*)```text\s*$")
-TABLE_ROW = re.compile(r"^\| `([a-z-]+)` \| ([^|]+) \| ([^|]+) \|(?: [^|]+ \|)* (yes|no) \| (yes|no) \|$")
 OPTION = re.compile(r"^\d+\. (.+)$")
 
 STEP_TOOLS = {
@@ -91,16 +89,6 @@ def _options(block: str) -> list[str]:
     return [m.group(1) for line in block.splitlines() if (m := OPTION.match(line))]
 
 
-def _target_groups() -> dict[str, tuple[str, str, bool, bool]]:
-    rows = {}
-    for line in COMMAND.read_text(encoding="utf-8").splitlines():
-        m = TABLE_ROW.match(line)
-        if m:
-            code, name, term, chart, testbuch = m.groups()
-            rows[code] = (name.strip(), term.strip(), chart == "yes", testbuch == "yes")
-    return rows
-
-
 def test_each_tool_of_the_command_exists_in_the_server() -> None:
     assert _unknown_names(COMMAND, SERVER) == []
     named = set(CODE_NAME.findall(COMMAND.read_text(encoding="utf-8")))
@@ -114,23 +102,26 @@ def test_an_unknown_tool_fails(tmp_path: Path) -> None:
     assert _unknown_names(copy, SERVER) == ["create_ledger"]
 
 
-def test_the_target_groups_match_the_charts_and_the_testbuecher() -> None:
-    rows = _target_groups()
-    with_chart = {group for group, chart in charts.TARGET_GROUPS.items() if chart}
-    assert {code for code, row in rows.items() if row[2]} == with_chart
-    assert {code for code, row in rows.items() if row[3]} == set(demo_books.target_groups())
+def test_the_command_asks_no_target_group() -> None:
+    text = COMMAND.read_text(encoding="utf-8")
+    assert not re.search(r"target.group|Zielgruppe|Für wen", text, re.IGNORECASE)
+    assert "## Target groups" not in text
+    assert "`create_demo_book()`" in text and "`starter_chart(currency=" in text
+
+
+def test_the_answers_use_the_words_of_private_and_no_placeholder_of_a_target_group() -> None:
+    texts = " ".join(text for _, text in _text_blocks(COMMAND))
+    for placeholder in ("<Begriff>", "<dein Buch>", "<Dein Buch>", "<deines Buchs>", "<Konten>",
+                        "<Kategorien>", "<Einnahmen>", "<Ausgaben>", "<Eigenes Buch>"):
+        assert placeholder not in texts, placeholder
+    for word in ("Haushaltsbuch", "Konten", "Kategorien", "Einnahmen", "Ausgaben"):
+        assert word in texts, word
 
 
 def test_the_route_is_alphabetical_without_a_recommendation() -> None:
-    options = _options(_block_with("Ich richte mit dir dein Buch ein."))
+    options = _options(_block_with("Ich richte mit dir dein Haushaltsbuch ein."))
     assert options == ["Eigene Umsatzlisten übernehmen", "Testbuch ansehen"]
     assert options == sorted(options)
-
-
-def test_the_target_group_lists_the_groups_with_a_chart_in_alphabetical_order() -> None:
-    options = _options(_block_with("Für wen ist das Buch?"))
-    assert options == sorted(name for name, _, chart, _ in _target_groups().values() if chart)
-    assert not any("(empfohlen)" in option for option in options)
 
 
 def test_the_app_choice_recommends_the_browser() -> None:
@@ -159,12 +150,6 @@ def test_each_answer_keeps_the_budget(line: int, text: str) -> None:
 def test_each_answer_passes_the_text_rules(line: int, text: str) -> None:
     findings = checker._check_text(text.replace("\n", " "))
     assert not findings, f"line {line}: {findings}"
-
-
-def test_no_answer_puts_a_fixed_article_before_the_book_term() -> None:
-    # "dein <Begriff>" gives "dein Buchhaltung". The placeholder <dein Buch> holds the article.
-    texts = " ".join(text for _, text in _text_blocks(COMMAND)).lower()
-    assert not re.search(r"\b(?:dein|deine|diesem|dieses|das|die)\s+<begriff>", texts)
 
 
 def test_the_command_has_answers() -> None:

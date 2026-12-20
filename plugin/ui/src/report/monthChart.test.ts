@@ -135,16 +135,16 @@ describe('monthChartConfig', () => {
   });
 
   it('starts the value axis under zero only for a negative month, with 0 as a tick (C-4)', () => {
-    // The Testbuch "small-business": April −220 € and October −420 €.
-    expect(valueDomainOf([1200, -220, 5600, -420])).toEqual({ min: -500, max: 6000 });
-    expect(valueDomainOf([900, -220])).toEqual({ min: -250, max: 950 });
+    // The Testbuch, 2026, Einnahmen minus Ausgaben: Jänner 825 €, Juli −122 €, November 6.315 €.
+    expect(valueDomainOf([825, -122, 6315])).toEqual({ min: -500, max: 6500 });
+    expect(valueDomainOf([825, -122])).toEqual({ min: -150, max: 850 });
     // Only negative amounts: one step above the zero line.
-    expect(valueDomainOf([-220, -420])).toEqual({ min: -450, max: 50 });
+    expect(valueDomainOf([-122])).toEqual({ min: -150, max: 50 });
     // No negative month: the axis starts at 0, not at −0.
     expect(Object.is(valueDomainOf([900, 0]).min, 0)).toBe(true);
     // 0 is a multiple of the step of the axis (500 and 50), so the axis has a tick at 0.
-    expect(Math.abs(valueDomainOf([1200, -220, 5600, -420]).min % 500)).toBe(0);
-    expect(Math.abs(valueDomainOf([900, -220]).min % 50)).toBe(0);
+    expect(Math.abs(valueDomainOf([825, -122, 6315]).min % 500)).toBe(0);
+    expect(Math.abs(valueDomainOf([825, -122]).min % 50)).toBe(0);
   });
 
   it('shows a negative month under the zero line, without a budget (C-4, D-33)', () => {

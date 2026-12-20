@@ -1,7 +1,7 @@
-"""Copy a Testbuch into a new book, with its dates moved to the present.
+"""Copy the Testbuch into a new book, with its dates moved to the present.
 
-The Testbücher are package data in ``demo/<target group>/`` (spec #48, Q19).
-``create`` copies one into its own directory (Q18), shifts every dated
+The Testbuch is package data in ``demo/`` (spec #48, Q48). ``create`` copies
+it into its own directory, shifts every dated
 directive by whole months so that the last transaction is in the last full
 month before ``today`` (Q31), writes the ``.gitignore`` of a book and makes
 one git commit (Q30). The caller saves the location.
@@ -38,18 +38,9 @@ class DemoBook:
     last: date
 
 
-def target_groups() -> list[str]:
-    """The target groups that have a Testbuch, in alphabetical order."""
-    if not DEMO_DIR.is_dir():
-        return []
-    return sorted(
-        p.name for p in DEMO_DIR.iterdir() if (p / "main.beancount").is_file()
-    )
-
-
-def default_path(target_group: str) -> Path:
-    """Where a Testbuch goes when the caller names no directory (A1, Q18)."""
-    return Path.home() / ".beancount" / f"demo-{target_group}"
+def default_path() -> Path:
+    """Where the Testbuch goes when the caller names no directory (Q48)."""
+    return Path.home() / ".beancount" / "testbuch"
 
 
 def shift_date(day: date, months: int) -> date:
@@ -87,15 +78,6 @@ def transaction_dates(texts) -> list[date]:
     )
 
 
-def _unknown_group(target_group: str) -> LedgerError:
-    known = target_groups()
-    return LedgerError(
-        f"There is no Testbuch for the target group {target_group!r}. "
-        f"Testbücher exist for: {', '.join(known) or 'none'}. "
-        "Use one of them."
-    )
-
-
 def _inside(a: Path, b: Path) -> bool:
     """True if ``a`` is ``b`` or a directory below ``b``."""
     return a == b or b in a.parents
@@ -113,16 +95,13 @@ def _writable(path: Path) -> bool:
     return anchor.is_dir() and os.access(anchor, os.W_OK | os.X_OK)
 
 
-def create(target_group: str, target: Path, own_book: Path, today: date) -> DemoBook:
-    """Copy the Testbuch of ``target_group`` to ``target``. Refuse before
-    anything is written; remove what was written if a later step fails.
+def create(target: Path, own_book: Path, today: date) -> DemoBook:
+    """Copy the Testbuch to ``target``. Refuse before anything is written;
+    remove what was written if a later step fails.
 
     ``own_book`` is the directory of the current book: ``target`` must not be
     in it, and it must not be in ``target``.
     """
-    source = DEMO_DIR / target_group
-    if "/" in target_group or "\\" in target_group or target_group not in target_groups():
-        raise _unknown_group(target_group)
     target = target.resolve()
     if Ledger(target).exists():
         raise LedgerError(
@@ -138,7 +117,7 @@ def create(target_group: str, target: Path, own_book: Path, today: date) -> Demo
         )
         raise LedgerError(
             f"Not creating the Testbuch at {target}: {cause}. Choose a directory "
-            f"outside your book, for example the default {default_path(target_group)}."
+            f"outside your book, for example the default {default_path()}."
         )
     if not _writable(target):
         raise LedgerError(
@@ -153,11 +132,11 @@ def create(target_group: str, target: Path, own_book: Path, today: date) -> Demo
 
     texts = {
         f.name: f.read_text(encoding="utf-8")
-        for f in sorted(source.glob("*.beancount"))
+        for f in sorted(DEMO_DIR.glob("*.beancount"))
     }
     dates = transaction_dates(texts.values())
-    if not dates:  # pragma: no cover — test_demo_books checks each Testbuch
-        raise _unknown_group(target_group)
+    if not dates:  # pragma: no cover — test_demo_books checks the Testbuch
+        raise LedgerError(f"The Testbuch in {DEMO_DIR} has no transactions.")
     months = months_to_shift(dates[-1], today)
     shifted = {name: shift_text(text, months) for name, text in texts.items()}
     shifted[".gitignore"] = "".join(line + "\n" for line in GITIGNORE_LINES)
@@ -171,7 +150,7 @@ def create(target_group: str, target: Path, own_book: Path, today: date) -> Demo
             created = created.parent
     try:
         result = Ledger(target).create_from_files(
-            shifted, f"Create the Testbuch {target_group}"
+            shifted, "Create the Testbuch"
         )
     except BaseException:
         # The directory was new or empty, so everything in it is ours.

@@ -236,38 +236,33 @@ def create_book(name: str = "My Books", currency: str = "USD", path: str = "") -
 
 
 @mcp.tool(**_tool("Create a Testbuch", 'write', destructive=False, idempotent=False))
-def create_demo_book(target_group: str, path: str = "") -> str:
-    """Create a Testbuch: a book with realistic example data of a target group.
+def create_demo_book(path: str = "") -> str:
+    """Create the Testbuch: a book with realistic example data of a household.
 
-    target_group: "private" (Private) or "small-business" (Kleinunternehmen).
-    The error message names each target group that has a Testbuch. path: the
-    full path of an empty or new directory; default
-    ~/.beancount/demo-<target_group>. The directory must not be inside the
-    user's current book, and the book not inside it.
+    path: the full path of an empty or new directory; default
+    ~/.beancount/testbuch. The directory must not be inside the user's
+    current book, and the book not inside it.
 
     The dates move by whole months, so that the last transaction is in the last
     full month before today. The tool makes one git commit and saves the
     directory as the book location (as `set_book_location` does), so every
     other tool uses the Testbuch next. It never changes the user's own book.
     """
-    return _create_demo_book(target_group, path)
+    return _create_demo_book(path)
 
 
-def _create_demo_book(target_group: str, path: str = "", today: date | None = None) -> str:
+def _create_demo_book(path: str = "", today: date | None = None) -> str:
     """`create_demo_book` with a fixed `today` for the tests."""
-    target_group = target_group.strip()
     target = (
         _normalise_location(path) if path.strip()
-        else demo_books.default_path(target_group)
+        else demo_books.default_path()
     )
-    book = demo_books.create(
-        target_group, target, default_book_path(), today or date.today()
-    )
+    book = demo_books.create(target, default_book_path(), today or date.today())
     config = _read_config()
     config[CONFIG_KEY] = str(book.root)
     _write_config(config)
     lines = [
-        f"Created the Testbuch {target_group} at {book.root} [commit {book.commit}].",
+        f"Created the Testbuch at {book.root} [commit {book.commit}].",
         f"It has {book.transactions} transactions from {book.first:%Y-%m} to "
         f"{book.last:%Y-%m}.",
         f"Saved as the book location in {config_path()}. Every tool uses the "
@@ -385,28 +380,20 @@ def list_accounts() -> str:
 
 
 @mcp.tool(**_tool("Starter chart of accounts", 'read', destructive=False, idempotent=True))
-def starter_chart(
-    language: str = "de-AT", currency: str = "EUR", target_group: str = ""
-) -> str:
-    """A starter chart of accounts, as `open` directives.
+def starter_chart(language: str = "de-AT", currency: str = "EUR") -> str:
+    """A starter chart of accounts for a household, as `open` directives.
 
-    target_group: "small-business" (Einnahmen-Ausgaben-Rechnung with the
-    Kleinunternehmerregelung, German names) or "private" (the de-AT household
-    chart). "project-manager" has no chart yet and is refused. When
-    target_group is set, language is not used. language: the household chart
-    without a target group, "de-AT" (German names, Austrian terms) or "en".
-    currency: the book's currency; bank, card and loan accounts are pinned to
-    it, category accounts are not. Accounts already open in the book are left
-    out. Nothing is written: show the chart to the user, remove what they do
-    not want, and open the rest with open_accounts.
+    language: "de-AT" (German names, Austrian terms; the chart of the
+    Testbuch) or "en". currency: the book's currency; bank, card and loan
+    accounts are pinned to it, category accounts are not. Accounts already
+    open in the book are left out. Nothing is written: show the chart to the
+    user, remove what they do not want, and open the rest with open_accounts.
     """
     ledger = _book()
     opened: set[str] = set()
     if ledger.exists():
         opened = rules._opened(rules._load_entries(ledger.main))
     try:
-        if target_group:
-            return charts.render_for_target_group(target_group, currency, skip=opened)
         return charts.render(language, currency, skip=opened)
     except ValueError as exc:
         raise LedgerError(str(exc)) from None

@@ -72,9 +72,9 @@ def page(tmp_path) -> Path:
 
 @pytest.fixture
 def testbuch(server, isolated_home) -> Path:
-    """The Testbuch small-business as the current book."""
+    """The Testbuch as the current book."""
     target = isolated_home / "testbuch"
-    server._create_demo_book("small-business", str(target))
+    server._create_demo_book(str(target))
     return target
 
 
@@ -338,7 +338,7 @@ def test_only_the_tools_of_the_allowlist_are_on_http(server, testbuch, page):
         refused = await client.post(
             "/mcp", headers=headers,
             json=call("add_rule", {"kind": "payee", "pattern": "BILLA",
-                                   "account": "Expenses:Wareneinkauf"}))
+                                   "account": "Expenses:Nahrung:Lebensmittel-Drogerie"}))
         return listed.json()["result"]["tools"], refused.json()
     before = gitbook.head(testbuch), server.list_rules()
     tools, refused = serve(server.HTTP_TOOLS, page, scenario)
@@ -677,7 +677,7 @@ def stdio(page, isolated_home):
 
 
 def make_testbuch(stdio: Stdio, home: Path) -> None:
-    stdio.tool("create_demo_book", {"target_group": "small-business", "path": str(home / "book")})
+    stdio.tool("create_demo_book", {"path": str(home / "book")})
 
 
 def test_open_ui_over_stdio_serves_the_page(stdio, isolated_home):
@@ -711,11 +711,11 @@ def test_stdio_works_before_and_after_http_and_stdout_has_only_json_rpc(stdio, i
         refused = browser.post(
             origin + "/mcp", headers=headers,
             json=call("add_rule", {"kind": "payee", "pattern": "BILLA",
-                                   "account": "Expenses:Wareneinkauf"}))
+                                   "account": "Expenses:Nahrung:Lebensmittel-Drogerie"}))
         assert "error" in refused.json() or refused.json()["result"]["isError"]
         # A change over stdio shows in the next call over HTTP.
-        stdio.tool("add_rule", {"kind": "payee", "pattern": "Lieferant",
-                                "account": "Expenses:Wareneinkauf"})
+        stdio.tool("add_rule", {"kind": "payee", "pattern": "Supermarkt",
+                                "account": "Expenses:Nahrung:Lebensmittel-Drogerie"})
         after_http = browser.post(origin + "/mcp", json=call("book_version"), headers=headers)
     after = stdio.tool("book_version")["structuredContent"]
     assert after == after_http.json()["result"]["structuredContent"]

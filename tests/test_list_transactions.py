@@ -43,7 +43,7 @@ def listed(book, **arguments) -> list[dict]:
 
 
 def test_the_testbuch_has_the_count_of_run_query(server, isolated_home):
-    server._create_demo_book("small-business", str(isolated_home / "testbuch"))
+    server._create_demo_book(str(isolated_home / "testbuch"))
     result = server.list_transactions()
     rows = server._require(server._book()).query("SELECT DISTINCT id")
     assert len(result.transactions) == len(rows) > 0

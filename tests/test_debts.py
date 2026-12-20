@@ -341,17 +341,18 @@ def test_a_debt_in_a_different_currency_is_listed_in_that_currency(book, root):
 
 # ---- the Testbuch -----------------------------------------------------------
 def test_the_testbuch_takes_and_returns_the_values(server, tmp_path):
-    # The loan account of the Testbuch has no transaction: its balance is 0.
-    server._create_demo_book("small-business", str(tmp_path / "demo"), today=date.today())
-    assert sorted(listed(server)) == [CARD]
-    loan = confirm(server, preview(server, LOAN, "4,5", "250"))
+    # The Testbuch has a car loan and a credit card bill that is not paid yet.
+    server._create_demo_book(str(tmp_path / "demo"), today=date.today())
+    assert sorted(listed(server)) == [LOAN, CARD]
+    loan = confirm(server, preview(server, LOAN, "5,4", "285"))
     card = confirm(server, preview(server, CARD, "12,9", "50"))
-    assert (loan["interest_rate"], loan["minimum_payment"]) == ("4.5", "250.00")
+    assert (loan["interest_rate"], loan["minimum_payment"]) == ("5.4", "285.00")
     assert (card["interest_rate"], card["minimum_payment"]) == ("12.9", "50.00")
     rows = listed(server)
-    assert sorted(rows) == [CARD]
+    assert sorted(rows) == [LOAN, CARD]
+    assert (rows[LOAN]["interest_rate"], rows[LOAN]["minimum_payment"]) == ("5.4", "285.00")
     assert (rows[CARD]["interest_rate"], rows[CARD]["minimum_payment"]) == ("12.9", "50.00")
-    assert rows[CARD]["missing"] == []
+    assert rows[LOAN]["missing"] == rows[CARD]["missing"] == []
     Ledger(tmp_path / "demo").validate()
 
 
