@@ -590,6 +590,44 @@ def test_the_page_approves_a_draft_undoes_the_approval_and_deletes_a_draft(serve
     assert server.list_plan_drafts().drafts == []
 
 
+def test_the_page_reverts_only_an_approval_and_the_chat_reverts_each_commit(
+        server, testbuch, page):
+    """Ticket #435: the call of `revert` from the page refuses a commit that is no approval."""
+    server.open_accounts("2020-01-01 open Expenses:Probe")
+    other = gitbook.head(testbuch)[:7]
+    files = {p.name: p.read_text() for p in testbuch.glob("*.beancount")}
+
+    async def scenario(ui, client):
+        headers = {**MCP_HEADERS, **await session_cookie(ui, client), "Origin": ui.origin}
+        answers = []
+        for commit in (other, "HEAD", "nothere"):
+            answer = await client.post(
+                "/mcp", json=call("revert", {"commit": commit}), headers=headers)
+            assert answer.status_code == 200
+            answers.append(answer.json()["result"])
+        return answers
+
+    refused, head, unknown = serve(server.HTTP_TOOLS, page, scenario)
+    for result in (refused, head, unknown):
+        assert result["isError"] and "structuredContent" not in result
+    text = refused["content"][0]["text"]
+    assert text.endswith(
+        f"Nicht rückgängig gemacht. Die Änderung {other} ist keine Freigabe eines Plans. "
+        "Hier machst du nur eine Freigabe rückgängig. "
+        f"Andere Änderungen machst du im Chat rückgängig: /beancount:undo {other}.")
+    assert "Traceback" not in text
+    assert unknown["content"][0]["text"].endswith(
+        "Nicht rückgängig gemacht. Das Haushaltsbuch hat keine Änderung nothere. "
+        "Lade die Seite neu und versuch es noch einmal.")
+    # The book does not change.
+    assert gitbook.head(testbuch)[:7] == other and gitbook.is_clean(testbuch)
+    assert {p.name: p.read_text() for p in testbuch.glob("*.beancount")} == files
+    # The tool `revert` of the chat keeps its behaviour.
+    done = server.revert(other)
+    assert done.reverted == other and gitbook.head(testbuch)[:7] == done.commit != other
+    assert "Expenses:Probe" not in (testbuch / "accounts.beancount").read_text()
+
+
 # --------------------------------------------------------------------- book_version ---
 def test_book_version_changes_only_with_the_book(server, testbuch):
     first = server.book_version()
