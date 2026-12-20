@@ -470,10 +470,10 @@ Community files:
 
 `tests/test_workflows.py` checks the CI workflows in `.github/workflows/`:
 
-- Each step that uses `actions/checkout` sets `persist-credentials: false`. So the checkout does
-  not keep the GitHub token in `.git/config`.
-- Only a job with a step that runs `git push` can keep the token. It must set
-  `persist-credentials: true`. Today this is the job `release` of `release.yml`: it pushes the
+- In a job without a `git push` step, each `actions/checkout` step sets
+  `persist-credentials: false`. So the checkout does not keep the GitHub token in `.git/config`.
+- A job with a `git push` step can keep the token. Its checkout step must set
+  `persist-credentials: true`. Today this is the job `release` of `release.yml`. It pushes the
   tag of a release.
 
 `tests/test_issue_forms.py` and `tests/test_workflows.py` need PyYAML from the dependency group

@@ -4,9 +4,10 @@ These tests need PyYAML. The dependency group "docs" brings it with mkdocs. Step
 tools/check.sh leaves this file out with --ignore. Step 2 (Docs site) of tools/check.sh runs it
 with the group "docs".
 
-Rule: each step that uses actions/checkout sets `persist-credentials: false`, so the checkout
-does not keep the GitHub token in .git/config. Only a job with a step that runs `git push` (the
-tag step of release.yml) may keep the token, and it must say so with `persist-credentials: true`.
+Rule: in a job without a `git push` step, each actions/checkout step sets
+`persist-credentials: false`. So the checkout does not keep the GitHub token in .git/config.
+Only a job with a `git push` step may keep the token (the tag step of release.yml). Its checkout
+step must set `persist-credentials: true`.
 
 The adversarial tests at the end run the check on made-up workflows.
 """
