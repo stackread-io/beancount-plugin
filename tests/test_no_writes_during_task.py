@@ -17,9 +17,9 @@ from test_plan_drafts import OPEN, TRANSACTIONS, proposal
 GOAL = "Ich will in 2 Jahren schuldenfrei sein."
 NEW = '2026-12-01 * "Bäckerei"\n  Expenses:Lebensmittel   4.20 EUR\n  Assets:Giro'
 
-# Each write tool that does not change the files of the book, with the reason.
-# A new write tool goes either here or gets the mark @_book_write in server.py.
-NOT_A_BOOK_WRITE = {
+# Each write tool that works while a task runs, with the reason. A new write
+# tool goes either here or gets the mark @_book_write in server.py.
+ALLOWED_DURING_TASK = {
     # The settings in ~/.beancount/config.json, outside each book.
     "set_book_location": "settings",
     "set_user_name": "settings",
@@ -37,6 +37,9 @@ NOT_A_BOOK_WRITE = {
     "save_plan_proposal": "working state",
     # The page ends a task when it deletes its draft.
     "delete_plan_draft": "working state",
+    # It changes the book, but the skill debt-plan calls it during a task: after
+    # the user confirmed its preview on the page (plugin/commands/inbox.md).
+    "set_debt_data": "confirmed preview of the skill debt-plan",
 }
 
 
@@ -135,21 +138,21 @@ def test_each_write_tool_that_changes_the_book_refuses_during_a_task(book):
     writes = {tool.name: tool for tool in tools if not tool.annotations.readOnlyHint}
     unmarked = sorted(
         name for name, tool in writes.items()
-        if not getattr(tool.fn, "refuses_during_task", False) and name not in NOT_A_BOOK_WRITE
+        if not getattr(tool.fn, "refuses_during_task", False) and name not in ALLOWED_DURING_TASK
     )
     assert unmarked == [], (
         f"Write tools without a check for a running task: {unmarked}. Put @_book_write() "
-        "under @mcp.tool, or add the tool with its reason to NOT_A_BOOK_WRITE."
+        "under @mcp.tool, or add the tool with its reason to ALLOWED_DURING_TASK."
     )
-    assert set(NOT_A_BOOK_WRITE) <= set(writes)  # no old name stays on the list
-    for name in NOT_A_BOOK_WRITE:
+    assert set(ALLOWED_DURING_TASK) <= set(writes)  # no old name stays on the list
+    for name in ALLOWED_DURING_TASK:
         assert not getattr(writes[name].fn, "refuses_during_task", False), name
     for name in ("add_transactions", "open_accounts", "add_directives", "commit_proposal",
-                 "revert", "add_rule", "remove_rule", "approve_plan", "set_debt_data"):
+                 "revert", "add_rule", "remove_rule", "approve_plan", "sort_files", "undo_sort"):
         assert writes[name].fn.refuses_during_task is True, name
 
 
 def test_each_tool_of_the_page_that_changes_the_book_refuses_during_a_task(book):
     for tool in book.HTTP_WRITE_TOOLS:
-        if tool.__name__ not in NOT_A_BOOK_WRITE:
+        if tool.__name__ not in ALLOWED_DURING_TASK:
             assert getattr(tool, "refuses_during_task", False), tool.__name__

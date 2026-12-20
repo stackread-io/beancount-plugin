@@ -7,6 +7,9 @@ Each tool that changes the book first checks the result with `bean-check`. If th
 the book does not change. If it passes, git records the change as a commit. Concept:
 [Beancount does the bookkeeping, not the LLM](../learn.md#beancount-does-the-bookkeeping-not-the-llm).
 
+While Claude runs a task of the page "Haushaltsbuch", the tools that change the book refuse. See
+[`start_claude_task`](#start_claude_task).
+
 ## Overview
 
 | Area | Tool | Changes the book |
@@ -989,6 +992,19 @@ Returns JSON with the fields of the task. A task in the state `rechnet` starts a
 change: [`working_state_version`](#working_state_version) keeps its value. A draft that already
 has the answer of Claude to the message keeps its state. Errors: the book has no task with this
 `id`, the task is done, or its draft is deleted.
+
+While a task runs, these tools refuse and do not change the book:
+[`add_transactions`](#add_transactions), [`open_accounts`](#open_accounts),
+[`add_directives`](#add_directives), [`commit_proposal`](#commit_proposal),
+[`add_rule`](#add_rule), [`remove_rule`](#remove_rule), [`approve_plan`](#approve_plan),
+[`revert`](#revert), [`sort_files`](#sort_files) and [`undo_sort`](#undo_sort). Their message
+names the task and how to end it. The tools of the task and the tools that only read stay open.
+[`set_debt_data`](#set_debt_data) also stays open: during a task, it writes only the values whose
+preview you confirmed on the page. The task stops the other writes until one of these events:
+
+- Claude ends the task with [`complete_claude_task`](#complete_claude_task).
+- You delete the draft of the task on the page.
+- 30 minutes pass after the start of the task.
 
 Concept: [Location of your data](../learn.md#location-of-your-data)
 

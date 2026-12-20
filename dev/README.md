@@ -646,6 +646,21 @@ Rules for a new kind of file:
   `working_state_version` then changes its value: it reads the inode, the time and the size of
   each file in `.plugin/`, and it skips each name that starts with a dot.
 
+While a task for Claude runs, the tools that change the files of the book refuse (ticket #436).
+`tasks.running_task` finds the running task: the state `rechnet`, a draft that exists, and a
+start less than `RUN_LIMIT` (30 minutes) ago. The start is the time of the task file:
+`start_task` writes the file one time, when the task goes to `rechnet`. Do not write the file of
+a running task again, or the time limit starts again.
+
+A new MCP tool that changes the files of the book gets the mark `@_book_write()` of `server.py`,
+under `@mcp.tool`. Use `@_book_write(german=True)` when the page shows the message of the tool.
+A write tool that changes no file of the book goes into `ALLOWED_DURING_TASK` of
+`tests/test_no_writes_during_task.py`, with its reason. One tool there changes the book:
+`set_debt_data`. The skill `debt-plan` calls it during a task, after the end user confirmed its
+preview on the page (`plugin/commands/inbox.md`). The test
+`test_each_write_tool_that_changes_the_book_refuses_during_a_task` fails for a write tool that
+has neither.
+
 ## Debt plan
 
 The tool `plan_debt_payoff` calculates the goal "pay off debts by a date". The arithmetic is in

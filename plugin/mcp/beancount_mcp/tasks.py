@@ -324,7 +324,7 @@ def refuse_book_writes(ledger: Ledger, *, german: bool = False) -> None:
         )
     raise LedgerError(
         f'The book did not change. A task of the page "Haushaltsbuch" runs: task {task.id} '
-        f'on the draft "{draft.name}". While a task runs, no tool changes the book. '
+        f'on the draft "{draft.name}". While a task runs, this tool does not change the book. '
         "To end the task, store the answer with ask_plan_question or save_plan_proposal, then "
         "call complete_claude_task. The user can also delete the draft on the page. "
         f"{minutes} minutes after its start, a task no longer stops the writes."

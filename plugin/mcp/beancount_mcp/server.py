@@ -836,8 +836,9 @@ def account_balances() -> account_balances_book.AccountBalances:
 # Not destructive: a new value replaces the old one, as `add_rule` replaces a
 # rule, and `revert` brings the old value back. Not idempotent: each first call
 # makes a new preview, and a preview is written one time only.
+# No @_book_write: the skill debt-plan writes the values during a task of the
+# page, after the user confirmed the preview on the page (ticket #436).
 @mcp.tool(**_tool("Set the data of a debt", 'write', destructive=False, idempotent=False))
-@_book_write()
 def set_debt_data(
     account: str = "", interest_rate: str = "", minimum_payment: str = "", proposal_id: str = "",
 ) -> str:
@@ -1312,6 +1313,11 @@ def start_claude_task(task_id: str) -> tasks.ClaudeTask:
     `ask_plan_question` or `save_plan_proposal`. A task that is done is refused.
     If the chat of the draft already has your answer after the message of the
     task, do not answer again: call `complete_claude_task`.
+
+    While the task runs, the tools that change the book refuse, for example
+    `add_transactions`. `set_debt_data` stays open for the skill debt-plan.
+    The task runs until `complete_claude_task`, until the user deletes its
+    draft, or for at most 30 minutes after its start.
     """
     return tasks.start_task(_require(_book()), task_id)
 
