@@ -44,6 +44,7 @@ def load(book: str):
 
 def test_there_is_a_testbuch():
     assert "small-business" in BOOKS
+    assert "private" in BOOKS
 
 
 @pytest.mark.parametrize("book", BOOKS)
@@ -109,6 +110,57 @@ def test_the_small_business_book_opens_the_small_business_chart():
     opened = {e.account for e in entries if isinstance(e, data.Open)}
     assert opened == {a for a, _ in gen.SMALL_BUSINESS_CHART} | {"Equity:Opening-Balances"}
 
+
+def test_the_private_book_opens_the_private_chart():
+    assert gen.PRIVATE_CHART is charts.CHARTS[charts.TARGET_GROUPS["private"]]
+    entries, _, _ = load("private")
+    opened = {e.account for e in entries if isinstance(e, data.Open)}
+    assert opened == {a for a, _ in gen.PRIVATE_CHART} | {"Equity:Opening-Balances"}
+    used = {p.account for e in entries if isinstance(e, data.Transaction) for p in e.postings}
+    assert used <= opened
+
+
+@pytest.mark.parametrize("account", [gen.GIRO, gen.SAVINGS])
+def test_the_private_book_asserts_the_bank_balances_each_month(account):
+    entries, _, _ = load("private")
+    firsts = {e.date for e in entries if isinstance(e, data.Balance) and e.account == account}
+    assert len(firsts) == 22 and all(d.day == 1 for d in firsts)
+    assert all(e.amount.number >= 0 for e in entries
+               if isinstance(e, data.Balance) and e.account == account)
+
+
+def test_the_private_book_has_each_kind_of_entry_in_each_month():
+    entries, _, _ = load("private")
+    monthly = {
+        "Income:Gehalt:Laufend", "Expenses:Wohnen:Miete", "Expenses:Wohnen:Energie:Strom",
+        "Expenses:Wohnen:Energie:Gas", "Expenses:Wohnen:ORF-Beitrag",
+        "Expenses:Kommunikation:Telekom", "Expenses:Kommunikation:Abos-Mitgliedschaften",
+        "Expenses:Versicherungen", "Expenses:Nahrung:Lebensmittel-Drogerie",
+        "Expenses:Verkehr:Mobilitaet", "Expenses:Gastro:Essen-Lieferdienst",
+        "Expenses:Finanzen:Kreditzinsen", "Liabilities:Bank:Kredit",
+        "Expenses:Kinder:Betreuung-Schule",
+    }
+    to_savings = {
+        (e.date.year, e.date.month) for e in entries
+        if isinstance(e, data.Transaction) and any(
+            p.account == gen.SAVINGS and p.units.number > 0 for p in e.postings)
+        and any(p.account == gen.GIRO and p.units.number < 0 for p in e.postings)
+    }
+    assert len(to_savings) == 23  # a transfer to the savings account in each month
+    by_month: dict[tuple[int, int], set[str]] = {}
+    for e in entries:
+        if isinstance(e, data.Transaction) and e.date > date(2025, 1, 1):
+            by_month.setdefault((e.date.year, e.date.month), set()).update(
+                p.account for p in e.postings)
+    for month, accounts in sorted(by_month.items()):
+        assert monthly <= accounts, f"{month}: missing {sorted(monthly - accounts)}"
+    # The bill of the card from the second month on; the Sonderzahlungen two times a year.
+    narrations = [e.narration for e in entries if isinstance(e, data.Transaction)]
+    assert narrations.count("Kreditkartenabrechnung") == 22
+    assert narrations.count("Urlaubszuschuss") == 4  # two adults, two years
+    assert narrations.count("Weihnachtsremuneration") == 4
+    assert any(p.account == "Expenses:Freizeit:Reisen-Urlaub"
+               for t in entries if isinstance(t, data.Transaction) for p in t.postings)
 
 
 @pytest.mark.parametrize("target_group", sorted(gen.GENERATORS))

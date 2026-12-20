@@ -239,10 +239,11 @@ def create_book(name: str = "My Books", currency: str = "USD", path: str = "") -
 def create_demo_book(target_group: str, path: str = "") -> str:
     """Create a Testbuch: a book with realistic example data of a target group.
 
-    target_group: "small-business" (Kleinunternehmen). The error message names
-    each target group that has a Testbuch. path: the full path of an empty or
-    new directory; default ~/.beancount/demo-<target_group>. The directory must
-    not be inside the user's current book, and the book not inside it.
+    target_group: "private" (Private) or "small-business" (Kleinunternehmen).
+    The error message names each target group that has a Testbuch. path: the
+    full path of an empty or new directory; default
+    ~/.beancount/demo-<target_group>. The directory must not be inside the
+    user's current book, and the book not inside it.
 
     The dates move by whole months, so that the last transaction is in the last
     full month before today. The tool makes one git commit and saves the

@@ -40,9 +40,10 @@ different language.
 
 ### The Testbuch
 
-Today only „Kleinunternehmen“ has a Testbuch. Claude creates it at once in the folder
-`~/.beancount/demo-small-business`, without a question. Claude names the folder and the number of
-transactions. Every command uses the Testbuch next. Your own book does not change.
+„Kleinunternehmen“ and „Private“ each have a Testbuch. Claude creates the Testbuch of the target
+group at once in the folder `~/.beancount/demo-<target group>`, without a question:
+`~/.beancount/demo-small-business` or `~/.beancount/demo-private`. Claude names the folder and the
+number of transactions. Every command uses the Testbuch next. Your own book does not change.
 
 - For a different folder, write the folder to Claude after the answer.
 - If a book is already in the folder, for example a Testbuch of an earlier start, Claude asks if

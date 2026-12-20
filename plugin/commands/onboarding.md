@@ -17,7 +17,7 @@ answer.
 
 | `target_group` | Name in the chat | `<Begriff>` | `<dein Buch>` | `<Konten>` | `<Kategorien>` | `<Einnahmen>` | `<Ausgaben>` | Starter chart | Testbuch |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| `private` | Private | Haushaltsbuch | dein Haushaltsbuch | Konten | Kategorien | Einnahmen | Ausgaben | yes | no |
+| `private` | Private | Haushaltsbuch | dein Haushaltsbuch | Konten | Kategorien | Einnahmen | Ausgaben | yes | yes |
 | `small-business` | Kleinunternehmen | Buchhaltung | deine Buchhaltung | Bestandskonten | Buchungskonten | Erlöse | Aufwand | yes | yes |
 
 "Projektmanager" has no starter chart and no Testbuch yet. Do not offer it.
