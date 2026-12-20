@@ -283,11 +283,14 @@ Rules:
   ([Make a release](../../dev/README.md#make-a-release)).
 - A spec PR and a ticket PR do not commit `webui/`. Each build adds some megabytes to the
   repository, and two builds on two branches give a merge conflict.
-- `tools/check.sh --page` fails when `sources.sha256` does not match the sources. Then it builds
-  the page into a temporary folder (`tools/check_page_build.mjs`) and compares each file with
+- `tools/check.sh --page` fails when `sources.sha256` does not match the sources.
+- After a pass of the hash check and of the install of `plugin/ui`, `tools/check.sh --page` builds
+  the page into a temporary folder (`tools/check_page_build.mjs`). It compares each file with
   `webui/`, without `sources.sha256`. It fails with the list of the files that differ. So a file
   in `webui/` that is not the build of the sources fails, also with a correct `sources.sha256`.
-  The comparison writes nothing into `webui/`. The repair is `npm ci && npm run build:page`. The
+  The comparison writes nothing into `webui/`.
+- The repair of both checks is `npm --prefix plugin/ui ci`, then
+  `npm --prefix plugin/ui run build:page`. The
   CI runs `--page` only for a pull request from `release/*`
   ([Tests](../../dev/README.md#tests)).
 - Two builds of the same sources give the same bytes. A change of the build must keep this, or

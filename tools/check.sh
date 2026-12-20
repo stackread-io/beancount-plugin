@@ -54,7 +54,8 @@
 #         page from the sources into a temporary folder (vite build --mode page, with the
 #         node_modules of step 4) and compares each file with webui/, without sources.sha256.
 #         It fails with the list of the files that differ. It writes nothing into webui/.
-#      The repair of both is `npm ci && npm run build:page` in plugin/ui/. Only the release builds
+#      The repair of both is `npm --prefix plugin/ui ci`, then
+#      `npm --prefix plugin/ui run build:page`. Only the release builds
 #      and commits plugin/mcp/beancount_mcp/webui/ (dev/README.md, section "Make a release"). So
 #      the CI uses --page only for a pull request from release/*.
 # After the parts:

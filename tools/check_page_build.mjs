@@ -28,7 +28,7 @@ const UI = join(ROOT, 'plugin', 'ui');
 const PAGE = join(ROOT, 'plugin', 'mcp', 'beancount_mcp', 'webui');
 const VITE = join(UI, 'node_modules', 'vite', 'bin', 'vite.js');
 const NOT_BUILT = new Set(['sources.sha256']);
-const BUILD_COMMAND = 'cd plugin/ui && npm ci && npm run build:page';
+const BUILD_COMMAND = 'npm --prefix plugin/ui ci, then npm --prefix plugin/ui run build:page';
 
 /** The files under a folder, as paths with "/", sorted. */
 function files(folder) {
@@ -69,7 +69,7 @@ function compare(shipped, built) {
 
 function buildAndCompare() {
   if (!existsSync(VITE)) {
-    console.error(`Vite is not installed in plugin/ui/node_modules. Run: cd plugin/ui && npm ci`);
+    console.error(`Vite is not installed in plugin/ui/node_modules. Run: npm --prefix plugin/ui ci`);
     return 1;
   }
   const out = mkdtempSync(join(tmpdir(), 'page-build-'));

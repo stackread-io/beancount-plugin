@@ -198,7 +198,7 @@ def test_the_build_check_fails_on_one_changed_byte_and_names_the_file(two_pages)
     result = compare_pages(shipped, built)
     assert result.returncode == 1
     assert "assets/index.js (other bytes)" in result.stderr
-    assert "npm run build:page" in result.stderr  # the message tells the repair
+    assert "npm --prefix plugin/ui run build:page" in result.stderr  # the message tells the repair
     # The comparison writes nothing into the shipped page.
     assert {p: p.read_bytes() for p in shipped.rglob("*") if p.is_file()} == before
 
