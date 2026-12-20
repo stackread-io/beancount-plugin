@@ -1,6 +1,6 @@
 // Demo data and list configuration "Buchungen" (PT-10) for the catalog page.
 // No EUI component: a typed configuration for ListPage. No real book data (AGENTS.md); the
-// payees are invented. The terms are the terms of the target group "Private" (glossary).
+// payees are invented. The terms are the terms of the glossary.
 // Primary goal of the page: find and check single transactions. No metric answers it, so the
 // page has no metric row (B-1, spec #41 Q7).
 import { formatCount } from '../format';

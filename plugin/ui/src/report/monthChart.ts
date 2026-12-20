@@ -14,7 +14,7 @@ import { formatCount, formatMonthName, formatSignedAmount, formatWholeAmount } f
 import type { MonthTotal } from './model';
 import type { CategoryKind } from './types';
 
-/** The UI words of the two kinds (glossary, target group "Private"). */
+/** The UI words of the two kinds (glossary). */
 const WORDS = {
   expense: { measure: 'Ausgaben', booked: 'Ausgegeben', split: 'ausgegeben', side: 'über' },
   income: { measure: 'Einnahmen', booked: 'Eingenommen', split: 'eingenommen', side: 'unter' },
