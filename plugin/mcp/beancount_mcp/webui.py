@@ -19,6 +19,8 @@ Protection:
   endpoint allows no preflight. A page on 127.0.0.1 at a different port can read the cookie
   (see the last item), but the check of `Origin` refuses its request.
 - The name of each cookie has the port: the browser shares the cookies of 127.0.0.1 between ports.
+- Each response has `Content-Security-Policy`, `X-Frame-Options` and `X-Content-Type-Options`
+  (`SECURITY_HEADERS`): no other page can show this page in a frame.
 
 Nothing here writes to stdout: stdout is the stdio transport. uvicorn runs without an access log
 and without its log configuration.
@@ -42,7 +44,8 @@ from starlette.requests import Request
 from starlette.responses import HTMLResponse, PlainTextResponse, RedirectResponse, Response
 from starlette.routing import Mount
 from starlette.staticfiles import StaticFiles
-from starlette.types import ASGIApp, Receive, Scope, Send
+from starlette.datastructures import MutableHeaders
+from starlette.types import ASGIApp, Message, Receive, Scope, Send
 
 HOST = "127.0.0.1"
 TOKEN_SECONDS = 600
@@ -51,6 +54,28 @@ STOP_SECONDS = 3
 XSRF_HEADER = "X-XSRF-Token"
 # A method that changes nothing needs no XSRF value (RFC 9110, safe methods).
 _SAFE_METHODS = ("GET", "HEAD", "OPTIONS")
+
+# The headers of each HTTP response (ticket #433). No other page can show this page in a frame,
+# and the browser does not guess the type of a file. The policy allows only the sources that the
+# shipped page needs: its own scripts, the style elements of Emotion and EUI ('unsafe-inline'),
+# the data: images in the styles of EUI, and the tool calls to the same origin.
+CONTENT_SECURITY_POLICY = "; ".join((
+    "default-src 'self'",
+    "script-src 'self'",
+    "style-src 'self' 'unsafe-inline'",
+    "img-src 'self' data:",
+    "font-src 'self' data:",
+    "connect-src 'self'",
+    "object-src 'none'",
+    "base-uri 'none'",
+    "form-action 'self'",
+    "frame-ancestors 'none'",
+))
+SECURITY_HEADERS = {
+    "Content-Security-Policy": CONTENT_SECURITY_POLICY,
+    "X-Frame-Options": "DENY",
+    "X-Content-Type-Options": "nosniff",
+}
 
 # The shipped page as package data (`npm run build:page` in plugin/ui writes it, git holds it),
 # else the build output of `npm run build` in a clone.
@@ -327,7 +352,11 @@ class WebUi:
 
 
 class _Gate:
-    """ASGI middleware: a request passes only when `WebUi.refusal` gives None."""
+    """ASGI middleware: a request passes only when `WebUi.refusal` gives None.
+
+    Each HTTP response gets the headers of `SECURITY_HEADERS`: the page, its files, the tools,
+    the redirect of a token and each refusal.
+    """
 
     def __init__(self, app: ASGIApp, ui: WebUi) -> None:
         self.app = app
@@ -337,8 +366,13 @@ class _Gate:
         if scope["type"] == "lifespan":
             await self.app(scope, receive, send)
         elif scope["type"] == "http":
+            async def send_with_headers(message: Message) -> None:
+                if message["type"] == "http.response.start":
+                    MutableHeaders(scope=message).update(SECURITY_HEADERS)
+                await send(message)
+
             refusal = self.ui.refusal(Request(scope))
-            await (refusal or self.app)(scope, receive, send)
+            await (refusal or self.app)(scope, receive, send_with_headers)
         else:  # the page uses no WebSocket
             await send({"type": "websocket.close", "code": 1008})
 
