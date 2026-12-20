@@ -927,10 +927,10 @@ def check_book_name(name: str) -> None:
     if found is None:
         return
     raise LedgerError(
-        "The book was not created. "
+        "The tool created no book. "
         f"The name has {found}. A name can have letters, digits, spaces and "
-        "signs such as & or -, but no quotation mark (\"), no backslash (\\) "
-        "and no line break, tab or other control character. "
+        "signs such as & or -. A name cannot have a quotation mark (\"), a "
+        "backslash (\\), a line break, a tab or another control character. "
         "Give the name on one line without these characters."
     )
 

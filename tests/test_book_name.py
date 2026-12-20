@@ -28,7 +28,7 @@ def test_create_book_refuses_an_unsafe_name_and_creates_nothing(
     with pytest.raises(LedgerError) as refusal:
         server.create_book(name, "EUR", path=str(target))
     message = str(refusal.value)
-    assert message.startswith("The book was not created.")
+    assert message.startswith("The tool created no book.")
     assert f"The name has {found}" in message
     assert "A name can have letters, digits, spaces" in message
     assert not (tmp_path / "new").exists()
