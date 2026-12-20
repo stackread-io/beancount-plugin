@@ -13,7 +13,8 @@
 #   tools/check.sh --serial       run the parts and the steps one after the other, with direct
 #                                 output (for debugging)
 #   tools/check.sh --page         also check that the shipped page is not older than its sources
-#                                 (part ui)
+#                                 (part ui). The CI uses it only for a pull request from
+#                                 release/*.
 #   tools/check.sh --look URL [--look URL]
 #                                 after the parts, also render each page and look for defects
 #                                 (tools/ui_look.mjs)
@@ -43,8 +44,9 @@
 #   (build, then tests) after both steps end. With --serial, they run one after the other.
 #   6. Shipped page, only with --page: node plugin/ui/scripts/page-hash.mjs --check. It fails when
 #      plugin/mcp/beancount_mcp/webui/sources.sha256 does not match the sources in plugin/ui/. The
-#      repair is `npm run build:page` in plugin/ui/. The CI uses --page for a pull request to main.
-#      A ticket session does not use it: the coordinator builds the page (coordinate.md, step 12).
+#      repair is `npm run build:page` in plugin/ui/. Only the release builds and commits
+#      plugin/mcp/beancount_mcp/webui/ (dev/README.md, section "Make a release"). So the CI uses
+#      --page only for a pull request from release/*.
 # After the parts:
 #   7. Render and look for each --look URL. The page must already run (npm run dev). Playwright
 #      and its Chromium must be installed (dev/README.md, section "Tests").

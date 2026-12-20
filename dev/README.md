@@ -221,7 +221,7 @@ The tool `open_ui` serves the built page of `plugin/ui` to the browser, from the
 
 1. To see the page of `main`, build nothing: git holds the built page in
    `plugin/mcp/beancount_mcp/webui/`. To see a change of `plugin/ui/src/`, run `npm ci` and
-   `npm run build:page` in `plugin/ui`. Do not commit the result in a ticket session
+   `npm run build:page` in `plugin/ui`. Commit the result only in a release
    ([The shipped page](../plugin/ui/README.md#the-shipped-page)).
 2. Start an MCP client on the clone, for example Claude Code with `--plugin-dir`
    ([Install for development](#install-for-development)).
@@ -357,8 +357,8 @@ the Playwright of `plugin/ui`, the tests skip. Step 1 installs that build and it
 into `/opt/pw-browsers`.
 
 `tools/check.sh --page` also checks that the shipped page in `plugin/mcp/beancount_mcp/webui/` is
-not older than its sources in `plugin/ui/`. GitHub Actions uses `--page` for a pull request to
-`main`. A ticket session does not use it: the coordinator builds the page. The rules and the
+not older than its sources in `plugin/ui/`. Only the release builds and commits the page. So
+GitHub Actions uses `--page` only for a pull request from `release/*`. The rules and the
 repair are in [`plugin/ui/README.md`](../plugin/ui/README.md#the-shipped-page).
 `tests/test_shipped_page.py` checks the directory that git holds: its files are package data, and
 `open_ui` serves them.
@@ -635,7 +635,7 @@ tools/                            anonymizer for books, Testbuch generator, acce
                                   dev/adr/0012-mcp-sampling-in-the-claude-desktop-app.md)
 mkdocs.yml                        configuration of the docs site (docs/ on GitHub Pages)
 changelog.d/                      changelog fragments, one for each spec, until the release (changelog.d/README.md)
-.github/workflows/                CI: tests.yml (jobs python and ui of tools/check.sh, ui with --page for a pull request to main), pages.yml (docs site)
+.github/workflows/                CI: tests.yml (jobs python and ui of tools/check.sh, ui with --page for a pull request from release/*), pages.yml (docs site)
 .github/ISSUE_TEMPLATE/           issue forms: bug.yml, feature.yml, config.yml
 dev/                              documentation for developers
 dev/README.md                     entry for developers (this file)

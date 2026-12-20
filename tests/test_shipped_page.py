@@ -4,7 +4,7 @@ The end user has no Node.js. Git holds the built page as package data of `beanco
 `npm run build:page` in plugin/ui writes it, with the hash of its sources in `sources.sha256`.
 
 These tests use the directory that git holds. They do not compare its hash with the sources of
-this branch: a ticket session does not commit the build. `tools/check.sh --page` does that.
+this branch: only the release commits the build. `tools/check.sh --page` does that.
 """
 from __future__ import annotations
 
@@ -147,3 +147,15 @@ def test_the_hash_script_without_a_built_page_tells_the_build_command(ui_copy):
     result = page_hash(ui_copy, "--write")
     assert result.returncode == 1 and "npm run build:page" in result.stderr
     assert page_hash(ui_copy, "--help").returncode == 2
+
+
+def test_the_ci_checks_the_page_only_for_a_pull_request_from_a_release_branch():
+    # Only the release builds and commits webui/ (spec #408, Q3; R3-Q6 of spec #336). So the job
+    # ui runs --page only for a pull request from release/*, not for each pull request to main.
+    workflow = (ROOT / ".github" / "workflows" / "tests.yml").read_text(encoding="utf-8")
+    runs = [line.strip() for line in workflow.splitlines() if "tools/check.sh --part ui" in line]
+    assert len(runs) == 1, runs
+    run = runs[0]
+    assert "--page" in run
+    assert "startsWith(github.head_ref, 'release/')" in run
+    assert "base_ref" not in run
