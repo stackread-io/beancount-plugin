@@ -19,8 +19,9 @@ Protection:
   endpoint allows no preflight. A page on 127.0.0.1 at a different port can read the cookie
   (see the last item), but the check of `Origin` refuses its request.
 - The name of each cookie has the port: the browser shares the cookies of 127.0.0.1 between ports.
-- Each response has `Content-Security-Policy`, `X-Frame-Options` and `X-Content-Type-Options`
-  (`SECURITY_HEADERS`): no other page can show this page in a frame.
+- Each response has the headers of `SECURITY_HEADERS`. `Content-Security-Policy` and
+  `X-Frame-Options` stop a different site from showing this page in a frame.
+  `X-Content-Type-Options` stops the browser from guessing the type of a file.
 
 Nothing here writes to stdout: stdout is the stdio transport. uvicorn runs without an access log
 and without its log configuration.
@@ -55,16 +56,17 @@ XSRF_HEADER = "X-XSRF-Token"
 # A method that changes nothing needs no XSRF value (RFC 9110, safe methods).
 _SAFE_METHODS = ("GET", "HEAD", "OPTIONS")
 
-# The headers of each HTTP response (ticket #433). No other page can show this page in a frame,
-# and the browser does not guess the type of a file. The policy allows only the sources that the
-# shipped page needs: its own scripts, the style elements of Emotion and EUI ('unsafe-inline'),
-# the data: images in the styles of EUI, and the tool calls to the same origin.
+# The headers of each HTTP response (ticket #433). No other site can show this page in a frame.
+# The browser does not guess the type of a file. Each directive of the policy allows only the
+# sources that the shipped page needs. The page needs its own scripts, the style elements of
+# Emotion and EUI ('unsafe-inline'), the data: images in the styles of EUI, and the tool calls to
+# the same origin.
 CONTENT_SECURITY_POLICY = "; ".join((
     "default-src 'self'",
     "script-src 'self'",
     "style-src 'self' 'unsafe-inline'",
     "img-src 'self' data:",
-    "font-src 'self' data:",
+    "font-src 'self'",
     "connect-src 'self'",
     "object-src 'none'",
     "base-uri 'none'",
