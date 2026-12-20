@@ -299,12 +299,15 @@ refusal (ticket #433). The middleware `_Gate` adds them in one place:
 - `Content-Security-Policy` with `frame-ancestors 'none'` and `X-Frame-Options: DENY` stop a
   different site from showing the page in a frame.
 - The policy allows scripts and tool calls only from the address of the endpoint. It allows
-  inline styles, because EUI and Emotion add style elements, and `data:` images for the styles
-  of EUI.
+  inline styles, because EUI and Emotion add style elements. It allows `data:` images for the
+  styles of EUI.
 - `X-Content-Type-Options: nosniff` stops the browser from guessing the type of a file.
 
-A change of the page that needs a source of another kind needs a change of the policy. Open the
-page in Chromium after the change and read the console for a refusal of the policy.
+If the page loads a script, style, image, font or connection from a new source, add the source to
+`CONTENT_SECURITY_POLICY` in `webui.py`. Then check the page:
+
+1. Open the page in Chromium.
+2. Read the console for a refusal of the policy.
 
 Most tools of the list read only. To add a tool that writes:
 

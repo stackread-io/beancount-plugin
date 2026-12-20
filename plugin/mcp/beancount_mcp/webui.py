@@ -19,9 +19,7 @@ Protection:
   endpoint allows no preflight. A page on 127.0.0.1 at a different port can read the cookie
   (see the last item), but the check of `Origin` refuses its request.
 - The name of each cookie has the port: the browser shares the cookies of 127.0.0.1 between ports.
-- Each response has the headers of `SECURITY_HEADERS`. `Content-Security-Policy` and
-  `X-Frame-Options` stop a different site from showing this page in a frame.
-  `X-Content-Type-Options` stops the browser from guessing the type of a file.
+- Each response has the headers of `SECURITY_HEADERS`.
 
 Nothing here writes to stdout: stdout is the stdio transport. uvicorn runs without an access log
 and without its log configuration.
@@ -58,9 +56,9 @@ _SAFE_METHODS = ("GET", "HEAD", "OPTIONS")
 
 # The headers of each HTTP response (ticket #433). No other site can show this page in a frame.
 # The browser does not guess the type of a file. Each directive of the policy allows only the
-# sources that the shipped page needs. The page needs its own scripts, the style elements of
-# Emotion and EUI ('unsafe-inline'), the data: images in the styles of EUI, and the tool calls to
-# the same origin.
+# sources that the shipped page needs. The page needs its own scripts and the tool calls to the
+# address of the endpoint. EUI and Emotion add style elements ('unsafe-inline'). The styles of EUI
+# use data: images.
 CONTENT_SECURITY_POLICY = "; ".join((
     "default-src 'self'",
     "script-src 'self'",
