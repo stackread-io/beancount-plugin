@@ -65,8 +65,8 @@ Do the steps in this order.
      start), do not create one. Ask:
 
      ```text
-     Im Ordner „<Ordner>“ gibt es schon ein Buch. Wie machst du weiter?
-     1. Vorhandenes Buch verwenden (empfohlen)
+     Im Ordner „<Ordner>“ gibt es schon ein Haushaltsbuch. Wie machst du weiter?
+     1. Vorhandenes Haushaltsbuch verwenden (empfohlen)
      2. Anderen Ordner angeben
      ```
 

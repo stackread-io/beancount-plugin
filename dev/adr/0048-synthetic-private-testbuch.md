@@ -7,7 +7,7 @@ desired state of the Testbuch after spec #48.
 ## Context
 
 ADR 0005 planned one Testbuch for each target group: Kleinunternehmen, Private and Projektmanager.
-`/beancount:onboarding` (then `/beancount:init`) asked for the target group first. The Testbuch
+`/beancount:onboarding` asked for the target group first. The Testbuch
 for Private was to come from the book of the developer, anonymized with `tools/anonymize_book.py`.
 The Testbuch for Projektmanager was to come from the structure of an Excel file of the developer.
 
@@ -58,7 +58,7 @@ The command is `/beancount:onboarding` ([ADR 0130](0130-onboarding-sorts-bank-fi
 | Q38: the name of the book is the glossary term of the target group. | Q46: the name is „Haushaltsbuch“. | 2026-12-20 |
 | A1: the identifiers of the target groups in code, files and folders. | Q45, Q48: no identifiers of target groups. | 2026-12-20 |
 | A3: `/beancount:onboarding` lists only the target groups with a Testbuch and a chart. | Q46: no list of target groups. | 2026-12-20 |
-| The name of the command: `/beancount:init`. | `/beancount:onboarding` ([ADR 0130](0130-onboarding-sorts-bank-files.md)). | 2026-12-18 |
+| The old name of the command in ADR 0005. | `/beancount:onboarding` ([ADR 0130](0130-onboarding-sorts-bank-files.md)). | 2026-12-18 |
 
 ## Alternatives
 
@@ -73,7 +73,7 @@ The command is `/beancount:onboarding` ([ADR 0130](0130-onboarding-sorts-bank-fi
 
 ## Consequences
 
-- `tools/generate_demo_book.py` takes no argument and makes the one Testbuch.
+- `tools/generate_demo_book.py` takes no target group (only the option `--out`) and makes the one Testbuch.
   `tests/test_demo_books.py` compares its output with the committed files.
 - The tests that use a Testbuch as a fixture use the Testbuch of this ADR.
 - `tools/anonymize_book.py` makes no Testbuch any more. Finding #416 decides about the tool.

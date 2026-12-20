@@ -224,7 +224,7 @@ a paste of many lines as one slash command, and the install fails.
    /beancount:onboarding
    ```
 
-   Select „Eigene Umsatzlisten übernehmen“ and „Anderen Ordner angeben“. Give a
+   Select „Eigene Umsatzlisten übernehmen“. Give a
    directory that is not the directory of your real book, for example `/tmp/testbook`.
 
 To install the published version instead of the clone, use the full HTTPS URL in step 2:
