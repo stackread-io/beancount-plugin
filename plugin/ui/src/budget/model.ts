@@ -1,7 +1,7 @@
 // Model of the page "Budget > Übersicht" (PT-0, PT-16): the budget and the booked amount of each
 // category for a period of whole months, across the books of more than one year. No EUI component
 // (IM-1). The decisions are in ADR 0014 (dev/adr/0014-budget-pages-grouped-period-table-and-forecast.md).
-// The terms are the terms of the glossary for the target group "Private":
+// The terms are the terms of the glossary:
 // - budget: the sum of the budget entries of the months of the period. Each month counts with its
 //   full budget, also the running month (Q11, V4). A month without a budget entry counts 0.
 // - booked: the sum of the transactions of the period up to the last booked day of each book

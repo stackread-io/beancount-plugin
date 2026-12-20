@@ -3,7 +3,7 @@
 // the months after it, up to the end of the plan. No EUI component (IM-1).
 // The active plan is the result of the tool `active_plan` (spec #134), as the page "Aktiver Plan"
 // reads it (src/plan/PlanPages.tsx: `loadActivePlan`). This file reads only its months and amounts.
-// The terms are the terms of the glossary for the target group "Private":
+// The terms are the terms of the glossary:
 // - budget of a month: the amount of the active plan for a month of the plan; for each other month
 //   the budget entries of the book (V5, V20).
 // - budget month: a month of the active plan, or a month with budget entries in the book.

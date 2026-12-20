@@ -1,7 +1,7 @@
 // The content of the page "Budget > Übersicht" (PT-16, ADR 0014): the UI texts and the two
 // `GroupedPeriodTable` configurations. No EUI component (IM-1): a typed configuration.
-// Rules: CR-1, L-3 and V-11 (German (Austria), sentence case, the terms of the glossary for the
-// target group "Private": "Budget", "Ausgegeben", "Eingenommen", "Übrig", "Unterschied zum
+// Rules: CR-1, L-3 and V-11 (German (Austria), sentence case, the terms of the glossary:
+// "Budget", "Ausgegeben", "Eingenommen", "Übrig", "Unterschied zum
 // Budget", "Ohne Budget"), F-3 (income and expenses have their own column titles; amounts are
 // positive), F-4 with its exception R9 ("Übrig" has no "+"; "Unterschied zum Budget" has a sign),
 // F-7 (a no-break space between a number and its unit), F-10 (the period as "Jänner–Dezember

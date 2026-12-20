@@ -5,7 +5,7 @@ ADRs in dev/adr/ have the same number, when a PT number of dev/design/patterns.m
 identifier of dev/design/references.md is defined twice, when a relative link breaks, when a core
 of a standard or a module grows past its size limit, when a load matrix and the module files
 differ, when dev/README.md misses the slash command of a skill, when the glossary of the language
-standard misses a target group or the load matrix, when the skill beancount-voice of the plugin
+standard loses its one column of German terms or the load matrix, when the skill beancount-voice of the plugin
 (a module of the language standard) loses its rules CH-1 to CH-9, its row in the load matrix or
 the table "Words of the tools" of the glossary, when AGENTS.md no longer points to the workflow
 or loses a rule of this repository, or when CLAUDE.md no longer imports AGENTS.md.
@@ -241,27 +241,25 @@ def _table_after(text: str, marker: str) -> list[list[str]]:
     return [r for r in rows if not all(set(c) <= set("-: ") for c in r)]
 
 
-def _target_groups() -> list[str]:
+def test_language_standard_describes_the_end_user() -> None:
     text = STANDARDS["language"][0].read_text(encoding="utf-8")
     audiences = text.split("## Audiences", 1)[1].split("\n## ", 1)[0]
-    rows = _table_after(audiences, "### Target groups")
-    assert rows and rows[0][0] == "German name", (
-        "dev/language-standard.md, section \"Audiences\", needs the subsection \"### Target groups\" "
-        "with a table whose first column is \"German name\".")
-    return [r[0] for r in rows[1:]]
+    assert "### End user" in audiences, (
+        "dev/language-standard.md, section \"Audiences\", needs the subsection \"### End user\" "
+        "with the description of the one end user (a person or a household).")
+    end_user = audiences.split("### End user", 1)[1]
+    assert "household" in end_user and "Haushaltsbuch" in end_user, (
+        "dev/language-standard.md, subsection \"End user\": name the household and the book term "
+        "\"Haushaltsbuch\".")
 
 
-def test_glossary_has_a_column_for_each_target_group() -> None:
-    groups = _target_groups()
-    assert len(groups) >= 1, "The table of target groups in dev/language-standard.md is empty."
-    assert GLOSSARY.exists(), f"{_rel(GLOSSARY)} is missing. It gives the term for each target group."
-    rows = _table_after(GLOSSARY.read_text(encoding="utf-8"), "## Terms of the target groups")
+def test_glossary_has_one_column_of_german_terms() -> None:
+    assert GLOSSARY.exists(), f"{_rel(GLOSSARY)} is missing. It gives the German term for each thing of the book."
+    rows = _table_after(GLOSSARY.read_text(encoding="utf-8"), "## Terms")
     header, terms = rows[0], rows[1:]
-    assert header[0] == "Term (Beancount)", f"{_rel(GLOSSARY)}: the first column must be \"Term (Beancount)\"."
-    assert sorted(header[1:]) == sorted(groups), (
-        f"Target groups and glossary columns differ. Only in \"Audiences\": "
-        f"{set(groups) - set(header[1:])}; only in {_rel(GLOSSARY)}: {set(header[1:]) - set(groups)}. "
-        "Add a column to the glossary for each target group, with its German name.")
+    assert header == ["Term (Beancount)", "Term (German)"], (
+        f"{_rel(GLOSSARY)}: the table \"Terms\" must have the columns \"Term (Beancount)\" and "
+        f"\"Term (German)\", not {header}.")
     empty = [r[0] for r in terms if len(r) != len(header) or not all(r)]
     assert terms and not empty, f"{_rel(GLOSSARY)}: give a term in each column. Rows with gaps: {empty}"
 

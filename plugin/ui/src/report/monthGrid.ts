@@ -17,7 +17,7 @@ import type { Book, CategoryGroup, CategoryKind } from './types';
 /** The values of the month cells. `booked`: "Ausgegeben" or "Eingenommen". */
 export type GridView = 'booked' | 'budget' | 'difference';
 
-/** The UI words of the two kinds (glossary, target group "Private"). */
+/** The UI words of the two kinds (glossary). */
 const WORDS = {
   expense: { measure: 'Ausgaben', booked: 'Ausgegeben', bookedPath: 'ausgegeben' },
   income: { measure: 'Einnahmen', booked: 'Eingenommen', bookedPath: 'eingenommen' },

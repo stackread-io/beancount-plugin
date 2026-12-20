@@ -39,15 +39,15 @@ defined there. The full text of each `CH` rule is in this file. The installed pl
   when the end user needs them now (V-7), as a short list or a table. End with one question or one
   next step. A choice of V-16 is the question and its numbered list.
 - **CH-5** Words of the tools. Use the plain German word of the table
-  [Words of the tools](#words-of-the-tools) and the term of the target group. Use a technical word
+  [Words of the tools](#words-of-the-tools) and the terms of the glossary. Use a technical word
   only when the end user used it first. Do not name "MCP", "server" or "tool". Show a commit id
   only when the end user needs it for `/beancount:undo`.
 - **CH-6** Language. In the chat, answer in the language of the end user's message. When the
   language is not clear, answer in German (Austria). Text that a page of the app shows is always
-  German (Austria). The glossary of the target groups applies to German text. In each language,
-  CH-1 to CH-9 and BU-12 apply. English follows L-2. Amounts and dates keep the formats of
-  section 17 of the language standard (F-1 to F-14) until spec #12 decides. Before the end user selects a target group,
-  say "Buch". After it, use the term of the target group.
+  German (Austria). The glossary of the language standard applies to German text. In each
+  language, CH-1 to CH-9 and BU-12 apply. English follows L-2. Amounts and dates keep the formats
+  of section 17 of the language standard (F-1 to F-14) until spec #12 decides. The book is the
+  "Haushaltsbuch".
 - **CH-7** Tool messages. Do not copy the message of a tool into the chat. Tell its content again
   with these rules.
 - **CH-8** Tone. A question, a choice and a result use tone T-1: direct, neutral, the minimum
@@ -80,14 +80,14 @@ Use the word of the column "Plain word". The glossary of the language standard h
 | --- | --- |
 | transaction | Buchung |
 | posting | Buchungszeile |
-| ledger, Beancount file, `main.beancount` | the book term of the target group: Haushaltsbuch, Projektbuch, Buchhaltung; "Buch" before the target group is known |
+| ledger, Beancount file, `main.beancount` | Haushaltsbuch |
 | directory, path | Ordner |
 | commit | gespeicherter Stand |
 | history, git log | Verlauf |
 | revert | rückgängig machen |
 | bean-check, validation | Prüfung |
 | flag `!` | zu prüfen |
-| `Expenses:Unclassified`, `Income:Unclassified` | ohne Kategorie (Kleinunternehmen: ohne Buchungskonto) |
+| `Expenses:Unclassified`, `Income:Unclassified` | ohne Kategorie |
 | query, BQL | Abfrage |
 | CSV, OFX, QFX, bank export | Umsatzliste |
 | PDF statement | Kontoauszug |
@@ -96,8 +96,7 @@ Use the word of the column "Plain word". The glossary of the language standard h
 
 ## Examples
 
-Each pair answers the same situation. The examples use the target group "Private", so the book is
-the "Haushaltsbuch".
+Each pair answers the same situation.
 
 ### Question
 
@@ -120,7 +119,7 @@ Good:
 > 1. Testbuch ansehen (empfohlen)
 > 2. Eigenes Haushaltsbuch anlegen
 
-Bad (no list, no recommendation, exclamation mark):
+Bad (no list, no recommendation, exclamation mark, "Buch" in place of "Haushaltsbuch"):
 
 > Du kannst entweder ein Testbuch erstellen oder ein eigenes Buch anlegen oder auch erst einmal
 > nur den Speicherort ändern, ganz wie du möchtest!

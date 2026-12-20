@@ -29,7 +29,7 @@
 // button: the action is only in the chat; a skeleton with a label while the data loads), HS-7 and
 // CR-13 (the badge "Testbuch" has the default color, not a severity color), D-32 (the chart is the
 // main content: its title is a heading of level 2), T-1 (info callout), F-8, F-10 and F-13 (each
-// value through format.ts), V-11 and the glossary (target group "Private").
+// value through format.ts), V-11 and the glossary.
 // The tab "Unterschiede" (src/report/DifferencesTab.tsx) keeps the open row in the hash:
 // "#bericht/unterschiede/<id>". "#bericht/unterschiede/<id>/verlauf" shows the event page of the
 // difference (PT-9) in place of the report. Panel 1 of the tab shows the chart of the last selected

@@ -1,6 +1,6 @@
 // Side menu of the app "Haushaltsbuch" (PT-11, spec #131, Q7). No EUI component: a typed
-// configuration for AppFrame, with the titles of the pages "Übersicht", "Forecast", "Kennzahlen" and "Jahresbericht". The words are the words of the target group "Private" (glossary,
-// V-11): "Budget" is the amounts of a period, "Plan" is the way to a goal.
+// configuration for AppFrame, with the titles of the pages "Übersicht", "Forecast", "Kennzahlen" and "Jahresbericht". The words are the words of the glossary
+// (V-11): "Budget" is the amounts of a period, "Plan" is the way to a goal.
 import type { MenuConfig } from '../frame/menu';
 import { FORECAST_HASH, FORECAST_TITLE, OVERVIEW_HASH, OVERVIEW_TITLE } from '../budget/overview';
 import { KENNZAHLEN_HASH, KENNZAHLEN_TITLE } from '../kennzahlen/keyFigures';

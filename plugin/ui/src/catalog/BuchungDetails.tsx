@@ -4,8 +4,8 @@
 // components/display/description-list/ (the tab "Verlauf"), components/navigation/link/,
 // getting-started/theming/utilities/typography/ (eui-textNumber and eui-textNoWrap for dates and
 // amounts, IM-2).
-// Rules: CR-2 ("Buchung bearbeiten", "Regeln anzeigen"), glossary ("Kategorie" for the target
-// group "Private", the same word as in the list), CR-6, F-1, F-8 and F-13 (all values
+// Rules: CR-2 ("Buchung bearbeiten", "Regeln anzeigen"), glossary ("Kategorie", the same
+// word as in the list), CR-6, F-1, F-8 and F-13 (all values
 // through format.ts), F-12 (short name of the account), PG-4 and PG-7 (amounts right-aligned with
 // tabular numerals), PG-9 (the newest first), PG-24 (no mobile card view). No real book data (AGENTS.md).
 // Editing a transaction is out of scope (ticket #45): "Buchung bearbeiten" shows a toast only.
