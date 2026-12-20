@@ -34,10 +34,13 @@ jobs:
       SHA: ${{ github.sha }}
     steps:
       # Depth 2: the step "Check for an existing tag" reads plugin.json of the first parent.
+      # The step "Create the annotated tag on the pushed commit" runs git push. So this checkout
+      # keeps the token. tests/test_workflows.py allows this only for a job with a git push.
       - uses: actions/checkout@v4
         with:
           ref: ${{ github.sha }}
           fetch-depth: 2
+          persist-credentials: true
 
       - name: Read the version from plugin.json
         id: version

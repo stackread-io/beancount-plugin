@@ -20,7 +20,10 @@ jobs:
   build:
     runs-on: ubuntu-latest
     steps:
+      # No step of this job pushes. So the checkout does not keep the GitHub token in .git/config.
       - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
       - uses: astral-sh/setup-uv@v6
       # --strict fails on a broken link or anchor. tools/check.sh runs the same build.
       - name: Build the docs site

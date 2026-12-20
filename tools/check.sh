@@ -23,13 +23,13 @@
 #
 # Part python:
 #   1. Tests: pytest with pytest-xdist on more processes (-n auto --dist worksteal). It prints
-#      the 10 slowest tests. It leaves out tests/test_docs_site.py and tests/test_issue_forms.py:
-#      step 2 runs them. The tests also run tools/check_ui_standard.py --all
-#      (tests/test_check_ui_standard.py) and tools/gen_ui_types.py --check
-#      (tests/test_gen_ui_types.py).
-#   2. Docs site: mkdocs build --strict into site/ (git ignores it), tests/test_docs_site.py and
-#      tests/test_issue_forms.py (both need the group docs). A broken link or anchor in docs/
-#      fails this step.
+#      the 10 slowest tests. It leaves out tests/test_docs_site.py, tests/test_issue_forms.py and
+#      tests/test_workflows.py: step 2 runs them. The tests also run
+#      tools/check_ui_standard.py --all (tests/test_check_ui_standard.py) and
+#      tools/gen_ui_types.py --check (tests/test_gen_ui_types.py).
+#   2. Docs site: mkdocs build --strict into site/ (git ignores it), tests/test_docs_site.py,
+#      tests/test_issue_forms.py and tests/test_workflows.py (all need the group docs). A broken
+#      link or anchor in docs/ fails this step.
 #   3. Workflow copy: node .claude/workflow/scripts/check.mjs. It fails when a file of the
 #      package agent-dev-workflow in .claude/skills/ or .claude/workflow/scripts/ is missing or
 #      differs from .claude/workflow/checksums. The repair is
@@ -123,11 +123,11 @@ skip() {  # skip <name> <reason>
 
 run_pytest() {
   uv run --project plugin --group test pytest tests -q -n "$workers" --dist worksteal \
-    --durations=10 --ignore=tests/test_docs_site.py --ignore=tests/test_issue_forms.py
+    --durations=10 --ignore=tests/test_docs_site.py --ignore=tests/test_issue_forms.py --ignore=tests/test_workflows.py
 }
 docs_site() {
   NO_MKDOCS_2_WARNING=1 uv run --project plugin --group docs mkdocs build --strict --site-dir site &&
-    uv run --project plugin --group docs --group test pytest tests/test_docs_site.py tests/test_issue_forms.py -q
+    uv run --project plugin --group docs --group test pytest tests/test_docs_site.py tests/test_issue_forms.py tests/test_workflows.py -q
 }
 part_python() {
   results=python

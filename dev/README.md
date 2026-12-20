@@ -492,8 +492,16 @@ Community files:
 - The first element of each form is the notice that the repository is public.
 - `config.yml` turns off blank issues and links to the private security report.
 
-The test needs PyYAML from the dependency group `docs`. `tools/check.sh` runs it in the step
-"Docs site".
+`tests/test_workflows.py` checks the CI workflows in `.github/workflows/`:
+
+- In a job without a `git push` step, each `actions/checkout` step sets
+  `persist-credentials: false`. So the checkout does not keep the GitHub token in `.git/config`.
+- A job with a `git push` step can keep the token. Its checkout step must set
+  `persist-credentials: true`. Today this is the job `release` of `release.yml`. It pushes the
+  tag of a release.
+
+`tests/test_issue_forms.py` and `tests/test_workflows.py` need PyYAML from the dependency group
+`docs`. `tools/check.sh` runs them in the step "Docs site".
 
 `tests/test_design_docs.py` checks the relative links of the workflow files of this repository
 (standards, catalogs, ADRs, `AGENTS.md`, `CLAUDE.md`, `.claude/workflow/config.md`), without
