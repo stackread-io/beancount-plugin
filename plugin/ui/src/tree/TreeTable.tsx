@@ -42,6 +42,7 @@ import {
   useEuiTheme,
 } from '@elastic/eui';
 import { formatAmount } from '../format';
+import { protoVariant } from './protoVariant';
 
 /** One row of the tree. */
 export interface TreeTableRow {
@@ -125,6 +126,7 @@ export function ancestorIds(rows: TreeTableRow[], id: string, path: string[] = [
 
 export function TreeTable({ rows, texts, selectedId, rowHref, onSelect }: TreeTableProps) {
   const { euiTheme } = useEuiTheme();
+  const variant = protoVariant();
   const [collapsed, setCollapsed] = useState<ReadonlySet<string>>(new Set());
   const [focusedId, setFocusedId] = useState<string | undefined>(undefined);
   const [focusRingId, setFocusRingId] = useState<string | undefined>(undefined);
@@ -260,6 +262,8 @@ export function TreeTable({ rows, texts, selectedId, rowHref, onSelect }: TreeTa
             const bold = level === 1 ? { fontWeight: euiTheme.font.weight.bold } : undefined;
             const href = rowHref?.(row);
             const toggleLabel = open ? texts.collapse(row.name) : texts.expand(row.name);
+            // PROTOTYPE #452: the positions of the note. A decimal comma has no space after it.
+            const positions = row.amountNote?.split(', ') ?? [];
             return (
               <EuiTableRow
                 key={row.id}
@@ -345,7 +349,8 @@ export function TreeTable({ rows, texts, selectedId, rowHref, onSelect }: TreeTa
                       style={{ display: 'contents' }} // ui-standard-ignore: IM-2 e: PT-17, the token, the name and the badge are the accessible name of the row header and stay items of the flex group
                     >
                     {row.token !== undefined && <EuiFlexItem grow={false}>{row.token}</EuiFlexItem>}
-                    <span data-tree-name="" className="eui-textBreakWord" style={bold} /* ui-standard-ignore: IM-2 e: PT-17 shows the rows of the first level in bold with the font weight of the theme */>
+                    {/* PROTOTYPE #452: from variant A, a name breaks only between words. */}
+                    <span data-tree-name="" className={variant === '0' ? 'eui-textBreakWord' : 'eui-textBreakNormal'} style={bold} /* ui-standard-ignore: IM-2 e: PT-17 shows the rows of the first level in bold with the font weight of the theme */>
                       {href !== undefined ? (
                         <EuiLink
                           href={href}
@@ -371,15 +376,46 @@ export function TreeTable({ rows, texts, selectedId, rowHref, onSelect }: TreeTa
                   </EuiFlexGroup>
                 </EuiTableRowCell>
                 <EuiTableRowCell align="right" textOnly={false} mobileOptions={{ header: texts.amountColumn }}>
-                  <span className="eui-textNumber eui-textNoWrap" style={bold} /* ui-standard-ignore: IM-2 e: PT-17 shows the rows of the first level in bold with the font weight of the theme */>
-                    {row.amount !== undefined && row.amount !== null && formatAmount(row.amount)}
-                    {row.amountNote !== undefined && (
-                      <>
-                        <br />
-                        <EuiTextColor color="subdued">{row.amountNote}</EuiTextColor>
-                      </>
-                    )}
-                  </span>
+                  {variant === '0' ? (
+                    <span className="eui-textNumber eui-textNoWrap" style={bold} /* ui-standard-ignore: IM-2 e: PT-17 shows the rows of the first level in bold with the font weight of the theme */>
+                      {row.amount !== undefined && row.amount !== null && formatAmount(row.amount)}
+                      {row.amountNote !== undefined && (
+                        <>
+                          <br />
+                          <EuiTextColor color="subdued">{row.amountNote}</EuiTextColor>
+                        </>
+                      )}
+                    </span>
+                  ) : (
+                    // PROTOTYPE #452: the amount stays on one line. The note can wrap between
+                    // positions; a position stays whole (PG-5, F-6).
+                    <span className="eui-textNumber" style={bold} /* ui-standard-ignore: IM-2 e: PT-17 shows the rows of the first level in bold with the font weight of the theme */>
+                      <span className="eui-textNoWrap">{row.amount !== undefined && row.amount !== null && formatAmount(row.amount)}</span>
+                      {positions.length > 0 && !(variant === 'B' && isParent) && (
+                        <>
+                          <br />
+                          {variant === 'C' && isParent && positions.length > 1 ? (
+                            <EuiToolTip content={positions.join(', ')}>
+                              <EuiTextColor color="subdued" className="eui-textNoWrap" tabIndex={0}>
+                                {positions.length} Positionen
+                              </EuiTextColor>
+                            </EuiToolTip>
+                          ) : (
+                            <EuiTextColor color="subdued" data-tree-note="">
+                              {positions.map((position, at) => (
+                                <span key={position}>
+                                  <span className="eui-textNoWrap">
+                                    {position}
+                                    {at < positions.length - 1 ? ',' : ''}
+                                  </span>{' '}
+                                </span>
+                              ))}
+                            </EuiTextColor>
+                          )}
+                        </>
+                      )}
+                    </span>
+                  )}
                 </EuiTableRowCell>
               </EuiTableRow>
             );

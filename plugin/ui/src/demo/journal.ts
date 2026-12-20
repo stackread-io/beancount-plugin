@@ -19,7 +19,8 @@ export const DEMO_CREDIT_CARD = 'Liabilities:Kreditkarte';
 export const DEMO_LOAN = 'Liabilities:Kredit';
 
 /** The price in euro of each unit that the demo household has: the price on the last booked day. */
-export const DEMO_PRICES: Readonly<Record<string, number>> = { FONDS: 123.55 };
+// PROTOTYPE #452: 5 more invented positions, so that a group row has 6 positions.
+export const DEMO_PRICES: Readonly<Record<string, number>> = { FONDS: 123.55, AKTIEA: 41.2, AKTIEB: 12.75, GOLD: 2105.4, USD: 0.92, CHF: 1.04 };
 
 /**
  * The opening balances of the other accounts on the day of the opening entry, each against the
@@ -28,6 +29,11 @@ export const DEMO_PRICES: Readonly<Record<string, number>> = { FONDS: 123.55 };
  */
 const OPENING_BALANCES: Array<{ id: string; text: string; posting: Posting; equity: number }> = [
   { id: 'e-1', text: 'Depot zum Jahresbeginn', posting: { account: DEMO_DEPOT, amount: 12, currency: 'FONDS' }, equity: -1400 },
+  { id: 'e-4', text: 'Depot zum Jahresbeginn', posting: { account: DEMO_DEPOT, amount: 3.5, currency: 'AKTIEA' }, equity: -140 },
+  { id: 'e-5', text: 'Depot zum Jahresbeginn', posting: { account: DEMO_DEPOT, amount: 40, currency: 'AKTIEB' }, equity: -500 },
+  { id: 'e-6', text: 'Depot zum Jahresbeginn', posting: { account: DEMO_DEPOT, amount: 0.25, currency: 'GOLD' }, equity: -520 },
+  { id: 'e-7', text: 'Fremdwährung zum Jahresbeginn', posting: { account: 'Assets:Bank:Fremdwährungskonto', amount: 1200, currency: 'USD' }, equity: -1100 },
+  { id: 'e-8', text: 'Fremdwährung zum Jahresbeginn', posting: { account: 'Assets:Bank:Fremdwährungskonto', amount: 300, currency: 'CHF' }, equity: -310 },
   { id: 'e-2', text: 'Kreditkarte zum Jahresbeginn', posting: { account: DEMO_CREDIT_CARD, amount: -312.4, currency: 'EUR' }, equity: 312.4 },
   { id: 'e-3', text: 'Kredit zum Jahresbeginn', posting: { account: DEMO_LOAN, amount: -18000, currency: 'EUR' }, equity: 18000 },
 ];

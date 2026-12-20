@@ -59,6 +59,7 @@ import { entriesOfPeriod } from '../report/entries';
 import { LoadErrorBanner } from '../report/LoadErrorBanner';
 import { loadReportData, REPORT_KEY } from '../report/loadBook';
 import { AccountToken } from '../tree/accountToken';
+import { ProtoSwitch } from '../tree/protoVariant';
 import { TreeTable, type TreeTableRow, type TreeTableTexts } from '../tree/TreeTable';
 import { EntryDetails } from './EntryDetails';
 import { accountTree, amountInNode, countRows, entriesOfNode, findNode, hasClosed, runningYear, shownTree, type AccountNode } from './accountTree';
@@ -409,6 +410,7 @@ export function KontenplanPage({ subPath }: KontenplanPageProps) {
           </EuiFlexItem>
         </EuiFlexGroup>
       </EuiPageTemplate.Section>
+      <ProtoSwitch />
       {open && (
         <EntryDetails row={open} categories={book?.categories} onClose={close} returnFocusTo={() => findItemLink(open.id)} />
       )}
