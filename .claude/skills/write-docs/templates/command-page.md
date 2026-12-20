@@ -1,7 +1,7 @@
-# /beancount:<name>
+# /<plugin>:<name>
 
-<!-- Command page for docs/reference/. Keep the order of the sections. Omit a section only where
-end-user.md allows it. -->
+<!-- Command page for <docs>/reference/ (the end-user docs folder of the config). Keep the order
+of the sections. Omit a section only where end-user.md allows it. -->
 
 ## What it does
 
@@ -10,9 +10,9 @@ what the end user expects, as a plain sentence.>
 
 ## When to reach for it
 
-<Who starts it: "Type `/beancount:<name>`, or the agent starts it when a task fits." Then the
+<Who starts it: "Type `/<plugin>:<name>`, or the agent starts it when a task fits." Then the
 boundary: "Use this when …". If a different command is similar: "For …, use
-[`/beancount:<other>`](<other>.md).">
+[`/<plugin>:<other>`](<other>.md).">
 
 ## Prerequisites
 

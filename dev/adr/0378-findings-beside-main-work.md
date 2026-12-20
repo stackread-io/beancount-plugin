@@ -34,7 +34,9 @@ The change is class K0. The decisions are in spec #378, from the grilling of 202
 6. **Check (Q9).** `tests/test_design_docs.py` checks the template, the section "Findings" of the
    PR templates and the branch name in `AGENTS.md`.
 
-The steps are in [`develop/findings.md`](../../.claude/skills/develop/findings.md).
+The steps were in `.claude/skills/develop/findings.md`. Since spec #408, the package
+`agent-dev-workflow` holds them: section [Findings](../../.claude/skills/develop/SKILL.md#findings)
+of `develop`.
 
 ## Alternatives
 

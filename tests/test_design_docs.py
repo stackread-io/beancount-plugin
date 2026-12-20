@@ -1,18 +1,17 @@
-"""Keep the design and language standards, the workflows and AGENTS.md in sync.
+"""Keep the design and language standards, the workflow files of this repository and AGENTS.md in sync.
 
 These tests fail when a rule identifier is defined twice or referenced but not defined, when two
 ADRs in dev/adr/ have the same number, when a PT number of dev/design/patterns.md or a REF
-identifier of dev/design/references.md is defined twice, when a relative link breaks, when the
-router files grow past their size limit, when the skill develop
-loses its trigger words, when a load matrix and the module files differ, when the diagram of the
-workflow misses a step of the skill develop, when dev/README.md misses the slash command of a
-skill, when the skill write-docs loses a file, a trigger word or its connection to develop, when
-the glossary of the language standard misses a target group or the load matrix, when the skill
-beancount-voice of the plugin (a module of the language standard) loses its rules CH-1 to CH-9,
-its row in the load matrix or the table "Words of the tools" of the glossary, when
-AGENTS.md no longer points to the workflow, when AGENTS.md loses the rules for findings, when a
-template of develop (also finding.md and the section "Findings" of the PR templates) is missing,
-or when CLAUDE.md no longer imports AGENTS.md.
+identifier of dev/design/references.md is defined twice, when a relative link breaks, when a core
+of a standard or a module grows past its size limit, when a load matrix and the module files
+differ, when dev/README.md misses the slash command of a skill, when the glossary of the language
+standard misses a target group or the load matrix, when the skill beancount-voice of the plugin
+(a module of the language standard) loses its rules CH-1 to CH-9, its row in the load matrix or
+the table "Words of the tools" of the glossary, when AGENTS.md no longer points to the workflow
+or loses a rule of this repository, or when CLAUDE.md no longer imports AGENTS.md.
+
+The skills in .claude/skills/ are a read-only copy of the package agent-dev-workflow. The package
+checks their content; node .claude/workflow/scripts/check.mjs checks the copy (spec #408, Q2).
 Each assertion message says what to repair.
 """
 
@@ -30,13 +29,7 @@ STANDARDS = {
     "language": (ROOT / "dev" / "language-standard.md", ROOT / "dev" / "language-standard"),
 }
 SKILLS = ROOT / ".claude" / "skills"
-SKILL_DIR = SKILLS / "feature-design"
-SKILL = SKILL_DIR / "SKILL.md"
-DEVELOP_DIR = SKILLS / "develop"
-DEVELOP = DEVELOP_DIR / "SKILL.md"
-WRITE_DOCS_DIR = SKILLS / "write-docs"
-WRITE_DOCS = WRITE_DOCS_DIR / "SKILL.md"
-WORKFLOW_DIAGRAM = ROOT / "dev" / "workflow.html"
+WORKFLOW_CONFIG = ROOT / ".claude" / "workflow" / "config.md"
 DESIGN = ROOT / "dev" / "design"
 ADR_DIR = ROOT / "dev" / "adr"
 AGENTS_MD = ROOT / "AGENTS.md"
@@ -45,9 +38,8 @@ CLAUDE_MD = ROOT / "CLAUDE.md"
 # plugin holds only plugin/ (spec #129, Q5, Q23).
 VOICE_SKILL = ROOT / "plugin" / "skills" / "beancount-voice" / "SKILL.md"
 
-# Size limits in bytes. A router that grows is read less carefully; move details into a module.
-SIZE_LIMITS = {SKILL: 15_000, DEVELOP: 15_000, WRITE_DOCS: 15_000,
-               VOICE_SKILL: 20_000, **{core: 16_000 for core, _ in STANDARDS.values()}}
+# Size limits in bytes. A core that grows is read less carefully; move details into a module.
+SIZE_LIMITS = {VOICE_SKILL: 20_000, **{core: 16_000 for core, _ in STANDARDS.values()}}
 MODULE_LIMIT = 20_000
 
 PREFIXES = "V|T|L|W|A|H|P|E|D|C|B|S|TB|HS|N|F|ST|FL|PG|CR|AP|BU|IM|CH"
@@ -61,20 +53,6 @@ REF_DEF = re.compile(r"^- \*\*(REF-[A-Z]+\d+[a-z]?)\b", re.M)
 ADR_NUMBER = re.compile(r"^(\d{4})-")
 LINK = re.compile(r"\]\(([^)\s]+)\)")
 
-# General trigger words of the skill develop. It must start for any wording of a request, not only
-# for the examples in the docs.
-TRIGGER_WORDS = [
-    "erstelle eine Funktion", "erstelle eine Übersicht", "füge", "ändere", "behebe", "Ansicht",
-    "Bericht", "Dashboard", "Import", "Prüfung", "Abgleich", "Regel", "Meldung", "Refactoring",
-    "create a function", "add a view", "build an overview", "fix a bug", "ticket", "developer",
-]
-# Trigger branches of the skill write-docs: each kind of documentation that must start it.
-WRITE_DOCS_TRIGGER_WORDS = [
-    "write", "change", "move", "review", "documentation", "README", "docs/", "dev/", "changelog",
-    "command page", "guide", "reference", "ADR", "skill", "AGENTS.md", "CLAUDE.md", "step 8", "develop",
-]
-STEP = re.compile(r"^### (\d+)\. (.+)$", re.M)
-
 
 def _modules(kind: str) -> list[Path]:
     return sorted(STANDARDS[kind][1].glob("*.md"))
@@ -86,10 +64,9 @@ def _standard_files() -> list[Path]:
 
 
 def _workflow_files() -> list[Path]:
-    files = _standard_files() + sorted(SKILL_DIR.rglob("*.md")) + sorted(DEVELOP_DIR.rglob("*.md"))
-    files += sorted(WRITE_DOCS_DIR.rglob("*.md"))
-    files += sorted(DESIGN.glob("*.md")) + sorted(ADR_DIR.glob("*.md"))
-    return files + [AGENTS_MD, CLAUDE_MD]
+    """The workflow files of this repository, without the copy of the package in .claude/skills/."""
+    files = _standard_files() + sorted(DESIGN.glob("*.md")) + sorted(ADR_DIR.glob("*.md"))
+    return files + [AGENTS_MD, CLAUDE_MD, WORKFLOW_CONFIG]
 
 
 def _definitions() -> dict[str, list[str]]:
@@ -197,11 +174,11 @@ def test_relative_links_resolve(path: Path) -> None:
     assert not broken, f"{_rel(path)} links to missing files: {broken}"
 
 
-def test_router_sizes() -> None:
+def test_core_sizes() -> None:
     for path, limit in SIZE_LIMITS.items():
         size = len(path.read_bytes())
         assert size <= limit, (f"{_rel(path)} has {size} bytes, limit {limit}. "
-                               "Move details into a module or a step file.")
+                               "Move details into a module.")
     for path in (p for kind in STANDARDS for p in _modules(kind)):
         size = len(path.read_bytes())
         assert size <= MODULE_LIMIT, (f"{_rel(path)} has {size} bytes, limit {MODULE_LIMIT}. "
@@ -212,23 +189,6 @@ def _front_matter(path: Path) -> str:
     m = re.search(r"^---\n(.*?)\n---", path.read_text(encoding="utf-8"), re.S)
     assert m, f"{_rel(path)} needs a front matter block."
     return m.group(1)
-
-
-def test_skill_description_has_trigger_words() -> None:
-    front = _front_matter(DEVELOP)
-    assert re.search(r"^name: develop$", front, re.M), "develop/SKILL.md: name must be develop."
-    desc = re.search(r"^description: (.+)$", front, re.M)
-    assert desc, "develop/SKILL.md: the front matter needs a description."
-    assert " #" not in desc.group(1), "A \" #\" in the description starts a YAML comment."
-    lost = [w for w in TRIGGER_WORDS if w.lower() not in desc.group(1).lower()]
-    assert not lost, f"The skill description lost trigger words; the skill may not start: {lost}"
-
-
-def test_feature_design_is_a_phase_of_develop() -> None:
-    front = _front_matter(SKILL)
-    assert re.search(r"^name: feature-design$", front, re.M), "SKILL.md: name must be feature-design."
-    assert "develop" in front, "The description of feature-design must name the skill develop."
-    assert "feature-design" in DEVELOP.read_text(encoding="utf-8"), "develop must call feature-design."
 
 
 @pytest.mark.parametrize("kind", sorted(STANDARDS))
@@ -346,13 +306,18 @@ def test_agents_md_points_to_the_workflow() -> None:
             "without skill support can read the skill.")
 
 
-def test_agents_md_has_the_finding_rules() -> None:
+def test_agents_md_has_the_rules_of_this_repository() -> None:
     text = AGENTS_MD.read_text(encoding="utf-8")
-    for needle in ("`finding/<n>-<slug>`", "finding PR", "label `finding`",
-                   ".claude/skills/develop/findings.md"):
+    for needle, why in (
+        (".claude/skills/develop/rules.md", "the rules of the workflow, also for findings"),
+        (".claude/workflow/config.md", "the facts of this repository for the workflow"),
+        ("b0r1sp <b0r1sp@users.noreply.github.com>", "the commit author"),
+        ("plugin/mcp/beancount_mcp/webui/", "the rule that only the release commits the page"),
+        ("plugin/ui/src/data/local.json", "the rule that real book data stays local"),
+        ("tests/test_webui.py", "the sandbox rule for the tests that open a port"),
+    ):
         assert needle in text, (
-            f"AGENTS.md must name {needle}: the branch, the merge rule and the triage of a finding "
-            "(spec #378, Q1 to Q4).")
+            f"AGENTS.md must name {needle}: {why} (spec #408, Q5 and Q8).")
 
 
 def test_claude_md_imports_agents_md() -> None:
@@ -371,128 +336,9 @@ def test_dev_readme_names_the_slash_command_of_each_skill() -> None:
             f"/{skill}, so that a developer knows how to call the skill.")
 
 
-def test_develop_steps_are_numbered_in_order() -> None:
-    numbers = [int(n) for n, _ in STEP.findall(DEVELOP.read_text(encoding="utf-8"))]
-    assert numbers == list(range(1, len(numbers) + 1)), f"Steps of develop out of order: {numbers}"
-    for phase in ("## Phase A", "## Phase B", "## Phase C"):
-        assert phase in DEVELOP.read_text(encoding="utf-8"), f"develop/SKILL.md lost \"{phase}\"."
-
-
-def test_workflow_diagram_shows_each_step() -> None:
-    assert WORKFLOW_DIAGRAM.exists(), "dev/workflow.html is missing. Draw it with diagram-design."
-    assert (ROOT / "dev" / "workflow.png").exists(), "dev/workflow.png is missing. Render it."
-    html = WORKFLOW_DIAGRAM.read_text(encoding="utf-8")
-    text = re.sub(r"\s+", " ", re.sub(r"<[^>]+>", " ", html)).replace("&amp;", "&")
-    missing = [f"{n}. {name}" for n, name in STEP.findall(DEVELOP.read_text(encoding="utf-8"))
-               if f"{n}. {name}" not in text]
-    assert not missing, (f"dev/workflow.html does not show these steps of develop/SKILL.md: "
-                         f"{missing}. Update the diagram and render dev/workflow.png again.")
-
-
-def test_templates_exist() -> None:
-    needed = {
-        "brief.md": ["## Classification", "## Context"],
-        "plan.md": ["## 5. Rules that apply", "## 9. Decisions"],
-        "review.md": ["## 1. Automatic check", "## Render and look"],
-        "research.md": ["## New references"],
-        "adr.md": ["## Decision", "## Consequences"],
-    }
-    for name, headings in needed.items():
-        path = SKILL_DIR / "templates" / name
-        assert path.exists(), f"Template {_rel(path)} is missing."
-        text = path.read_text(encoding="utf-8")
-        for heading in headings:
-            assert heading in text, f"Template {_rel(path)} lost the section \"{heading}\"."
-
-
-def test_develop_templates_exist() -> None:
-    needed = {
-        "spec.md": ["## Decisions", "## Out of scope", "## Tickets"],
-        "ticket.md": ["## Acceptance criteria", "## Docs", "- End-user docs:", "- Developer docs:",
-                      "## Blocked by", "## Start prompt"],
-        "pr.md": ["Closes #", "## Checks", "## Docs", "## Assumptions", "## Findings",
-                  "## Open problems"],
-        "spec-pr.md": ["Closes #", "## Tickets", "## Assumptions", "## Findings", "## Open problems",
-                       "## Approval"],
-        # The form of a finding issue (spec #378, Q5).
-        "finding.md": ["## Where seen", "## What", "## Why not critical", "## Proposed fix",
-                       "## Found in"],
-    }
-    for name, headings in needed.items():
-        path = DEVELOP_DIR / "templates" / name
-        assert path.exists(), f"Template {_rel(path)} is missing."
-        text = path.read_text(encoding="utf-8")
-        for heading in headings:
-            assert heading in text, f"Template {_rel(path)} lost \"{heading}\"."
-
-
-@pytest.mark.parametrize("skill_dir, names", [
-    (SKILL_DIR, ("research.md", "grilling.md", "prototype.md", "review.md")),
-    (DEVELOP_DIR, ("classify.md", "grilling.md", "spec.md", "afk.md", "coordinate.md",
-                   "findings.md")),
-    (WRITE_DOCS_DIR, ("end-user.md", "developer.md", "review.md")),
-], ids=["feature-design", "develop", "write-docs"])
-def test_skill_steps_name_their_files(skill_dir: Path, names: tuple[str, ...]) -> None:
-    text = (skill_dir / "SKILL.md").read_text(encoding="utf-8")
-    for name in names:
-        assert name in text, f"{_rel(skill_dir)}/SKILL.md must link the step file {name}."
-        assert (skill_dir / name).exists(), f"Step file {_rel(skill_dir)}/{name} is missing."
-
-
-def test_write_docs_description_has_trigger_words() -> None:
-    front = _front_matter(WRITE_DOCS)
-    assert re.search(r"^name: write-docs$", front, re.M), "write-docs/SKILL.md: name must be write-docs."
-    assert "disable-model-invocation" not in front, (
-        "write-docs must stay model-invoked: step 8 of develop and AGENTS.md must reach it.")
-    desc = re.search(r"^description: (.+)$", front, re.M)
-    assert desc, "write-docs/SKILL.md: the front matter needs a description."
-    assert " #" not in desc.group(1), "A \" #\" in the description starts a YAML comment."
-    lost = [w for w in WRITE_DOCS_TRIGGER_WORDS if w.lower() not in desc.group(1).lower()]
-    assert not lost, f"The description of write-docs lost trigger words; the skill may not start: {lost}"
-
-
-def test_write_docs_has_its_templates() -> None:
-    needed = {
-        "command-page.md": ["## What it does", "## When to reach for it", "## Common questions",
-                            "## It's working if", "## Where it fits"],
-        "guide.md": ["## Before you start", "## Steps", "## Result"],
-        "reference-entry.md": ["Concept:"],
-        "changelog-entry.md": ["changelog.d/<spec-n>.md", "### Added", "### Changed",
-                               "### Removed", "### Fixed"],
-    }
-    router = WRITE_DOCS.read_text(encoding="utf-8") + (WRITE_DOCS_DIR / "end-user.md").read_text(
-        encoding="utf-8")
-    for name, headings in needed.items():
-        path = WRITE_DOCS_DIR / "templates" / name
-        assert path.exists(), f"Template {_rel(path)} is missing."
-        text = path.read_text(encoding="utf-8")
-        for heading in headings:
-            assert heading in text, f"Template {_rel(path)} lost \"{heading}\"."
-        assert f"templates/{name}" in router, (
-            f"write-docs must link the template {name} in SKILL.md or end-user.md.")
-
-
-def test_write_docs_names_its_sources_and_licence() -> None:
-    text = WRITE_DOCS.read_text(encoding="utf-8")
-    for needle in ("## Sources and licence", "github.com/mattpocock/skills", "1.3.2",
-                   "writing-docs.md", "writing-for-agents", "perfect-docs", "MIT License"):
-        assert needle in text, f"write-docs/SKILL.md must name {needle} (licence of the sources)."
-
-
-def test_develop_calls_write_docs() -> None:
-    develop = DEVELOP.read_text(encoding="utf-8")
-    step8 = re.search(r"^### 8\. .+?(?=^### 9\.)", develop, re.M | re.S)
-    assert step8 and "write-docs" in step8.group(0), "Step 8 of develop must start write-docs."
-    afk = (DEVELOP_DIR / "afk.md").read_text(encoding="utf-8")
-    assert "write-docs/review.md" in afk, "The docs axis of the review in afk.md must use review.md."
-    grilling = (DEVELOP_DIR / "grilling.md").read_text(encoding="utf-8")
-    assert "docs-only change" in grilling, "grilling.md must have the roots for a docs-only change."
-
-
-@pytest.mark.parametrize("path", [
-    AGENTS_MD, STANDARDS["language"][0], DEVELOP, DEVELOP_DIR / "afk.md",
-    DEVELOP_DIR / "grilling.md", SKILL,
-], ids=_rel)
+# Only the files of this repository. The package agent-dev-workflow checks its skills (spec #408,
+# Q2).
+@pytest.mark.parametrize("path", [AGENTS_MD, STANDARDS["language"][0], WORKFLOW_CONFIG], ids=_rel)
 def test_no_rule_fixes_german_for_replies_to_the_developer(path: Path) -> None:
     text = path.read_text(encoding="utf-8")
     assert not re.search(r"(summar|repl|talk)\w* to the (user|developer) in German", text, re.I), (
