@@ -30,7 +30,6 @@
 import { useEffect, useMemo, useRef, useState, type ReactElement } from 'react';
 import {
   EuiButtonEmpty,
-  EuiFieldSearch,
   EuiFilterButton,
   EuiFilterGroup,
   EuiFlexGroup,
@@ -52,6 +51,7 @@ import {
   type QueryField,
   type QueryToken,
 } from './querySyntax';
+import { SuggestField } from './SuggestField';
 import { SyntaxHelp, SyntaxHelpButton, syntaxExamples } from './SyntaxHelp';
 import type { ListFilter, SearchSchema, SearchTexts } from './types';
 import { LAST_VALID_NOTE, useQuerySearch } from './useQuerySearch';
@@ -268,15 +268,16 @@ export function TableToolbar<T>({ search: state, controls, extra, columns, openI
           {/* The error shows at the field, not in a tooltip or a toast (E-17, AP-8). EuiFormRow
               connects it with aria-describedby. */}
           <EuiFormRow fullWidth isInvalid={queryError !== null} error={queryError ?? undefined}>
-            <EuiFieldSearch
-              fullWidth
+            {/* PROTOTYPE of spec #458: the field with the list of suggestions. */}
+            <SuggestField
               value={search}
+              onChange={changeSearch}
+              fields={fields}
+              items={state.listed}
               // An example of the syntax (H-20b). The accessible name tells what the field searches.
               placeholder={examples[0]?.query ?? schema.texts.searchPlaceholder}
               aria-label={schema.texts.searchPlaceholder}
-              onChange={(event) => changeSearch(event.target.value)}
               isInvalid={queryError !== null}
-              isClearable
             />
           </EuiFormRow>
           {/* The button to the syntax reference is under the field, with a documentation icon in

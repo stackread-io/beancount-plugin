@@ -564,7 +564,7 @@ export function selectedOptions<T>(text: string, fields: Array<QueryField<T>>, f
 }
 
 /** A value as the filter button writes it: lowercase, in quotes if it has a space or a sign of the syntax. */
-function writeValue(value: string): string {
+export function writeValue(value: string): string {
   const text = lower(value);
   return /[\s()"\\]/.test(text) || text === '' || OR_KEYWORDS.includes(value) ? phrase(text) : text;
 }

@@ -107,6 +107,22 @@ Draft. The modules `text`, `messages` and `glossary` are loaded before this tabl
 - Branch: `proto/2026-12-20-search-suggestions`
 - Variants: A: suggestions below the field. B: a popover that builds one condition. The developer
   can drop B in the grilling.
+- Built on 2026-12-20: variant A only, in `TableToolbar` of each table. Files:
+  `plugin/ui/src/list/SuggestField.tsx`, `plugin/ui/src/list/suggestions.ts`. The developer asked
+  for the prototype before the answers to round 1 of the grilling. The prototype uses the
+  recommendations of round 1 as assumptions. They are not decisions.
+- URL: `http://localhost:5173/#konten/journal` after `npm run dev` in `plugin/ui`.
+- Check: `npm run typecheck` passes. One run in Chromium on `#konten/journal`: fields, operators,
+  values, Down, Enter, Escape and a click on a row work; the focus stays in the field; the cursor
+  is after the selected text; the console has no error and no warning. The UI checker has no
+  finding.
+- Defects that the look found (questions for round 2):
+  - The panel covers the button "Suchsyntax anzeigen" and the error line while the field has the
+    focus (H-21, H-32).
+  - The table shows "Keine Einträge gefunden" during the steps of a condition: the text
+    `beschreibung` without an operator is a free text search (H-31).
+  - A number field offers `:` with the text "enthält".
+  - Escape empties the field when the list is closed. The field of today does the same.
 
 ## 9. Decisions
 
