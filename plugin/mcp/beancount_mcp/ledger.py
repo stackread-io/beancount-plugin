@@ -1698,10 +1698,56 @@ class Ledger:
             try:
                 self.validate()
             except LedgerError:
-                self._git(lambda repo: porcelain.reset(repo, "hard", before), "reset")
+                self._git(lambda repo: self._roll_back_revert(repo, before), "reset")
                 raise
             head = self._git(_short_head, "rev-parse")
             return CommitResult(commit=head, message=f"Revert {ref}")
+
+    @staticmethod
+    def _roll_back_revert(repo: Repo, before: bytes) -> None:
+        """Remove the commit of a revert, and give back only the files that it changed.
+
+        A ``reset --hard`` also removed each uncommitted change in the book folder, for
+        example an edit in a text editor (ticket #435). ``_apply_revert`` refuses a revert
+        when a file that it changes has uncommitted changes. Thus the files of the revert
+        were clean before it. Their content at ``before`` is exactly the content before the revert.
+        The other files stay as they are.
+        """
+        head = _head(repo)
+        if head is None or head == before:
+            return
+        Ledger._give_back(repo, before, _changed_paths(repo, before, head))
+
+    @staticmethod
+    def _give_back(repo: Repo, before: bytes, changed: list[bytes]) -> None:
+        """Set HEAD and the index to ``before``, and the files ``changed`` to their content
+        at ``before``. Each other file of the work tree stays as it is."""
+        porcelain.reset(repo, "mixed", before)  # HEAD and the index; no file changes
+        before_tree = repo[repo[before].tree]
+        for path in changed:
+            try:
+                before_tree.lookup_path(repo.object_store.__getitem__, path)
+            except KeyError:
+                # The revert added the file: it did not exist before.
+                (Path(repo.path) / path.decode("utf-8")).unlink(missing_ok=True)
+                continue
+            porcelain.reset_file(repo, path.decode("utf-8"), before)
+
+    def commit_subject(self, ref: str) -> tuple[str, str] | None:
+        """The full hash and the subject of the commit ``ref``, or None when the book does
+        not have it. ``ref`` is a hash (full or short), ``HEAD`` or a branch, as for
+        ``revert``."""
+        ref = ref.strip()
+        if not ref or ref.startswith("-"):
+            return None
+
+        def look_up(repo: Repo) -> tuple[str, str] | None:
+            commit = _resolve_commit(repo, ref)
+            if commit is None:
+                return None
+            return commit.id.decode("ascii"), _subject(commit.message)
+
+        return self._git(look_up, "rev-parse")
 
     @staticmethod
     def _apply_revert(repo: Repo, ref: str) -> None:
@@ -1748,8 +1794,11 @@ class Ledger:
             porcelain.commit(repo, message=message.encode("utf-8"), sign=False)
         except BaseException:
             # The revert is in the working tree and the index. Without this
-            # reset the next write would commit it under its own message.
-            porcelain.reset(repo, "hard", head)
+            # reset the next write would commit it under its own message. Only
+            # the files of the revert go back: a reset --hard also removed the
+            # uncommitted changes of other files (ticket #435).
+            Ledger._give_back(
+                repo, head, _changed_paths(repo, target.id, target.parents[0]))
             raise
 
     def commit_side_file(self, name: str, content: str | None, message: str) -> CommitResult:
@@ -2000,6 +2049,16 @@ def _subject(message: bytes) -> str:
     text = message.decode("utf-8", "replace").strip("\n")
     paragraph = text.split("\n\n", 1)[0]
     return " ".join(line.strip() for line in paragraph.splitlines())
+
+
+def _changed_paths(repo: Repo, old: bytes, new: bytes) -> list[bytes]:
+    """The paths of the files that differ between the commits ``old`` and ``new``."""
+    return sorted({
+        path
+        for (old_path, new_path), _modes, _shas in repo.object_store.tree_changes(
+            repo[old].tree, repo[new].tree)
+        for path in (old_path, new_path) if path is not None
+    })
 
 
 def _clean_message(message: str) -> str:

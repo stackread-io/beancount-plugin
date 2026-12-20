@@ -1215,6 +1215,23 @@ def revert(commit: str) -> webui.Reverted:
                           message=f"Reverted {commit} → {res.commit}")
 
 
+def _page_revert(commit: str) -> webui.Reverted:
+    """Undo the approval of a plan: revert the commit of the approval, or of the revert
+    of an approval, creating a new commit. The browser page calls this tool. It refuses
+    every other commit and changes nothing then."""
+    book = _require(_book())
+    sha = approval.approval_to_undo(book, commit)
+    # The full hash: the same commit that the check read, also when HEAD moves.
+    res = book.revert(sha)
+    return webui.Reverted(reverted=commit, commit=res.commit,
+                          message=f"Reverted {commit} → {res.commit}")
+
+
+# The page calls this tool with the name "revert" (ticket #435). The tool `revert` of the
+# chat keeps its behaviour: it reverts each commit.
+_page_revert.__name__ = _page_revert.__qualname__ = "revert"
+
+
 # ------------------------------------------------------- tasks for Claude ----
 # The page in the browser has no model. A message of the user on a draft is a
 # task that Claude runs in the chat (tasks.py, ADR 0013).
@@ -1432,8 +1449,10 @@ HTTP_TOOLS = [
     list_claude_tasks, request_claude_task,
     # The numbers of today next to the proposal of a draft (ticket #191).
     usual_month, list_debts, account_balances,
-    # The approval of a draft, its undo and the delete of a draft (ticket #192).
-    approve_plan, revert, delete_plan_draft,
+    # The approval of a draft, its undo and the delete of a draft (ticket #192). The
+    # undo is _page_revert under the name "revert": it reverts only an approval or
+    # the revert of an approval (ticket #435).
+    approve_plan, _page_revert, delete_plan_draft,
 ]
 # request_claude_task changes the working state (`.plugin/`), not the entries
 # of the book. A book without the ignore rule for `.plugin/` gets one commit
@@ -1442,8 +1461,9 @@ HTTP_TOOLS = [
 # the page of a draft is the preview of approve_plan; delete_plan_draft follows
 # a confirmation dialog; revert is the action "Rückgängig machen" or
 # "Freigabe rückgängig machen" of an approval, and its commit comes from
-# approve_plan or active_plan.
-HTTP_WRITE_TOOLS = [request_claude_task, approve_plan, revert, delete_plan_draft]
+# approve_plan or active_plan. The toast after the undo reverts the revert. The
+# tool of the page refuses every other commit (ticket #435).
+HTTP_WRITE_TOOLS = [request_claude_task, approve_plan, _page_revert, delete_plan_draft]
 
 
 _OPEN_BROWSER = "import sys, webbrowser; sys.exit(0 if webbrowser.open(sys.argv[1]) else 1)"
