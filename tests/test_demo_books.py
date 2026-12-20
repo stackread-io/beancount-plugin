@@ -37,7 +37,7 @@ def load():
         return loader.load_file(str(DEMO / "main.beancount"))
 
 
-def test_there_is_one_testbuch_and_no_folder_for_a_target_group():
+def test_there_is_one_testbuch_and_no_sub_folder():
     assert (DEMO / "main.beancount").is_file()
     assert [p.name for p in DEMO.iterdir() if p.is_dir() and p.name != "__pycache__"] == []
 

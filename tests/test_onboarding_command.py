@@ -102,14 +102,14 @@ def test_an_unknown_tool_fails(tmp_path: Path) -> None:
     assert _unknown_names(copy, SERVER) == ["create_ledger"]
 
 
-def test_the_command_asks_no_target_group() -> None:
+def test_the_command_asks_for_no_group_of_users() -> None:
     text = COMMAND.read_text(encoding="utf-8")
     assert not re.search(r"target.group|Zielgruppe|Für wen", text, re.IGNORECASE)
     assert "## Target groups" not in text
     assert "`create_demo_book()`" in text and "`starter_chart(currency=" in text
 
 
-def test_the_answers_use_the_words_of_private_and_no_placeholder_of_a_target_group() -> None:
+def test_the_answers_use_the_words_of_private_and_no_placeholder_of_a_group() -> None:
     texts = " ".join(text for _, text in _text_blocks(COMMAND))
     for placeholder in ("<Begriff>", "<dein Buch>", "<Dein Buch>", "<deines Buchs>", "<Konten>",
                         "<Kategorien>", "<Einnahmen>", "<Ausgaben>", "<Eigenes Buch>"):

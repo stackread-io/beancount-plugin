@@ -93,14 +93,13 @@ yet. The new Claude experience comes to the accounts in stages.
    /beancount:onboarding
    ```
 
-9. Claude asks how you start. Select „Eigene Umsatzlisten übernehmen“. Then select your target
-   group: „Kleinunternehmen“ or „Private“.
+9. Claude asks how you start. Select „Eigene Umsatzlisten übernehmen“.
 10. Claude asks for the folder of your files. Copy the folder in Finder or Explorer and send it.
     The book goes into the same folder.
 11. Claude tells what is in the folder and proposes a name for each account. Then Claude shows
     how it sorts the files into the folders `Umsatzlisten` and `Belege`. Select „Dateien
     sortieren“, or keep the files where they are.
-12. Claude creates the book and offers the starter chart of accounts of your target group.
+12. Claude creates the book and offers the starter chart of accounts of a household.
 13. For each account, Claude shows a preview of the transactions. Select „Buchungen übernehmen“.
 14. Claude offers to open the app "Haushaltsbuch" in the browser.
 

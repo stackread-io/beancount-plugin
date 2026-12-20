@@ -1,6 +1,7 @@
 # ADR 0005: A Testbuch for each target group, offered by /beancount:init
 
 Status: accepted, 2026-12-10
+Outdated in parts by ADR 0048 (2026-12-20). Read ADR 0048 first.
 
 ## Context
 
