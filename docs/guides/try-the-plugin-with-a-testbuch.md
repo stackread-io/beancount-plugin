@@ -1,7 +1,14 @@
 # Try the plugin with a Testbuch
 
-Try the commands of the plugin on a Testbuch before you enter your own data. The Testbuch is a
-book with made-up example data for a small business. Its account names and texts are German.
+Try the commands of the plugin on a Testbuch before you enter your own data. A Testbuch is a
+book with made-up example data. There are two Testbücher:
+
+| Target group | Testbuch |
+| --- | --- |
+| Kleinunternehmen | A sole trader in Austria with the Kleinunternehmerregelung. |
+| Private | A household in Austria: two adults, one child, a rented flat. |
+
+The account names and texts of both Testbücher are German.
 
 ## Before you start
 
@@ -17,14 +24,16 @@ book with made-up example data for a small business. Its account names and texts
    Write down the folder that Claude shows. You need it to go back to your own book.
 2. Type [`/beancount:onboarding`](../reference/commands/onboarding.md). Claude asks:
    „Womit beginnst du?“ Select „Testbuch ansehen“.
+3. Claude asks: „Für wen ist das Buch?“ Select „Kleinunternehmen“ or „Private“.
 
-   Claude puts the Testbuch into the folder `~/.beancount/demo-small-business`. To use a
-   different folder, write its full path to Claude after the answer.
-3. Read the answer of Claude. It shows the folder and the number of transactions of the
+   Claude puts the Testbuch into the folder `~/.beancount/demo-<target group>`:
+   `~/.beancount/demo-small-business` for „Kleinunternehmen“, `~/.beancount/demo-private` for
+   „Private“. To use a different folder, write its full path to Claude after the answer.
+4. Read the answer of Claude. It shows the folder and the number of transactions of the
    Testbuch. The dates of the Testbuch end with the last full month.
-4. Claude asks: „Möchtest du in der App weitermachen?“ Select „App im Browser öffnen“ to see the
+5. Claude asks: „Möchtest du in der App weitermachen?“ Select „App im Browser öffnen“ to see the
    Testbuch in the app "Haushaltsbuch", or „Im Chat bleiben“.
-5. Try the commands on the Testbuch:
+6. Try the commands on the Testbuch:
 
    | Command | What you see |
    | --- | --- |
@@ -32,7 +41,7 @@ book with made-up example data for a small business. Its account names and texts
    | [`/beancount:report`](../reference/commands/report.md) | The Testbuch on a page in the browser. With `excel`: an Excel workbook. |
    | [`/beancount:assess`](../reference/commands/assess.md) | Trends and gaps in the Testbuch. |
 
-6. Go back to your own book. Select the line that fits:
+7. Go back to your own book. Select the line that fits:
 
    | Your own book | Command |
    | --- | --- |
@@ -41,10 +50,10 @@ book with made-up example data for a small business. Its account names and texts
 
 ## Result
 
-After step 2, the plugin works with the Testbuch. Each command uses the Testbuch until you go
-back in step 6.
+After step 3, the plugin works with the Testbuch. Each command uses the Testbuch until you go
+back in step 7.
 
-After step 6, [`/beancount:location`](../reference/commands/location.md) shows the folder of your
+After step 7, [`/beancount:location`](../reference/commands/location.md) shows the folder of your
 own book. Each command uses your own book again. If you have no book yet, Claude offers to create
 one with [`/beancount:onboarding`](../reference/commands/onboarding.md). The Testbuch stays in
 its folder.

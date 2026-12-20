@@ -130,7 +130,7 @@ own book does not change.
 
 | Parameter | Meaning | Default |
 | --- | --- | --- |
-| `target_group` | The target group of the Testbuch. Today only `small-business` (Kleinunternehmen) has one. | Required |
+| `target_group` | The target group of the Testbuch: `private` (Private) or `small-business` (Kleinunternehmen). | Required |
 | `path` | The full path of a new or empty directory. It must not be inside your book, and your book must not be inside it. | `~/.beancount/demo-<target_group>` |
 
 The tool moves all dates by whole months. The last transaction is then in the last full month

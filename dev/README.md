@@ -488,13 +488,15 @@ data of the MCP server, one directory for each target group in
 
 | Target group | Directory | Source |
 | --- | --- | --- |
-| Kleinunternehmen | `small-business` | `tools/generate_demo_book.py`, fixed seed |
+| Kleinunternehmen | `small-business` | `tools/generate_demo_book.py`, seed 51 |
+| Private | `private` | `tools/generate_demo_book.py`, seed 54 ([ADR 0048](adr/0048-synthetic-private-testbuch.md)) |
 
-To make the Testbuch again after a change of the generator, use this command in the root
-directory of the repository:
+The generator makes both Testbücher. To make a Testbuch again after a change of the generator,
+use these commands in the root directory of the repository:
 
 ```bash
 uv run --project plugin python tools/generate_demo_book.py small-business
+uv run --project plugin python tools/generate_demo_book.py private
 ```
 
 Commit the generator and the new files together. Do not edit the generated files.

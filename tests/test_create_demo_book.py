@@ -78,6 +78,19 @@ def test_creates_a_checked_book_that_ends_in_the_last_full_month(server, tmp_pat
     assert "to 2027-02." in result
 
 
+def test_creates_the_testbuch_private(server, isolated_home):
+    result = server._create_demo_book("private", today=TODAY)
+
+    target = isolated_home / ".beancount" / "demo-private"
+    proc = subprocess.run(["bean-check", str(target / "main.beancount")],
+                          capture_output=True, text=True)
+    assert proc.returncode == 0, proc.stderr or proc.stdout
+    assert gitbook.subjects(target) == ["Create the Testbuch private"]
+    assert server.default_book_path() == target.resolve()
+    assert "Testbuch Private" in server.book_status()
+    assert "to 2027-02." in result
+
+
 def test_the_location_points_to_the_testbuch(server, tmp_path):
     target = tmp_path / "demo"
     server._create_demo_book("small-business", str(target), today=TODAY)
@@ -113,7 +126,7 @@ def _refusal(server, *args) -> str:
 def test_refuses_a_target_group_without_a_testbuch(server, tmp_path, group):
     message = _refusal(server, group, str(tmp_path / "demo"))
     assert f"no Testbuch for the target group {group!r}" in message
-    assert "Testbücher exist for: small-business" in message
+    assert "Testbücher exist for: private, small-business." in message
     assert not (tmp_path / "demo").exists()
 
 
