@@ -154,10 +154,10 @@ def _checked_receipt_path(path: str) -> Path:
     A relative path depends on the folder the server runs in, so the same words
     can name two different files. A hidden folder or file below the home folder
     (``~/.ssh``, ``~/.config``, ``~/.netrc``) holds keys and settings, never a
-    receipt, and
-    the stored copy goes into the git history of the book. The check runs on the
-    path as given and on the path with its links followed, so a link in a
-    normal folder cannot point into a hidden one.
+    receipt. The plugin keeps a copy of the file as evidence, and the agent then
+    reads it. The check runs on the path as given and on the path with its links
+    followed, so a link in a folder that is not hidden cannot point into a
+    hidden one.
     """
     if not (path.startswith("~") or Path(path).is_absolute()):
         raise ReceiptInputError(
@@ -173,8 +173,9 @@ def _checked_receipt_path(path: str) -> Path:
     if not target.is_absolute():
         # "~name" of a user that does not exist (older Python keeps it as it is).
         raise ReceiptInputError(
-            f"The receipt path '{path}' names no folder on this machine. Nothing was "
-            f"stored. Give the full path, for example ~/Downloads/receipt.jpg."
+            f"The receipt path '{path}' starts with ~ and a user name that does not "
+            f"exist on this machine. Nothing was stored. Give the full path, for "
+            f"example ~/Downloads/receipt.jpg."
         )
     home = Path.home()
     for candidate, base in ((target, home), (target.resolve(), home.resolve())):
@@ -186,8 +187,8 @@ def _checked_receipt_path(path: str) -> Path:
             raise ReceiptInputError(
                 f"'{target}' points to a hidden file or a hidden folder of your home "
                 f"folder. Nothing was stored. Hidden files and folders hold keys and "
-                f"settings, not receipts. Copy the receipt to a normal folder, for "
-                f"example ~/Downloads, and give that path."
+                f"settings, not receipts. Copy the receipt to a folder that is not "
+                f"hidden, for example ~/Downloads, and give that path."
             )
     return target
 

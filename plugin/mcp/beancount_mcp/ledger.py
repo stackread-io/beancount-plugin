@@ -1531,8 +1531,9 @@ class Ledger:
                     f'Rejected: the indented "{head}" line (line {number}) is a '
                     "configuration directive. Indenting it does not make it part of "
                     "an entry. The write tools accept no configuration directives, "
-                    "because they can disable validation or re-point the book at "
-                    "other files. Edit main.beancount by hand for those."
+                    "because a configuration directive can turn off validation or "
+                    "point the book at other files. Edit main.beancount by hand for "
+                    "those."
                 )
             if _DATE_RE.match(head):
                 kind = token[1] if len(token) > 1 else ""

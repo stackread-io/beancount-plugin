@@ -86,7 +86,8 @@ def test_a_relative_receipt_path_is_refused_by_the_tool_and_nothing_is_stored(
     answer = json.loads(book.stage_receipt(file_path="receipt.png"))
     assert "is not a full path" in answer["error"]
     assert "Nothing was stored" in answer["error"]
-    assert not list((isolated_home / ".beancount" / "main").rglob("*.png"))
+    receipts_folder = isolated_home / ".beancount" / "receipts"
+    assert not receipts_folder.exists() or not any(receipts_folder.iterdir())
 
 
 @pytest.mark.parametrize("folder", [".hidden", ".ssh", ".config/app"])
@@ -109,7 +110,7 @@ def test_a_hidden_file_of_home_and_a_link_to_it_are_refused(isolated_home):
             receipts.read_input(file_path=path)
 
 
-def test_a_link_from_a_normal_folder_into_a_hidden_folder_is_refused(isolated_home):
+def test_a_link_from_a_visible_folder_into_a_hidden_folder_is_refused(isolated_home):
     hidden = isolated_home / ".hidden"
     hidden.mkdir()
     (hidden / "receipt.png").write_bytes(PNG)
@@ -118,7 +119,7 @@ def test_a_link_from_a_normal_folder_into_a_hidden_folder_is_refused(isolated_ho
         receipts.read_input(file_path="~/Receipts/receipt.png")
 
 
-def test_a_receipt_in_a_normal_folder_of_home_is_stored(book, isolated_home):
+def test_a_receipt_in_a_visible_folder_of_home_is_stored(book, isolated_home):
     folder = isolated_home / "Downloads"
     folder.mkdir()
     (folder / "receipt.png").write_bytes(PNG)
@@ -129,7 +130,7 @@ def test_a_receipt_in_a_normal_folder_of_home_is_stored(book, isolated_home):
 
 
 def test_a_path_of_a_user_that_does_not_exist_is_refused_with_a_message():
-    with pytest.raises(receipts.ReceiptInputError, match="names no folder"):
+    with pytest.raises(receipts.ReceiptInputError, match="user name that does not exist"):
         receipts.read_input(file_path="~nosuchuser437/receipt.png")
 
 

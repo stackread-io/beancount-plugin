@@ -1139,7 +1139,9 @@ def stage_receipt(
     document for the entry it becomes, and an entry whose evidence was thrown
     away is a promise we cannot keep two years from now.
 
-    Give it EITHER `file_path` (a photo or PDF on this machine) OR
+    Give it EITHER `file_path` (the FULL path, or a `~` path, of a photo or PDF
+    on this machine; a relative path and a hidden file or folder below home are
+    refused) OR
     `content_base64` (the raw bytes, base64-encoded). `declared_name` is recorded in the
     reply for your convenience and is used for NOTHING else — never for the
     file type, never for where the bytes are stored.

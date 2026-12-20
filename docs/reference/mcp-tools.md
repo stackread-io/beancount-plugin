@@ -1157,7 +1157,7 @@ Keeps a photo or a PDF file of a receipt as evidence and returns a reference. Th
 
 | Parameter | Meaning | Default |
 | --- | --- | --- |
-| `file_path` | The full path of the photo or the PDF file, for example `/Users/me/Downloads/receipt.jpg` or `~/Downloads/receipt.jpg`. It must be a regular file. | One source is required |
+| `file_path` | The full path of the photo or the PDF file, for example `/Users/<you>/Downloads/receipt.jpg` or `~/Downloads/receipt.jpg`. It must be a regular file. | One source is required |
 | `content_base64` | The bytes of the file, in base64. | One source is required |
 | `declared_name` | A name for the record. The tool does not use it for the file type. | None |
 
