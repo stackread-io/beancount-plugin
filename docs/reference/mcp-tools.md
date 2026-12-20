@@ -382,7 +382,8 @@ Concept: [Beancount does the bookkeeping, not the LLM](../learn.md#beancount-doe
 
 ## `run_query`
 
-Runs a query in the Beancount Query Language (BQL) with `bean-query`.
+Runs a query in the Beancount Query Language (BQL) with `bean-query`. It runs only one statement
+that reads the book: a statement that starts with `SELECT`, `BALANCES`, `JOURNAL` or `PRINT`.
 
 | Parameter | Meaning | Default |
 | --- | --- | --- |
@@ -390,6 +391,13 @@ Runs a query in the Beancount Query Language (BQL) with `bean-query`.
 
 Returns the rows as JSON, or "(no rows)". A query with an error returns the error of
 `bean-query`.
+
+The tool refuses these texts and runs nothing:
+
+- A command of the `bean-query` shell, for example `.output` or `run`.
+- A text that starts with `-`.
+- A different statement, for example `CREATE TABLE` or `INSERT`.
+- A second statement after `;`. Send each statement in its own call.
 
 Concept: [Beancount does the bookkeeping, not the LLM](../learn.md#beancount-does-the-bookkeeping-not-the-llm)
 

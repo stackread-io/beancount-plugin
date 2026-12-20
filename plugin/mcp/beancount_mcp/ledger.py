@@ -830,7 +830,68 @@ def _bean_query_child(main: str, bql: str) -> None:
         writer.writerows(qr.render_rows(rows, renderers, ctx))
 
     shell.FORMATS["csv"] = render_csv
-    shell.main(["-f", "csv", main, bql], prog_name="bean-query")
+    # "--": the book path and the query are arguments, never options, even if
+    # one starts with "-". ``_check_bql`` refuses such a query before this.
+    shell.main(["-f", "csv", "--", main, bql], prog_name="bean-query")
+
+
+# The BQL statements that only read the book. bean-query's shell also runs its
+# own commands (".output FILE" writes a file, "run", "set" and others without
+# the dot) and CREATE TABLE ... USING, which reads any CSV file on the disk.
+# ``Ledger.query`` runs none of these.
+_READ_STATEMENTS = ("SELECT", "BALANCES", "JOURNAL", "PRINT")
+_FIRST_WORD_RE = re.compile(r"[A-Za-z_][A-Za-z0-9_]*|\S{1,40}")
+_QUERY_EXAMPLE = "SELECT account, sum(position) GROUP BY account"
+
+
+def _second_statement(text: str) -> bool:
+    """True if a ``;`` outside a string or a ``/* */`` comment has more text after it.
+
+    BQL reads the rest of a line after ``;`` as a comment, so bean-query would
+    run only the first statement and drop the second one without a word.
+    """
+    i = 0
+    while i < len(text):
+        char = text[i]
+        if char in "'\"" or text.startswith("/*", i):
+            close = char if char in "'\"" else "*/"
+            end = text.find(close, i + len(close))
+            if end < 0:
+                return False  # not closed: bean-query reports the syntax
+            i = end + len(close)
+            continue
+        if char == ";":
+            return bool(text[i + 1:].strip())
+        i += 1
+    return False
+
+
+def _check_bql(bql: str) -> None:
+    """Refuse a text that is not ONE BQL statement that reads the book.
+
+    Runs before the query child starts, so a refused text never reaches
+    bean-query's shell or its argument parser.
+    """
+    text = bql.strip()
+    first = _FIRST_WORD_RE.match(text)
+    word = first.group(0) if first else ""
+    if word.upper() not in _READ_STATEMENTS:
+        cause = (
+            "The query is empty." if not word
+            else f"It starts with '{word}', and that is not a statement that reads the book."
+        )
+        raise LedgerError(
+            "The query did not run. "
+            f"{cause} run_query runs only BQL statements that start with "
+            f"SELECT, BALANCES, JOURNAL or PRINT. Write the query as one of them, "
+            f"for example: {_QUERY_EXAMPLE}"
+        )
+    if _second_statement(text):
+        raise LedgerError(
+            "The query did not run. "
+            "It has a second statement after ';', and run_query runs one statement "
+            "in each call. Send each statement in its own call to run_query."
+        )
 
 
 def _query_argv(main: str, bql: str) -> list[str]:
@@ -1492,8 +1553,10 @@ class Ledger:
         """Run a BQL query via bean-query and return rows as dicts.
 
         Rates print in full; every other amount at its display precision (see
-        ``_bean_query_child``).
+        ``_bean_query_child``). Only one statement that reads the book runs:
+        ``_check_bql`` refuses every other text before the child starts.
         """
+        _check_bql(bql)
         proc = self._run(*_query_argv(str(self.main), bql), check=False)
         if proc.returncode != 0:
             raise LedgerError(
@@ -1825,6 +1888,10 @@ class Ledger:
                 list(args),
                 cwd=cwd or self.root,
                 capture_output=True,
+                # Never the stdin of the server: over stdio it carries the MCP
+                # messages, and bean-query reads a query from stdin when it
+                # gets none as an argument.
+                stdin=subprocess.DEVNULL,
                 text=True,
                 timeout=budget,
                 # Overlaid on the inherited environment, never a replacement:

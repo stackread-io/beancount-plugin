@@ -422,6 +422,10 @@ def run_query(bql: str) -> str:
     """Run a Beancount Query Language (BQL) query and return CSV-style rows.
 
     Example: `SELECT account, sum(position) WHERE account ~ 'Expenses' GROUP BY account`
+
+    Give ONE statement that starts with SELECT, BALANCES, JOURNAL or PRINT.
+    The tool refuses a command of the bean-query shell (".output", "run"),
+    a text that starts with "-", and a second statement after ";".
     """
     rows = _require(_book()).query(bql)
     if not rows:
