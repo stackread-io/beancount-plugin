@@ -463,6 +463,19 @@ _XL_FMT = '#,##0.00;(#,##0.00);0.00'
 _XL_SIGNED = '+#,##0.00;(#,##0.00);0.00'
 
 
+def _text_cell(cell, value):
+    """Write `value` into `cell` as a text cell, never as a formula.
+
+    openpyxl stores a text that starts with "=" as a formula, and Excel then calculates it. Book
+    text (a payee, a narration, the title) comes from the user and from bank files, so each text
+    cell gets the type "s". A text cell that starts with "+", "-" or "@" also stays text.
+    """
+    cell.value = value
+    if isinstance(value, str):
+        cell.data_type = "s"
+    return cell
+
+
 def generate_xlsx(
     ledger: Ledger, out_path: str, as_of: str | None = None, period_start: str | None = None
 ) -> str:
@@ -491,12 +504,12 @@ def generate_xlsx(
     def sheet(name: str, sub: str, headers: list[str], widths: list[int], right: set[int]):
         ws = wb.create_sheet(name)
         ws.sheet_view.showGridLines = False
-        ws["A1"] = f'{d["title"]} — {name}'
+        _text_cell(ws["A1"], f'{d["title"]} — {name}')
         ws["A1"].font = Font(name=_XL_TEXT, size=14, bold=True, color=ink)
-        ws["A2"] = sub
+        _text_cell(ws["A2"], sub)
         ws["A2"].font = Font(name=_XL_TEXT, size=11, color=muted)
         for i, h in enumerate(headers, 1):
-            cell = ws.cell(4, i, h)
+            cell = _text_cell(ws.cell(4, i), h)
             cell.fill = head_fill
             cell.font = Font(name=_XL_TEXT, size=11, bold=True, color=paper)
             cell.alignment = Alignment(horizontal="right" if i in right else "left",
@@ -524,7 +537,7 @@ def generate_xlsx(
         return cell
 
     def text(ws, r, col, v, mono=False, bold=False, color=None, border=thin):
-        cell = ws.cell(r, col, v)
+        cell = _text_cell(ws.cell(r, col), v)
         cell.font = Font(name=_XL_FIG if mono else _XL_TEXT, size=11, bold=bold,
                          color=color or ink)
         if border is not None:
