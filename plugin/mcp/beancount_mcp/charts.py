@@ -1,11 +1,9 @@
 """Starter charts of accounts.
 
 Household charts in two languages: ``de-AT`` (German account names, Austrian
-terms such as Abfertigung, ORF-Beitrag and Sonderzahlungen) and ``en``. One
-chart for each target group that has one: ``private`` is the ``de-AT``
-household chart, ``small-business`` is an Einnahmen-Ausgaben-Rechnung with
-the Kleinunternehmerregelung (no VAT accounts). ``project-manager`` has no
-chart yet. A chart is a starting point, not a rule: ``/beancount:onboarding`` shows
+terms such as Abfertigung, ORF-Beitrag and Sonderzahlungen) and ``en``. The
+Testbuch opens each account of the ``de-AT`` chart. A chart is a starting
+point, not a rule: ``/beancount:onboarding`` shows
 the chart and opens only what the person agrees to.
 
 Bank, card and loan accounts are pinned to the book's currency. Category
@@ -111,60 +109,8 @@ _EN = [
     ("Expenses:Housing:Rent", False),
 ]
 
-# Einnahmen-Ausgaben-Rechnung with the Kleinunternehmerregelung: no Vorsteuer.
-# The one VAT account is for the reverse charge on services from other EU
-# countries (online ads, software), which a Kleinunternehmer owes too.
-# Income tax and private use are Privatentnahmen, not expenses.
-_SMALL_BUSINESS = [
-    ("Assets:Bank:Geschaeftskonto", True),
-    ("Assets:Bank:Sparkonto", True),
-    ("Assets:Kassa", False),
-    ("Assets:Anlagen:Betriebsausstattung", False),
-    ("Liabilities:Bank:Kredit", True),
-    ("Liabilities:Kreditkarte", True),
-    ("Liabilities:Finanzamt:Umsatzsteuer-Reverse-Charge", True),
-    ("Equity:Privat:Einlagen", False),
-    ("Equity:Privat:Entnahmen", False),
-    ("Income:Leistungen", False),
-    ("Income:Waren", False),
-    ("Income:Sonstige", False),
-    ("Income:Zinsertraege", False),
-    ("Expenses:Wareneinkauf", False),
-    ("Expenses:Fremdleistungen", False),
-    ("Expenses:Abschreibung:AfA", False),
-    ("Expenses:Abschreibung:GWG", False),
-    ("Expenses:Raum:Miete", False),
-    ("Expenses:Raum:Energie", False),
-    ("Expenses:Buero:Material", False),
-    ("Expenses:Buero:Software-Abos", False),
-    ("Expenses:Buero:Telefon-Internet", False),
-    ("Expenses:Buero:Porto", False),
-    ("Expenses:Fahrzeug:Kilometergeld", False),
-    ("Expenses:Fahrzeug:Kosten", False),
-    ("Expenses:Reisen:Fahrtkosten", False),
-    ("Expenses:Reisen:Diaeten-Naechtigung", False),
-    ("Expenses:Werbung", False),
-    ("Expenses:Bewirtung", False),
-    ("Expenses:Fortbildung-Fachliteratur", False),
-    ("Expenses:Beratung:Steuerberatung", False),
-    ("Expenses:Versicherungen:Betrieblich", False),
-    ("Expenses:Sozialversicherung:SVS", False),
-    ("Expenses:Beitraege:WKO", False),
-    ("Expenses:Finanzen:Bankspesen", False),
-    ("Expenses:Finanzen:Kreditzinsen", False),
-    ("Expenses:Sonstiges", False),
-]
-
-CHARTS = {"de-AT": _DE_AT, "en": _EN, "de-AT-small-business": _SMALL_BUSINESS}
+CHARTS = {"de-AT": _DE_AT, "en": _EN}
 LANGUAGES = ("de-AT", "en")
-
-# The identifiers of the target groups (spec #48, A1) and their chart.
-# None: the target group has no chart yet.
-TARGET_GROUPS = {
-    "small-business": "de-AT-small-business",
-    "private": "de-AT",
-    "project-manager": None,
-}
 
 
 def _check_currency(currency: str) -> None:
@@ -172,36 +118,14 @@ def _check_currency(currency: str) -> None:
         raise ValueError(f"{currency!r} is not a currency code like EUR.")
 
 
-def _render(chart: str, currency: str, skip) -> str:
-    _check_currency(currency)
-    lines = [
-        f"{OPEN_DATE} open {account}" + (f" {currency}" if pinned else "")
-        for account, pinned in CHARTS[chart]
-        if account not in skip
-    ]
-    return "\n".join(lines)
-
-
 def render(language: str, currency: str, skip=frozenset()) -> str:
     """The household chart as `open` directives; accounts in ``skip`` are left out."""
     if language not in LANGUAGES:
         raise ValueError(f"No chart for {language!r}; use one of {', '.join(LANGUAGES)}.")
-    return _render(language, currency, skip)
-
-
-def render_for_target_group(target_group: str, currency: str, skip=frozenset()) -> str:
-    """The chart of a target group as `open` directives."""
-    with_chart = [group for group, chart in TARGET_GROUPS.items() if chart]
-    chart = TARGET_GROUPS.get(target_group)
-    if chart is None:
-        cause = (
-            "has no starter chart yet"
-            if target_group in TARGET_GROUPS
-            else "is not a target group"
-        )
-        raise ValueError(
-            f"The target group {target_group!r} {cause}. "
-            f"Starter charts exist for: {', '.join(with_chart)}. "
-            "Use one of them, or open your own accounts with open_accounts."
-        )
-    return _render(chart, currency, skip)
+    _check_currency(currency)
+    lines = [
+        f"{OPEN_DATE} open {account}" + (f" {currency}" if pinned else "")
+        for account, pinned in CHARTS[language]
+        if account not in skip
+    ]
+    return "\n".join(lines)

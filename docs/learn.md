@@ -58,7 +58,7 @@ The accounts have five kinds. The first part of the name gives the kind:
 
 The list of accounts is the **chart of accounts**. An account must be open before a transaction
 can use it. [`/beancount:onboarding`](reference/commands/onboarding.md) offers a starter chart of
-accounts for your target group, with German (Austria) account names.
+accounts for a household, with German (Austria) account names.
 
 <details>
 <summary>More about the notation</summary>
@@ -288,7 +288,7 @@ You want to know which files the plugin writes, and where, for example for a bac
 | Drafts of a plan | `<book>/.plugin/plans/`, one file for each draft. The history does not save these files. |
 | A copy of each approved proposal, for the chart of the page "Aktiver Plan" | `<book>/.plugin/approved/`, one file for each approval. The history does not save these files. |
 | Tasks for Claude: the messages that you wrote on a draft | `<book>/.plugin/tasks/`, one file for each task. The history does not save these files. |
-| A Testbuch | Default: `~/.beancount/demo-<target group>`, for example `~/.beancount/demo-small-business`. See the guide [Try the plugin with a Testbuch](guides/try-the-plugin-with-a-testbuch.md). |
+| A Testbuch | Default: `~/.beancount/testbuch`. See the guide [Try the plugin with a Testbuch](guides/try-the-plugin-with-a-testbuch.md). |
 | Your bank files after a sort | `<book>/Umsatzlisten/<account>/<year>/` and `<book>/Belege/`. The history does not save these files. See [`sort_files`](reference/mcp-tools.md#sort_files). |
 | The record of a sort (each move, for the undo) | `<book>/sortierung.json`. The history saves this file. See [`undo_sort`](reference/mcp-tools.md#undo_sort). |
 | The saved folder of the book and your name | `~/.beancount/config.json` |

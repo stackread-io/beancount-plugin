@@ -1,7 +1,7 @@
 // Demo household of the page "Bericht" (PT-0): an invented household of two adults and one child.
 // No EUI component (IM-1) and no real book data (AGENTS.md): each payee is generic, each amount
 // comes from the lists below and from a generator with a fixed seed. Each load gives the same book.
-// The terms are the terms of the target group "Private" (glossary).
+// The terms are the terms of the glossary.
 import type { Book, Category, CategoryGroup, CategoryKind, Note, Schedule, Transaction } from '../report/types';
 import { demoAccounts, demoEntries, demoEvents } from './journal';
 

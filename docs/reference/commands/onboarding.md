@@ -29,19 +29,16 @@ different language.
    | „Eigene Umsatzlisten übernehmen“ | Claude creates your own book. See [Your own book](#your-own-book). |
    | „Testbuch ansehen“ | Claude creates a Testbuch. See [The Testbuch](#the-testbuch). |
 
-2. Claude asks for the target group: „Kleinunternehmen“ or „Private“. Claude offers only the
-   target groups that the route can serve. If only one target group fits, Claude does not ask
-   and names the group.
-3. Claude does the steps of the route.
-4. Claude asks: „Möchtest du in der App weitermachen?“ Select „App im Browser öffnen“ to open the
+2. Claude does the steps of the route.
+3. Claude asks: „Möchtest du in der App weitermachen?“ Select „App im Browser öffnen“ to open the
    app "Haushaltsbuch" in the browser. If the browser does not open, Claude gives you an address
    to open. Select „Im Chat bleiben“ to stay in the chat. You can open the app later with
    [`/beancount:report`](report.md).
 
 ### The Testbuch
 
-Today only „Kleinunternehmen“ has a Testbuch. Claude creates it at once in the folder
-`~/.beancount/demo-small-business`, without a question. Claude names the folder and the number of
+The Testbuch is a made-up household in Austria. Claude creates it at once in the folder
+`~/.beancount/testbuch`, without a question. Claude names the folder and the number of
 transactions. Every command uses the Testbuch next. Your own book does not change.
 
 - For a different folder, write the folder to Claude after the answer.
@@ -74,11 +71,10 @@ bills. The book goes into the same folder.
    No file gets a new name. The plugin overwrites no file and deletes no file. If a file already
    exists at a new place, the plugin moves no file. Select „Dateien lassen, wo sie sind“ to keep
    all files where they are.
-5. Claude creates the book in the folder, in euro, with the name of the target group:
-   „Haushaltsbuch“ for „Private“, „Buchhaltung“ for „Kleinunternehmen“. If the folder already has
-   a book, Claude uses it. Then Claude sorts the files after your yes.
-6. Claude proposes the starter chart of accounts of the target group, with German account names
-   and your accounts. You can remove or add accounts, or continue without the chart.
+5. Claude creates the book in the folder, in euro, with the name „Haushaltsbuch“. If the folder
+   already has a book, Claude uses it. Then Claude sorts the files after your yes.
+6. Claude proposes the starter chart of accounts of a household, with German account names and
+   your accounts. You can remove or add accounts, or continue without the chart.
 7. For each account, Claude shows one preview: the files, the period, the new transactions, the
    transactions that are already in the book, and the skipped rows with the reason. After your
    yes, Claude takes over the transactions. They come in without a category. You give the

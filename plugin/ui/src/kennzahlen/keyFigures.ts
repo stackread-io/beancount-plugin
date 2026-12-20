@@ -20,7 +20,7 @@
 // Rules: C-3 and C-4 (a time series as lines), BU-1 (2 lines), D-7 and CR-7 (the title tells the
 // measure, the unit, the period), D-6a (the subtitle), D-33 (the description tells the main
 // message; it compares with `>`: an equal month is not "höher", review R12), F-10 (the period
-// through format.ts), V-11 and the glossary (the words of the target group "Private").
+// through format.ts), V-11 and the glossary.
 import type { TimeChartProps } from '../chart/TimeChart';
 import type { AccountBalances, ActivePlan, DebtList, UsualMonth } from '../data/DataSource';
 import {
@@ -532,7 +532,7 @@ export function monthDescription(cards: MetricCard[]): string {
 // ---------------------------------------------------------------------------------------------
 // The row "Ausblick" (ticket #281, Q20, Q21): "Schuldenfrei in", "Ziel des aktiven Plans",
 // "Erwarteter Überschuss bis Jahresende" and "Tiefster Kontostand".
-// Rules: B-1 (the figures of the target group "Private"), BU-5 (4 cards), C-26 (a negative value
+// Rules: B-1 (the figures of the household), BU-5 (4 cards), C-26 (a negative value
 // has an arrow that points down as second signal), C-30 ("k. A." for a value that the page cannot
 // load or calculate; the subtitle tells why), CR-4 (no status color: an outlook is not a
 // comparison with a budget, Q6), A-13, PG-12 and Q17 (a card opens the page that explains its

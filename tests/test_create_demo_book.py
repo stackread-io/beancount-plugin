@@ -1,6 +1,7 @@
-"""The MCP tool create_demo_book (ticket #53, spec #48 Q18, Q30, Q31)."""
+"""The MCP tool create_demo_book (tickets #53, #422, spec #48 Q30, Q31, Q46, Q48)."""
 from __future__ import annotations
 
+import inspect
 import os
 import subprocess
 from datetime import date
@@ -62,7 +63,7 @@ def test_comment_lines_keep_their_dates():
 # ---- the path of the end user ----------------------------------------------
 def test_creates_a_checked_book_that_ends_in_the_last_full_month(server, tmp_path):
     target = tmp_path / "demo"
-    result = server._create_demo_book("small-business", str(target), today=TODAY)
+    result = server._create_demo_book(str(target), today=TODAY)
 
     proc = subprocess.run(["bean-check", str(target / "main.beancount")],
                           capture_output=True, text=True)
@@ -71,7 +72,7 @@ def test_creates_a_checked_book_that_ends_in_the_last_full_month(server, tmp_pat
         p.read_text(encoding="utf-8") for p in target.glob("*.beancount")
     )
     assert (dates[-1].year, dates[-1].month) == (2027, 2)
-    assert gitbook.subjects(target) == ["Create the Testbuch small-business"]
+    assert gitbook.subjects(target) == ["Create the Testbuch"]
     assert (target / ".gitignore").read_text().splitlines() == list(demo_books.GITIGNORE_LINES)
     assert gitbook.is_clean(target)
     assert f"It has {len(dates)} transactions from" in result
@@ -80,25 +81,31 @@ def test_creates_a_checked_book_that_ends_in_the_last_full_month(server, tmp_pat
 
 def test_the_location_points_to_the_testbuch(server, tmp_path):
     target = tmp_path / "demo"
-    server._create_demo_book("small-business", str(target), today=TODAY)
+    server._create_demo_book(str(target), today=TODAY)
     assert server.default_book_path() == target.resolve()
-    assert "Testbuch Kleinunternehmen" in server.book_status()
+    assert "Testbuch Private" in server.book_status()
 
 
 def test_the_default_directory_is_in_the_home_directory(server, isolated_home):
-    server._create_demo_book("small-business", today=TODAY)
-    expected = isolated_home / ".beancount" / "demo-small-business"
+    result = server._create_demo_book(today=TODAY)
+    expected = isolated_home / ".beancount" / "testbuch"
     assert (expected / "main.beancount").is_file()
     assert server.default_book_path() == expected.resolve()
+    assert result.startswith(f"Created the Testbuch at {expected.resolve()} [commit ")
+
+
+def test_the_tool_has_only_the_parameter_path(server):
+    assert list(inspect.signature(server.create_demo_book).parameters) == ["path"]
+    assert server.create_demo_book.__doc__.count("target group") == 0
 
 
 def test_the_own_book_does_not_change(server, own_book, tmp_path):
     before = _snapshot(own_book)
     with pytest.raises(LedgerError):
-        server._create_demo_book("small-business", str(own_book / "demo"), today=TODAY)
+        server._create_demo_book(str(own_book / "demo"), today=TODAY)
     with pytest.raises(LedgerError):
-        server._create_demo_book("small-business", str(own_book), today=TODAY)
-    server._create_demo_book("small-business", str(tmp_path / "demo"), today=TODAY)
+        server._create_demo_book(str(own_book), today=TODAY)
+    server._create_demo_book(str(tmp_path / "demo"), today=TODAY)
     assert _snapshot(own_book) == before
 
 
@@ -109,16 +116,8 @@ def _refusal(server, *args) -> str:
     return str(info.value)
 
 
-@pytest.mark.parametrize("group", ["nobody", "project-manager", "../small-business"])
-def test_refuses_a_target_group_without_a_testbuch(server, tmp_path, group):
-    message = _refusal(server, group, str(tmp_path / "demo"))
-    assert f"no Testbuch for the target group {group!r}" in message
-    assert "Testbücher exist for: small-business" in message
-    assert not (tmp_path / "demo").exists()
-
-
 def test_refuses_a_path_inside_the_own_book(server, own_book):
-    message = _refusal(server, "small-business", str(own_book / "demo"))
+    message = _refusal(server, str(own_book / "demo"))
     assert f"the directory is inside your book at {own_book}" in message
     assert not (own_book / "demo").exists()
 
@@ -126,13 +125,13 @@ def test_refuses_a_path_inside_the_own_book(server, own_book):
 def test_refuses_a_path_that_holds_the_own_book(server, tmp_path):
     root = tmp_path / "parent" / "own"
     server.create_book("Eigenes Buch", "EUR", str(root))
-    message = _refusal(server, "small-business", str(tmp_path / "parent"))
+    message = _refusal(server, str(tmp_path / "parent"))
     assert f"your book at {root.resolve()} is inside the directory" in message
 
 
 def test_refuses_a_path_below_a_file(server, tmp_path):
     (tmp_path / "file").write_text("x")
-    message = _refusal(server, "small-business", str(tmp_path / "file" / "demo"))
+    message = _refusal(server, str(tmp_path / "file" / "demo"))
     assert message.startswith(f"Cannot write to {tmp_path / 'file' / 'demo'}.")
 
 
@@ -143,7 +142,7 @@ def test_refuses_a_directory_without_write_permission(server, tmp_path):
     locked.mkdir()
     locked.chmod(0o500)
     try:
-        message = _refusal(server, "small-business", str(locked / "demo"))
+        message = _refusal(server, str(locked / "demo"))
     finally:
         locked.chmod(0o700)
     assert message.startswith("Cannot write to")
@@ -153,7 +152,7 @@ def test_refuses_a_path_that_holds_a_book(server, tmp_path):
     other = tmp_path / "other"
     server.create_book("Anderes Buch", "EUR", str(other))
     server.set_book_location(str(tmp_path / "elsewhere"))
-    message = _refusal(server, "small-business", str(other))
+    message = _refusal(server, str(other))
     assert f"There is already a book at {other.resolve()}" in message
     assert f"`/beancount:location {other.resolve()}`" in message
 
@@ -162,13 +161,13 @@ def test_refuses_a_directory_that_is_not_empty(server, tmp_path):
     target = tmp_path / "demo"
     target.mkdir()
     (target / "notes.txt").write_text("mine")
-    message = _refusal(server, "small-business", str(target))
+    message = _refusal(server, str(target))
     assert "not empty" in message
     assert [p.name for p in target.iterdir()] == ["notes.txt"]
 
 
 def test_a_refusal_keeps_the_saved_location(server, own_book, tmp_path):
-    _refusal(server, "nobody", str(tmp_path / "demo"))
+    _refusal(server, str(own_book / "demo"))
     assert server.default_book_path() == own_book
 
 
@@ -177,5 +176,5 @@ def test_a_failed_check_leaves_nothing_behind(server, tmp_path, monkeypatch):
         raise LedgerError("bean-check failed: test")
     monkeypatch.setattr(demo_books.Ledger, "validate", fail)
     target = tmp_path / "new1" / "new2" / "demo"
-    _refusal(server, "small-business", str(target))
+    _refusal(server, str(target))
     assert not (tmp_path / "new1").exists()

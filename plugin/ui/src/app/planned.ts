@@ -3,7 +3,7 @@
 // Rules: ST-1 and CR-10 (title, 2 sentences, an action if possible), ST-2 row "Action only in the
 // chat" (no button; sentence 2 tells what the user does in the chat), L-22 (a slash command is
 // inside the sentence, in code format), L-11 (each sentence ends with a period), V-1 ("du"),
-// V-11 and the glossary (the words of the target group "Private").
+// V-11 and the glossary.
 
 /** A slash command inside a sentence. PlannedPage shows it in code format (L-22). */
 export interface CommandPart {

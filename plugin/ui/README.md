@@ -409,8 +409,8 @@ The docstring of `plugin/mcp/beancount_mcp/reportbook.py` is the home of the det
 entries for the budget (`plan`), the schedules (`schedule`) and the notes (`variance-note`), the
 metadata `gruppe:` and `rahmen:`, the entries, the events and the accounts of the book, and each
 default. `tools/export_report_ui.py --help` lists the options. To try the export without a book
-of your own, export a Testbuch ([Testbücher](../../dev/README.md#testbücher)) with its bank account
-`Assets:Bank:Geschaeftskonto`.
+of your own, export the Testbuch ([Testbuch](../../dev/README.md#testbuch)) with its bank account
+`Assets:Bank:Giro`.
 
 ## Use AppFrame
 

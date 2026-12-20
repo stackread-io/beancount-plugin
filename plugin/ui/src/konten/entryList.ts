@@ -13,7 +13,7 @@ import type { ListConfig } from '../list/types';
 import { shortName } from '../report/entries';
 import type { Category, Entry, EntryType, Posting } from '../report/types';
 
-/** The term of each type of entry for the target group "Private" (glossary). */
+/** The term of each type of entry (glossary). */
 export const ENTRY_TYPE_LABEL: Record<EntryType, string> = {
   transaction: 'Buchung',
   balance: 'Saldoprüfung',

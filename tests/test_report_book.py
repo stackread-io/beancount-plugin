@@ -590,9 +590,9 @@ def current_book(tmp_path, monkeypatch):
 
 
 def test_report_book_on_the_testbuch_names_the_account_and_a_year_with_transactions(server, isolated_home):
-    server._create_demo_book("small-business", str(isolated_home / "testbuch"))
+    server._create_demo_book(str(isolated_home / "testbuch"))
     book = server.report_book()
-    assert book.account == "Assets:Bank:Geschaeftskonto"
+    assert book.account == "Assets:Bank:Giro"
     assert book.transactions
     assert {item.date[:4] for item in book.transactions} == {str(book.year)}
     assert dt.date.fromisoformat(book.today).year == book.year
