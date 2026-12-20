@@ -1,10 +1,13 @@
-"""Prepare a release in the working tree: changelog, fragments and version.
+"""Prepare a release in the working tree, or print the notes of a released version.
 
 Usage:
     uv run --project plugin python tools/release.py <version> [--date YYYY-MM-DD]
+    uv run --project plugin python tools/release.py --notes <version>
 
 The script works on the working tree. It does not commit, push or tag. The procedure around it is
-in dev/README.md, section "Make a release" (spec #336, decision Q13). It does these steps:
+in dev/README.md, section "Make a release" (spec #336, decision Q13).
+
+Mode <version>: prepare the release. It does these steps:
 
 1. It reads the section "## Unreleased" of docs/changelog.md and each fragment
    changelog.d/<n>.md (format: changelog.d/README.md).
@@ -20,7 +23,13 @@ in dev/README.md, section "Make a release" (spec #336, decision Q13). It does th
 It stops with an error and changes no file when the version is not X.Y.Z, when the version is not
 higher than the current version, or when there is no entry at all.
 
-Exit code 0: the release is prepared. 1: an error, no file changed. 2: usage error (argparse).
+Mode --notes <version>: print the section "## <version> - <date>" of docs/changelog.md without
+its heading line, with absolute links to the docs site. It changes no file. The workflow
+.github/workflows/release.yml uses the printed text as the body of the GitHub release (spec #408,
+decision Q15). It stops with an error when docs/changelog.md has no section of the version.
+
+Exit code 0: the release is prepared, or the notes are printed. 1: an error, no file changed.
+2: usage error (argparse).
 """
 
 from __future__ import annotations
@@ -140,6 +149,25 @@ def absolute_links(text: str) -> str:
     return RELATIVE_LINK.sub(replace, text)
 
 
+def release_notes(root: Path, version: str) -> str:
+    """Return the text of the section "## <version> - <date>" of the changelog, without its
+    heading line and without blank lines at the start and the end. The links stay relative.
+    Raise ReleaseError when the changelog has no section of the version or the section is
+    empty."""
+    parse_version(version)
+    lines = (root / CHANGELOG).read_text(encoding="utf-8").splitlines()
+    start = next((i for i, line in enumerate(lines)
+                  if line == f"## {version}" or line.startswith(f"## {version} ")), None)
+    if start is None:
+        raise ReleaseError(f"{CHANGELOG} has no section \"## {version} - <date>\".")
+    end = next((i for i in range(start + 1, len(lines)) if lines[i].startswith("## ")),
+               len(lines))
+    body = "\n".join(lines[start + 1:end]).strip("\n")
+    if not body.strip():
+        raise ReleaseError(f"The section \"## {version}\" of {CHANGELOG} is empty.")
+    return body + "\n"
+
+
 def _write_all(files: dict[Path, str], delete: list[Path]) -> None:
     """Write each file through a temporary file and os.replace, then delete the fragments. An
     error before the first os.replace changes no file."""
@@ -228,13 +256,29 @@ def prepare(root: Path, version: str, date: str) -> str:
 
 
 def main(argv: list[str] | None = None) -> int:
-    parser = argparse.ArgumentParser(description="Prepare a release in the working tree.")
-    parser.add_argument("version", help="the new version, X.Y.Z, for example 0.4.0")
+    parser = argparse.ArgumentParser(
+        description="Prepare a release in the working tree, or print the notes of a version.")
+    mode = parser.add_mutually_exclusive_group(required=True)
+    mode.add_argument("version", nargs="?", help="the new version, X.Y.Z, for example 0.4.0")
+    mode.add_argument("--notes", metavar="VERSION",
+                      help="print the section of a released version with absolute links; "
+                           "change no file")
     parser.add_argument("--date", default=datetime.date.today().isoformat(),
                         help="the date of the release, YYYY-MM-DD (default: today)")
     parser.add_argument("--root", type=Path, default=ROOT,
                         help="the root of the repository (default: this repository)")
     args = parser.parse_args(argv)
+    if args.notes is not None:
+        try:
+            notes = release_notes(args.root, args.notes)
+        except ReleaseError as error:
+            print(f"release.py: {error} No file changed.", file=sys.stderr)
+            return 1
+        except OSError as error:
+            print(f"release.py: {error}.", file=sys.stderr)
+            return 1
+        print(absolute_links(notes), end="")
+        return 0
     try:
         section = prepare(args.root, args.version, args.date)
     except ReleaseError as error:

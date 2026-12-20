@@ -1,0 +1,96 @@
+# The tag workflow of a release (dev/README.md, section "Make a release"; spec #408, decisions
+# Q4 and Q15). Base: .github/workflows/release.yml of the package stackread/agent-dev-workflow
+# v1.0.0, adapted to this repository.
+#
+# A cloud session cannot create a tag or a GitHub release (HTTP 403, #380), so this workflow does
+# it. On each push to main, it reads the version from plugin/.claude-plugin/plugin.json. When the
+# tag v<version> does not exist, it creates the annotated tag v<version> on the pushed commit and
+# the GitHub release with the name <version>. The body of the release is the section of the
+# version in docs/changelog.md, printed by tools/release.py --notes <version>. When the tag
+# exists, the workflow does nothing: a push without a release (the version did not change) and
+# the versions 0.4.0 and older, which have their tags. The first release of this workflow is
+# 0.5.0.
+name: release
+
+on:
+  push:
+    branches: [main]
+
+# Two pushes to main in a short time run one after the other, so only one run creates the tag.
+concurrency:
+  group: ${{ github.workflow }}
+  cancel-in-progress: false
+
+permissions:
+  contents: write
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    env:
+      GH_TOKEN: ${{ github.token }}
+      GH_REPO: ${{ github.repository }}
+      SHA: ${{ github.sha }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.sha }}
+
+      - name: Read the version from plugin.json
+        id: version
+        run: |
+          version="$(python3 -c 'import json; print(json.load(open("plugin/.claude-plugin/plugin.json"))["version"])')"
+          if ! [[ "$version" =~ ^(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)$ ]]; then
+            echo "::error::plugin/.claude-plugin/plugin.json has the version \"$version\", not X.Y.Z."
+            exit 1
+          fi
+          echo "version=$version" >> "$GITHUB_OUTPUT"
+
+      - name: Check for an existing tag
+        id: tag
+        env:
+          VERSION: ${{ steps.version.outputs.version }}
+        run: |
+          # The commit of an existing tag. An annotated tag has the line ^{}, a lightweight tag
+          # has only its own line.
+          existing="$(git ls-remote origin "refs/tags/v$VERSION^{}" | cut -f 1)"
+          if [ -z "$existing" ]; then
+            existing="$(git ls-remote origin "refs/tags/v$VERSION" | cut -f 1)"
+          fi
+          if [ -z "$existing" ]; then
+            echo "The tag v$VERSION does not exist. Create the release."
+            echo "create=true" >> "$GITHUB_OUTPUT"
+          elif [ "$existing" = "$SHA" ] && ! gh release view "v$VERSION" > /dev/null 2>&1; then
+            # A re-run of this run: the first run pushed the tag but did not create the release.
+            echo "The tag v$VERSION is on this commit, but the release is missing. Create the release."
+            echo "create=retry" >> "$GITHUB_OUTPUT"
+          else
+            echo "The tag v$VERSION exists on $existing. Nothing to do."
+            echo "create=false" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Write the notes of the release
+        if: steps.tag.outputs.create != 'false'
+        env:
+          VERSION: ${{ steps.version.outputs.version }}
+        # tools/release.py uses only the standard library of Python, so python3 of the runner is
+        # enough. It stops with exit code 1 when docs/changelog.md has no section of the version.
+        run: python3 tools/release.py --notes "$VERSION" > "$RUNNER_TEMP/notes.md"
+
+      - name: Create the annotated tag on the pushed commit
+        if: steps.tag.outputs.create == 'true'
+        env:
+          VERSION: ${{ steps.version.outputs.version }}
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git tag -a "v$VERSION" -m "Release $VERSION" "$SHA"
+          git push origin "refs/tags/v$VERSION"
+
+      - name: Create the GitHub release
+        if: steps.tag.outputs.create != 'false'
+        env:
+          VERSION: ${{ steps.version.outputs.version }}
+        run: |
+          gh release create "v$VERSION" --verify-tag --title "$VERSION" --notes-file "$RUNNER_TEMP/notes.md"

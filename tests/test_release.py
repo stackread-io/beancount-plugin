@@ -251,3 +251,131 @@ def test_the_two_version_files_of_the_repository_agree() -> None:
     assert plugin == init, (
         f"plugin/.claude-plugin/plugin.json has {plugin}, plugin/mcp/beancount_mcp/__init__.py has "
         f"{init}. Set both with tools/release.py (dev/README.md, section \"Make a release\").")
+
+
+# Mode --notes (spec #408, ticket #410): the body of the GitHub release.
+
+NOTES_CHANGELOG = """\
+# Changelog
+
+## Unreleased
+
+### Added
+
+- Not released yet.
+
+## 0.4.0 - 2026-12-20
+
+### Added
+
+- See [Learn](learn.md#the-book).
+
+### Fixed
+
+- A fix.
+
+## 0.3.0 - 2026-12-06
+
+### Added
+
+- Old entry.
+"""
+
+
+def test_notes_print_the_section_without_its_heading(root: Path, capsys) -> None:
+    (root / "docs" / "changelog.md").write_text(NOTES_CHANGELOG, encoding="utf-8")
+    assert _run(root, "--notes", "0.4.0") == 0
+    assert capsys.readouterr().out == (
+        "### Added\n\n"
+        "- See [Learn](https://b0r1sp.github.io/beancount-plugin/learn/#the-book).\n\n"
+        "### Fixed\n\n"
+        "- A fix.\n")
+
+
+def test_notes_of_the_last_section(root: Path, capsys) -> None:
+    (root / "docs" / "changelog.md").write_text(NOTES_CHANGELOG, encoding="utf-8")
+    assert _run(root, "--notes", "0.3.0") == 0
+    assert capsys.readouterr().out == "### Added\n\n- Old entry.\n"
+
+
+def test_notes_change_no_file(root: Path) -> None:
+    (root / "docs" / "changelog.md").write_text(NOTES_CHANGELOG, encoding="utf-8")
+    before = _snapshot(root)
+    assert _run(root, "--notes", "0.4.0") == 0
+    assert _snapshot(root) == before
+
+
+@pytest.mark.parametrize("version", ["0.5.0", "0.4", "Unreleased"])
+def test_notes_of_an_unknown_version_fail(root: Path, version: str, capsys) -> None:
+    (root / "docs" / "changelog.md").write_text(NOTES_CHANGELOG, encoding="utf-8")
+    before = _snapshot(root)
+    assert _run(root, "--notes", version) == 1
+    captured = capsys.readouterr()
+    assert captured.out == ""
+    assert "No file changed." in captured.err
+    assert _snapshot(root) == before
+
+
+def test_notes_and_a_version_together_are_a_usage_error(root: Path) -> None:
+    with pytest.raises(SystemExit) as exit_info:
+        _run(root, "0.5.0", "--notes", "0.4.0")
+    assert exit_info.value.code == 2
+
+
+def test_notes_of_the_newest_release_of_the_repository(capsys) -> None:
+    # The workflow release.yml prints the notes of the version in plugin.json.
+    version, _ = release.current_versions(_ROOT)
+    assert release.main(["--notes", version]) == 0
+    out = capsys.readouterr().out
+    assert out.startswith("### ")
+    assert "](learn.md" not in out
+
+
+# The workflow .github/workflows/release.yml (spec #408, ticket #410). The checks read the text,
+# so they need no PyYAML and run in step 1 of tools/check.sh.
+
+RELEASE_YML = _ROOT / ".github" / "workflows" / "release.yml"
+
+
+def _workflow() -> str:
+    return RELEASE_YML.read_text(encoding="utf-8")
+
+
+def test_the_workflow_runs_on_a_push_to_main() -> None:
+    text = _workflow()
+    assert "\non:\n  push:\n    branches: [main]\n" in text
+    assert "pull_request" not in text.split("\njobs:")[0]
+
+
+def test_the_workflow_writes_only_contents() -> None:
+    text = _workflow()
+    assert "\npermissions:\n  contents: write\n\njobs:" in text
+    assert text.count("permissions:") == 1
+
+
+def test_the_workflow_reads_the_version_from_plugin_json() -> None:
+    assert 'json.load(open("plugin/.claude-plugin/plugin.json"))["version"]' in _workflow()
+
+
+def test_the_workflow_checks_for_an_existing_tag() -> None:
+    text = _workflow()
+    assert 'git ls-remote origin "refs/tags/v$VERSION^{}"' in text
+    assert 'echo "create=false" >> "$GITHUB_OUTPUT"' in text
+    # Each step that writes runs only when the tag check allows it.
+    for step in ("Write the notes of the release", "Create the annotated tag on the pushed commit",
+                 "Create the GitHub release"):
+        block = text.split(f"- name: {step}\n", 1)[1]
+        assert block.lstrip().startswith("if: steps.tag.outputs.create"), step
+
+
+def test_the_workflow_creates_the_annotated_tag_and_the_release() -> None:
+    text = _workflow()
+    assert 'git tag -a "v$VERSION" -m "Release $VERSION" "$SHA"' in text
+    assert 'gh release create "v$VERSION" --verify-tag --title "$VERSION"' in text
+
+
+def test_the_workflow_uses_the_notes_of_release_py() -> None:
+    text = _workflow()
+    assert 'python3 tools/release.py --notes "$VERSION" > "$RUNNER_TEMP/notes.md"' in text
+    assert '--notes-file "$RUNNER_TEMP/notes.md"' in text
+
