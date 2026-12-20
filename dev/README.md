@@ -27,10 +27,9 @@ version [`.claude/workflow/VERSION`](../.claude/workflow/VERSION) (spec #408, AD
 | `.claude/workflow/checksums` | The SHA-256 checksum of each copied file. |
 | `.claude/settings.json` | The `SessionStart` hook: after a resume or a compaction, `session-facts.sh` prints the facts of the session. |
 
-A finding is a problem that an agent sees beside the current work. A critical finding gets fixed in
-the current work. Each other finding becomes an issue with the label `finding`. The developer starts
-a finding fix when it suits: `/develop fix finding #<n>`. A gap of the workflow itself is a
-`finding` issue in `stackread/agent-dev-workflow`, not in this repository.
+The rules for a finding are in [`develop`, section "Findings"](../.claude/skills/develop/SKILL.md#findings).
+A gap of the workflow itself is a `finding` issue in `stackread/agent-dev-workflow`, not in this
+repository.
 
 ### Update the workflow
 
@@ -101,9 +100,11 @@ Each spec has the line "Release impact" (none, patch, minor or major). "major" i
 breaks a book or a workflow of the end user. "minor" is a new feature. "patch" is a repair or a
 small change.
 
-1. The developer types `/release` or `/release <version>` in a session. The skill `release`
-   follows these steps with the facts of
-   [`.claude/workflow/config.md`](../.claude/workflow/config.md), section "Release".
+The skill [`release`](../.claude/skills/release/SKILL.md) is the home of the procedure. It reads
+the facts of [`.claude/workflow/config.md`](../.claude/workflow/config.md), section "Release".
+These steps give the commands of this repository for each step of the skill.
+
+1. The developer types `/release` or `/release <version>` in a session.
 2. The agent proposes the version:
    1. Get the history and the tags: `git fetch origin main --tags`. In a shallow clone, for
       example in a cloud session, run `git fetch --unshallow origin main` first.

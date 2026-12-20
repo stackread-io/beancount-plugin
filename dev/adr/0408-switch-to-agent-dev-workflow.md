@@ -28,9 +28,11 @@ Other results of spec #408:
 - `.claude/workflow/config.md` holds the facts of this repository. It is the only file of the copy
   that this repository changes.
 - The rules of this repository that the package does not have go into their existing homes (Q5):
-  EUI CR-15 stays in `dev/design-standard.md`; the rules for `docs/` go into `dev/README.md`,
-  section "Docs site"; the sandbox rule for the tests that open a port and the Beancount tools
-  for research go into `AGENTS.md`.
+  - EUI CR-15 stays in `dev/design-standard.md`.
+  - The rules for `docs/` go into `dev/README.md`, section "Rules of this repository for
+    `docs/`".
+  - The sandbox rule for the tests that open a port goes into `AGENTS.md`.
+  - The Beancount tools for research go into `AGENTS.md`.
 - `dev/workflow.html` and `dev/workflow.png` are gone (Q6). The README of the package is the home
   of the workflow.
 

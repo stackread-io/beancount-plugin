@@ -61,9 +61,8 @@ The skill `feature-design` reads these keys for a prototype (step 6).
 
 ## Generated files
 
-- `plugin/mcp/beancount_mcp/webui/` (the shipped page). A spec branch does not commit it. The
-  version release (skill `release`) builds it with `npm --prefix plugin/ui run build:page` and
-  commits it (R3-Q6 of spec #336).
+- `plugin/mcp/beancount_mcp/webui/` (the shipped page). Build command:
+  `npm --prefix plugin/ui run build:page`. The rule is in `AGENTS.md` (R3-Q6 of spec #336).
 
 ## Release
 
