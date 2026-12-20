@@ -230,6 +230,34 @@ def _approval_commit(ledger: Ledger) -> str | None:
     return None
 
 
+_NOT_UNDONE = "Nicht rückgängig gemacht."
+
+
+def approval_to_undo(ledger: Ledger, commit: str) -> str:
+    """The full hash of ``commit`` when it is the commit of an approval, or the commit of
+    the revert of an approval.
+
+    The page "Haushaltsbuch" can undo only an approval (ticket #435). The toast after the
+    undo has "Rückgängig machen" too: it reverts the revert, and the plan is the budget
+    again (``plugin/ui/src/plan/PlanActions.tsx``). Refuse every other commit with a
+    LedgerError. ``revert`` in the chat does not use this check.
+    """
+    found = ledger.commit_subject(commit)
+    if found is None:
+        raise LedgerError(
+            f"{_NOT_UNDONE} Das Haushaltsbuch hat keinen gespeicherten Stand {commit.strip()}. "
+            "Lade die Seite neu und versuch es noch einmal."
+        )
+    sha, subject = found
+    if not subject.startswith((_APPROVE_SUBJECT, _REVERT_SUBJECT + _APPROVE_SUBJECT)):
+        raise LedgerError(
+            f"{_NOT_UNDONE} Der gespeicherte Stand {sha[:_SHORT]} ist keine Freigabe eines Plans. "
+            "Hier machst du nur eine Freigabe rückgängig. "
+            f"Andere Änderungen machst du im Chat mit /beancount:undo {sha[:_SHORT]} rückgängig."
+        )
+    return sha
+
+
 def approved_path(ledger: Ledger, commit: str) -> Path:
     return ledger.root / WORKING_STATE_DIR / APPROVED_DIR / f"{commit}.json"
 

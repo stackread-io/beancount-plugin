@@ -111,6 +111,29 @@ def test_a_failed_revert_commit_rolls_back(ledger, monkeypatch):
     assert gitbook.is_clean(ledger.root)
 
 
+def test_a_failed_revert_commit_keeps_the_changes_that_are_not_committed(ledger, monkeypatch):
+    # Ticket #435: the rollback after a failed commit gives back only the files of the revert.
+    added = ledger.add_directives(COFFEE, "Add coffee")
+    transactions = (ledger.root / "transactions.beancount").read_text()
+    prices = ledger.root / "prices.beancount"
+    edited = prices.read_text() + "; an edit outside the plugin\n"
+    prices.write_text(edited)
+    head = gitbook.head(ledger.root)
+
+    def broken(*args, **kwargs):
+        raise OSError("disk full")
+
+    monkeypatch.setattr(ledger_module.porcelain, "commit", broken)
+    with pytest.raises(LedgerError, match="git revert failed: disk full"):
+        ledger.revert(added.commit)
+    assert prices.read_text() == edited
+    assert (ledger.root / "transactions.beancount").read_text() == transactions
+    assert gitbook.head(ledger.root) == head
+    status = subprocess.run(["git", "-C", str(ledger.root), "status", "--porcelain"],
+                            capture_output=True, text=True, check=True).stdout
+    assert status.splitlines() == [" M prices.beancount"]
+
+
 def test_a_revert_that_breaks_the_book_is_undone(ledger):
     # Reverting the commit that opened the accounts leaves a transaction on an
     # account that is not open: bean-check fails, the revert commit goes away.
@@ -123,6 +146,40 @@ def test_a_revert_that_breaks_the_book_is_undone(ledger):
     assert files(ledger.root) == before
     assert gitbook.head(ledger.root) == head
     assert gitbook.is_clean(ledger.root)
+
+
+def test_a_revert_that_breaks_the_book_keeps_the_changes_that_are_not_committed(ledger):
+    # Ticket #435: the rollback of a revert that fails bean-check gives back only the files of
+    # the revert. A reset --hard removed each uncommitted change in the book folder.
+    opened = ledger.history(1)[0]["commit"]
+    ledger.add_directives(COFFEE, "Add coffee")
+    prices = ledger.root / "prices.beancount"
+    edited = prices.read_text() + "; an edit outside the plugin\n"
+    prices.write_text(edited)
+    note = ledger.root / "notiz.txt"
+    note.write_text("not in the book\n")
+    accounts = (ledger.root / "accounts.beancount").read_text()
+    head = gitbook.head(ledger.root)
+    with pytest.raises(LedgerError, match="bean-check failed"):
+        ledger.revert(opened)
+    assert prices.read_text() == edited
+    assert note.read_text() == "not in the book\n"
+    assert (ledger.root / "accounts.beancount").read_text() == accounts
+    assert gitbook.head(ledger.root) == head
+    # The index is the index of HEAD: the next write does not commit the revert.
+    status = subprocess.run(["git", "-C", str(ledger.root), "status", "--porcelain"],
+                            capture_output=True, text=True, check=True).stdout
+    assert sorted(status.splitlines()) == [" M prices.beancount", "?? notiz.txt"]
+
+
+def test_commit_subject_gives_the_full_hash_and_the_subject(ledger):
+    added = ledger.add_directives(COFFEE, "Add coffee")
+    sha, subject = ledger.commit_subject(added.commit)
+    assert sha.startswith(added.commit) and len(sha) == 40
+    assert subject == "Add coffee"
+    assert ledger.commit_subject("HEAD") == (sha, "Add coffee")
+    for ref in ("", "-x", "nothere", "abcdef0"):
+        assert ledger.commit_subject(ref) is None
 
 
 def test_a_conflicting_revert_changes_nothing(ledger):

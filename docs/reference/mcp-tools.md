@@ -7,6 +7,9 @@ Each tool that changes the book first checks the result with `bean-check`. If th
 the book does not change. If it passes, git records the change as a commit. Concept:
 [Beancount does the bookkeeping, not the LLM](../learn.md#beancount-does-the-bookkeeping-not-the-llm).
 
+While Claude runs a task of the page "Haushaltsbuch", the tools that change the book refuse. See
+[`start_claude_task`](#start_claude_task).
+
 ## Overview
 
 | Area | Tool | Changes the book |
@@ -109,12 +112,13 @@ Creates a new, empty book: a git repository with `main.beancount` and the other 
 
 | Parameter | Meaning | Default |
 | --- | --- | --- |
-| `name` | The name of the book. | `My Books` |
+| `name` | The name of the book, on one line. It can have letters, digits, spaces and signs such as `&` or `-`. It cannot have a quotation mark (`"`), a backslash (`\`), a line break, a tab or another control character. | `My Books` |
 | `currency` | The operating currency. | `USD` |
 | `path` | The full path of a directory for the book. If given, the tool also saves it as the location, as [`set_book_location`](#set_book_location) does. | The current location |
 
 Returns the name, the currency, the directory and the commit. Errors:
 
+- The name has a character that it cannot have. The tool creates no directory and no file.
 - A book already exists in the directory.
 - The directory has files with the names of the files of a book. The tool names them and
   overwrites nothing.
@@ -358,7 +362,7 @@ The plugin puts each entry into the file for its kind.
 | `message` | The commit message. | `Update ledger via AI` |
 
 Returns the commit, or "REJECTED — ledger left unchanged." and the errors. It does not accept
-`custom` entries.
+`option`, `plugin`, `include` or `custom` lines, also when they are indented.
 
 Concept: [Beancount does the bookkeeping, not the LLM](../learn.md#beancount-does-the-bookkeeping-not-the-llm)
 
@@ -382,7 +386,8 @@ Concept: [Beancount does the bookkeeping, not the LLM](../learn.md#beancount-doe
 
 ## `run_query`
 
-Runs a query in the Beancount Query Language (BQL) with `bean-query`.
+Runs a query in the Beancount Query Language (BQL) with `bean-query`. It runs only one statement
+that reads the book: a statement that starts with `SELECT`, `BALANCES`, `JOURNAL` or `PRINT`.
 
 | Parameter | Meaning | Default |
 | --- | --- | --- |
@@ -390,6 +395,16 @@ Runs a query in the Beancount Query Language (BQL) with `bean-query`.
 
 Returns the rows as JSON, or "(no rows)". A query with an error returns the error of
 `bean-query`.
+
+The tool refuses these texts and runs nothing:
+
+- A command of the `bean-query` shell, for example `.output` or `run`.
+- A text that starts with `-`.
+- A statement that does not read the book, for example `CREATE TABLE` or `INSERT`.
+- A second statement after `;`. Send each statement in its own call.
+
+For a refused text, it returns a message that starts with "The query did not run." The message
+names the cause.
 
 Concept: [Beancount does the bookkeeping, not the LLM](../learn.md#beancount-does-the-bookkeeping-not-the-llm)
 
@@ -735,7 +750,9 @@ Errors: an interest rate below 0 or above 100; a minimum payment below 0; a valu
 number, has more than 2 decimal places or has a different unit; no value; an account that is not an open account below
 `Liabilities`; an `open` entry in a file outside the folder of the book; an unknown `proposal_id`
 or one that the tool already wrote; an `open` entry that changed after the first call;
-`bean-check` rejects the result. After an error, the book does not change.
+`bean-check` rejects the result; a task of the page runs, and no preview of the same account and
+values was on the page before the task started ([`start_claude_task`](#start_claude_task)). After an error,
+the book does not change.
 
 Concept: [Proposal and preview](../learn.md#proposal-and-preview)
 
@@ -978,6 +995,20 @@ change: [`working_state_version`](#working_state_version) keeps its value. A dra
 has the answer of Claude to the message keeps its state. Errors: the book has no task with this
 `id`, the task is done, or its draft is deleted.
 
+While a task runs, these tools refuse and do not change the book:
+[`add_transactions`](#add_transactions), [`open_accounts`](#open_accounts),
+[`add_directives`](#add_directives), [`commit_proposal`](#commit_proposal),
+[`add_rule`](#add_rule), [`remove_rule`](#remove_rule), [`approve_plan`](#approve_plan),
+[`revert`](#revert), [`sort_files`](#sort_files) and [`undo_sort`](#undo_sort). Their message
+names the task and how to end it. All other tools work during a task.
+[`set_debt_data`](#set_debt_data) also works, with a limit: during a task, it writes only values
+whose preview was on the page before the task started. The task stops the other writes until
+one of these events:
+
+- Claude ends the task with [`complete_claude_task`](#complete_claude_task).
+- You delete the draft of the task on the page.
+- 30 minutes pass after the start of the task.
+
 Concept: [Location of your data](../learn.md#location-of-your-data)
 
 ## `ask_plan_question`
@@ -1126,7 +1157,7 @@ Keeps a photo or a PDF file of a receipt as evidence and returns a reference. Th
 
 | Parameter | Meaning | Default |
 | --- | --- | --- |
-| `file_path` | The path of the photo or the PDF file. It must be a regular file. | One source is required |
+| `file_path` | The full path of the photo or the PDF file, for example `/Users/<you>/Downloads/receipt.jpg` or `~/Downloads/receipt.jpg`. It must be a regular file. | One source is required |
 | `content_base64` | The bytes of the file, in base64. | One source is required |
 | `declared_name` | A name for the record. The tool does not use it for the file type. | None |
 
@@ -1135,10 +1166,15 @@ from the file name.
 
 Give exactly one of `file_path` and `content_base64`. Maximum 10 MB.
 
+The tool refuses a relative path, for example `receipt.jpg`. It also refuses a hidden file or a
+file in a hidden folder of your home folder, for example `~/.netrc`, `~/.ssh/` or `~/.config/`.
+A link to such a file or folder gets the same refusal.
+
 Returns JSON with the key and the SHA-256 hash of the file. Errors: not exactly one source; a
-path that is not a regular file, for example a directory or a named pipe; an empty file; a file
-larger than 10 MB; base64 that is not valid; an unknown file type; the file
-cannot be stored.
+relative path; a `~` path of a user that does not exist; a hidden file or a file in a hidden
+folder of the home folder; a path that is not a regular file, for example a directory or a named
+pipe; an empty file; a file larger than 10 MB; base64 that is not valid; an unknown file type;
+the file cannot be stored.
 
 Concept: [Location of your data](../learn.md#location-of-your-data)
 
@@ -1153,7 +1189,7 @@ Claude shows you the proposal. After you agree, [`add_transactions`](#add_transa
 | `receipt_key` | The key from `stage_receipt`. | None |
 | `date`, `merchant`, `total`, `tax`, `currency` | The values that Claude read. | None |
 | `date_confidence`, `merchant_confidence`, `total_confidence`, `tax_confidence`, `currency_confidence` | How sure Claude is of each value, from 0.0 to 1.0. | `0.0` |
-| `line_items_json` | The lines of the receipt, as a JSON array. | None |
+| `line_items_json` | The lines of the receipt, as a JSON array. Each line that the tool keeps becomes one comment line of the entry. A line break or another control character in a description becomes a space. | None |
 | `extracted_text` | The text that Claude read. | None |
 | `expense_account` | The expense account. | None |
 | `paid_from_account` | The account that paid. | None |
@@ -1209,7 +1245,12 @@ After the revert, the plugin checks the book with `bean-check`. If the book is n
 plugin cancels the revert. Returns JSON with the fields `reverted` (the commit that you gave),
 `commit` (the id of the new commit) and `message` (one line of text for you). Errors: an unknown commit; a revert
 with a conflict (the plugin cancels it); the book is not valid after the revert. After an error,
-the book does not change.
+the book does not change. A change in the book folder that is not in a commit stays, for
+example an edit in a text editor.
+
+The page "Haushaltsbuch" ([`open_ui`](#open_ui)) uses this tool only to undo the approval of a
+plan, and to undo that undo. It refuses every other commit and does not change the book. To
+undo a different change, use `revert` in the chat.
 
 Concept: [Git history and undo](../learn.md#git-history-and-undo)
 

@@ -350,6 +350,46 @@ def test_a_file_request_stays_in_the_folder_of_the_page(page, path):
     assert b"geheim" not in answer
 
 
+def test_each_response_has_the_headers_that_stop_framing_and_type_guessing(server, testbuch, page):
+    """The page, a file, a tool call, the redirect of a token, a 403, a 421, and a 404 (#433)."""
+    (page / "assets").mkdir()
+    (page / "assets" / "index.js").write_text("console.log(1)", encoding="utf-8")
+
+    async def scenario(ui, client):
+        answers = {"redirect": await client.get(ui.new_url())}
+        cookie = {"Cookie": f"{ui.cookie_name}={answers['redirect'].cookies[ui.cookie_name]}",
+                  webui.XSRF_HEADER: answers["redirect"].cookies[ui.xsrf_cookie_name]}
+        answers["page"] = await client.get("/", headers=cookie)
+        answers["file"] = await client.get("/assets/index.js", headers=cookie)
+        answers["tool"] = await client.post(
+            "/mcp", json=call("book_version"), headers={**MCP_HEADERS, **cookie})
+        answers["missing file"] = await client.get("/assets/none.js", headers=cookie)
+        answers["403 page"] = await client.get("/", headers={"Cookie": ""})
+        answers["403 text"] = await client.post(
+            "/mcp", json=call("book_version"), headers={**MCP_HEADERS, "Cookie": ""})
+        answers["421"] = await client.get("/", headers={**cookie, "Host": "attacker.example"})
+        return answers
+    answers = serve(server.HTTP_TOOLS, page, scenario)
+    codes = {name: response.status_code for name, response in answers.items()}
+    assert codes == {"redirect": 303, "page": 200, "file": 200, "tool": 200, "missing file": 404,
+                     "403 page": 403, "403 text": 403, "421": 421}
+    for name, response in answers.items():
+        policy = response.headers.get("content-security-policy", "")
+        assert "frame-ancestors 'none'" in policy, name
+        assert "default-src 'self'" in policy, name
+        assert response.headers.get("x-frame-options") == "DENY", name
+        assert response.headers.get("x-content-type-options") == "nosniff", name
+        assert len(response.headers.get_list("content-security-policy")) == 1, name
+
+
+def test_the_policy_allows_no_script_of_another_source():
+    directives = dict(part.split(" ", 1) for part in webui.CONTENT_SECURITY_POLICY.split("; "))
+    assert directives["script-src"] == "'self'"
+    assert directives["connect-src"] == "'self'"
+    assert directives["object-src"] == "'none'"
+    assert directives["frame-ancestors"] == "'none'"
+
+
 def test_the_endpoint_listens_only_on_127_0_0_1(page):
     async def scenario(ui, client):
         address = ui._socket.getsockname()[0]
@@ -569,7 +609,12 @@ def test_the_page_approves_a_draft_undoes_the_approval_and_deletes_a_draft(serve
         written = await tool("approve_plan", {"draft_id": draft_id, "preview_id": preview["preview_id"]})
         active = await tool("active_plan", {})
         drafts = await tool("list_plan_drafts", {})
-        await tool("revert", {"commit": active["plan"]["commit"]})
+        undone = await tool("revert", {"commit": active["plan"]["commit"]})
+        # The toast of the undo has "Rückgängig machen": it reverts the revert (ticket #435).
+        await tool("revert", {"commit": undone["commit"]})
+        again = await tool("active_plan", {})
+        assert again["plan"]["name"] == "Weniger ausgeben"
+        await tool("revert", {"commit": again["plan"]["commit"]})
         after_undo = await tool("active_plan", {})
         other = server.request_claude_task("plan", GOAL).draft_id
         before_delete = gitbook.head(testbuch)
@@ -588,6 +633,44 @@ def test_the_page_approves_a_draft_undoes_the_approval_and_deletes_a_draft(serve
     # The delete of a draft changes only the working state: no new commit.
     assert gitbook.head(testbuch) == before_delete
     assert server.list_plan_drafts().drafts == []
+
+
+def test_the_page_reverts_only_an_approval_and_the_chat_reverts_each_commit(
+        server, testbuch, page):
+    """Ticket #435: the call of `revert` from the page refuses a commit that is no approval."""
+    server.open_accounts("2020-01-01 open Expenses:Probe")
+    other = gitbook.head(testbuch)[:7]
+    files = {p.name: p.read_text() for p in testbuch.glob("*.beancount")}
+
+    async def scenario(ui, client):
+        headers = {**MCP_HEADERS, **await session_cookie(ui, client), "Origin": ui.origin}
+        answers = []
+        for commit in (other, "HEAD", "nothere"):
+            answer = await client.post(
+                "/mcp", json=call("revert", {"commit": commit}), headers=headers)
+            assert answer.status_code == 200
+            answers.append(answer.json()["result"])
+        return answers
+
+    refused, head, unknown = serve(server.HTTP_TOOLS, page, scenario)
+    for result in (refused, head, unknown):
+        assert result["isError"] and "structuredContent" not in result
+    text = refused["content"][0]["text"]
+    assert text.endswith(
+        f"Nicht rückgängig gemacht. Der gespeicherte Stand {other} ist keine Freigabe eines Plans. "
+        "Hier machst du nur eine Freigabe rückgängig. "
+        f"Andere Änderungen machst du im Chat mit /beancount:undo {other} rückgängig.")
+    assert "Traceback" not in text
+    assert unknown["content"][0]["text"].endswith(
+        "Nicht rückgängig gemacht. Das Haushaltsbuch hat keinen gespeicherten Stand nothere. "
+        "Lade die Seite neu und versuch es noch einmal.")
+    # The book does not change.
+    assert gitbook.head(testbuch)[:7] == other and gitbook.is_clean(testbuch)
+    assert {p.name: p.read_text() for p in testbuch.glob("*.beancount")} == files
+    # The tool `revert` of the chat keeps its behaviour.
+    done = server.revert(other)
+    assert done.reverted == other and gitbook.head(testbuch)[:7] == done.commit != other
+    assert "Expenses:Probe" not in (testbuch / "accounts.beancount").read_text()
 
 
 # --------------------------------------------------------------------- book_version ---
