@@ -96,7 +96,7 @@ Use the word of the column "Plain word". The glossary of the language standard h
 
 ## Examples
 
-Each pair answers the same situation. The book is the "Haushaltsbuch".
+Each pair answers the same situation.
 
 ### Question
 
