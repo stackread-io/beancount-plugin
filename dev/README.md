@@ -422,7 +422,8 @@ the Playwright of `plugin/ui`, the tests skip. Step 1 installs that build and it
 into `/opt/pw-browsers`.
 
 `tools/check.sh --page` also checks that the shipped page in `plugin/mcp/beancount_mcp/webui/` is
-not older than its sources in `plugin/ui/`. Only the release builds and commits the page. So
+the build of its sources in `plugin/ui/`: the hash of the sources, then a comparison with a fresh
+build. Only the release builds and commits the page. So
 GitHub Actions uses `--page` only for a pull request from `release/*`. The rules and the
 repair are in [`plugin/ui/README.md`](../plugin/ui/README.md#the-shipped-page).
 `tests/test_shipped_page.py` checks the directory that git holds: its files are package data, and
@@ -752,7 +753,8 @@ tools/                            anonymizer for books, Testbuch generator, acce
                                   local book for `npm run dev` of plugin/ui, see plugin/ui/README.md,
                                   "Show a local book"),
                                   UI standard checks, check.sh (all checks of the CI; --page checks the shipped
-                                  page), vitest_slowest.mjs (the 10 slowest Vitest tests for check.sh),
+                                  page), check_page_build.mjs (compares the shipped page with a fresh build,
+                                  for check.sh --page), vitest_slowest.mjs (the 10 slowest Vitest tests for check.sh),
                                   mkdocs_hooks.py (docs site),
                                   release.py (prepares a release and prints its notes, see "Make a release"),
                                   proto_sampling_server.py (the test server of the spike for MCP sampling,

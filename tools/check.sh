@@ -13,7 +13,7 @@
 #   tools/check.sh --part ui      run only the part ui
 #   tools/check.sh --serial       run the parts and the steps one after the other, with direct
 #                                 output (for debugging)
-#   tools/check.sh --page         also check that the shipped page is not older than its sources
+#   tools/check.sh --page         also check that the shipped page is the build of its sources
 #                                 (part ui). The CI uses it only for a pull request from
 #                                 release/*.
 #   tools/check.sh --look URL [--look URL]
@@ -47,11 +47,17 @@
 #      (tools/vitest_slowest.mjs).
 #   Steps 5 and 6 run at the same time, each with its own log. The logs come in a fixed order
 #   (build, then tests) after both steps end. With --serial, they run one after the other.
-#   7. Shipped page, only with --page: node plugin/ui/scripts/page-hash.mjs --check. It fails when
-#      plugin/mcp/beancount_mcp/webui/sources.sha256 does not match the sources in plugin/ui/. The
-#      repair is `npm run build:page` in plugin/ui/. Only the release builds and commits
-#      plugin/mcp/beancount_mcp/webui/ (dev/README.md, section "Make a release"). So the CI uses
-#      --page only for a pull request from release/*.
+#   7. Shipped page, only with --page:
+#      a. node plugin/ui/scripts/page-hash.mjs --check. It fails when
+#         plugin/mcp/beancount_mcp/webui/sources.sha256 does not match the sources in plugin/ui/.
+#      b. node tools/check_page_build.mjs, only after a pass of a and of step 4. It builds the
+#         page from the sources into a temporary folder (vite build --mode page, with the
+#         node_modules of step 4) and compares each file with webui/, without sources.sha256.
+#         It fails with the list of the files that differ. It writes nothing into webui/.
+#      The repair of both is `npm --prefix plugin/ui ci`, then
+#      `npm --prefix plugin/ui run build:page`. Only the release builds
+#      and commits plugin/mcp/beancount_mcp/webui/ (dev/README.md, section "Make a release"). So
+#      the CI uses --page only for a pull request from release/*.
 # After the parts:
 #   8. Render and look for each --look URL. The page must already run (npm run dev). Playwright
 #      and its Chromium must be installed (dev/README.md, section "Tests").
@@ -200,6 +206,15 @@ ui_install() {
     fi
   fi
 }
+# Step 7: the hash of the sources, then the comparison with a fresh build of the page.
+shipped_page() {
+  node plugin/ui/scripts/page-hash.mjs --check || return 1
+  if [ "$ui_ready" -ne 1 ]; then
+    echo "The fresh build of the page needs the install of plugin/ui (step 4). It did not pass."
+    return 1
+  fi
+  node tools/check_page_build.mjs
+}
 part_ui() {
   results=ui
   # In the parallel mode of the parts, the main shell ran the install before the parts started.
@@ -237,7 +252,7 @@ part_ui() {
   fi
   step "ui 4/4 Shipped page"
   if [ "$page" -eq 1 ]; then
-    run "shipped page" node plugin/ui/scripts/page-hash.mjs --check
+    run "shipped page" shipped_page
   else
     skip "shipped page" "no --page"
   fi
