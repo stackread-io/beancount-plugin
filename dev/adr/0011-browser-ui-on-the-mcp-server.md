@@ -116,6 +116,11 @@ Q3 of the placeholder spec decided only that this is a separate spec.
   The page waits while Claude runs a long tool.
 - Not tested: the Claude desktop app as the stdio client, and Windows. The developer tests both
   before the release of the plugin.
+- Note of ticket #433 (spec #425): each response of the endpoint has the headers
+  `Content-Security-Policy`, `X-Frame-Options: DENY` and `X-Content-Type-Options: nosniff`. No
+  other page can show the page in a frame. The policy allows the scripts and the tool calls of the
+  same origin only. It allows inline styles, because EUI and Emotion add style elements. The
+  values are in `SECURITY_HEADERS` of `plugin/mcp/beancount_mcp/webui.py`.
 - No conflict with the design standard or the language standard. ST-2 "Action only in the chat"
   covers the empty states without a button.
 - Gap in the standards: no rule tells what a page does when its data source stops or its data is
