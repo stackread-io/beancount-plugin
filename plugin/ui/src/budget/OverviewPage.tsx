@@ -533,7 +533,8 @@ function BudgetLayout<I extends FilterItem>({
           {basis}
         </EuiPageTemplate.Section>
       )}
-      {staleDays > 0 && (
+      {/* Prototype of spec #457: the callout shows only with "?variant=A" (the state of today). */}
+      {staleDays > 0 && new URLSearchParams(window.location.search).get('variant') === 'A' && (
         // Q16, ST-2: an information callout below the page header. The import is in the chat: no button.
         <EuiPageTemplate.Section paddingSize="l">
           <EuiCallOut
