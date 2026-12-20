@@ -1,44 +1,46 @@
 # Documentation for end users
 
-Branch file of [`write-docs`](SKILL.md) for each text that the end user reads: `README.md`,
-`plugin/README.md`, `docs/`, the issue forms in `.github/ISSUE_TEMPLATE/` and the `description`
-of a command. The end user installs the plugin
-and keeps a book with it. The end user does not read the code.
+Branch file of [`write-docs`](SKILL.md) for each text that the end user reads: the end-user docs
+and the end-user docs folder of the config, the issue forms in `.github/ISSUE_TEMPLATE/` and the
+`description` of a command. The end user installs the product and uses it. The end user does not
+read the code.
+
+The paths are keys of [`.claude/workflow/config.md`](../../workflow/config.md), section "Docs". In
+this file, `<docs>/` is the end-user docs folder of the config. When the config names no end-user
+docs folder, the end-user docs are only the files of the key "End-user docs": apply the rules for
+the README and the changelog, and skip the parts of `<docs>/`.
 
 The sources of this file are in [`SKILL.md`](SKILL.md#sources-and-licence).
 
-## Structure of `docs/`
+## Structure of the end-user docs folder
 
 The end-user docs have five parts. Each part owns one kind of fact.
 
 | Part | Path | Owns | Links to |
 | --- | --- | --- | --- |
-| Quick start | `docs/quick-start/claude-desktop.md` | The shortest path from install to a first result, for the mode. | Learn for each concept, Reference for each command |
-| Learn | `docs/learn.md` | What each concept is, why it exists, the order to learn it. | Reference for each command, MCP tool and variable |
-| Guides | `docs/guides/<task>.md` | The steps and the choices of one task. | Learn for each concept, Reference for each item |
-| Reference | `docs/reference/` | What each command, MCP tool and environment variable does. | Learn for the concept behind the item |
-| Changelog | `docs/changelog.md` | What changed for the end user, for each release. A release writes it from the fragments in `changelog.d/` ([format](../../../changelog.d/README.md)). | The entry or the guide of the change |
+| Quick start | `<docs>/quick-start/<mode>.md` | The shortest path from install to a first result, for the mode. | Learn for each concept, Reference for each command |
+| Learn | `<docs>/learn.md` | What each concept is, why it exists, the order to learn it. | Reference for each command, tool and variable |
+| Guides | `<docs>/guides/<task>.md` | The steps and the choices of one task. | Learn for each concept, Reference for each item |
+| Reference | `<docs>/reference/` | What each command, tool and environment variable does. | Learn for the concept behind the item |
+| Changelog | The changelog of the config | What changed for the end user, for each release. With changelog fragments, a release writes it from the fragments. | The entry or the guide of the change |
 
 `README.md` is a short landing page: an intro of at most 5 sentences, the architecture image,
 "For users" and "For developers". "For users" links to the docs site and the quick start.
-"For developers" links to the files for developers. The README has no install step and no
-section for the licence. Facts live in `docs/`, not in the README.
+"For developers" links to the entry for developers of the config. The README has no install step
+and no section for the licence. Facts live in `<docs>/`, not in the README.
 
-The end-user docs have one mode: the Claude desktop app (Cowork, the new Claude experience, the
-**Code** tab), also from the phone through Dispatch. The mode has one quick start. The quick start
-is first in the index of `docs/`, before Learn. Do not write a quick start for Claude Code in a
-terminal: its install is for developers and lives in `dev/README.md`, section "Install for
-development". Docs for other MCP clients are a later spec.
+Each mode of the product has one quick start. The quick starts are first in the index of
+`<docs>/`, before Learn. The install for development is not a quick start: it lives in the entry
+for developers of the config.
 
-The index of `docs/` and the `nav` of `mkdocs.yml` have the same order: Quick start, Learn,
-Guides, Reference (the commands only), "Advanced: how the plugin works", Changelog. Add the
-section "Advanced (needs a terminal)" after Reference only when a guide needs a terminal. The
-Reference pages for the MCP tools and the environment variables go into "Advanced: how the plugin
-works".
+The index of `<docs>/` and the docs site navigation of the config have the same order: Quick
+start, Learn, Guides, Reference (the commands only), the advanced parts, Changelog. A guide that
+needs a terminal goes into an advanced part. The Reference pages for the tools and the
+environment variables go into an advanced part.
 
-The quick start, Learn and Reference are complete: the mode has a quick start, each concept has
-a home in Learn, and each command, MCP tool and `BEANCOUNT_*` variable has an entry. Guides are
-extra. A guide is never necessary for completeness.
+The quick start, Learn and Reference are complete: each mode has a quick start, each concept has
+a home in Learn, and each command, tool and environment variable of the product has an entry.
+Guides are extra. A guide is never necessary for completeness.
 
 ## One home for each fact
 
@@ -52,8 +54,8 @@ cannot contradict each other.
 | What a command, MCP tool or variable does | Its entry in Reference |
 | How to do one task | Its guide |
 | How to install and get a first result | The quick start |
-| What changed in a release | `docs/changelog.md` |
-| How to develop the plugin | `dev/README.md` ([`developer.md`](developer.md)) |
+| What changed in a release | The changelog of the config |
+| How to develop the product | The entry for developers of the config ([`developer.md`](developer.md)) |
 
 ## Learn
 
@@ -68,7 +70,7 @@ Learn turns the concepts into one line of reading.
 4. Go broad first: the first sections show several concepts at a low depth. Go deep later.
 5. Teach a concept that unlocks most of the others in depth early.
 
-The first section names the problems that the plugin solves. It is the only place in the docs
+The first section names the problems that the product solves. It is the only place in the docs
 that sells. Each other page tells what is true.
 
 ### Problem-first arc
@@ -106,23 +108,22 @@ Each item has exactly one entry: a heading whose anchor is the name of the item.
 
 | Item | Source of truth | Entry |
 | --- | --- | --- |
-| Command `/beancount:<name>` | `plugin/commands/<name>.md` | A command page with [`templates/command-page.md`](templates/command-page.md) |
-| MCP tool | The tools in `plugin/mcp/beancount_mcp/server.py` | [`templates/reference-entry.md`](templates/reference-entry.md) |
-| Environment variable `BEANCOUNT_*` | The code that reads the variable | [`templates/reference-entry.md`](templates/reference-entry.md) |
+| Command | The command file of the product | A command page with [`templates/command-page.md`](templates/command-page.md) |
+| Tool (for example an MCP tool) | The code that defines the tool | [`templates/reference-entry.md`](templates/reference-entry.md) |
+| Environment variable | The code that reads the variable | [`templates/reference-entry.md`](templates/reference-entry.md) |
 
 Each entry links to at least one heading in Learn. An entry describes. The reason and the teaching
 live in Learn, behind a link.
 
-The coverage check `tests/test_docs.py` fails when an item has no entry, or when an entry names an
-item that does not exist.
+The docs check of the config can test the coverage: it fails when an item has no entry, or when
+an entry names an item that does not exist.
 
 ## Command description
 
-The `description` in the front matter of a file in `plugin/commands/` is UI text of class K1. The
-end user sees it in the list of commands. It stays English until the spec for a multilanguage UI
-decides (spec #5, Q5). Its rules are in the
-[table of audiences](../../../dev/language-standard.md#audiences). Write one sentence: what the
-command does, with a verb first. The command page in Reference is the home of the details.
+The `description` in the front matter of a command file is UI text of class K1. The end user
+sees it in the list of commands. Its rules are in the table of audiences of the language standard
+of the config. Write one sentence: what the command does, with a verb first. The command page in
+Reference is the home of the details.
 
 ## Command page
 
@@ -139,9 +140,9 @@ if". A page without the last two is not finished.
   such as "Important:".
 - **When to reach for it.** Who starts the command (the end user types it, or the agent starts it
   when a task fits) and the boundary: "Use this when …". If a different command is similar, add
-  "For … use `/beancount:<other>`."
-- **Prerequisites.** Only if the command needs something first: a book (`/beancount:onboarding`), an
-  export file, a tool. Omit the heading if not.
+  "For … use `<other command>`."
+- **Prerequisites.** Only if the command needs something first: data, a setup command, an export
+  file, a tool. Omit the heading if not.
 - **Free-form middle.** One to three short sections in the words of the command: the loop it runs,
   the result it makes, the choice it makes. Name its leading word, the word that the end user
   remembers.
@@ -149,7 +150,7 @@ if". A page without the last two is not finished.
   bold, the answer in the lines below. The most frequent question first. Omit the heading if the
   hunt found nothing.
 - **It's working if.** What the end user sees when the command works. The end user can check each
-  item without the code: a line in the book, a number in the report, a message. Omit the heading
+  item without the code: a changed file, a number in a report, a message. Omit the heading
   if the signs are not clear.
 - **Where it fits.** The role of the command (a step of a chain, a setup that runs once, a check
   that runs often, a command for any time) and the one or two commands next to it, each with the
@@ -159,9 +160,9 @@ if". A page without the last two is not finished.
 
 Find the questions of real end users before you write "Common questions" or select a guide:
 
-1. Search the issues: `gh api -X GET search/issues -f q='repo:b0r1sp/beancount-plugin <name>'`.
+1. Search the issues with the name (recipe "Search the issues" of [`develop/recipes.md`](../develop/recipes.md)).
    A question that comes twice is a question that the page must answer.
-2. Read `docs/changelog.md` and the fragments in `changelog.d/`. Each item that was renamed,
+2. Read the changelog and the changelog fragments of the config. Each item that was renamed,
    moved or changed causes the question "where is it now?".
 3. Read the release commits: `git log --oneline --grep='release' -i`, and the tags:
    `git tag --list`.
@@ -172,15 +173,18 @@ section.
 
 ## Rules for end-user text
 
-- Write in English, with the [developer text](../../../dev/language-standard.md#developer-text)
-  rules 1 to 4 (table of audiences). Write steps as a numbered list.
+- Write in English, with the [developer text rules](developer-text.md), or the rules for end
+  users in the table of audiences of the language standard of the config. Write steps as a
+  numbered list.
 - Give each command, file, path and variable exactly, in code format.
-- In `docs/`, write relative links only to files of `docs/`. Each link and each anchor must resolve.
-- For a file outside `docs/`, write its GitHub URL, for example
-  `https://github.com/b0r1sp/beancount-plugin#readme`. The docs site publishes only `docs/`.
-- When you add a page to `docs/`, add it to `nav` in `mkdocs.yml`.
-- Use one word for one thing: the terms of [`SKILL.md`](SKILL.md#terms) and of the plugin.
+- In `<docs>/`, write relative links only to files of `<docs>/`. Each link and each anchor must
+  resolve.
+- For a file outside `<docs>/`, write its GitHub URL, for example
+  `https://github.com/<owner>/<repo>#readme` with the owner/repo of the config. The docs site
+  publishes only `<docs>/`.
+- When you add a page to `<docs>/`, add it to the docs site navigation of the config.
+- Use one word for one thing: the terms of [`SKILL.md`](SKILL.md#terms) and of the product.
 - Put a choice into a table or a list, not into a paragraph. The reader looks for the one row that
   fits.
 - Do not name a person. State the fact.
-- Do not show real book data. Use the demo data and the synthetic fixtures.
+- Do not show real data of the end user. Use the demo data of the config and anonymized fixtures.

@@ -1,35 +1,33 @@
 # <verb> <result>
 
-Labels: `ticket`, after the release `ready-for-agent`. Sub-issue of spec #<spec>.
+Labels: `ticket`, after the release `ready-for-agent`. Sub-issue of spec #<spec>, or "fast lane".
 
 ## What to build
 
 <One vertical slice: the behaviour that the end user or the developer can see or test after this
-ticket. Name the layers that it goes through: MCP tool, logic, report, text, tests.>
+ticket. Name the layers that it goes through.>
 
 ## Acceptance criteria
 
 - [ ] <Given … when … then …, testable by a test or a command>
-- [ ] `tools/check.sh` passes.
+- [ ] The check command of the config passes.
 
 ## Checks
 
-- `tools/check.sh`
-- <additional command, for example `tools/check.sh --look "http://localhost:5173/#konto"`, or an
-  acceptance test>
-- Path of the end user: <the command, the tool or the page to run once, with which data>
+- <check command of the config>
+- <additional command or acceptance test>
+- Path of the end user: <the command, the tool, the page or the skill to run once, with which data>
 
 ## Rules
 
-- Load: `dev/design-standard.md` <modules>, `dev/language-standard.md` <modules>.
+- Load: <standards of the config and their modules | `AGENTS.md` | `.claude/skills/develop/rules.md`>.
 - Rules that apply: <rule identifiers from plan.md, or "none">.
-- EUI pages: <paths under `eui.elastic.co/docs/` from plan.md, section "EUI pages", or "none"> (CR-15).
 
 ## Docs
 
-- End-user docs: <`README.md`, section … | `docs/…` | `plugin/README.md` | "none": reason>
-- Developer docs: <`dev/…` | `.claude/skills/…` | `AGENTS.md` | `CLAUDE.md` | "none": reason>
-- Changelog: <`changelog.d/<spec-n>.md` | "none": reason>
+- End-user docs: <document and section | "none": reason>
+- Developer docs: <document and section | "none": reason>
+- Changelog: <changelog of the config | "none": reason>
 
 ## Blocked by
 
@@ -41,11 +39,13 @@ ticket. Name the layers that it goes through: MCP tool, logic, report, text, tes
 
 ## Start prompt
 
-The author of the ticket fills in `<ticket-slug>` (rule for branch names in `AGENTS.md`). The
-coordinator fills in `<n>` and `<session-id>` when it starts the session (`coordinate.md`).
+The author of the ticket fills in `<owner/repo>` from the config, the spec branch and
+`<ticket-slug>` (rule for branch names in `.claude/skills/develop/rules.md`). The coordinator
+fills in `<n>` and `<session-id>` when it starts the session (`coordinate.md`). A fast-lane ticket
+has no start prompt.
 
 ```
-Setze Ticket #<n> von b0r1sp/beancount-plugin mit dem Skill develop um, Phase B (afk.md).
+Setze Ticket #<n> von <owner/repo> mit dem Skill develop um, Phase B (afk.md).
 Spec-Branch: spec/<spec-n>-<slug>. Koordinator-Session: <session-id>.
 Ticket-Branch: ticket/<n>-<ticket-slug>. Arbeite auf diesem Branch, auch wenn die Session einen anderen Branch nennt.
 Arbeite ohne Rückfragen. Merge den Ticket-PR in den Spec-Branch und melde dich beim Koordinator.
