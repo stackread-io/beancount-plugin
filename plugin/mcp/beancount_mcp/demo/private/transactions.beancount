@@ -20,6 +20,10 @@
   Expenses:Versicherungen                          52.40 EUR
   Assets:Bank:Giro                                -52.40 EUR
 
+2025-01-02 * "Dauerauftrag Sparkonto"
+  Assets:Bank:Sparkonto                           300.00 EUR
+  Assets:Bank:Giro                               -300.00 EUR
+
 2025-01-02 * "Hausbank Beispiel" "Einzahlung Kindersparbuch"
   Expenses:Kinder:Sparen                           30.00 EUR
   Assets:Bank:Giro                                -30.00 EUR
@@ -129,7 +133,7 @@
   Expenses:Nahrung:Lebensmittel-Drogerie           37.95 EUR
   Assets:Bank:Giro                                -37.95 EUR
 
-2025-01-20 * "ORF-Beitrags Service" "ORF-Beitrag"
+2025-01-20 * "ORF-Beitrag"
   Expenses:Wohnen:ORF-Beitrag                      15.30 EUR
   Assets:Bank:Giro                                -15.30 EUR
 
@@ -194,8 +198,8 @@
   Liabilities:Kreditkarte                         -46.22 EUR
 
 2025-01-31 * "Übertrag auf Sparkonto"
-  Assets:Bank:Sparkonto                          1800.00 EUR
-  Assets:Bank:Giro                              -1800.00 EUR
+  Assets:Bank:Sparkonto                          1500.00 EUR
+  Assets:Bank:Giro                              -1500.00 EUR
 
 2025-02-01 * "Apotheke Beispiel" "Apotheke"
   Expenses:Gesundheit                              33.72 EUR
@@ -212,6 +216,10 @@
 2025-02-03 * "Versicherung Beispiel AG" "Kfz-Versicherung"
   Expenses:Versicherungen                          52.40 EUR
   Assets:Bank:Giro                                -52.40 EUR
+
+2025-02-03 * "Dauerauftrag Sparkonto"
+  Assets:Bank:Sparkonto                           300.00 EUR
+  Assets:Bank:Giro                               -300.00 EUR
 
 2025-02-03 * "Hausbank Beispiel" "Einzahlung Kindersparbuch"
   Expenses:Kinder:Sparen                           30.00 EUR
@@ -330,7 +338,7 @@
   Expenses:Bargeld                                100.00 EUR
   Assets:Bank:Giro                               -100.00 EUR
 
-2025-02-20 * "ORF-Beitrags Service" "ORF-Beitrag"
+2025-02-20 * "ORF-Beitrag"
   Expenses:Wohnen:ORF-Beitrag                      15.30 EUR
   Assets:Bank:Giro                                -15.30 EUR
 
@@ -387,8 +395,8 @@
   Assets:Bank:Giro                                -38.54 EUR
 
 2025-02-28 * "Übertrag auf Sparkonto"
-  Assets:Bank:Sparkonto                           700.00 EUR
-  Assets:Bank:Giro                               -700.00 EUR
+  Assets:Bank:Sparkonto                           400.00 EUR
+  Assets:Bank:Giro                               -400.00 EUR
 
 2025-03-01 * "Bäckerei Exempel" "Brot und Gebäck"
   Expenses:Nahrung:Lebensmittel-Drogerie           24.66 EUR
@@ -417,6 +425,10 @@
 2025-03-03 * "Versicherung Beispiel AG" "Kfz-Versicherung"
   Expenses:Versicherungen                          52.40 EUR
   Assets:Bank:Giro                                -52.40 EUR
+
+2025-03-03 * "Dauerauftrag Sparkonto"
+  Assets:Bank:Sparkonto                           300.00 EUR
+  Assets:Bank:Giro                               -300.00 EUR
 
 2025-03-03 * "Hausbank Beispiel" "Einzahlung Kindersparbuch"
   Expenses:Kinder:Sparen                           30.00 EUR
@@ -531,7 +543,7 @@
   Expenses:Verkehr:Mobilitaet                      68.95 EUR
   Liabilities:Kreditkarte                         -68.95 EUR
 
-2025-03-20 * "ORF-Beitrags Service" "ORF-Beitrag"
+2025-03-20 * "ORF-Beitrag"
   Expenses:Wohnen:ORF-Beitrag                      15.30 EUR
   Assets:Bank:Giro                                -15.30 EUR
 
@@ -588,8 +600,8 @@
   Income:Kapitalertrag:Zinsen-Dividenden          -10.97 EUR
 
 2025-03-31 * "Übertrag auf Sparkonto"
-  Assets:Bank:Sparkonto                           750.00 EUR
-  Assets:Bank:Giro                               -750.00 EUR
+  Assets:Bank:Sparkonto                           450.00 EUR
+  Assets:Bank:Giro                               -450.00 EUR
 
 2025-04-01 * "Versicherung Beispiel AG" "Haushaltsversicherung"
   Expenses:Versicherungen                          21.60 EUR
@@ -602,6 +614,10 @@
 2025-04-01 * "Verkehrsverbund Beispiel" "Öffi-Monatskarte"
   Expenses:Verkehr:Mobilitaet                      51.00 EUR
   Assets:Bank:Giro                                -51.00 EUR
+
+2025-04-02 * "Dauerauftrag Sparkonto"
+  Assets:Bank:Sparkonto                           300.00 EUR
+  Assets:Bank:Giro                               -300.00 EUR
 
 2025-04-02 * "Hausbank Beispiel" "Einzahlung Kindersparbuch"
   Expenses:Kinder:Sparen                           30.00 EUR
@@ -720,7 +736,7 @@
   Expenses:Nahrung:Lebensmittel-Drogerie           18.97 EUR
   Assets:Bank:Giro                                -18.97 EUR
 
-2025-04-21 * "ORF-Beitrags Service" "ORF-Beitrag"
+2025-04-21 * "ORF-Beitrag"
   Expenses:Wohnen:ORF-Beitrag                      15.30 EUR
   Assets:Bank:Giro                                -15.30 EUR
 
@@ -761,8 +777,8 @@
   Assets:Bank:Giro                                -26.10 EUR
 
 2025-04-30 * "Übertrag auf Sparkonto"
-  Assets:Bank:Sparkonto                          1500.00 EUR
-  Assets:Bank:Giro                              -1500.00 EUR
+  Assets:Bank:Sparkonto                          1200.00 EUR
+  Assets:Bank:Giro                              -1200.00 EUR
 
 2025-05-02 * "Versicherung Beispiel AG" "Haushaltsversicherung"
   Expenses:Versicherungen                          21.60 EUR
@@ -771,6 +787,10 @@
 2025-05-02 * "Versicherung Beispiel AG" "Kfz-Versicherung"
   Expenses:Versicherungen                          52.40 EUR
   Assets:Bank:Giro                                -52.40 EUR
+
+2025-05-02 * "Dauerauftrag Sparkonto"
+  Assets:Bank:Sparkonto                           300.00 EUR
+  Assets:Bank:Giro                               -300.00 EUR
 
 2025-05-02 * "Hausbank Beispiel" "Einzahlung Kindersparbuch"
   Expenses:Kinder:Sparen                           30.00 EUR
@@ -901,7 +921,7 @@
   Expenses:Nahrung:Lebensmittel-Drogerie           34.50 EUR
   Assets:Bank:Giro                                -34.50 EUR
 
-2025-05-20 * "ORF-Beitrags Service" "ORF-Beitrag"
+2025-05-20 * "ORF-Beitrag"
   Expenses:Wohnen:ORF-Beitrag                      15.30 EUR
   Assets:Bank:Giro                                -15.30 EUR
 
@@ -966,8 +986,8 @@
   Liabilities:Kreditkarte                         -57.83 EUR
 
 2025-05-31 * "Übertrag auf Sparkonto"
-  Assets:Bank:Sparkonto                          1000.00 EUR
-  Assets:Bank:Giro                              -1000.00 EUR
+  Assets:Bank:Sparkonto                           700.00 EUR
+  Assets:Bank:Giro                               -700.00 EUR
 
 2025-06-01 * "Supermarkt Beispiel" "Lebensmittel"
   Expenses:Nahrung:Lebensmittel-Drogerie           72.91 EUR
@@ -988,6 +1008,10 @@
 2025-06-02 * "Versicherung Beispiel AG" "Kfz-Versicherung"
   Expenses:Versicherungen                          52.40 EUR
   Assets:Bank:Giro                                -52.40 EUR
+
+2025-06-02 * "Dauerauftrag Sparkonto"
+  Assets:Bank:Sparkonto                           300.00 EUR
+  Assets:Bank:Giro                               -300.00 EUR
 
 2025-06-02 * "Hausbank Beispiel" "Einzahlung Kindersparbuch"
   Expenses:Kinder:Sparen                           30.00 EUR
@@ -1078,7 +1102,7 @@
   Expenses:Nahrung:Lebensmittel-Drogerie           57.50 EUR
   Assets:Bank:Giro                                -57.50 EUR
 
-2025-06-20 * "ORF-Beitrags Service" "ORF-Beitrag"
+2025-06-20 * "ORF-Beitrag"
   Expenses:Wohnen:ORF-Beitrag                      15.30 EUR
   Assets:Bank:Giro                                -15.30 EUR
 
@@ -1143,8 +1167,8 @@
   Income:Kapitalertrag:Zinsen-Dividenden          -19.42 EUR
 
 2025-06-30 * "Übertrag auf Sparkonto"
-  Assets:Bank:Sparkonto                          5800.00 EUR
-  Assets:Bank:Giro                              -5800.00 EUR
+  Assets:Bank:Sparkonto                          5500.00 EUR
+  Assets:Bank:Giro                              -5500.00 EUR
 
 2025-07-01 * "Versicherung Beispiel AG" "Haushaltsversicherung"
   Expenses:Versicherungen                          21.60 EUR
@@ -1157,6 +1181,10 @@
 2025-07-01 * "Verkehrsverbund Beispiel" "Öffi-Monatskarte"
   Expenses:Verkehr:Mobilitaet                      51.00 EUR
   Assets:Bank:Giro                                -51.00 EUR
+
+2025-07-02 * "Dauerauftrag Sparkonto"
+  Assets:Bank:Sparkonto                           300.00 EUR
+  Assets:Bank:Giro                               -300.00 EUR
 
 2025-07-02 * "Hausbank Beispiel" "Einzahlung Kindersparbuch"
   Expenses:Kinder:Sparen                           30.00 EUR
@@ -1263,7 +1291,7 @@
   Expenses:Nahrung:Lebensmittel-Drogerie           79.33 EUR
   Assets:Bank:Giro                                -79.33 EUR
 
-2025-07-21 * "ORF-Beitrags Service" "ORF-Beitrag"
+2025-07-21 * "ORF-Beitrag"
   Expenses:Wohnen:ORF-Beitrag                      15.30 EUR
   Assets:Bank:Giro                                -15.30 EUR
 
@@ -1320,8 +1348,8 @@
   Assets:Bank:Giro                                 -6.90 EUR
 
 2025-07-31 * "Übertrag vom Sparkonto"
-  Assets:Bank:Giro                                350.00 EUR
-  Assets:Bank:Sparkonto                          -350.00 EUR
+  Assets:Bank:Giro                                650.00 EUR
+  Assets:Bank:Sparkonto                          -650.00 EUR
 
 2025-08-01 * "Versicherung Beispiel AG" "Haushaltsversicherung"
   Expenses:Versicherungen                          21.60 EUR
@@ -1350,6 +1378,10 @@
 2025-08-04 * "Hausverwaltung Beispiel" "Miete"
   Expenses:Wohnen:Miete                           985.00 EUR
   Assets:Bank:Giro                               -985.00 EUR
+
+2025-08-04 * "Dauerauftrag Sparkonto"
+  Assets:Bank:Sparkonto                           300.00 EUR
+  Assets:Bank:Giro                               -300.00 EUR
 
 2025-08-04 * "Hausbank Beispiel" "Einzahlung Kindersparbuch"
   Expenses:Kinder:Sparen                           30.00 EUR
@@ -1420,7 +1452,7 @@
   Expenses:Verkehr:Mobilitaet                      48.34 EUR
   Liabilities:Kreditkarte                         -48.34 EUR
 
-2025-08-20 * "ORF-Beitrags Service" "ORF-Beitrag"
+2025-08-20 * "ORF-Beitrag"
   Expenses:Wohnen:ORF-Beitrag                      15.30 EUR
   Assets:Bank:Giro                                -15.30 EUR
 
@@ -1497,8 +1529,8 @@
   Assets:Bank:Giro                                -21.22 EUR
 
 2025-08-31 * "Übertrag auf Sparkonto"
-  Assets:Bank:Sparkonto                           950.00 EUR
-  Assets:Bank:Giro                               -950.00 EUR
+  Assets:Bank:Sparkonto                           650.00 EUR
+  Assets:Bank:Giro                               -650.00 EUR
 
 2025-09-01 * "Versicherung Beispiel AG" "Haushaltsversicherung"
   Expenses:Versicherungen                          21.60 EUR
@@ -1511,6 +1543,10 @@
 2025-09-01 * "Verkehrsverbund Beispiel" "Öffi-Monatskarte"
   Expenses:Verkehr:Mobilitaet                      51.00 EUR
   Assets:Bank:Giro                                -51.00 EUR
+
+2025-09-02 * "Dauerauftrag Sparkonto"
+  Assets:Bank:Sparkonto                           300.00 EUR
+  Assets:Bank:Giro                               -300.00 EUR
 
 2025-09-02 * "Hausbank Beispiel" "Einzahlung Kindersparbuch"
   Expenses:Kinder:Sparen                           30.00 EUR
@@ -1621,7 +1657,7 @@
   Expenses:Nahrung:Lebensmittel-Drogerie           42.48 EUR
   Assets:Bank:Giro                                -42.48 EUR
 
-2025-09-22 * "ORF-Beitrags Service" "ORF-Beitrag"
+2025-09-22 * "ORF-Beitrag"
   Expenses:Wohnen:ORF-Beitrag                      15.30 EUR
   Assets:Bank:Giro                                -15.30 EUR
 
@@ -1674,8 +1710,8 @@
   Income:Kapitalertrag:Zinsen-Dividenden          -20.69 EUR
 
 2025-09-30 * "Übertrag auf Sparkonto"
-  Assets:Bank:Sparkonto                          1100.00 EUR
-  Assets:Bank:Giro                              -1100.00 EUR
+  Assets:Bank:Sparkonto                           800.00 EUR
+  Assets:Bank:Giro                               -800.00 EUR
 
 2025-10-01 * "Versicherung Beispiel AG" "Haushaltsversicherung"
   Expenses:Versicherungen                          21.60 EUR
@@ -1696,6 +1732,10 @@
 2025-10-01 * "Versandhandel Muster" "Bestellung Haushalt"
   Expenses:Haushalt:Online-Shopping                23.88 EUR
   Liabilities:Kreditkarte                         -23.88 EUR
+
+2025-10-02 * "Dauerauftrag Sparkonto"
+  Assets:Bank:Sparkonto                           300.00 EUR
+  Assets:Bank:Giro                               -300.00 EUR
 
 2025-10-02 * "Hausbank Beispiel" "Einzahlung Kindersparbuch"
   Expenses:Kinder:Sparen                           30.00 EUR
@@ -1802,7 +1842,7 @@
   Expenses:Verkehr:Mobilitaet                      51.24 EUR
   Liabilities:Kreditkarte                         -51.24 EUR
 
-2025-10-20 * "ORF-Beitrags Service" "ORF-Beitrag"
+2025-10-20 * "ORF-Beitrag"
   Expenses:Wohnen:ORF-Beitrag                      15.30 EUR
   Assets:Bank:Giro                                -15.30 EUR
 
@@ -1846,9 +1886,9 @@
   Expenses:Nahrung:Lebensmittel-Drogerie          114.20 EUR
   Assets:Bank:Giro                               -114.20 EUR
 
-2025-10-31 * "Übertrag auf Sparkonto"
-  Assets:Bank:Sparkonto                           100.00 EUR
-  Assets:Bank:Giro                               -100.00 EUR
+2025-10-31 * "Übertrag vom Sparkonto"
+  Assets:Bank:Giro                                200.00 EUR
+  Assets:Bank:Sparkonto                          -200.00 EUR
 
 2025-11-01 * "Bauernmarkt Fiktiv" "Obst und Gemüse"
   Expenses:Nahrung:Lebensmittel-Drogerie           40.13 EUR
@@ -1869,6 +1909,10 @@
 2025-11-03 * "Versicherung Beispiel AG" "Kfz-Versicherung"
   Expenses:Versicherungen                          52.40 EUR
   Assets:Bank:Giro                                -52.40 EUR
+
+2025-11-03 * "Dauerauftrag Sparkonto"
+  Assets:Bank:Sparkonto                           300.00 EUR
+  Assets:Bank:Giro                               -300.00 EUR
 
 2025-11-03 * "Hausbank Beispiel" "Einzahlung Kindersparbuch"
   Expenses:Kinder:Sparen                           30.00 EUR
@@ -1979,7 +2023,7 @@
   Expenses:Wohnen:Energie:Gas                      96.00 EUR
   Assets:Bank:Giro                                -96.00 EUR
 
-2025-11-20 * "ORF-Beitrags Service" "ORF-Beitrag"
+2025-11-20 * "ORF-Beitrag"
   Expenses:Wohnen:ORF-Beitrag                      15.30 EUR
   Assets:Bank:Giro                                -15.30 EUR
 
@@ -2028,8 +2072,8 @@
   Assets:Bank:Giro                                 -6.90 EUR
 
 2025-11-30 * "Übertrag auf Sparkonto"
-  Assets:Bank:Sparkonto                          5950.00 EUR
-  Assets:Bank:Giro                              -5950.00 EUR
+  Assets:Bank:Sparkonto                          5650.00 EUR
+  Assets:Bank:Giro                              -5650.00 EUR
 
 2025-12-01 * "Versicherung Beispiel AG" "Haushaltsversicherung"
   Expenses:Versicherungen                          21.60 EUR
@@ -2042,6 +2086,10 @@
 2025-12-01 * "Verkehrsverbund Beispiel" "Öffi-Monatskarte"
   Expenses:Verkehr:Mobilitaet                      51.00 EUR
   Assets:Bank:Giro                                -51.00 EUR
+
+2025-12-02 * "Dauerauftrag Sparkonto"
+  Assets:Bank:Sparkonto                           300.00 EUR
+  Assets:Bank:Giro                               -300.00 EUR
 
 2025-12-02 * "Hausbank Beispiel" "Einzahlung Kindersparbuch"
   Expenses:Kinder:Sparen                           30.00 EUR
@@ -2180,7 +2228,7 @@
   Expenses:Kleidung-Persoenliches                 107.34 EUR
   Liabilities:Kreditkarte                        -107.34 EUR
 
-2025-12-22 * "ORF-Beitrags Service" "ORF-Beitrag"
+2025-12-22 * "ORF-Beitrag"
   Expenses:Wohnen:ORF-Beitrag                      15.30 EUR
   Assets:Bank:Giro                                -15.30 EUR
 
@@ -2229,8 +2277,8 @@
   Income:Kapitalertrag:Zinsen-Dividenden          -12.61 EUR
 
 2025-12-31 * "Übertrag auf Sparkonto"
-  Assets:Bank:Sparkonto                           900.00 EUR
-  Assets:Bank:Giro                               -900.00 EUR
+  Assets:Bank:Sparkonto                           600.00 EUR
+  Assets:Bank:Giro                               -600.00 EUR
 
 2026-01-01 * "Pizzeria Beispiel" "Abendessen"
   Expenses:Gastro:Essen-Lieferdienst               17.86 EUR
@@ -2243,6 +2291,10 @@
 2026-01-02 * "Versicherung Beispiel AG" "Kfz-Versicherung"
   Expenses:Versicherungen                          52.40 EUR
   Assets:Bank:Giro                                -52.40 EUR
+
+2026-01-02 * "Dauerauftrag Sparkonto"
+  Assets:Bank:Sparkonto                           300.00 EUR
+  Assets:Bank:Giro                               -300.00 EUR
 
 2026-01-02 * "Hausbank Beispiel" "Einzahlung Kindersparbuch"
   Expenses:Kinder:Sparen                           30.00 EUR
@@ -2373,7 +2425,7 @@
   Expenses:Nahrung:Lebensmittel-Drogerie           90.94 EUR
   Assets:Bank:Giro                                -90.94 EUR
 
-2026-01-20 * "ORF-Beitrags Service" "ORF-Beitrag"
+2026-01-20 * "ORF-Beitrag"
   Expenses:Wohnen:ORF-Beitrag                      15.30 EUR
   Assets:Bank:Giro                                -15.30 EUR
 
@@ -2422,8 +2474,8 @@
   Assets:Bank:Giro                                -81.73 EUR
 
 2026-01-31 * "Übertrag auf Sparkonto"
-  Assets:Bank:Sparkonto                           600.00 EUR
-  Assets:Bank:Giro                               -600.00 EUR
+  Assets:Bank:Sparkonto                           300.00 EUR
+  Assets:Bank:Giro                               -300.00 EUR
 
 2026-02-01 * "Pizzeria Beispiel" "Abendessen"
   Expenses:Gastro:Essen-Lieferdienst               57.62 EUR
@@ -2440,6 +2492,10 @@
 2026-02-02 * "Versicherung Beispiel AG" "Kfz-Versicherung"
   Expenses:Versicherungen                          52.40 EUR
   Assets:Bank:Giro                                -52.40 EUR
+
+2026-02-02 * "Dauerauftrag Sparkonto"
+  Assets:Bank:Sparkonto                           300.00 EUR
+  Assets:Bank:Giro                               -300.00 EUR
 
 2026-02-02 * "Musikschule Muster" "Musikschule Semesterbeitrag"
   Expenses:Kinder:Betreuung-Schule                165.00 EUR
@@ -2550,7 +2606,7 @@
   Expenses:Nahrung:Lebensmittel-Drogerie           29.64 EUR
   Assets:Bank:Giro                                -29.64 EUR
 
-2026-02-20 * "ORF-Beitrags Service" "ORF-Beitrag"
+2026-02-20 * "ORF-Beitrag"
   Expenses:Wohnen:ORF-Beitrag                      15.30 EUR
   Assets:Bank:Giro                                -15.30 EUR
 
@@ -2619,8 +2675,8 @@
   Assets:Bank:Giro                                 -8.09 EUR
 
 2026-02-28 * "Übertrag auf Sparkonto"
-  Assets:Bank:Sparkonto                           850.00 EUR
-  Assets:Bank:Giro                               -850.00 EUR
+  Assets:Bank:Sparkonto                           550.00 EUR
+  Assets:Bank:Giro                               -550.00 EUR
 
 2026-03-02 * "Versicherung Beispiel AG" "Haushaltsversicherung"
   Expenses:Versicherungen                          21.60 EUR
@@ -2629,6 +2685,10 @@
 2026-03-02 * "Versicherung Beispiel AG" "Kfz-Versicherung"
   Expenses:Versicherungen                          52.40 EUR
   Assets:Bank:Giro                                -52.40 EUR
+
+2026-03-02 * "Dauerauftrag Sparkonto"
+  Assets:Bank:Sparkonto                           300.00 EUR
+  Assets:Bank:Giro                               -300.00 EUR
 
 2026-03-02 * "Hausbank Beispiel" "Einzahlung Kindersparbuch"
   Expenses:Kinder:Sparen                           30.00 EUR
@@ -2767,7 +2827,7 @@
   Expenses:Nahrung:Lebensmittel-Drogerie           49.59 EUR
   Assets:Bank:Giro                                -49.59 EUR
 
-2026-03-20 * "ORF-Beitrags Service" "ORF-Beitrag"
+2026-03-20 * "ORF-Beitrag"
   Expenses:Wohnen:ORF-Beitrag                      15.30 EUR
   Assets:Bank:Giro                                -15.30 EUR
 
@@ -2823,9 +2883,9 @@
   Assets:Bank:Sparkonto                            22.20 EUR
   Income:Kapitalertrag:Zinsen-Dividenden          -22.20 EUR
 
-2026-03-31 * "Übertrag auf Sparkonto"
-  Assets:Bank:Sparkonto                           250.00 EUR
-  Assets:Bank:Giro                               -250.00 EUR
+2026-03-31 * "Übertrag vom Sparkonto"
+  Assets:Bank:Giro                                 50.00 EUR
+  Assets:Bank:Sparkonto                           -50.00 EUR
 
 2026-04-01 * "Versicherung Beispiel AG" "Haushaltsversicherung"
   Expenses:Versicherungen                          21.60 EUR
@@ -2838,6 +2898,10 @@
 2026-04-01 * "Verkehrsverbund Beispiel" "Öffi-Monatskarte"
   Expenses:Verkehr:Mobilitaet                      51.00 EUR
   Assets:Bank:Giro                                -51.00 EUR
+
+2026-04-02 * "Dauerauftrag Sparkonto"
+  Assets:Bank:Sparkonto                           300.00 EUR
+  Assets:Bank:Giro                               -300.00 EUR
 
 2026-04-02 * "Hausbank Beispiel" "Einzahlung Kindersparbuch"
   Expenses:Kinder:Sparen                           30.00 EUR
@@ -2948,7 +3012,7 @@
   Expenses:Nahrung:Lebensmittel-Drogerie           60.62 EUR
   Assets:Bank:Giro                                -60.62 EUR
 
-2026-04-20 * "ORF-Beitrags Service" "ORF-Beitrag"
+2026-04-20 * "ORF-Beitrag"
   Expenses:Wohnen:ORF-Beitrag                      15.30 EUR
   Assets:Bank:Giro                                -15.30 EUR
 
@@ -3009,8 +3073,8 @@
   Assets:Bank:Giro                                -37.73 EUR
 
 2026-04-30 * "Übertrag auf Sparkonto"
-  Assets:Bank:Sparkonto                           650.00 EUR
-  Assets:Bank:Giro                               -650.00 EUR
+  Assets:Bank:Sparkonto                           350.00 EUR
+  Assets:Bank:Giro                               -350.00 EUR
 
 2026-05-04 * "Finanzamt Österreich" "Familienbeihilfe und Kinderabsetzbetrag"
   Assets:Bank:Giro                                219.20 EUR
@@ -3027,6 +3091,10 @@
 2026-05-04 * "Versicherung Beispiel AG" "Kfz-Versicherung"
   Expenses:Versicherungen                          52.40 EUR
   Assets:Bank:Giro                                -52.40 EUR
+
+2026-05-04 * "Dauerauftrag Sparkonto"
+  Assets:Bank:Sparkonto                           300.00 EUR
+  Assets:Bank:Giro                               -300.00 EUR
 
 2026-05-04 * "Hausbank Beispiel" "Einzahlung Kindersparbuch"
   Expenses:Kinder:Sparen                           30.00 EUR
@@ -3125,7 +3193,7 @@
   Expenses:Verkehr:Mobilitaet                      71.90 EUR
   Liabilities:Kreditkarte                         -71.90 EUR
 
-2026-05-20 * "ORF-Beitrags Service" "ORF-Beitrag"
+2026-05-20 * "ORF-Beitrag"
   Expenses:Wohnen:ORF-Beitrag                      15.30 EUR
   Assets:Bank:Giro                                -15.30 EUR
 
@@ -3214,8 +3282,8 @@
   Assets:Bank:Giro                                -28.61 EUR
 
 2026-05-31 * "Übertrag auf Sparkonto"
-  Assets:Bank:Sparkonto                          1100.00 EUR
-  Assets:Bank:Giro                              -1100.00 EUR
+  Assets:Bank:Sparkonto                           800.00 EUR
+  Assets:Bank:Giro                               -800.00 EUR
 
 2026-06-01 * "Versicherung Beispiel AG" "Haushaltsversicherung"
   Expenses:Versicherungen                          21.60 EUR
@@ -3228,6 +3296,10 @@
 2026-06-01 * "Verkehrsverbund Beispiel" "Öffi-Monatskarte"
   Expenses:Verkehr:Mobilitaet                      51.00 EUR
   Assets:Bank:Giro                                -51.00 EUR
+
+2026-06-02 * "Dauerauftrag Sparkonto"
+  Assets:Bank:Sparkonto                           300.00 EUR
+  Assets:Bank:Giro                               -300.00 EUR
 
 2026-06-02 * "Hausbank Beispiel" "Einzahlung Kindersparbuch"
   Expenses:Kinder:Sparen                           30.00 EUR
@@ -3346,7 +3418,7 @@
   Expenses:Freizeit:Ausfluege                      42.69 EUR
   Liabilities:Kreditkarte                         -42.69 EUR
 
-2026-06-22 * "ORF-Beitrags Service" "ORF-Beitrag"
+2026-06-22 * "ORF-Beitrag"
   Expenses:Wohnen:ORF-Beitrag                      15.30 EUR
   Assets:Bank:Giro                                -15.30 EUR
 
@@ -3411,8 +3483,8 @@
   Income:Kapitalertrag:Zinsen-Dividenden          -17.35 EUR
 
 2026-06-30 * "Übertrag auf Sparkonto"
-  Assets:Bank:Sparkonto                          5300.00 EUR
-  Assets:Bank:Giro                              -5300.00 EUR
+  Assets:Bank:Sparkonto                          5000.00 EUR
+  Assets:Bank:Giro                              -5000.00 EUR
 
 2026-07-01 * "Versicherung Beispiel AG" "Haushaltsversicherung"
   Expenses:Versicherungen                          21.60 EUR
@@ -3433,6 +3505,10 @@
 2026-07-01 * "Ferienwohnung Seeblick Fiktiv" "Urlaub eine Woche"
   Expenses:Freizeit:Reisen-Urlaub                1280.85 EUR
   Liabilities:Kreditkarte                       -1280.85 EUR
+
+2026-07-02 * "Dauerauftrag Sparkonto"
+  Assets:Bank:Sparkonto                           300.00 EUR
+  Assets:Bank:Giro                               -300.00 EUR
 
 2026-07-02 * "Hausbank Beispiel" "Einzahlung Kindersparbuch"
   Expenses:Kinder:Sparen                           30.00 EUR
@@ -3539,7 +3615,7 @@
   Expenses:Nahrung:Lebensmittel-Drogerie           94.46 EUR
   Assets:Bank:Giro                                -94.46 EUR
 
-2026-07-20 * "ORF-Beitrags Service" "ORF-Beitrag"
+2026-07-20 * "ORF-Beitrag"
   Expenses:Wohnen:ORF-Beitrag                      15.30 EUR
   Assets:Bank:Giro                                -15.30 EUR
 
@@ -3608,8 +3684,8 @@
   Assets:Bank:Giro                                 -6.90 EUR
 
 2026-07-31 * "Übertrag vom Sparkonto"
-  Assets:Bank:Giro                                350.00 EUR
-  Assets:Bank:Sparkonto                          -350.00 EUR
+  Assets:Bank:Giro                                650.00 EUR
+  Assets:Bank:Sparkonto                          -650.00 EUR
 
 2026-08-03 * "Hausverwaltung Beispiel" "Miete"
   Expenses:Wohnen:Miete                          1018.00 EUR
@@ -3622,6 +3698,10 @@
 2026-08-03 * "Versicherung Beispiel AG" "Kfz-Versicherung"
   Expenses:Versicherungen                          52.40 EUR
   Assets:Bank:Giro                                -52.40 EUR
+
+2026-08-03 * "Dauerauftrag Sparkonto"
+  Assets:Bank:Sparkonto                           300.00 EUR
+  Assets:Bank:Giro                               -300.00 EUR
 
 2026-08-03 * "Hausbank Beispiel" "Einzahlung Kindersparbuch"
   Expenses:Kinder:Sparen                           30.00 EUR
@@ -3736,7 +3816,7 @@
   Expenses:Gastro:Essen-Lieferdienst               60.38 EUR
   Assets:Bank:Giro                                -60.38 EUR
 
-2026-08-20 * "ORF-Beitrags Service" "ORF-Beitrag"
+2026-08-20 * "ORF-Beitrag"
   Expenses:Wohnen:ORF-Beitrag                      15.30 EUR
   Assets:Bank:Giro                                -15.30 EUR
 
@@ -3793,8 +3873,8 @@
   Assets:Bank:Giro                                -31.58 EUR
 
 2026-08-31 * "Übertrag auf Sparkonto"
-  Assets:Bank:Sparkonto                          1050.00 EUR
-  Assets:Bank:Giro                              -1050.00 EUR
+  Assets:Bank:Sparkonto                           750.00 EUR
+  Assets:Bank:Giro                               -750.00 EUR
 
 2026-09-01 * "Versicherung Beispiel AG" "Haushaltsversicherung"
   Expenses:Versicherungen                          21.60 EUR
@@ -3811,6 +3891,10 @@
 2026-09-01 * "Verkehrsverbund Beispiel" "Öffi-Monatskarte"
   Expenses:Verkehr:Mobilitaet                      51.00 EUR
   Assets:Bank:Giro                                -51.00 EUR
+
+2026-09-02 * "Dauerauftrag Sparkonto"
+  Assets:Bank:Sparkonto                           300.00 EUR
+  Assets:Bank:Giro                               -300.00 EUR
 
 2026-09-02 * "Musikschule Muster" "Musikschule Semesterbeitrag"
   Expenses:Kinder:Betreuung-Schule                165.00 EUR
@@ -3925,7 +4009,7 @@
   Expenses:Nahrung:Lebensmittel-Drogerie           56.10 EUR
   Assets:Bank:Giro                                -56.10 EUR
 
-2026-09-21 * "ORF-Beitrags Service" "ORF-Beitrag"
+2026-09-21 * "ORF-Beitrag"
   Expenses:Wohnen:ORF-Beitrag                      15.30 EUR
   Assets:Bank:Giro                                -15.30 EUR
 
@@ -3986,8 +4070,8 @@
   Income:Kapitalertrag:Zinsen-Dividenden          -21.32 EUR
 
 2026-09-30 * "Übertrag auf Sparkonto"
-  Assets:Bank:Sparkonto                          1100.00 EUR
-  Assets:Bank:Giro                              -1100.00 EUR
+  Assets:Bank:Sparkonto                           800.00 EUR
+  Assets:Bank:Giro                               -800.00 EUR
 
 2026-10-01 * "Versicherung Beispiel AG" "Haushaltsversicherung"
   Expenses:Versicherungen                          21.60 EUR
@@ -4000,6 +4084,10 @@
 2026-10-01 * "Verkehrsverbund Beispiel" "Öffi-Monatskarte"
   Expenses:Verkehr:Mobilitaet                      51.00 EUR
   Assets:Bank:Giro                                -51.00 EUR
+
+2026-10-02 * "Dauerauftrag Sparkonto"
+  Assets:Bank:Sparkonto                           300.00 EUR
+  Assets:Bank:Giro                               -300.00 EUR
 
 2026-10-02 * "Hausbank Beispiel" "Einzahlung Kindersparbuch"
   Expenses:Kinder:Sparen                           30.00 EUR
@@ -4118,7 +4206,7 @@
   Expenses:Nahrung:Lebensmittel-Drogerie           22.79 EUR
   Assets:Bank:Giro                                -22.79 EUR
 
-2026-10-20 * "ORF-Beitrags Service" "ORF-Beitrag"
+2026-10-20 * "ORF-Beitrag"
   Expenses:Wohnen:ORF-Beitrag                      15.30 EUR
   Assets:Bank:Giro                                -15.30 EUR
 
@@ -4183,8 +4271,8 @@
   Assets:Bank:Giro                                -15.28 EUR
 
 2026-10-31 * "Übertrag auf Sparkonto"
-  Assets:Bank:Sparkonto                           850.00 EUR
-  Assets:Bank:Giro                               -850.00 EUR
+  Assets:Bank:Sparkonto                           550.00 EUR
+  Assets:Bank:Giro                               -550.00 EUR
 
 2026-11-01 * "Diskonter Muster" "Lebensmittel"
   Expenses:Nahrung:Lebensmittel-Drogerie           89.38 EUR
@@ -4197,6 +4285,10 @@
 2026-11-02 * "Versicherung Beispiel AG" "Kfz-Versicherung"
   Expenses:Versicherungen                          52.40 EUR
   Assets:Bank:Giro                                -52.40 EUR
+
+2026-11-02 * "Dauerauftrag Sparkonto"
+  Assets:Bank:Sparkonto                           300.00 EUR
+  Assets:Bank:Giro                               -300.00 EUR
 
 2026-11-02 * "Hausbank Beispiel" "Einzahlung Kindersparbuch"
   Expenses:Kinder:Sparen                           30.00 EUR
@@ -4315,7 +4407,7 @@
   Expenses:Nahrung:Lebensmittel-Drogerie           92.18 EUR
   Assets:Bank:Giro                                -92.18 EUR
 
-2026-11-20 * "ORF-Beitrags Service" "ORF-Beitrag"
+2026-11-20 * "ORF-Beitrag"
   Expenses:Wohnen:ORF-Beitrag                      15.30 EUR
   Assets:Bank:Giro                                -15.30 EUR
 
@@ -4368,8 +4460,8 @@
   Assets:Bank:Giro                                 -6.90 EUR
 
 2026-11-30 * "Übertrag auf Sparkonto"
-  Assets:Bank:Sparkonto                          6050.00 EUR
-  Assets:Bank:Giro                              -6050.00 EUR
+  Assets:Bank:Sparkonto                          5750.00 EUR
+  Assets:Bank:Giro                              -5750.00 EUR
 
 2025-02-01 balance Assets:Bank:Giro 4178.39 EUR
 2025-03-01 balance Assets:Bank:Giro 4203.03 EUR

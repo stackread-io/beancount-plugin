@@ -26,9 +26,9 @@ The account names and texts of both Testbücher are German.
    „Womit beginnst du?“ Select „Testbuch ansehen“.
 3. Claude asks: „Für wen ist das Buch?“ Select „Kleinunternehmen“ or „Private“.
 
-   Claude puts the Testbuch into the folder `~/.beancount/demo-<target group>`:
-   `~/.beancount/demo-small-business` for „Kleinunternehmen“, `~/.beancount/demo-private` for
-   „Private“. To use a different folder, write its full path to Claude after the answer.
+   Claude puts the Testbuch into its own folder. See
+   [The Testbuch](../reference/commands/onboarding.md#the-testbuch). To use a different folder,
+   write its full path to Claude after the answer.
 4. Read the answer of Claude. It shows the folder and the number of transactions of the
    Testbuch. The dates of the Testbuch end with the last full month.
 5. Claude asks: „Möchtest du in der App weitermachen?“ Select „App im Browser öffnen“ to see the

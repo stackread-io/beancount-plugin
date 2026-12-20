@@ -138,8 +138,15 @@ def test_the_private_book_has_each_kind_of_entry_in_each_month():
         "Expenses:Versicherungen", "Expenses:Nahrung:Lebensmittel-Drogerie",
         "Expenses:Verkehr:Mobilitaet", "Expenses:Gastro:Essen-Lieferdienst",
         "Expenses:Finanzen:Kreditzinsen", "Liabilities:Bank:Kredit",
-        "Expenses:Kinder:Betreuung-Schule", "Assets:Bank:Sparkonto",
+        "Expenses:Kinder:Betreuung-Schule",
     }
+    to_savings = {
+        (e.date.year, e.date.month) for e in entries
+        if isinstance(e, data.Transaction) and any(
+            p.account == gen.SAVINGS and p.units.number > 0 for p in e.postings)
+        and any(p.account == gen.GIRO and p.units.number < 0 for p in e.postings)
+    }
+    assert len(to_savings) == 23  # a transfer to the savings account in each month
     by_month: dict[tuple[int, int], set[str]] = {}
     for e in entries:
         if isinstance(e, data.Transaction) and e.date > date(2025, 1, 1):
@@ -152,9 +159,8 @@ def test_the_private_book_has_each_kind_of_entry_in_each_month():
     assert narrations.count("Kreditkartenabrechnung") == 22
     assert narrations.count("Urlaubszuschuss") == 4  # two adults, two years
     assert narrations.count("Weihnachtsremuneration") == 4
-    assert any(e.account.startswith("Expenses:Freizeit:Reisen-Urlaub")
-               for t in entries if isinstance(t, data.Transaction) for e in t.postings)
-
+    assert any(p.account == "Expenses:Freizeit:Reisen-Urlaub"
+               for t in entries if isinstance(t, data.Transaction) for p in t.postings)
 
 
 @pytest.mark.parametrize("target_group", sorted(gen.GENERATORS))

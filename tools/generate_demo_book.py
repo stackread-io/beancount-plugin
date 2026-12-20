@@ -323,8 +323,9 @@ def small_business(rng: random.Random) -> list[Txn]:
 # adults have a salary with the Sonderzahlungen two times a year. The money
 # goes through a giro account, a savings account and a credit card. A consumer
 # loan for the car has monthly payments. Spec #48, Q43: synthetic, no data of
-# the developer. The public bodies (Finanzamt Österreich, ORF-Beitrags
-# Service) are not companies; the book of an Austrian household names them.
+# the developer. The public body Finanzamt Österreich is not a company; the
+# book of an Austrian household names it. The ORF-Beitrag has no payee: its
+# collector is a real company.
 
 GIRO = "Assets:Bank:Giro"
 SAVINGS = "Assets:Bank:Sparkonto"
@@ -372,6 +373,8 @@ PURCHASES = (
     ("Fahrradhandel Muster", "Kinderfahrrad", "Expenses:Sonstiges:Anschaffungen", 180, 320),
 )
 CARD_BILL = "Kreditkartenabrechnung"
+STANDING_ORDER = "Dauerauftrag Sparkonto"
+SAVINGS_ORDER = Decimal("300.00")
 LOAN_START = Decimal("14000.00")
 LOAN_RATE = Decimal("0.054")  # a year
 LOAN_PAYMENT = Decimal("285.00")
@@ -441,7 +444,7 @@ def private(rng: random.Random) -> list[Txn]:
         gas = Decimal("96.00") if month in (1, 2, 3, 10, 11, 12) else Decimal("48.00")
         pay(workday(year, month, 15), "Gasversorgung Beispiel", "Gas Teilbetrag",
             "Expenses:Wohnen:Energie:Gas", gas)
-        pay(workday(year, month, 20), "ORF-Beitrags Service", "ORF-Beitrag",
+        pay(workday(year, month, 20), "", "ORF-Beitrag",
             "Expenses:Wohnen:ORF-Beitrag", Decimal("15.30"))
 
         # Phone, internet, insurance, bank fees.
@@ -463,6 +466,10 @@ def private(rng: random.Random) -> list[Txn]:
         txns.append(Txn(workday(year, month, 10), "Hausbank Beispiel", "Kreditrate Auto",
                         [(LOAN, principal), ("Expenses:Finanzen:Kreditzinsen", interest),
                          (GIRO, -(principal + interest))]))
+
+        # A standing order to the savings account in each month.
+        txns.append(Txn(workday(year, month, 2), "", STANDING_ORDER,
+                        [(SAVINGS, SAVINGS_ORDER), (GIRO, -SAVINGS_ORDER)]))
 
         # The child: kindergarten, a music school two times a year, savings.
         pay(workday(year, month, 5), "Kindergarten Beispielgasse", "Elternbeitrag und Essen",

@@ -24,7 +24,7 @@ Kleinunternehmen already comes from such a generator (ticket #51).
 The household of the Testbuch is made up: two adults, one child, a rented flat in Austria. Each
 month has the two salaries, the rent, the energy, the ORF-Beitrag, phone and internet,
 subscriptions, insurance, groceries, mobility, restaurants, the kindergarten, the loan payment, the
-bill of the credit card and a transfer to or from the savings account. The Sonderzahlungen come two
+bill of the credit card and a standing order to the savings account. The Sonderzahlungen come two
 times a year. Some months have holidays and purchases. The giro account and the savings account
 never go below zero. Each has a balance assertion at the first of each month.
 
