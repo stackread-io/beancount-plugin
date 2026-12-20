@@ -57,7 +57,9 @@ developer starts a release (spec #336, decision Q13). A release of a version is 
 of tickets in step 5 of `develop`.
 
 [`tools/release.py`](../tools/release.py) writes the changelog and the version in the working
-tree. Its docstring tells what it does and when it stops.
+tree. Its docstring tells what it does and when it stops. The workflow
+[`release.yml`](../.github/workflows/release.yml) creates the tag and the GitHub release after the
+merge (spec #408, decision Q4). A cloud session cannot create a tag (#380).
 
 Each spec has the line "Release impact" (none, patch, minor or major). "major" is a change that
 breaks a book or a workflow of the end user. "minor" is a new feature. "patch" is a repair or a
@@ -87,9 +89,9 @@ small change.
 3. The agent prepares the release PR:
    1. Create the branch from the newest `main`: `git fetch origin main`, then
       `git checkout -b release/<version> origin/main`.
-   2. Run `uv run --project plugin python tools/release.py <version>`. Keep the printed section
-      for step 4. The date is today; `--date YYYY-MM-DD` sets another date. The printed section
-      has absolute links to the docs site, so the links work on the release page.
+   2. Run `uv run --project plugin python tools/release.py <version>`. The date is today;
+      `--date YYYY-MM-DD` sets another date. The script prints the section of the new version
+      with absolute links to the docs site.
    3. Build the shipped page: `npm --prefix plugin/ui ci`, then
       `npm --prefix plugin/ui run build:page`.
    4. Run `tools/check.sh --page`. It must pass.
@@ -97,19 +99,20 @@ small change.
       be in the commit. Commit all changes with the message "Release <version>", with the
       commit rules of [`AGENTS.md`](../AGENTS.md). Push the branch.
    6. Open a PR from `release/<version>` to `main` with the title "Release <version>". The body
-      holds the printed section.
+      holds the printed section of step 3.2, or the output of
+      `uv run --project plugin python tools/release.py --notes <version>`.
 4. After the approval of the developer in the session, the agent publishes the release:
    1. Merge with a merge commit:
-      `gh api -X PUT repos/b0r1sp/beancount-plugin/pulls/<pr>/merge -f merge_method=merge`. The
+      `gh api -X PUT repos/stackread/beancount-plugin/pulls/<pr>/merge -f merge_method=merge`. The
       answer holds the SHA of the merge commit.
-   2. Create the annotated tag object:
-      `gh api repos/b0r1sp/beancount-plugin/git/tags -f tag=v<version> -f message='Release <version>' -f object=<SHA of the merge commit> -f type=commit`.
-      The answer holds the SHA of the tag object.
-   3. Create the reference of the tag:
-      `gh api repos/b0r1sp/beancount-plugin/git/refs -f ref=refs/tags/v<version> -f sha=<SHA of the tag object>`.
-   4. Write the printed section of step 3.2 into a file. Create the GitHub release:
-      `gh api repos/b0r1sp/beancount-plugin/releases -f tag_name=v<version> -f name='<version>' -F body=@<file>`.
-   5. Tell the developer the URL of the release.
+   2. The push to `main` starts the workflow `release.yml`. It creates the tag and the GitHub
+      release. Wait for its run on the merge commit until `status` is `completed`:
+      `gh api "repos/stackread/beancount-plugin/actions/workflows/release.yml/runs?head_sha=<SHA of the merge commit>" --jq '.workflow_runs[0] | .id, .status, .conclusion'`.
+   3. If `conclusion` is not `success`, read the log of the failed job:
+      `gh api repos/stackread/beancount-plugin/actions/runs/<id>/jobs --jq '.jobs[] | .name, .conclusion, .html_url'`.
+      Tell the developer the cause and the URL of the run. Stop the release here.
+   4. Tell the developer the URL of the release:
+      `gh api repos/stackread/beancount-plugin/releases/tags/v<version> --jq .html_url`.
 5. The end user selects "Check for updates"
    ([Get a new version](../docs/quick-start/claude-desktop.md#get-a-new-version)).
 
@@ -630,12 +633,12 @@ tools/                            anonymizer for books, Testbuch generator, acce
                                   UI standard checks, check.sh (all checks of the CI; --page checks the shipped
                                   page), vitest_slowest.mjs (the 10 slowest Vitest tests for check.sh),
                                   mkdocs_hooks.py (docs site),
-                                  release.py (prepares a release, see "Make a release"),
+                                  release.py (prepares a release and prints its notes, see "Make a release"),
                                   proto_sampling_server.py (the test server of the spike for MCP sampling,
                                   dev/adr/0012-mcp-sampling-in-the-claude-desktop-app.md)
 mkdocs.yml                        configuration of the docs site (docs/ on GitHub Pages)
 changelog.d/                      changelog fragments, one for each spec, until the release (changelog.d/README.md)
-.github/workflows/                CI: tests.yml (jobs python and ui of tools/check.sh, ui with --page for a pull request from release/*), pages.yml (docs site)
+.github/workflows/                CI: tests.yml (jobs python and ui of tools/check.sh, ui with --page for a pull request from release/*), pages.yml (docs site), release.yml (tag and GitHub release of a release)
 .github/ISSUE_TEMPLATE/           issue forms: bug.yml, feature.yml, config.yml
 dev/                              documentation for developers
 dev/README.md                     entry for developers (this file)
