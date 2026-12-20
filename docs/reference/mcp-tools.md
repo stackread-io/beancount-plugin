@@ -750,8 +750,8 @@ Errors: an interest rate below 0 or above 100; a minimum payment below 0; a valu
 number, has more than 2 decimal places or has a different unit; no value; an account that is not an open account below
 `Liabilities`; an `open` entry in a file outside the folder of the book; an unknown `proposal_id`
 or one that the tool already wrote; an `open` entry that changed after the first call;
-`bean-check` rejects the result; a task of the page runs, and no preview of the same values was
-on the page before the task started ([`start_claude_task`](#start_claude_task)). After an error,
+`bean-check` rejects the result; a task of the page runs, and no preview of the same account and
+values was on the page before the task started ([`start_claude_task`](#start_claude_task)). After an error,
 the book does not change.
 
 Concept: [Proposal and preview](../learn.md#proposal-and-preview)
@@ -1000,10 +1000,10 @@ While a task runs, these tools refuse and do not change the book:
 [`add_directives`](#add_directives), [`commit_proposal`](#commit_proposal),
 [`add_rule`](#add_rule), [`remove_rule`](#remove_rule), [`approve_plan`](#approve_plan),
 [`revert`](#revert), [`sort_files`](#sort_files) and [`undo_sort`](#undo_sort). Their message
-names the task and how to end it. The tools of the task and the tools that only read stay open.
-[`set_debt_data`](#set_debt_data) also stays open, with a limit: during a task, it writes only
-values whose preview was on the page before the task started. The task stops the other writes
-until one of these events:
+names the task and how to end it. All other tools work during a task.
+[`set_debt_data`](#set_debt_data) also works, with a limit: during a task, it writes only values
+whose preview was on the page before the task started. The task stops the other writes until
+one of these events:
 
 - Claude ends the task with [`complete_claude_task`](#complete_claude_task).
 - You delete the draft of the task on the page.

@@ -306,31 +306,28 @@ def running_task(
     return None
 
 
-def refuse_book_writes(ledger: Ledger, *, german: bool = False) -> None:
-    """Raise a LedgerError while a task of the page runs (ticket #436).
+def refusal(task: ClaudeTask, draft: PlanDraft, problem: str = "") -> LedgerError:
+    """The error of a tool that changes the book while ``task`` runs (ticket #436).
 
     While Claude runs a task of the page, only the working state changes: the
-    draft and the task. A tool that changes the files of the book calls this
-    first. ``german``: the page shows the message of the tool (CR-1).
+    draft and the task. ``problem``: the German problem line of a tool whose
+    messages are German, for example because the page shows them (CR-1, E-12).
+    Empty: the message is English, for the chat.
     """
-    running = running_task(ledger)
-    if running is None:
-        return
-    task, draft, _started = running
     minutes = int(RUN_LIMIT.total_seconds() // 60)
-    if german:
-        raise LedgerError(
-            "Das Haushaltsbuch hat sich nicht geändert. Claude bearbeitet die Nachricht "
-            f"zum Entwurf „{draft.name}“. Warte, bis Claude antwortet, und versuch es dann "
-            f"noch einmal. Du kannst auch den Entwurf löschen. {minutes} Minuten nach dem "
-            "Start der Nachricht kannst du das Haushaltsbuch wieder ändern."
+    if problem:
+        return LedgerError(
+            f"{problem} Claude bearbeitet die Nachricht zum Entwurf „{draft.name}“. "
+            "Warte, bis Claude antwortet, und versuch es dann noch einmal. Du kannst auch "
+            f"den Entwurf löschen. {minutes} Minuten, nachdem Claude mit der Nachricht "
+            "begonnen hat, kannst du das Haushaltsbuch wieder bearbeiten."
         )
-    raise LedgerError(
+    return LedgerError(
         f'The book did not change. A task of the page "Haushaltsbuch" runs: task {task.id} '
-        f'on the draft "{draft.name}". While a task runs, this tool does not change the book. '
-        "To end the task, store the answer with ask_plan_question or save_plan_proposal, then "
-        "call complete_claude_task. The user can also delete the draft on the page. "
-        f"{minutes} minutes after its start, a task no longer stops the writes."
+        f'on the draft "{draft.name}". To end the task, store the answer with '
+        "ask_plan_question or save_plan_proposal, then call complete_claude_task. The user "
+        f"can also delete the draft on the page. {minutes} minutes after its start, a task "
+        "no longer stops the writes."
     )
 
 

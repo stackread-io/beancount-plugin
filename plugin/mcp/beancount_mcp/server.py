@@ -14,6 +14,7 @@ from __future__ import annotations
 
 import asyncio
 import functools
+import inspect
 import json
 import os
 import subprocess
@@ -156,21 +157,32 @@ def _require(ledger: Ledger) -> Ledger:
     return ledger
 
 
-def _book_write(*, german: bool = False):
+def _book_write(*, problem: str = "", confirmed=None):
     """Mark a tool that changes the files of the book (ticket #436).
 
     While a task of the page runs, the tool refuses and changes nothing
     (`tasks.refuse_book_writes`). The tools of the task and the tools of the
-    working state stay allowed. `german`: the page shows the message of the
-    tool. tests/test_no_writes_during_task.py fails for a write tool without
-    this mark that is not on its list of exceptions.
+    working state stay allowed. `problem`: the German problem line of a tool
+    whose messages are German (E-12). Empty: the message is English.
+    tests/test_no_writes_during_task.py fails for a write tool without this
+    mark that is not on its list of exceptions.
+
+    `confirmed(ledger, started, arguments)`: True lets this call write during a
+    task, because the user confirmed it on the page before the task started.
+    `started` is the start of the task, `arguments` the arguments of the call.
+    Only `set_debt_data` has it.
     """
     def mark(fn):
+        signature = inspect.signature(fn)
+
         @functools.wraps(fn)
         def tool(*args, **kwargs):
             ledger = _book()
-            if ledger.exists():
-                tasks.refuse_book_writes(ledger, german=german)
+            running = tasks.running_task(ledger) if ledger.exists() else None
+            if running is not None:
+                arguments = signature.bind(*args, **kwargs).arguments
+                if confirmed is None or not confirmed(ledger, running[2], arguments):
+                    raise tasks.refusal(*running[:2], problem)
             return fn(*args, **kwargs)
 
         tool.refuses_during_task = True
@@ -833,13 +845,22 @@ def account_balances() -> account_balances_book.AccountBalances:
     return account_balances_book.list_balances(_require(_book()))
 
 
+def _debt_data_confirmed(ledger: Ledger, started: float, arguments: dict) -> bool:
+    """During a task: the first call writes nothing. The second call writes only
+    values that had the same preview before the task started (ticket #436).
+
+    The skill debt-plan shows the preview on the page and writes the values in
+    the task of the answer "Werte speichern".
+    """
+    proposal_id = str(arguments.get("proposal_id", "")).strip()
+    return not proposal_id or debts.previewed_before(ledger.root, proposal_id, started)
+
+
 # Not destructive: a new value replaces the old one, as `add_rule` replaces a
 # rule, and `revert` brings the old value back. Not idempotent: each first call
 # makes a new preview, and a preview is written one time only.
-# No @_book_write, but its own check (ticket #436): the skill debt-plan writes
-# the values during a task of the page, after the user confirmed the preview on
-# the page. During a task, the tool writes only a preview from before the task.
 @mcp.tool(**_tool("Set the data of a debt", 'write', destructive=False, idempotent=False))
+@_book_write(problem=debts.UNCHANGED, confirmed=_debt_data_confirmed)
 def set_debt_data(
     account: str = "", interest_rate: str = "", minimum_payment: str = "", proposal_id: str = "",
 ) -> str:
@@ -860,22 +881,13 @@ def set_debt_data(
 
     A value outside its range is refused, and the message names the range.
 
-    While a task of the page runs, the second call writes only values that
-    had the same preview before the task started: the user confirmed that
-    preview on the page. A preview of the same values in the task is enough.
+    While a task of the page runs, the second call writes only when a preview
+    from before the task has the same account and values: the user confirmed
+    that preview on the page. The `proposal_id` can come from a new preview in
+    the task.
     """
     book = _require(_book())
     if proposal_id.strip():
-        running = tasks.running_task(book)
-        if running is not None and not debts.previewed_before(
-            book.root, proposal_id, running[2]
-        ):
-            raise LedgerError(
-                f"{debts.UNCHANGED} Claude bearbeitet eine Nachricht der Seite zum Entwurf "
-                f"„{running[1].name}“. Dabei schreibt das Plugin nur Werte, deren Vorschau "
-                "vor dieser Nachricht auf der Seite stand. Zeig die Vorschau mit "
-                "ask_plan_question und schreib die Werte nach der Antwort."
-            )
         result = debts.commit(book, proposal_id)
     else:
         result = debts.propose(book, account, interest_rate, minimum_payment)
@@ -1029,7 +1041,7 @@ def delete_plan_draft(draft_id: str) -> plans.DeletedDraft:
 
 # ------------------------------------------------------------------- plan ----
 @mcp.tool(**_tool("Approve a plan draft", 'write', destructive=True, idempotent=False))
-@_book_write(german=True)
+@_book_write(problem=approval._NOT_APPROVED)
 def approve_plan(draft_id: str, preview_id: str = "") -> approval.PlanApproval:
     """Approve a draft of a plan (Freigabe): its proposal becomes the budget of the book.
 
@@ -1265,7 +1277,7 @@ def revert(commit: str) -> webui.Reverted:
                           message=f"Reverted {commit} → {res.commit}")
 
 
-@_book_write(german=True)
+@_book_write(problem=approval._NOT_UNDONE)
 def _page_revert(commit: str) -> webui.Reverted:
     """Undo the approval of a plan: revert the commit of the approval, or of the revert
     of an approval, creating a new commit. The browser page calls this tool. It refuses

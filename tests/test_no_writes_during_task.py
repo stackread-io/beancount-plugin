@@ -39,9 +39,6 @@ ALLOWED_DURING_TASK = {
     "save_plan_proposal": "working state",
     # The page ends a task when it deletes its draft.
     "delete_plan_draft": "working state",
-    # It changes the book, but the skill debt-plan calls it during a task: after
-    # the user confirmed its preview on the page (plugin/commands/inbox.md).
-    "set_debt_data": "own check: only a preview from before the task",
 }
 
 
@@ -131,7 +128,7 @@ def test_the_tool_of_the_page_refuses_in_german(book, ledger):
     task = running(ledger)
     with pytest.raises(ToolError) as error:
         call(book, "approve_plan", {"draft_id": task.draft_id})
-    assert str(error.value).split(": ", 1)[1].startswith("Das Haushaltsbuch hat sich nicht geändert.")
+    assert str(error.value).split(": ", 1)[1].startswith("Der Entwurf ist nicht freigegeben. Claude bearbeitet")
     assert "Entwurf „Ich will in 2 Jahren schuld…“" in str(error.value)
 
 
@@ -150,7 +147,8 @@ def test_each_write_tool_that_changes_the_book_refuses_during_a_task(book):
     for name in ALLOWED_DURING_TASK:
         assert not getattr(writes[name].fn, "refuses_during_task", False), name
     for name in ("add_transactions", "open_accounts", "add_directives", "commit_proposal",
-                 "revert", "add_rule", "remove_rule", "approve_plan", "sort_files", "undo_sort"):
+                 "revert", "add_rule", "remove_rule", "approve_plan", "sort_files", "undo_sort",
+                 "set_debt_data"):
         assert writes[name].fn.refuses_during_task is True, name
 
 

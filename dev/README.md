@@ -653,15 +653,17 @@ start less than `RUN_LIMIT` (30 minutes) ago. The start is the time of the task 
 a running task again, or the time limit starts again.
 
 A new MCP tool that changes the files of the book gets the mark `@_book_write()` of `server.py`,
-under `@mcp.tool`. Use `@_book_write(german=True)` when the page shows the message of the tool.
-A write tool that changes no file of the book goes into `ALLOWED_DURING_TASK` of
-`tests/test_no_writes_during_task.py`, with its reason. One tool there changes the book:
-`set_debt_data`. The skill `debt-plan` calls it during a task, after the end user confirmed its
-preview on the page (`plugin/commands/inbox.md`). So the tool has its own check: during a task,
-it writes only when a preview from before the start of the task has the same account and values
-(`debts.previewed_before`). The test
+under `@mcp.tool`. When the messages of the tool are German, give the German problem line of the
+tool: `@_book_write(problem=...)` (E-12). A write tool that changes no file of the book goes into
+`ALLOWED_DURING_TASK` of `tests/test_no_writes_during_task.py`, with its reason. The test
 `test_each_write_tool_that_changes_the_book_refuses_during_a_task` fails for a write tool that
 has neither.
+
+One tool writes the book during a task: `set_debt_data`. The skill `debt-plan` calls it in the
+task of the answer "Werte speichern", after the end user confirmed its preview on the page
+(`plugin/commands/inbox.md`). So its mark has the parameter `confirmed`
+(`_debt_data_confirmed`, `debts.previewed_before`). During a task, the tool writes only when a
+preview from before the task has the same account and values.
 
 ## Debt plan
 
