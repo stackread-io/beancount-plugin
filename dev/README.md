@@ -321,9 +321,12 @@ Most tools of the list read only. To add a tool that writes:
    with the annotation `destructive` (`approve_plan`, `revert`, `delete_plan_draft`) also goes into
    `HTTP_DESTRUCTIVE_TOOLS` of `tests/test_webui.py`. Give it to the page only with a confirmation
    or an undo in the page.
-3. Add a test that proves: without the XSRF value, the server refuses the call and nothing
+3. A tool that changes the files of the book gets the mark `@_book_write(problem=...)`, as
+   `_page_revert` does. A tool that changes no file of the book goes into `ALLOWED_DURING_TASK`.
+   The rule is in [Working state of a book](#working-state-of-a-book).
+4. Add a test that proves: without the XSRF value, the server refuses the call and nothing
    changes. The model is `test_a_write_without_the_xsrf_value_is_refused_and_stores_no_task`.
-4. In the page, add a method to `DataSource` and call it with `useBookWrite()`
+5. In the page, add a method to `DataSource` and call it with `useBookWrite()`
    ([Data of the book](../plugin/ui/README.md#data-of-the-book)).
 
 The page can need less than the tool of the chat. Then give the page a narrower function with
@@ -645,6 +648,25 @@ Rules for a new kind of file:
 - Replace a file with `os.replace` of a temporary file whose name starts with a dot. The tool
   `working_state_version` then changes its value: it reads the inode, the time and the size of
   each file in `.plugin/`, and it skips each name that starts with a dot.
+
+While a task for Claude runs, the tools that change the files of the book refuse (ticket #436).
+`tasks.running_task` finds the running task: the state `rechnet`, a draft that exists, and a
+start less than `RUN_LIMIT` (30 minutes) ago. The start is the time of the task file:
+`start_task` writes the file one time, when the task goes to `rechnet`. Do not write the file of
+a running task again, or the time limit starts again.
+
+A new MCP tool that changes the files of the book gets the mark `@_book_write()` of `server.py`,
+under `@mcp.tool`. When the messages of the tool are German, give the German problem line of the
+tool: `@_book_write(problem=...)` (E-12). A write tool that changes no file of the book goes into
+`ALLOWED_DURING_TASK` of `tests/test_no_writes_during_task.py`, with its reason. The test
+`test_each_write_tool_that_changes_the_book_refuses_during_a_task` fails for a write tool that
+has neither.
+
+One tool writes the book during a task: `set_debt_data`. The skill `debt-plan` calls it in the
+task of the answer "Werte speichern", after the end user confirmed its preview on the page
+(`plugin/commands/inbox.md`). So its mark has the parameter `confirmed`
+(`_debt_data_confirmed`, `debts.previewed_before`). During a task, the tool writes only when a
+preview from before the task has the same account and values.
 
 ## Debt plan
 

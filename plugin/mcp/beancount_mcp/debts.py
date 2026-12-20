@@ -475,6 +475,31 @@ def propose(ledger, account: str, interest_rate: str = "", minimum_payment: str 
     return result
 
 
+def previewed_before(book_root, proposal_id: str, before: float) -> bool:
+    """True: a preview from before the time `before` has the account and the values
+    of the preview `proposal_id` (ticket #436).
+
+    During a task of the page, the user confirms a preview with the answer that
+    starts the task. So the preview is older than the task. The skill debt-plan
+    can make the same preview again in the task: the old one confirms it too.
+    """
+    try:
+        record = json.loads(_proposal_path(book_root, proposal_id).read_text())
+    except (FileNotFoundError, ValueError):
+        return False
+    folder = store_root(book_root) / "debt-data"
+    for path in folder.glob("dbt_*.json"):
+        try:
+            if path.stat().st_mtime >= before:
+                continue
+            old = json.loads(path.read_text())
+        except (OSError, ValueError):
+            continue
+        if (old.get("account"), old.get("values")) == (record["account"], record["values"]):
+            return True
+    return False
+
+
 def commit(ledger, proposal_id: str) -> dict:
     """Write the change of a preview as one commit."""
     path = _proposal_path(ledger.root, proposal_id)
