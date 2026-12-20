@@ -272,8 +272,11 @@ def complete_task(ledger: Ledger, task_id: str) -> str:
     return f"Aufgabe {task.id}{name} erledigt."
 
 
-def running_task(ledger: Ledger, *, now: float | None = None) -> tuple[ClaudeTask, PlanDraft] | None:
-    """The task that runs now, with its draft, or None (ticket #436).
+def running_task(
+    ledger: Ledger, *, now: float | None = None
+) -> tuple[ClaudeTask, PlanDraft, float] | None:
+    """The task that runs now, with its draft and its start (a POSIX time), or
+    None (ticket #436).
 
     A task runs from ``start_task`` until ``complete_task``. A task does not
     run any more when the page deleted its draft (``forget_draft``), or when
@@ -299,7 +302,7 @@ def running_task(ledger: Ledger, *, now: float | None = None) -> tuple[ClaudeTas
         except LedgerError:
             continue
         if draft is not None:
-            return task, draft
+            return task, draft, started
     return None
 
 
@@ -313,14 +316,14 @@ def refuse_book_writes(ledger: Ledger, *, german: bool = False) -> None:
     running = running_task(ledger)
     if running is None:
         return
-    task, draft = running
+    task, draft, _started = running
     minutes = int(RUN_LIMIT.total_seconds() // 60)
     if german:
         raise LedgerError(
-            "Das Haushaltsbuch ist nicht geändert. Claude bearbeitet gerade die Nachricht "
+            "Das Haushaltsbuch hat sich nicht geändert. Claude bearbeitet die Nachricht "
             f"zum Entwurf „{draft.name}“. Warte, bis Claude antwortet, und versuch es dann "
             f"noch einmal. Du kannst auch den Entwurf löschen. {minutes} Minuten nach dem "
-            "Start der Nachricht geht es wieder."
+            "Start der Nachricht kannst du das Haushaltsbuch wieder ändern."
         )
     raise LedgerError(
         f'The book did not change. A task of the page "Haushaltsbuch" runs: task {task.id} '

@@ -836,8 +836,9 @@ def account_balances() -> account_balances_book.AccountBalances:
 # Not destructive: a new value replaces the old one, as `add_rule` replaces a
 # rule, and `revert` brings the old value back. Not idempotent: each first call
 # makes a new preview, and a preview is written one time only.
-# No @_book_write: the skill debt-plan writes the values during a task of the
-# page, after the user confirmed the preview on the page (ticket #436).
+# No @_book_write, but its own check (ticket #436): the skill debt-plan writes
+# the values during a task of the page, after the user confirmed the preview on
+# the page. During a task, the tool writes only a preview from before the task.
 @mcp.tool(**_tool("Set the data of a debt", 'write', destructive=False, idempotent=False))
 def set_debt_data(
     account: str = "", interest_rate: str = "", minimum_payment: str = "", proposal_id: str = "",
@@ -858,9 +859,23 @@ def set_debt_data(
     ONE commit. `revert` with that commit removes the values again.
 
     A value outside its range is refused, and the message names the range.
+
+    While a task of the page runs, the second call writes only values that
+    had the same preview before the task started: the user confirmed that
+    preview on the page. A preview of the same values in the task is enough.
     """
     book = _require(_book())
     if proposal_id.strip():
+        running = tasks.running_task(book)
+        if running is not None and not debts.previewed_before(
+            book.root, proposal_id, running[2]
+        ):
+            raise LedgerError(
+                f"{debts.UNCHANGED} Claude bearbeitet eine Nachricht der Seite zum Entwurf "
+                f"„{running[1].name}“. Dabei schreibt das Plugin nur Werte, deren Vorschau "
+                "vor dieser Nachricht auf der Seite stand. Zeig die Vorschau mit "
+                "ask_plan_question und schreib die Werte nach der Antwort."
+            )
         result = debts.commit(book, proposal_id)
     else:
         result = debts.propose(book, account, interest_rate, minimum_payment)

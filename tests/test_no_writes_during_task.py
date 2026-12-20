@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 import asyncio
+import json
 import os
 import time
 
@@ -10,6 +11,7 @@ from mcp.server.fastmcp.exceptions import ToolError
 
 from beancount_mcp import tasks
 from beancount_mcp.ledger import Ledger
+from beancount_mcp.proposals import store_root
 
 import gitbook
 from test_plan_drafts import OPEN, TRANSACTIONS, proposal
@@ -39,7 +41,7 @@ ALLOWED_DURING_TASK = {
     "delete_plan_draft": "working state",
     # It changes the book, but the skill debt-plan calls it during a task: after
     # the user confirmed its preview on the page (plugin/commands/inbox.md).
-    "set_debt_data": "confirmed preview of the skill debt-plan",
+    "set_debt_data": "own check: only a preview from before the task",
 }
 
 
@@ -129,7 +131,7 @@ def test_the_tool_of_the_page_refuses_in_german(book, ledger):
     task = running(ledger)
     with pytest.raises(ToolError) as error:
         call(book, "approve_plan", {"draft_id": task.draft_id})
-    assert str(error.value).split(": ", 1)[1].startswith("Das Haushaltsbuch ist nicht geändert.")
+    assert str(error.value).split(": ", 1)[1].startswith("Das Haushaltsbuch hat sich nicht geändert.")
     assert "Entwurf „Ich will in 2 Jahren schuld…“" in str(error.value)
 
 
@@ -156,3 +158,53 @@ def test_each_tool_of_the_page_that_changes_the_book_refuses_during_a_task(book)
     for tool in book.HTTP_WRITE_TOOLS:
         if tool.__name__ not in ALLOWED_DURING_TASK:
             assert getattr(tool, "refuses_during_task", False), tool.__name__
+
+
+# ---- set_debt_data: the step "Werte speichern" of the skill debt-plan --------
+def preview_of_debt(server, rate: str = "4,5") -> str:
+    _content, result = call(server, "set_debt_data", {
+        "account": "Liabilities:Kredit", "interest_rate": rate, "minimum_payment": "150",
+    })
+    return json_of(result)["proposal_id"]
+
+
+def json_of(result: dict) -> dict:
+    return json.loads(result["result"])
+
+
+def back_in_time(root, seconds: float = 10) -> None:
+    """Make each stored preview older, as a preview of an earlier task is."""
+    then = time.time() - seconds
+    for path in (store_root(root) / "debt-data").glob("dbt_*.json"):
+        os.utime(path, (then, then))
+
+
+def test_a_preview_from_before_the_task_is_written_during_the_task(book, root, ledger):
+    proposal_id = preview_of_debt(book)
+    back_in_time(root)
+    running(ledger)
+    _content, result = call(book, "set_debt_data", {"proposal_id": proposal_id})
+    assert json_of(result)["written"] is True
+
+
+def test_the_same_values_again_in_the_task_are_written(book, root, ledger):
+    preview_of_debt(book)
+    back_in_time(root)
+    running(ledger)
+    again = preview_of_debt(book)  # the skill lost the proposal_id and asks again
+    _content, result = call(book, "set_debt_data", {"proposal_id": again})
+    assert json_of(result)["written"] is True
+
+
+def test_a_preview_only_from_the_task_is_refused_and_the_book_does_not_change(
+    book, root, ledger
+):
+    preview_of_debt(book, rate="3")
+    back_in_time(root)
+    running(ledger)
+    new = preview_of_debt(book, rate="9")  # other values than the confirmed preview
+    head = gitbook.head(root)
+    with pytest.raises(ToolError, match="Das Plugin hat nichts geschrieben. Claude bearbeitet"):
+        call(book, "set_debt_data", {"proposal_id": new})
+    assert gitbook.head(root) == head
+    assert gitbook.is_clean(root)

@@ -657,7 +657,9 @@ under `@mcp.tool`. Use `@_book_write(german=True)` when the page shows the messa
 A write tool that changes no file of the book goes into `ALLOWED_DURING_TASK` of
 `tests/test_no_writes_during_task.py`, with its reason. One tool there changes the book:
 `set_debt_data`. The skill `debt-plan` calls it during a task, after the end user confirmed its
-preview on the page (`plugin/commands/inbox.md`). The test
+preview on the page (`plugin/commands/inbox.md`). So the tool has its own check: during a task,
+it writes only when a preview from before the start of the task has the same account and values
+(`debts.previewed_before`). The test
 `test_each_write_tool_that_changes_the_book_refuses_during_a_task` fails for a write tool that
 has neither.
 
