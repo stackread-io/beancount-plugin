@@ -13,6 +13,7 @@ The book is a directory on this machine, chosen in this order:
 from __future__ import annotations
 
 import asyncio
+import functools
 import json
 import os
 import subprocess
@@ -153,6 +154,28 @@ def _require(ledger: Ledger) -> Ledger:
             f"(or the /beancount:onboarding command)."
         )
     return ledger
+
+
+def _book_write(*, german: bool = False):
+    """Mark a tool that changes the files of the book (ticket #436).
+
+    While a task of the page runs, the tool refuses and changes nothing
+    (`tasks.refuse_book_writes`). The tools of the task and the tools of the
+    working state stay allowed. `german`: the page shows the message of the
+    tool. tests/test_no_writes_during_task.py fails for a write tool without
+    this mark that is not on its list of exceptions.
+    """
+    def mark(fn):
+        @functools.wraps(fn)
+        def tool(*args, **kwargs):
+            ledger = _book()
+            if ledger.exists():
+                tasks.refuse_book_writes(ledger, german=german)
+            return fn(*args, **kwargs)
+
+        tool.refuses_during_task = True
+        return tool
+    return mark
 
 
 # --------------------------------------------------------------- lifecycle ---
@@ -335,6 +358,7 @@ def set_user_name(name: str) -> str:
 
 # ---------------------------------------------------------------- writes -----
 @mcp.tool(**_tool("Record transactions", 'write', destructive=False, idempotent=False))
+@_book_write()
 def add_transactions(beancount_text: str) -> str:
     """Append one or more transactions (raw Beancount syntax) to the book.
 
@@ -351,6 +375,7 @@ def add_transactions(beancount_text: str) -> str:
 
 
 @mcp.tool(**_tool("Open accounts", 'write', destructive=False, idempotent=False))
+@_book_write()
 def open_accounts(beancount_text: str) -> str:
     """Add account `open` (or close/commodity) directives to the book.
 
@@ -365,6 +390,7 @@ def open_accounts(beancount_text: str) -> str:
 
 
 @mcp.tool(**_tool("Write ledger entries", 'write', destructive=False, idempotent=False))
+@_book_write()
 def add_directives(beancount_text: str, message: str = "Update ledger via AI") -> str:
     """Append arbitrary Beancount directives (auto-routed by kind) and commit.
 
@@ -534,6 +560,7 @@ def propose_sort(path: str, account_names: dict[str, str] | None = None) -> fold
 
 
 @mcp.tool(**_tool("Sort the files of a folder", 'write', destructive=False, idempotent=False))
+@_book_write()
 def sort_files(path: str, proposal_id: str) -> folder_sort.SortResult:
     """Move the files of a proposal of `propose_sort` into their folders.
 
@@ -555,6 +582,7 @@ def sort_files(path: str, proposal_id: str) -> folder_sort.SortResult:
 
 
 @mcp.tool(**_tool("Undo the sort of a folder", 'write', destructive=True, idempotent=False))
+@_book_write()
 def undo_sort(path: str) -> folder_sort.UndoResult:
     """Move the files of the last sort of `sort_files` back to their old places.
 
@@ -671,6 +699,7 @@ def propose_transactions(
 
 
 @mcp.tool(**_tool("Write a proposed import", 'write', destructive=False, idempotent=True))
+@_book_write()
 def commit_proposal(
     proposal_id: str, overrides: str = "", open_new_accounts: bool = False, remember: bool = False,
 ) -> str:
@@ -725,6 +754,7 @@ def list_rules() -> rules.RuleList:
 
 
 @mcp.tool(**_tool("Add a categorisation rule", 'write', destructive=False, idempotent=True))
+@_book_write()
 def add_rule(kind: str, pattern: str, account: str) -> str:
     """Add a rule that puts imported rows on `account`, and commit it.
 
@@ -740,6 +770,7 @@ def add_rule(kind: str, pattern: str, account: str) -> str:
 
 
 @mcp.tool(**_tool("Remove a categorisation rule", 'write', destructive=True, idempotent=False))
+@_book_write()
 def remove_rule(kind: str, pattern: str) -> str:
     """Remove the rule with this kind and pattern from rules.beancount, and
     commit. A rule written elsewhere in the book is named, not removed."""
@@ -806,6 +837,7 @@ def account_balances() -> account_balances_book.AccountBalances:
 # rule, and `revert` brings the old value back. Not idempotent: each first call
 # makes a new preview, and a preview is written one time only.
 @mcp.tool(**_tool("Set the data of a debt", 'write', destructive=False, idempotent=False))
+@_book_write()
 def set_debt_data(
     account: str = "", interest_rate: str = "", minimum_payment: str = "", proposal_id: str = "",
 ) -> str:
@@ -981,6 +1013,7 @@ def delete_plan_draft(draft_id: str) -> plans.DeletedDraft:
 
 # ------------------------------------------------------------------- plan ----
 @mcp.tool(**_tool("Approve a plan draft", 'write', destructive=True, idempotent=False))
+@_book_write(german=True)
 def approve_plan(draft_id: str, preview_id: str = "") -> approval.PlanApproval:
     """Approve a draft of a plan (Freigabe): its proposal becomes the budget of the book.
 
@@ -1208,6 +1241,7 @@ def history(limit: int = 20) -> str:
 
 
 @mcp.tool(**_tool("Undo a change", 'write', destructive=True, idempotent=False))
+@_book_write()
 def revert(commit: str) -> webui.Reverted:
     """Revert a specific commit (undo a change), creating a new commit."""
     res = _require(_book()).revert(commit)
@@ -1215,6 +1249,7 @@ def revert(commit: str) -> webui.Reverted:
                           message=f"Reverted {commit} → {res.commit}")
 
 
+@_book_write(german=True)
 def _page_revert(commit: str) -> webui.Reverted:
     """Undo the approval of a plan: revert the commit of the approval, or of the revert
     of an approval, creating a new commit. The browser page calls this tool. It refuses

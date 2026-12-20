@@ -22,6 +22,7 @@ import hashlib
 import json
 import os
 import secrets
+import time
 from pathlib import Path
 from typing import Literal
 
@@ -35,6 +36,9 @@ TASKS_DIR = "tasks"
 KINDS = ("plan",)
 NAME_LENGTH = 28  # a draft gets its name from the first message; the side menu shows it
 COMMAND = "/beancount:inbox"
+# A running task stops the writes to the book at most this long after its
+# start (running_task, ticket #436).
+RUN_LIMIT = datetime.timedelta(minutes=30)
 
 _NOT_STORED = "Die Nachricht ist nicht gespeichert."
 _QUESTION_NOT_STORED = "Die Frage ist nicht gespeichert."
@@ -240,6 +244,8 @@ def start_task(ledger: Ledger, task_id: str) -> ClaudeTask:
             draft.state = "rechnet"
             plans._write(plans._path(ledger, draft.id), draft)
         if task.state != "rechnet":
+            # The time of this write is the start of the run: RUN_LIMIT counts
+            # from it (running_task).
             task.state = "rechnet"
             _write(_path(ledger, task.id), task)
     return task
@@ -264,6 +270,65 @@ def complete_task(ledger: Ledger, task_id: str) -> str:
         _write(_path(ledger, task.id), task)
     name = f" zum Entwurf „{draft.name}“" if draft is not None else ""
     return f"Aufgabe {task.id}{name} erledigt."
+
+
+def running_task(ledger: Ledger, *, now: float | None = None) -> tuple[ClaudeTask, PlanDraft] | None:
+    """The task that runs now, with its draft, or None (ticket #436).
+
+    A task runs from ``start_task`` until ``complete_task``. A task does not
+    run any more when the page deleted its draft (``forget_draft``), or when
+    its start is older than ``RUN_LIMIT``: a chat that stopped does not stop
+    the writes for ever. The start is the time of the file: ``start_task``
+    writes it one time, and no other write changes a running task. A file
+    that is not a readable task runs no task.
+    """
+    folder = tasks_dir(ledger)
+    if not folder.is_dir():
+        return None
+    now = time.time() if now is None else now
+    for path in sorted(folder.glob("*.json")):
+        try:
+            started = path.stat().st_mtime
+            task = _read(path)
+        except (OSError, LedgerError):
+            continue
+        if task.state != "rechnet" or now - started >= RUN_LIMIT.total_seconds():
+            continue
+        try:
+            draft = _draft_or_none(ledger, task.draft_id)
+        except LedgerError:
+            continue
+        if draft is not None:
+            return task, draft
+    return None
+
+
+def refuse_book_writes(ledger: Ledger, *, german: bool = False) -> None:
+    """Raise a LedgerError while a task of the page runs (ticket #436).
+
+    While Claude runs a task of the page, only the working state changes: the
+    draft and the task. A tool that changes the files of the book calls this
+    first. ``german``: the page shows the message of the tool (CR-1).
+    """
+    running = running_task(ledger)
+    if running is None:
+        return
+    task, draft = running
+    minutes = int(RUN_LIMIT.total_seconds() // 60)
+    if german:
+        raise LedgerError(
+            "Das Haushaltsbuch ist nicht geändert. Claude bearbeitet gerade die Nachricht "
+            f"zum Entwurf „{draft.name}“. Warte, bis Claude antwortet, und versuch es dann "
+            f"noch einmal. Du kannst auch den Entwurf löschen. {minutes} Minuten nach dem "
+            "Start der Nachricht geht es wieder."
+        )
+    raise LedgerError(
+        f'The book did not change. A task of the page "Haushaltsbuch" runs: task {task.id} '
+        f'on the draft "{draft.name}". While a task runs, no tool changes the book. '
+        "To end the task, store the answer with ask_plan_question or save_plan_proposal, then "
+        "call complete_claude_task. The user can also delete the draft on the page. "
+        f"{minutes} minutes after its start, a task no longer stops the writes."
+    )
 
 
 def _answered(task: ClaudeTask, draft: PlanDraft) -> bool:
