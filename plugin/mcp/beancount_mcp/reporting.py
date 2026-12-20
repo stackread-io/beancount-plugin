@@ -464,11 +464,11 @@ _XL_SIGNED = '+#,##0.00;(#,##0.00);0.00'
 
 
 def _text_cell(cell, value):
-    """Write `value` into `cell` as a text cell, never as a formula.
+    """Write ``value`` into ``cell`` as a text cell, never as a formula.
 
-    openpyxl stores a text that starts with "=" as a formula, and Excel then calculates it. Book
-    text (a payee, a narration, the title) comes from the user and from bank files, so each text
-    cell gets the type "s". A text cell that starts with "+", "-" or "@" also stays text.
+    openpyxl stores a text that starts with "=" as a formula. Excel then calculates it. Book text
+    (a payee, a narration, the title) comes from the user and from bank files. So each text cell
+    gets the type "s". A text cell that starts with "+", "-" or "@" also stays text.
     """
     cell.value = value
     if isinstance(value, str):
