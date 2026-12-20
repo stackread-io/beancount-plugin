@@ -15,7 +15,7 @@ ask the user what to import.
 `propose_transactions` parses statements. Do **not** read a CSV yourself and work out which column
 is the amount: that answer changes between runs, and the tool's does not.
 
-A RECEIPT IS NOT A STATEMENT and takes the other path. Call `stage_receipt` with the path first —
+A RECEIPT IS NOT A STATEMENT and takes the other path. Call `stage_receipt` with the full path first —
 a receipt is the source document for the entry, and it is kept as evidence outside the book. Read
 the image yourself (the tool does no OCR, deliberately), then call `propose_receipt_transaction`
 with what you read and an honest confidence for each field. It returns a proposal with anything

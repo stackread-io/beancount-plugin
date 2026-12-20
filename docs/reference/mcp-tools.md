@@ -362,7 +362,7 @@ The plugin puts each entry into the file for its kind.
 | `message` | The commit message. | `Update ledger via AI` |
 
 Returns the commit, or "REJECTED — ledger left unchanged." and the errors. It does not accept
-`custom` entries.
+`option`, `plugin`, `include` or `custom` lines, also when they are indented.
 
 Concept: [Beancount does the bookkeeping, not the LLM](../learn.md#beancount-does-the-bookkeeping-not-the-llm)
 
@@ -1157,7 +1157,7 @@ Keeps a photo or a PDF file of a receipt as evidence and returns a reference. Th
 
 | Parameter | Meaning | Default |
 | --- | --- | --- |
-| `file_path` | The path of the photo or the PDF file. It must be a regular file. | One source is required |
+| `file_path` | The full path of the photo or the PDF file, for example `/Users/<you>/Downloads/receipt.jpg` or `~/Downloads/receipt.jpg`. It must be a regular file. | One source is required |
 | `content_base64` | The bytes of the file, in base64. | One source is required |
 | `declared_name` | A name for the record. The tool does not use it for the file type. | None |
 
@@ -1166,10 +1166,15 @@ from the file name.
 
 Give exactly one of `file_path` and `content_base64`. Maximum 10 MB.
 
+The tool refuses a relative path, for example `receipt.jpg`. It also refuses a hidden file or a
+file in a hidden folder of your home folder, for example `~/.netrc`, `~/.ssh/` or `~/.config/`.
+A link to such a file or folder gets the same refusal.
+
 Returns JSON with the key and the SHA-256 hash of the file. Errors: not exactly one source; a
-path that is not a regular file, for example a directory or a named pipe; an empty file; a file
-larger than 10 MB; base64 that is not valid; an unknown file type; the file
-cannot be stored.
+relative path; a `~` path of a user that does not exist; a hidden file or a file in a hidden
+folder of the home folder; a path that is not a regular file, for example a directory or a named
+pipe; an empty file; a file larger than 10 MB; base64 that is not valid; an unknown file type;
+the file cannot be stored.
 
 Concept: [Location of your data](../learn.md#location-of-your-data)
 
@@ -1184,7 +1189,7 @@ Claude shows you the proposal. After you agree, [`add_transactions`](#add_transa
 | `receipt_key` | The key from `stage_receipt`. | None |
 | `date`, `merchant`, `total`, `tax`, `currency` | The values that Claude read. | None |
 | `date_confidence`, `merchant_confidence`, `total_confidence`, `tax_confidence`, `currency_confidence` | How sure Claude is of each value, from 0.0 to 1.0. | `0.0` |
-| `line_items_json` | The lines of the receipt, as a JSON array. | None |
+| `line_items_json` | The lines of the receipt, as a JSON array. Each line that the tool keeps becomes one comment line of the entry. A line break or another control character in a description becomes a space. | None |
 | `extracted_text` | The text that Claude read. | None |
 | `expense_account` | The expense account. | None |
 | `paid_from_account` | The account that paid. | None |

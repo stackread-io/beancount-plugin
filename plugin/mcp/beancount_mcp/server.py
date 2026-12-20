@@ -1139,10 +1139,12 @@ def stage_receipt(
     document for the entry it becomes, and an entry whose evidence was thrown
     away is a promise we cannot keep two years from now.
 
-    Give it EITHER `file_path` (a photo or PDF on this machine) OR
+    Give it EITHER `file_path` (the FULL path of a photo or PDF on this machine,
+    for example `~/Downloads/receipt.jpg`) OR
     `content_base64` (the raw bytes, base64-encoded). `declared_name` is recorded in the
     reply for your convenience and is used for NOTHING else — never for the
-    file type, never for where the bytes are stored.
+    file type, never for where the bytes are stored. The tool refuses a relative
+    path and a hidden file or folder below the home folder.
 
     Returns JSON with the bucket key and the content hash. Pass both to
     `propose_receipt_transaction`. Then read the image yourself: this tool does
