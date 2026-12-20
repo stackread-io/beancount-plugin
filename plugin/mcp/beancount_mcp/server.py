@@ -218,6 +218,9 @@ def create_book(name: str = "My Books", currency: str = "USD", path: str = "") -
     `set_book_location` does), so every other tool uses the new book. Without
     it, the book goes in the current location (see `book_location`).
 
+    `name` is one line. The tool refuses a name with `"`, `\\`, a line break,
+    a tab or another control character. Then it creates nothing.
+
     Safe to call once per book; errors if a book already exists at the location.
     """
     target = _normalise_location(path) if path.strip() else None

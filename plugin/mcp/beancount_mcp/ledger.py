@@ -36,6 +36,7 @@ import subprocess
 import sys
 import threading
 import time
+import unicodedata
 from collections import Counter
 from collections.abc import Callable, Iterable
 from contextlib import contextmanager
@@ -894,6 +895,46 @@ def _check_bql(bql: str) -> None:
         )
 
 
+def _unsafe_name_char(name: str) -> str | None:
+    """The first character of ``name`` that would break ``option "title"``,
+    in words, or None.
+
+    The name goes between the quotes of one line of main.beancount. A quote or
+    a backslash ends or escapes that string, and a line break or another
+    control character starts a new line or hides text in it.
+    """
+    for char in name:
+        if char in "\r\n\u2028\u2029\x85\x0b\x0c":
+            return "a line break"
+        if char == "\t":
+            return "a tab"
+        if char == '"':
+            return 'a quotation mark (")'
+        if char == "\\":
+            return "a backslash (\\)"
+        if unicodedata.category(char) == "Cc":
+            return "a control character"
+    return None
+
+
+def check_book_name(name: str) -> None:
+    """Refuse a book name that the line ``option "title"`` cannot hold safely.
+
+    One check for each caller that writes the title. ``Ledger.init`` calls it
+    before it creates a folder or a file.
+    """
+    found = _unsafe_name_char(name)
+    if found is None:
+        return
+    raise LedgerError(
+        "The tool created no book. "
+        f"The name has {found}. A name can have letters, digits, spaces and "
+        "signs such as & or -. A name cannot have a quotation mark (\"), a "
+        "backslash (\\), a line break, a tab or another control character. "
+        "Give the name on one line without these characters."
+    )
+
+
 def _query_argv(main: str, bql: str) -> list[str]:
     """The command ``Ledger.query`` runs: ``_bean_query_child`` from THIS file.
 
@@ -934,6 +975,9 @@ class Ledger:
     ) -> CommitResult:
         if self.exists():
             raise LedgerError(f"A book already exists at {self.root}")
+        # The name goes verbatim into `option "title"`: checked before any
+        # folder or file exists, so a refused name leaves nothing behind.
+        check_book_name(name)
         # One `operating_currency` line per currency the book is FOR: the
         # base first, because every report adds up in the first one, then the
         # others the owner said they hold money in. Beancount takes the option
