@@ -379,3 +379,12 @@ def test_the_workflow_uses_the_notes_of_release_py() -> None:
     assert 'python3 tools/release.py --notes "$VERSION" > "$RUNNER_TEMP/notes.md"' in text
     assert '--notes-file "$RUNNER_TEMP/notes.md"' in text
 
+
+def test_the_workflow_tags_only_the_commit_that_changes_the_version() -> None:
+    # A failed or skipped release run must not put the tag on a later push.
+    text = _workflow()
+    assert "fetch-depth: 2" in text
+    assert "git show HEAD^1:plugin/.claude-plugin/plugin.json" in text
+    assert 'if [ "$before" = "$VERSION" ]; then' in text
+    # A concurrency group cancels a pending run, for example the run of the release merge.
+    assert "concurrency:" not in text

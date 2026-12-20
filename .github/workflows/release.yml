@@ -4,22 +4,22 @@
 #
 # A cloud session cannot create a tag or a GitHub release (HTTP 403, #380), so this workflow does
 # it. On each push to main, it reads the version from plugin/.claude-plugin/plugin.json. When the
-# tag v<version> does not exist, it creates the annotated tag v<version> on the pushed commit and
-# the GitHub release with the name <version>. The body of the release is the section of the
-# version in docs/changelog.md, printed by tools/release.py --notes <version>. When the tag
-# exists, the workflow does nothing: a push without a release (the version did not change) and
-# the versions 0.4.0 and older, which have their tags. The first release of this workflow is
-# 0.5.0.
+# tag v<version> does not exist, it creates the annotated tag v<version> on the pushed commit.
+# Then it creates the GitHub release with the name <version>. The body of the release is the
+# section of the version in docs/changelog.md, printed by tools/release.py --notes <version>.
+#
+# When the tag exists, the workflow does nothing. Examples: a push that does not change the
+# version, and the versions 0.4.0 and older. The first release of this workflow is 0.5.0.
+#
+# The workflow tags only the commit that changes the version: the merge commit of the release PR.
+# Another push with a version without a tag gets a warning and no tag. So a failed or skipped
+# release run never puts the tag on a later commit. The workflow has no concurrency group: a
+# group cancels a pending run, and the run of a release merge must not be lost.
 name: release
 
 on:
   push:
     branches: [main]
-
-# Two pushes to main in a short time run one after the other, so only one run creates the tag.
-concurrency:
-  group: ${{ github.workflow }}
-  cancel-in-progress: false
 
 permissions:
   contents: write
@@ -33,9 +33,11 @@ jobs:
       GH_REPO: ${{ github.repository }}
       SHA: ${{ github.sha }}
     steps:
+      # Depth 2: the step "Check for an existing tag" reads plugin.json of the first parent.
       - uses: actions/checkout@v4
         with:
           ref: ${{ github.sha }}
+          fetch-depth: 2
 
       - name: Read the version from plugin.json
         id: version
@@ -59,6 +61,13 @@ jobs:
             existing="$(git ls-remote origin "refs/tags/v$VERSION" | cut -f 1)"
           fi
           if [ -z "$existing" ]; then
+            # The version of the first parent. An empty value: the parent has no plugin.json.
+            before="$(git show HEAD^1:plugin/.claude-plugin/plugin.json 2> /dev/null | python3 -c 'import json, sys; print(json.load(sys.stdin)["version"])' 2> /dev/null || true)"
+            if [ "$before" = "$VERSION" ]; then
+              echo "::warning::The tag v$VERSION does not exist, but this push does not change the version. No tag. Check the run of the release merge."
+              echo "create=false" >> "$GITHUB_OUTPUT"
+              exit 0
+            fi
             echo "The tag v$VERSION does not exist. Create the release."
             echo "create=true" >> "$GITHUB_OUTPUT"
           elif [ "$existing" = "$SHA" ] && ! gh release view "v$VERSION" > /dev/null 2>&1; then
@@ -66,6 +75,9 @@ jobs:
             echo "The tag v$VERSION is on this commit, but the release is missing. Create the release."
             echo "create=retry" >> "$GITHUB_OUTPUT"
           else
+            if ! gh release view "v$VERSION" > /dev/null 2>&1; then
+              echo "::warning::The tag v$VERSION exists on $existing, but the GitHub release v$VERSION is missing."
+            fi
             echo "The tag v$VERSION exists on $existing. Nothing to do."
             echo "create=false" >> "$GITHUB_OUTPUT"
           fi

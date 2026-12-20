@@ -103,14 +103,15 @@ small change.
       `uv run --project plugin python tools/release.py --notes <version>`.
 4. After the approval of the developer in the session, the agent publishes the release:
    1. Merge with a merge commit:
-      `gh api -X PUT repos/stackread/beancount-plugin/pulls/<pr>/merge -f merge_method=merge`.
-   2. The push to `main` starts the workflow `release.yml`. It reads the version from
-      `plugin/.claude-plugin/plugin.json`, creates the annotated tag `v<version>` on the merge
-      commit and the GitHub release `<version>`. The body of the release is the output of
-      `tools/release.py --notes <version>`. Wait for the run of the merge commit:
-      `gh api repos/stackread/beancount-plugin/actions/workflows/release.yml/runs`. Its
-      `conclusion` must be `success`.
-   3. Tell the developer the URL of the release:
+      `gh api -X PUT repos/stackread/beancount-plugin/pulls/<pr>/merge -f merge_method=merge`. The
+      answer holds the SHA of the merge commit.
+   2. The push to `main` starts the workflow `release.yml`. It creates the tag and the GitHub
+      release. Wait for its run on the merge commit until `status` is `completed`:
+      `gh api "repos/stackread/beancount-plugin/actions/workflows/release.yml/runs?head_sha=<SHA of the merge commit>" --jq '.workflow_runs[0] | .id, .status, .conclusion'`.
+   3. If `conclusion` is not `success`, read the log of the failed job:
+      `gh api repos/stackread/beancount-plugin/actions/runs/<id>/jobs --jq '.jobs[] | .name, .conclusion, .html_url'`.
+      Tell the developer the cause and the URL of the run. Stop the release here.
+   4. Tell the developer the URL of the release:
       `gh api repos/stackread/beancount-plugin/releases/tags/v<version> --jq .html_url`.
 5. The end user selects "Check for updates"
    ([Get a new version](../docs/quick-start/claude-desktop.md#get-a-new-version)).
@@ -632,7 +633,7 @@ tools/                            anonymizer for books, Testbuch generator, acce
                                   UI standard checks, check.sh (all checks of the CI; --page checks the shipped
                                   page), vitest_slowest.mjs (the 10 slowest Vitest tests for check.sh),
                                   mkdocs_hooks.py (docs site),
-                                  release.py (prepares a release, see "Make a release"),
+                                  release.py (prepares a release and prints its notes, see "Make a release"),
                                   proto_sampling_server.py (the test server of the spike for MCP sampling,
                                   dev/adr/0012-mcp-sampling-in-the-claude-desktop-app.md)
 mkdocs.yml                        configuration of the docs site (docs/ on GitHub Pages)
