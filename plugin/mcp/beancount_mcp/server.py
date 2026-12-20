@@ -1218,7 +1218,7 @@ def revert(commit: str) -> webui.Reverted:
 def _page_revert(commit: str) -> webui.Reverted:
     """Undo the approval of a plan: revert the commit of the approval, or of the revert
     of an approval, creating a new commit. The browser page calls this tool. It refuses
-    each other commit and changes nothing then."""
+    every other commit and changes nothing then."""
     book = _require(_book())
     sha = approval.approval_to_undo(book, commit)
     # The full hash: the same commit that the check read, also when HEAD moves.
@@ -1450,7 +1450,8 @@ HTTP_TOOLS = [
     # The numbers of today next to the proposal of a draft (ticket #191).
     usual_month, list_debts, account_balances,
     # The approval of a draft, its undo and the delete of a draft (ticket #192). The
-    # undo is _page_revert under the name "revert": it reverts only an approval (ticket #435).
+    # undo is _page_revert under the name "revert": it reverts only an approval or
+    # the revert of an approval (ticket #435).
     approve_plan, _page_revert, delete_plan_draft,
 ]
 # request_claude_task changes the working state (`.plugin/`), not the entries
@@ -1461,7 +1462,7 @@ HTTP_TOOLS = [
 # a confirmation dialog; revert is the action "Rückgängig machen" or
 # "Freigabe rückgängig machen" of an approval, and its commit comes from
 # approve_plan or active_plan. The toast after the undo reverts the revert. The
-# tool of the page refuses each other commit (ticket #435).
+# tool of the page refuses every other commit (ticket #435).
 HTTP_WRITE_TOOLS = [request_claude_task, approve_plan, _page_revert, delete_plan_draft]
 
 

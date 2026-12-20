@@ -1225,7 +1225,7 @@ the book does not change. A change in the book folder that is not in a commit st
 example an edit in a text editor.
 
 The page "Haushaltsbuch" ([`open_ui`](#open_ui)) uses this tool only to undo the approval of a
-plan, and to undo that undo. It refuses each other commit and does not change the book. To
+plan, and to undo that undo. It refuses every other commit and does not change the book. To
 undo a different change, use `revert` in the chat.
 
 Concept: [Git history and undo](../learn.md#git-history-and-undo)

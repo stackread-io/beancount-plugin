@@ -309,8 +309,8 @@ Most tools of the list read only. To add a tool that writes:
 4. In the page, add a method to `DataSource` and call it with `useBookWrite()`
    ([Data of the book](../plugin/ui/README.md#data-of-the-book)).
 
-When the page needs less than the tool of the chat, give the page a narrower function with the
-same name. Example: `_page_revert` of `server.py` has the name `revert`. It reverts only the
+The page can need less than the tool of the chat. Then give the page a narrower function with
+the same name. Example: `_page_revert` of `server.py` has the name `revert`. It reverts only the
 commit of an approval and the commit of the revert of an approval (ticket #435).
 
 The first tool that writes is `request_claude_task`. It changes the working state (`.plugin/`),

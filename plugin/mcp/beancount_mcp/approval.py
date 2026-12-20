@@ -239,7 +239,7 @@ def approval_to_undo(ledger: Ledger, commit: str) -> str:
 
     The page "Haushaltsbuch" can undo only an approval (ticket #435). The toast after the
     undo has "Rückgängig machen" too: it reverts the revert, and the plan is the budget
-    again (``plugin/ui/src/plan/PlanActions.tsx``). Refuse each other commit with a
+    again (``plugin/ui/src/plan/PlanActions.tsx``). Refuse every other commit with a
     LedgerError. ``revert`` in the chat does not use this check.
     """
     found = ledger.commit_subject(commit)

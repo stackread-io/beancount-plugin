@@ -1709,8 +1709,8 @@ class Ledger:
 
         A ``reset --hard`` also removed each uncommitted change in the book folder, for
         example an edit in a text editor (ticket #435). ``_apply_revert`` refuses a revert
-        when a file that it changes has uncommitted changes, so the files of the revert were
-        clean before it. Their content at ``before`` is exactly the content before the revert.
+        when a file that it changes has uncommitted changes. Thus the files of the revert
+        were clean before it. Their content at ``before`` is exactly the content before the revert.
         The other files stay as they are.
         """
         head = _head(repo)
