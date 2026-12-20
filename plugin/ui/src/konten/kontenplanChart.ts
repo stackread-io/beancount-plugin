@@ -33,6 +33,8 @@ export interface KontenplanChartInput {
   period: Period;
   /** The ISO date of the last booked day. */
   today: string;
+  /** PROTOTYPE (spec #456), variant B: one line with the total of the selection. */
+  total?: boolean;
 }
 
 interface Line {
@@ -46,16 +48,18 @@ interface Line {
  * The configuration of the chart, or `null` when the page shows no chart: a period of 1 month, or
  * a selection without data in the period (no line, or each value is 0).
  */
-export function kontenplanChartConfig({ tree, selected, entries, period, today }: KontenplanChartInput): KontenplanChartConfig | null {
+export function kontenplanChartConfig({ tree, selected, entries, period, today, total = false }: KontenplanChartInput): KontenplanChartConfig | null {
   const months = monthsOf(period);
   if (months.length < 2) return null;
   const base = selected ?? tree.find((node) => node.id === ACCOUNTS_GROUP);
   if (!base) return null;
   const isCategory = base.isCategory;
-  const candidates = base.children.length > 0 ? base.children : [base];
-  const isSplit = base.children.length > 0;
+  const isSplit = base.children.length > 0 && !(total && !isCategory);
+  const candidates = isSplit ? base.children : [base];
 
   const lines: Line[] = [];
+  // PROTOTYPE (spec #456): the rows without a line, for the text line below the plot.
+  const withoutLine: string[] = [];
   for (const node of candidates) {
     if (isCategory) {
       const values = months.map((month) => categoryMonthAmount(node, entries, today, month));
@@ -63,7 +67,10 @@ export function kontenplanChartConfig({ tree, selected, entries, period, today }
     } else {
       const balances = months.map((month) => balanceAtMonthEnd(node, entries, today, month));
       // A balance that is not known has no line: a line with a gap would be wrong.
-      if (balances.some((value) => value === null)) continue;
+      if (balances.some((value) => value === null)) {
+        withoutLine.push(node.name);
+        continue;
+      }
       const values = balances as number[];
       lines.push({ node, values, size: Math.abs(values[values.length - 1]) });
     }
@@ -101,10 +108,18 @@ export function kontenplanChartConfig({ tree, selected, entries, period, today }
     : `Saldo am Monatsende, ${range}. Saldo am Ende des Zeitraums: ${values}.${top}`;
 
   // The running month ends after the last booked day: its point is the balance of that day.
-  const explanation =
-    !isCategory && period.to === today.slice(0, 7) && today < lastDayOfMonth(period.to)
-      ? `${formatMonth(period.to)} zeigt den Saldo am ${formatDate(today)}.`
-      : undefined;
+  const notes: string[] = [];
+  if (!isCategory && period.to === today.slice(0, 7) && today < lastDayOfMonth(period.to)) {
+    notes.push(`${formatMonth(period.to)} zeigt den Saldo am ${formatDate(today)}.`);
+  }
+  // PROTOTYPE (spec #456): the text tells how a position counts, and which row has no line.
+  if (!isCategory && shown.some((line) => line.node.units.length > 0)) {
+    notes.push('Wertpapiere zählen mit dem letzten Kurs bis zum Monatsende.');
+  }
+  if (withoutLine.length > 0) {
+    notes.push(`Ohne Linie: ${withoutLine.join(', ')}. Für einen Monat des Zeitraums fehlt ein Kurs.`);
+  }
+  const explanation = notes.length > 0 ? notes.join(' ') : undefined;
 
   return { title: `${measure}${split}, ${range}${cut}`, description, unit: 'month', series, explanation };
 }

@@ -63,9 +63,20 @@ Proposals. The grilling decides.
 
 ## 8. Prototype
 
-- Needed: no (K1). A logic prototype only if the grilling leaves a question about the logic.
-- Branch: `proto/2026-12-20-account-balance-over-time` (holds only this run folder)
-- Variants: none
+- Needed: yes, UI. The developer asked for a prototype for the approval (2026-12-20).
+- Branch: `proto/2026-12-20-account-balance-over-time`
+- Page: `#konten/kontenplan/Assets:Broker` with the demo data. The demo data has a broker with a
+  cash account and a securities account (ETF, a price for each month), and the position FONDS
+  without a price before April 2026. The demo data calculates the month ends; in the build, the
+  server calculates them.
+- Variants:
+  - A (`?variant=A`): one line for each row directly below the selection. The securities row has
+    a line.
+  - B (`?variant=B`): one line with the total of the selection.
+- Check: no console error on 4 pages. UI checker: 0 findings. Screenshots in `screenshots/`.
+- Defects seen: the text line below the plot has up to 3 sentences. Variant B without a selection
+  shows no chart, because the total is not known for Jänner to März (FONDS has no price). The
+  switch bar of `prototype.md` is not built: select the variant in the address.
 
 ## 9. Decisions
 

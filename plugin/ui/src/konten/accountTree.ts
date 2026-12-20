@@ -52,6 +52,11 @@ export interface AccountNode {
   amount: number | null;
   /** The positions that are not in euro, of the row and of the rows below it. */
   units: Units[];
+  /**
+   * PROTOTYPE (spec #456): the balance in euro at the end of each month, of the row and of the rows
+   * below it. `null`: not known (a position without a price). Not set: the data have no such field.
+   */
+  monthEnds?: Map<string, number | null>;
   /** `true`: the book has a `close` directive for this account. */
   closed: boolean;
   /** `true`: the book has an `open` directive for this account. `false` for a part of a name and for a group. */
@@ -102,6 +107,28 @@ function addUnits(lists: Units[][]): Units[] {
     .filter(([, amount]) => Math.round(amount * 1e6) !== 0)
     .sort(([a], [b]) => a.localeCompare(b))
     .map(([currency, amount]) => ({ amount: Math.round(amount * 1e6) / 1e6, currency }));
+}
+
+/**
+ * PROTOTYPE (spec #456): the sum of the month-end balances of several rows. A row without a month
+ * (before its `open`) counts 0. `null` in one row makes the month `null`. `undefined`: one row has
+ * no data.
+ */
+function addMonthEnds(lists: Array<Map<string, number | null> | undefined>): Map<string, number | null> | undefined {
+  if (lists.some((list) => list === undefined)) return undefined;
+  const sums = new Map<string, number | null>();
+  for (const list of lists) {
+    for (const month of list!.keys()) if (!sums.has(month)) sums.set(month, 0);
+  }
+  for (const [month] of sums) {
+    let total: number | null = 0;
+    for (const list of lists) {
+      const value = list!.has(month) ? list!.get(month)! : 0;
+      total = total === null || value === null ? null : total + value;
+    }
+    sums.set(month, total === null ? null : toCents(total));
+  }
+  return sums;
 }
 
 interface PathNode {
@@ -179,6 +206,12 @@ export function accountTree({ accounts, entries, categories = [], today, period 
       tokenType: TOKEN_TYPE[path.type],
       amount,
       units: addUnits([ownUnits, ...children.map((child) => child.units)]),
+      monthEnds: isCategory
+        ? undefined
+        : addMonthEnds([
+            ...(path.account ? [path.account.monthEnds && new Map(path.account.monthEnds.map((item) => [item.month, item.balance]))] : []),
+            ...children.map((child) => child.monthEnds),
+          ]),
       closed: path.account?.close != null,
       hasAccount: path.account !== undefined,
       scope: [path.path],
@@ -204,6 +237,7 @@ export function accountTree({ accounts, entries, categories = [], today, period 
       isCategory: false,
       amount: amounts.some((amount) => amount === null) ? null : toCents(amounts.reduce<number>((total, amount) => total + (amount ?? 0), 0)),
       units: addUnits(accountRoots.map((root) => root.units)),
+      monthEnds: addMonthEnds(accountRoots.map((root) => root.monthEnds)),
       closed: false,
       hasAccount: false,
       scope: accountRoots.map((root) => root.id),
@@ -308,6 +342,9 @@ export function balanceAtMonthEnd(node: AccountNode, entries: readonly Entry[], 
   if (node.amount === null) return null;
   const end = lastDayOfMonth(month);
   if (end >= today) return node.amount;
+  // PROTOTYPE (spec #456): the data give the balance of each month end, with the positions at
+  // the price of that month end and with each `pad`.
+  if (node.monthEnds) return node.monthEnds.has(month) ? node.monthEnds.get(month)! : 0;
   if (node.units.length > 0) return null;
   const later = (date: string) => date > end && date <= today;
   const otherCurrency = entries.some(

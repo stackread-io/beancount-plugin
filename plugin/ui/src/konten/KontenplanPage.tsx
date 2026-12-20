@@ -259,7 +259,18 @@ export function KontenplanPage({ subPath }: KontenplanPageProps) {
     });
   }, [book, own, period, selected]);
   const chart = useMemo(
-    () => (book && period ? kontenplanChartConfig({ tree, selected, entries: book.entries, period, today: book.today }) : null),
+    // PROTOTYPE (spec #456): "?variant=B" before the hash shows one line with the total.
+    () =>
+      book && period
+        ? kontenplanChartConfig({
+            tree,
+            selected,
+            entries: book.entries,
+            period,
+            today: book.today,
+            total: new URLSearchParams(window.location.search).get('variant') === 'B',
+          })
+        : null,
     [book, tree, selected, period],
   );
 

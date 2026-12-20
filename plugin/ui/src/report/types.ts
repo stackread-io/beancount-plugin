@@ -82,7 +82,14 @@ export type Units = ReportUnits;
  * the sign of the book (as a posting); it is `null` when a position has no price. `units` has
  * each position that is not in euro.
  */
-export type BookAccount = ReportAccount;
+export type BookAccount = ReportAccount & {
+  /**
+   * PROTOTYPE (spec #456): the balance in euro at the end of each month, from the month of `open`
+   * to the month of `today`. A position counts at the last price on or before the end of the
+   * month. `null`: a position has no price yet. In the build, the server gives this field.
+   */
+  monthEnds?: Array<{ month: string; balance: number | null }>;
+};
 
 /**
  * The book of the page: the result of the tool `report_book` after `bookOfResult()`.
