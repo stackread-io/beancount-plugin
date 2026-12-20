@@ -152,23 +152,28 @@ def _checked_receipt_path(path: str) -> Path:
     """The path of a receipt, refused when it is relative or hidden below home.
 
     A relative path depends on the folder the server runs in, so the same words
-    can name two different files. A hidden folder below the home folder
-    (``~/.ssh``, ``~/.config``) holds keys and settings, never a receipt, and
+    can name two different files. A hidden folder or file below the home folder
+    (``~/.ssh``, ``~/.config``, ``~/.netrc``) holds keys and settings, never a
+    receipt, and
     the stored copy goes into the git history of the book. The check runs on the
     path as given and on the path with its links followed, so a link in a
     normal folder cannot point into a hidden one.
     """
     if not (path.startswith("~") or Path(path).is_absolute()):
         raise ReceiptInputError(
-            f"The receipt path {path} is not a full path. Nothing was stored. "
+            f"The receipt path '{path}' is not a full path. Nothing was stored. "
             f"A relative path depends on the folder that the server runs in. "
             f"Give the full path, for example ~/Downloads/receipt.jpg."
         )
-    target = Path(path).expanduser()
+    try:
+        target = Path(path).expanduser()
+    except RuntimeError:
+        # "~name" of a user that does not exist (Python 3.13 raises here).
+        target = Path(path)
     if not target.is_absolute():
-        # "~name" of a user that does not exist stays as it is.
+        # "~name" of a user that does not exist (older Python keeps it as it is).
         raise ReceiptInputError(
-            f"The receipt path {path} names no folder on this machine. Nothing was "
+            f"The receipt path '{path}' names no folder on this machine. Nothing was "
             f"stored. Give the full path, for example ~/Downloads/receipt.jpg."
         )
     home = Path.home()
@@ -179,10 +184,10 @@ def _checked_receipt_path(path: str) -> Path:
             continue
         if any(part.startswith(".") and part != ".." for part in below):
             raise ReceiptInputError(
-                f"{target} is in a hidden folder of your home folder. Nothing was "
-                f"stored. Hidden folders hold keys and settings, not receipts. Move "
-                f"the receipt to a normal folder, for example ~/Downloads, and give "
-                f"that path."
+                f"'{target}' points to a hidden file or a hidden folder of your home "
+                f"folder. Nothing was stored. Hidden files and folders hold keys and "
+                f"settings, not receipts. Copy the receipt to a normal folder, for "
+                f"example ~/Downloads, and give that path."
             )
     return target
 

@@ -47,7 +47,7 @@ def test_an_indented_configuration_line_is_refused_with_its_line_number(ledger, 
             "  Expenses:Food  4.20 EUR\n"
             + line + "\n")
     before, head = files(ledger.root), gitbook.head(ledger.root)
-    with pytest.raises(LedgerError, match=r"is not a directive a book accepts \(line 4\)"):
+    with pytest.raises(LedgerError, match=r'the indented "\w+" line \(line 4\) is a configuration'):
         ledger.add_directives(text, "Add coffee")
     assert files(ledger.root) == before
     assert gitbook.head(ledger.root) == head
@@ -95,7 +95,17 @@ def test_a_receipt_in_a_hidden_folder_of_home_is_refused(isolated_home, folder):
     target.parent.mkdir(parents=True)
     target.write_bytes(PNG)
     for path in (str(target), "~/" + folder + "/receipt.png"):
-        with pytest.raises(receipts.ReceiptInputError, match="hidden folder"):
+        with pytest.raises(receipts.ReceiptInputError, match="hidden file or a hidden folder"):
+            receipts.read_input(file_path=path)
+
+
+def test_a_hidden_file_of_home_and_a_link_to_it_are_refused(isolated_home):
+    (isolated_home / ".netrc").write_bytes(PNG)
+    folder = isolated_home / "Downloads"
+    folder.mkdir()
+    os.symlink(isolated_home / ".netrc", folder / "receipt.png")
+    for path in ("~/.netrc", "~/Downloads/receipt.png"):
+        with pytest.raises(receipts.ReceiptInputError, match="hidden file or a hidden folder"):
             receipts.read_input(file_path=path)
 
 
@@ -104,7 +114,7 @@ def test_a_link_from_a_normal_folder_into_a_hidden_folder_is_refused(isolated_ho
     hidden.mkdir()
     (hidden / "receipt.png").write_bytes(PNG)
     os.symlink(hidden, isolated_home / "Receipts")
-    with pytest.raises(receipts.ReceiptInputError, match="hidden folder"):
+    with pytest.raises(receipts.ReceiptInputError, match="hidden file or a hidden folder"):
         receipts.read_input(file_path="~/Receipts/receipt.png")
 
 
@@ -116,6 +126,11 @@ def test_a_receipt_in_a_normal_folder_of_home_is_stored(book, isolated_home):
         answer = json.loads(book.stage_receipt(file_path=path))
         assert "error" not in answer, answer
         assert answer["receipt"]["sha256"]
+
+
+def test_a_path_of_a_user_that_does_not_exist_is_refused_with_a_message():
+    with pytest.raises(receipts.ReceiptInputError, match="names no folder"):
+        receipts.read_input(file_path="~nosuchuser437/receipt.png")
 
 
 def test_a_receipt_outside_home_is_read(tmp_path):

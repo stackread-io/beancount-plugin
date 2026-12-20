@@ -1166,14 +1166,15 @@ from the file name.
 
 Give exactly one of `file_path` and `content_base64`. Maximum 10 MB.
 
-The tool refuses a relative path, for example `receipt.jpg`. It also refuses a file in a hidden
-folder of your home folder, for example `~/.ssh/` or `~/.config/`. A link to such a folder gets
-the same refusal.
+The tool refuses a relative path, for example `receipt.jpg`. It also refuses a hidden file or a
+file in a hidden folder of your home folder, for example `~/.netrc`, `~/.ssh/` or `~/.config/`.
+A link to such a file or folder gets the same refusal.
 
 Returns JSON with the key and the SHA-256 hash of the file. Errors: not exactly one source; a
-relative path; a path in a hidden folder of the home folder; a path that is not a regular file, for example a directory or a named pipe; an empty file; a file
-larger than 10 MB; base64 that is not valid; an unknown file type; the file
-cannot be stored.
+relative path; a `~` path of a user that does not exist; a hidden file or a file in a hidden
+folder of the home folder; a path that is not a regular file, for example a directory or a named
+pipe; an empty file; a file larger than 10 MB; base64 that is not valid; an unknown file type;
+the file cannot be stored.
 
 Concept: [Location of your data](../learn.md#location-of-your-data)
 
@@ -1188,7 +1189,7 @@ Claude shows you the proposal. After you agree, [`add_transactions`](#add_transa
 | `receipt_key` | The key from `stage_receipt`. | None |
 | `date`, `merchant`, `total`, `tax`, `currency` | The values that Claude read. | None |
 | `date_confidence`, `merchant_confidence`, `total_confidence`, `tax_confidence`, `currency_confidence` | How sure Claude is of each value, from 0.0 to 1.0. | `0.0` |
-| `line_items_json` | The lines of the receipt, as a JSON array. Each line becomes one comment line of the entry. A line break in a description becomes a space. | None |
+| `line_items_json` | The lines of the receipt, as a JSON array. Each line that the tool keeps becomes one comment line of the entry. A line break or another control character in a description becomes a space. | None |
 | `extracted_text` | The text that Claude read. | None |
 | `expense_account` | The expense account. | None |
 | `paid_from_account` | The account that paid. | None |
