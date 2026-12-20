@@ -1,5 +1,7 @@
-<!-- Fragment changelog.d/<spec-n>.md. Keep only the groups that you need. Write each link as
-seen from docs/changelog.md. The format is in changelog.d/README.md. -->
+<!-- Entry for the changelog fragment of the spec, or for the section "Unreleased" of the
+changelog, as the keys "Changelog" and "Changelog fragments" of .claude/workflow/config.md say.
+Keep only the groups that you need. Write each link as seen from the changelog. The format of the
+fragments is in the key "Format of the changelog fragments" of the config. -->
 
 ### Added
 

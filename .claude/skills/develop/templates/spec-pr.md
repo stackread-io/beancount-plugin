@@ -5,6 +5,7 @@ Closes #<spec>
 <What changed for the end user, in 2 to 4 sentences.>
 
 - Release impact: <none | patch | minor | major> — <reason, copied from the spec>
+- Workflow version: <version of the spec>
 
 ## Tickets
 
@@ -12,7 +13,7 @@ Closes #<spec>
 
 ## Checks
 
-- `tools/check.sh` on the spec branch: <pass | fail>, <number of tests>, <findings of the checker>
+- <check command of the config> on the spec branch: <pass | fail>, <number of tests>, <findings of the checker>
 - Checked path: <what you ran for each ticket, with which data, and what you saw>
 
 ## Docs
@@ -25,11 +26,11 @@ Closes #<spec>
 
 ## Review findings
 
-- #<ticket>: <axis, file:line, rule> — <repaired | reason>
+- #<ticket>: <must|should>, <axis>, <file>:<line>, <rule> — <repaired | #<finding issue> | reason>
 
 ## Findings
 
-- #<ticket | "coordinator">: #<finding issue> <title> | "none"
+- #<finding issue> <title> (from #<ticket>) | "none"
 
 ## Open problems
 

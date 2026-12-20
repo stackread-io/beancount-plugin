@@ -1,9 +1,13 @@
 # Documentation for developers and agents
 
-Branch file of [`write-docs`](SKILL.md) for each text that a developer or an agent reads: `dev/`,
-ADRs, diagrams, research, the skills, `AGENTS.md`, `CLAUDE.md`, the community files in the root
-directory, and the agent text of the plugin (the body of a command, `plugin/skills/*/SKILL.md`, the
-docstrings of the MCP tools).
+Branch file of [`write-docs`](SKILL.md) for each text that a developer or an agent reads: the
+developer docs of the config, ADRs, diagrams, research, the skills, `AGENTS.md`, `CLAUDE.md`, the
+community files in the root directory, and the agent text of the product (the body of a command,
+a skill of the product, the docstrings of the tools).
+
+The paths are keys of [`.claude/workflow/config.md`](../../workflow/config.md): section "Docs"
+(developer docs, entry for developers, ADR folder, diagram of the workflow) and section
+"Standards" (standards, catalogs, research folder). Skip a kind whose key is "none".
 
 The sources of this file are in [`SKILL.md`](SKILL.md#sources-and-licence).
 
@@ -11,25 +15,25 @@ The sources of this file are in [`SKILL.md`](SKILL.md#sources-and-licence).
 
 | Kind | Path | Rules |
 | --- | --- | --- |
-| Entry for developers | `dev/README.md` | [Entry for developers](#entry-for-developers) |
-| Standards | `dev/design-standard.md`, `dev/language-standard.md` and their modules | [Standards](#standards) |
+| Entry for developers | The entry for developers of the config | [Entry for developers](#entry-for-developers) |
+| Standards | The design standard and the language standard of the config, with their modules | [Standards](#standards) |
 | Skills | `.claude/skills/<name>/` | [Text for agents](#text-for-agents), [Skills](#skills) |
 | Agent instructions | `AGENTS.md` (the working rules), `CLAUDE.md` (imports `AGENTS.md`) | [Text for agents](#text-for-agents) |
-| Agent text of the plugin | `plugin/commands/*.md` (body), `plugin/skills/*/SKILL.md`, docstrings in `plugin/mcp/` | [Text for agents](#text-for-agents) |
-| ADRs | `dev/adr/<spec-n>-<slug>.md`, the spec number with 4 digits | [ADRs](#adrs) |
-| Diagrams | `dev/<name>.html` and `dev/<name>.png` | [Diagrams](#diagrams) |
-| Research and catalogs | `dev/design/` | [Research](#research) |
-| Community files | `CONTRIBUTING.md`, `SECURITY.md`, `CODE_OF_CONDUCT.md`, `THIRD_PARTY_LICENSES.md` | [Developer text](../../../dev/language-standard.md#developer-text). Link to the home of each fact in `dev/` and in the skills. |
+| Agent text of the product | The body of a command, a skill of the product, docstrings of the tools | [Text for agents](#text-for-agents) |
+| ADRs | `<ADR folder>/<spec-n>-<slug>.md`, the spec number with 4 digits | [ADRs](#adrs) |
+| Diagrams | `<name>.html` and `<name>.png` in the developer docs | [Diagrams](#diagrams) |
+| Research and catalogs | The research folder, the pattern catalog and the reference catalog of the config | [Research](#research) |
+| Community files | `CONTRIBUTING.md`, `SECURITY.md`, `CODE_OF_CONDUCT.md`, `THIRD_PARTY_LICENSES.md` | [Developer text rules](developer-text.md). Link to the home of each fact in the developer docs and in the skills. |
 
-All developer text is in English and follows the
-[developer text](../../../dev/language-standard.md#developer-text) rules 1 to 9 (ASD-STE100).
+All developer text is in English and follows the [developer text rules](developer-text.md)
+(ASD-STE100), or the rules for developer text of the language standard of the config.
 
 ## Entry for developers
 
-`dev/README.md` is the entry for developers. It has these sections: development workflow,
-make a release, architecture, install for development, start the server, tests, docs site,
-Testbücher, test data from a real book, acceptance test, structure of the repository. Each
-section is short and links to the home of its details: the skill, the standard, the ADR, the tool.
+The entry for developers of the config is the first file that a developer reads. Typical
+sections: development workflow, make a release, architecture, install for development, tests,
+docs site, test data, structure of the repository. Each section is short and links to the home of
+its details: the skill, the standard, the ADR, the tool.
 
 When a change adds a file or a folder that a developer must know, add one line to the structure of
 the repository.
@@ -116,14 +120,14 @@ A skill is a folder `.claude/skills/<name>/` with `SKILL.md` and its step files.
   the other skills must reach it.
 - **User-invoked** skills have `disable-model-invocation: true`. Only the developer starts them.
   Use this only for a skill that no other skill calls.
-- `SKILL.md` is a router: terms, steps with gates, pointers to step files. Its limit is 15000
-  bytes (`tests/test_design_docs.py`).
+- `SKILL.md` is a router: terms, steps with gates, pointers to step files. Keep it under 15000
+  bytes. The docs check of the config tests the front matter of each skill.
 - Put the details of a step into a step file in the same folder. `SKILL.md` names each step file.
 - Put templates into `templates/`.
 - A skill that adapts text from a different source names the source, the version and the licence,
-  as in [`develop/grilling.md`](../develop/grilling.md).
-- Add the skill to the structure of the repository and to `tests/test_design_docs.py`: front
-  matter, trigger words, links, step files, size.
+  as in [`grilling`](../grilling/SKILL.md).
+- Add the skill to the structure of the repository and to the docs check of the config, where the
+  check has a list of the skills.
 
 ## Standards
 
@@ -137,23 +141,25 @@ The design standard and the language standard each have a core file and modules.
 - Each rule has a unique identifier, for example `W-22`. Do not reuse an identifier.
 - A new module must be in the load matrix.
 
-`tests/test_design_docs.py` checks these rules.
+The docs check of the config tests these rules, if it has a check for them.
 
 ## ADRs
 
-Record each decision of a spec or a design in an ADR: `dev/adr/<spec-n>-<slug>.md`.
+Record each decision of a spec or a design in an ADR: `<ADR folder>/<spec-n>-<slug>.md`, with the
+ADR folder of the config. If the config names no ADR folder, the section "Decisions" of the spec
+issue is the record.
 
 - The number of the ADR is the number of its spec issue, with 4 digits: spec #336 gives
-  `dev/adr/0336-<slug>.md`. A change without a spec takes the number of its issue or its PR.
+  `<ADR folder>/0336-<slug>.md`. A change without a spec takes the number of its issue or its PR.
   GitHub gives issues and PRs numbers from one sequence, so two parallel branches cannot take the
   same number. Gaps in the sequence are acceptable. Do not take "the next free number".
 - A spec has one ADR. Write a second decision of the same spec into that ADR.
-- A new PT entry of `dev/design/patterns.md` or REF entry of `dev/design/references.md` takes the
-  next free number of its prefix.
-- `tests/test_design_docs.py` fails in these cases:
-  - Two files in `dev/adr/` have the same number.
-  - `dev/design/patterns.md` has a PT number two times.
-  - `dev/design/references.md` has a REF identifier two times.
+- A new PT entry of the pattern catalog or REF entry of the reference catalog of the config
+  takes the next free number of its prefix.
+- If the docs check of the config has a check for it, it fails in these cases:
+  - Two files in the ADR folder have the same number.
+  - The pattern catalog has a PT number two times.
+  - The reference catalog has a REF identifier two times.
 - After a merge of `main`, renumber the identifier that your spec added
   ([`coordinate.md`](../develop/coordinate.md#open-the-spec-pr-step-12), step 12).
 
@@ -165,28 +171,28 @@ Record each decision of a spec or a design in an ADR: `dev/adr/<spec-n>-<slug>.m
 
 ## Diagrams
 
-The diagrams of `dev/` follow the method of `diagram-design`
-([references](../../../dev/design/references.md), REF-D1 to REF-D4).
+The diagrams of the developer docs follow the method of `diagram-design` (the reference catalog
+of the config, REF-D1 to REF-D4).
 
-- The source is an HTML file: `dev/<name>.html`. The rendered image is `dev/<name>.png` next to
-  it. Commit both.
+- The source is an HTML file: `<name>.html`. The rendered image is `<name>.png` next to it.
+  Commit both.
 - After each change of the source, render the PNG again and look at it.
-- The architecture diagrams are `dev/architecture.html`, `dev/architecture-interfaces.html` and
-  one `dev/sequence-<use case>.html` for each use case. The section "Architecture" of
-  `dev/README.md` lists each one with its state. A diagram of a part that is not built says
-  "Planned" and names the spec.
-- Each text in the diagram uses the names of the source of truth. `dev/workflow.html` shows each
-  step of `develop/SKILL.md` with its number and name. `tests/test_design_docs.py` checks this.
+- The architecture diagrams are `architecture.html`, `architecture-interfaces.html` and one
+  `sequence-<use case>.html` for each use case. The section "Architecture" of the entry for
+  developers lists each one with its state. A diagram of a part that is not built says "Planned"
+  and names the spec.
+- Each text in the diagram uses the names of the source of truth. The diagram of the workflow of
+  the config shows each step of `develop/SKILL.md` with its number and name.
 
 ## Research
 
-Research for a design lives in `dev/design/`: `references.md` for sources, `patterns.md` for the
-pattern catalog. Give each source its URL or repository, its version and the date when you read
-it. The method is in [`feature-design/research.md`](../feature-design/research.md).
+Research for a design lives in the research folder of the config. Sources live in the reference
+catalog, patterns in the pattern catalog. Give each source its URL or repository, its version and
+the date when you read it. The method is in [`feature-design/research.md`](../feature-design/research.md).
 
 ## Done when
 
 - Each changed text follows the rules of its kind in this file.
 - Each new file is in the structure of the repository.
-- Each relative link resolves (`tools/check.sh`).
-- No text has personal data or real book data.
+- Each relative link resolves (the check command of `.claude/workflow/config.md`).
+- No text has personal data or real data of the end user.
