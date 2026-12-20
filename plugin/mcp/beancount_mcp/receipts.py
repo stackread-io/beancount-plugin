@@ -149,7 +149,7 @@ def read_input(file_path: str = "", content_base64: str = "") -> bytes:
 
 
 def _checked_receipt_path(path: str) -> Path:
-    """The path of a receipt, refused when it is relative or hidden below home.
+    """Return the path of a receipt. Refuse a relative path and a hidden path below home.
 
     A relative path depends on the folder the server runs in, so the same words
     can name two different files. A hidden folder or file below the home folder

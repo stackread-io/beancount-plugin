@@ -362,7 +362,7 @@ The plugin puts each entry into the file for its kind.
 | `message` | The commit message. | `Update ledger via AI` |
 
 Returns the commit, or "REJECTED — ledger left unchanged." and the errors. It does not accept
-`custom` entries.
+`option`, `plugin`, `include` or `custom` lines, also when they are indented.
 
 Concept: [Beancount does the bookkeeping, not the LLM](../learn.md#beancount-does-the-bookkeeping-not-the-llm)
 
