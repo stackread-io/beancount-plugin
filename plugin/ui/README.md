@@ -279,16 +279,16 @@ The sources of the hash are the files in `src/`, `scripts/`, `index.html`, `pack
 
 Rules:
 
-- The coordinator builds the page one time for each spec, in step 12 of `develop`
-  ([`coordinate.md`](../../.claude/skills/develop/coordinate.md#open-the-spec-pr-step-12)).
-- A ticket session does not commit `webui/`. Each build adds some megabytes to the repository, and
-  two builds on two branches give a merge conflict.
+- Only the release builds and commits `webui/`
+  ([Make a release](../../dev/README.md#make-a-release)).
+- A spec PR and a ticket PR do not commit `webui/`. Each build adds some megabytes to the
+  repository, and two builds on two branches give a merge conflict.
 - `tools/check.sh --page` fails when `sources.sha256` does not match the sources. The CI runs it
-  for a pull request to `main` ([Tests](../../dev/README.md#tests)).
+  only for a pull request from `release/*` ([Tests](../../dev/README.md#tests)).
 - Do not change a file in `webui/` by hand. Build it again.
 
 To see a change of `src/` through `open_ui` in a clone, run `npm run build:page`. Before a commit
-in a ticket session, undo the build: `git checkout -- ../mcp/beancount_mcp/webui`.
+outside a release, undo the build: `git checkout -- ../mcp/beancount_mcp/webui`.
 
 ## Data of the book
 
