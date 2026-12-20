@@ -56,14 +56,16 @@ writes it ([The shipped page](plugin/ui/README.md#the-shipped-page)).
 
 ## Adapted texts
 
-These skill files adapt text from the repository
+These skill files are part of the copy of the package
+[`stackread/agent-dev-workflow`](https://github.com/stackread/agent-dev-workflow) (MIT licence,
+`.claude/workflow/VERSION`). They adapt text from the repository
 [`github.com/mattpocock/skills`](https://github.com/mattpocock/skills) by Matt Pocock (MIT
 licence). The linked section is the home of the source and the licence notice.
 
 | Files | Source | Licence notice |
 | --- | --- | --- |
 | `.claude/skills/write-docs/`: `end-user.md`, `developer.md`, `review.md`, `templates/` | `.agents/writing-docs.md`, `skills/productivity/writing-for-agents/`, `skills/in-progress/perfect-docs/` | [`write-docs/SKILL.md`, "Sources and licence"](.claude/skills/write-docs/SKILL.md#sources-and-licence) |
-| `.claude/skills/develop/grilling.md` | `skills/productivity/grilling/SKILL.md` | [`develop/grilling.md`, "Licence of the original"](.claude/skills/develop/grilling.md#licence-of-the-original) |
+| `.claude/skills/grilling/SKILL.md` | `skills/productivity/grilling/SKILL.md` | [`grilling/SKILL.md`, "Licence of the original"](.claude/skills/grilling/SKILL.md#licence-of-the-original) |
 | `.claude/skills/feature-design/prototype.md` | the skill `prototype` | [`feature-design/prototype.md`](.claude/skills/feature-design/prototype.md), first paragraph: names the source and the licence. The file has no copy of the licence notice. |
 
 ## Sources of the design and language rules

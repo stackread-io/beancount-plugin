@@ -4,18 +4,19 @@ The review has three parts. Do them in this order.
 
 ## 1. Automatic check
 
-Run the checker on each changed UI file:
+Run the UI checker of the config ([`.claude/workflow/config.md`](../../workflow/config.md),
+section "Standards") on each changed UI file:
 
 ```bash
-python3 tools/check_ui_standard.py <files>
+<UI checker of the config> <files>
 ```
 
 Each finding gives the file, the line, the rule identifier and the repair. Repair each finding and
-run the checker again until it reports nothing. The checker finds text patterns (forbidden
-words, "OK" on a button, "Januar", the `de-AT` currency format, fixed colors, custom CSS without
-the marker of IM-2) and wrong heading sizes (`EuiTitle` size outside the scale, PG-16;
-`EuiEmptyPrompt` without `titleSize`, PG-17). It does not check the order of heading levels. It
-does not replace parts 2 and 3.
+run the checker again until it reports nothing. The header of the checker lists what it finds and
+what it does not find. The checker does not replace parts 2 and 3.
+
+If the config names no UI checker, write "no UI checker in the config" into `review.md` of the run.
+Then do parts 2 and 3.
 
 ## 2. Checklist
 
@@ -66,8 +67,8 @@ list into `review.md` of the run.
 Send a sub-agent that did not write the design. Give it:
 
 - the paths of the changed files and of the screenshots,
-- `dev/design-standard.md`, `dev/language-standard.md` and the modules of the run (from
-  `brief.md`),
+- the paths of the design standard and the language standard of the config, and the modules of
+  the run (from `brief.md`),
 - this instruction: "Find each place where the design does not follow a rule of the design standard or the language standard.
   For each finding, give the file and line or the screenshot, the rule identifier, what is wrong
   and the repair. Report only findings that you can connect to a rule identifier. Report gaps in
