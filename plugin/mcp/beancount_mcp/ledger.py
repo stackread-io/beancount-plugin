@@ -129,6 +129,14 @@ _ALLOWED_DATED_KINDS = frozenset(
      "price", "event"}
 )
 
+# The undated configuration keywords. At column 0 they fall out of the allow-list
+# above. Indented, bean-check refuses them today; the gate refuses them too, so the
+# rule does not depend on a parser detail. A posting starts with an account and a
+# metadata line with `key:`, so neither can start with one of these words.
+_CONFIG_KEYWORDS = frozenset(
+    {"option", "plugin", "include", "pushtag", "poptag", "pushmeta", "popmeta"}
+)
+
 # `include "file"` at the start of a line, in any book file.
 _INCLUDE_LINE_RE = re.compile(r'^include\s+"([^"]+)"', re.MULTILINE)
 
@@ -1510,14 +1518,18 @@ class Ledger:
         """
         for number, line in enumerate(text.splitlines(), start=1):
             stripped = line.strip()
-            # Continuation lines (postings, metadata) are indented; a directive
-            # begins at column 0. Same rule ``_route`` uses, deliberately.
-            if not stripped or line[0].isspace() or stripped.startswith(";"):
+            if not stripped or stripped.startswith(";"):
                 continue
-
             token = stripped.split()
             head = token[0]
-            if _DATE_RE.match(head):
+            # Continuation lines (postings, metadata) are indented; a directive
+            # begins at column 0. Same rule ``_route`` uses, deliberately. An
+            # indented configuration keyword is still refused.
+            if line[0].isspace():
+                if head not in _CONFIG_KEYWORDS:
+                    continue
+                named = head
+            elif _DATE_RE.match(head):
                 kind = token[1] if len(token) > 1 else ""
                 if kind == "txn" or (len(kind) == 1 and kind in _TXN_FLAGS):
                     continue

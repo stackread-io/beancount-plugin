@@ -117,9 +117,9 @@ def read_input(file_path: str = "", content_base64: str = "") -> bytes:
             "entry."
         )
     if path:
+        target = _checked_receipt_path(path)
         # Only a regular file, and at most the limit: a FIFO or a device would
         # otherwise be read without an end (file_reading.read_regular_file).
-        target = Path(path).expanduser()
         try:
             data = file_reading.read_regular_file(target, MAX_RECEIPT_BYTES)
         except file_reading.NotARegularFile as e:
@@ -146,6 +146,45 @@ def read_input(file_path: str = "", content_base64: str = "") -> bytes:
     if len(data) > MAX_RECEIPT_BYTES:
         raise ReceiptInputError(_too_large(len(data)))
     return data
+
+
+def _checked_receipt_path(path: str) -> Path:
+    """The path of a receipt, refused when it is relative or hidden below home.
+
+    A relative path depends on the folder the server runs in, so the same words
+    can name two different files. A hidden folder below the home folder
+    (``~/.ssh``, ``~/.config``) holds keys and settings, never a receipt, and
+    the stored copy goes into the git history of the book. The check runs on the
+    path as given and on the path with its links followed, so a link in a
+    normal folder cannot point into a hidden one.
+    """
+    if not (path.startswith("~") or Path(path).is_absolute()):
+        raise ReceiptInputError(
+            f"The receipt path {path} is not a full path. Nothing was stored. "
+            f"A relative path depends on the folder that the server runs in. "
+            f"Give the full path, for example ~/Downloads/receipt.jpg."
+        )
+    target = Path(path).expanduser()
+    if not target.is_absolute():
+        # "~name" of a user that does not exist stays as it is.
+        raise ReceiptInputError(
+            f"The receipt path {path} names no folder on this machine. Nothing was "
+            f"stored. Give the full path, for example ~/Downloads/receipt.jpg."
+        )
+    home = Path.home()
+    for candidate, base in ((target, home), (target.resolve(), home.resolve())):
+        try:
+            below = candidate.relative_to(base).parts
+        except ValueError:
+            continue
+        if any(part.startswith(".") and part != ".." for part in below):
+            raise ReceiptInputError(
+                f"{target} is in a hidden folder of your home folder. Nothing was "
+                f"stored. Hidden folders hold keys and settings, not receipts. Move "
+                f"the receipt to a normal folder, for example ~/Downloads, and give "
+                f"that path."
+            )
+    return target
 
 
 def _too_large(size: int | None) -> str:
@@ -332,6 +371,10 @@ def _quote(text: str) -> str:
     return '"' + text.replace("\\", "\\\\").replace('"', '\\"').replace("\n", " ") + '"'
 
 
+# C0 and C1 control characters, DEL, and the Unicode line and paragraph
+# separators: each of them can end a line for some reader of the book.
+_CONTROL_CHARS = re.compile("[\x00-\x1f\x7f-\x9f\u2028\u2029]")
+
 _MERCHANT_SAFE = re.compile(r"[^\w &'./,()+-]", re.UNICODE)
 
 
@@ -462,7 +505,9 @@ def build_proposal(
     kept: list[dict] = []
     dropped = 0
     for item in line_items or []:
-        desc = str(item.get("description", "")).strip()
+        # The description goes into a comment line of the entry. A control
+        # character (a line break above all) would start a new line there.
+        desc = _CONTROL_CHARS.sub(" ", str(item.get("description", ""))).strip()
         amt = _amount(str(item.get("amount", "")))
         try:
             conf = float(item.get("confidence", 0.0))
