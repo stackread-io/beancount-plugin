@@ -430,6 +430,14 @@ Community files:
 The test needs PyYAML from the dependency group `docs`. `tools/check.sh` runs it in the step
 "Docs site".
 
+`tests/test_workflows.py` checks the CI workflows in `.github/workflows/`:
+
+- Each step that uses `actions/checkout` sets `persist-credentials: false`. No step of the CI
+  pushes. So the checkout must not keep the GitHub token in `.git/config`.
+
+The test needs PyYAML from the dependency group `docs`. `tools/check.sh` runs it in the step
+"Docs site".
+
 `tests/test_design_docs.py` checks the relative links of the workflow files, without anchors.
 
 `tools/generate_bank_austria_fixture.py` makes the Bank Austria fixture in

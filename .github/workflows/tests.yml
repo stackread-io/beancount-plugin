@@ -32,7 +32,10 @@ jobs:
     # The limit stops a run that hangs.
     timeout-minutes: 30
     steps:
+      # No step pushes. So the checkout does not keep the GitHub token in .git/config.
       - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
       # Same start-up path as the plugin: uv provisions Python and the
       # dependencies from plugin/pyproject.toml. The test group adds pytest.
       - uses: astral-sh/setup-uv@v6
@@ -55,7 +58,10 @@ jobs:
     # The limit stops a run that hangs.
     timeout-minutes: 30
     steps:
+      # No step pushes. So the checkout does not keep the GitHub token in .git/config.
       - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
       # plugin/ui needs Node.js for its build and its tests (Vite, Vitest). The npm cache keeps
       # the downloaded packages between runs. Its key is the hash of the lock file.
       - uses: actions/setup-node@v4
