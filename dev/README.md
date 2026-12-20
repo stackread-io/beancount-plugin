@@ -298,7 +298,8 @@ refusal (ticket #433). The middleware `_Gate` adds them in one place:
 
 - `Content-Security-Policy` with `frame-ancestors 'none'` and `X-Frame-Options: DENY` stop a
   different site from showing the page in a frame.
-- The policy allows scripts and tool calls only from the address of the endpoint. It allows
+- The policy allows scripts only from the address of the endpoint, and tool calls only to that
+  address. It allows
   inline styles, because EUI and Emotion add style elements. It allows `data:` images for the
   styles of EUI.
 - `X-Content-Type-Options: nosniff` stops the browser from guessing the type of a file.

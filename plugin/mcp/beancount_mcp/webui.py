@@ -355,7 +355,7 @@ class _Gate:
     """ASGI middleware: a request passes only when `WebUi.refusal` gives None.
 
     Each HTTP response gets the headers of `SECURITY_HEADERS`: the page, its files, the tools,
-    the redirect of a token and each refusal.
+    the redirect of a token, and each refusal.
     """
 
     def __init__(self, app: ASGIApp, ui: WebUi) -> None:

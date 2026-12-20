@@ -351,7 +351,7 @@ def test_a_file_request_stays_in_the_folder_of_the_page(page, path):
 
 
 def test_each_response_has_the_headers_that_stop_framing_and_type_guessing(server, testbuch, page):
-    """The page, a file, a tool call, the redirect of a token, a 403, a 421 and a 404 (#433)."""
+    """The page, a file, a tool call, the redirect of a token, a 403, a 421, and a 404 (#433)."""
     (page / "assets").mkdir()
     (page / "assets" / "index.js").write_text("console.log(1)", encoding="utf-8")
 
