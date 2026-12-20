@@ -124,14 +124,13 @@ Concept: [Location of your data](../learn.md#location-of-your-data)
 
 ## `create_demo_book`
 
-Creates a Testbuch: a book with realistic example data of a target group, in its own directory.
+Creates the Testbuch: a book with realistic example data of a household, in its own directory.
 It saves the directory as the location, as [`set_book_location`](#set_book_location) does. Your
 own book does not change.
 
 | Parameter | Meaning | Default |
 | --- | --- | --- |
-| `target_group` | The target group of the Testbuch: `private` (Private) or `small-business` (Kleinunternehmen). | Required |
-| `path` | The full path of a new or empty directory. It must not be inside your book, and your book must not be inside it. | `~/.beancount/demo-<target_group>` |
+| `path` | The full path of a new or empty directory. It must not be inside your book, and your book must not be inside it. | `~/.beancount/testbuch` |
 
 The tool moves all dates by whole months. The last transaction is then in the last full month
 before today. A day that the month does not have becomes the last day of the month: 31 January
@@ -140,7 +139,6 @@ becomes 28 February. The tool makes one commit.
 Returns the directory, the commit, the number of transactions and the first and the last month.
 Errors:
 
-- The target group has no Testbuch. The message names the target groups that have one.
 - A book already exists in the directory. The message names the command
   [`/beancount:location`](commands/location.md) to open it.
 - The directory is inside your book, or your book is inside the directory.
@@ -166,17 +164,16 @@ Concept: [Beancount does the bookkeeping, not the LLM](../learn.md#beancount-doe
 
 ## `starter_chart`
 
-Returns a starter chart of accounts as `open` entries. It writes nothing. Accounts that are
-already open in the book are left out.
+Returns a starter chart of accounts for a household as `open` entries. It writes nothing.
+Accounts that are already open in the book are left out.
 
 | Parameter | Meaning | Default |
 | --- | --- | --- |
-| `target_group` | `small-business`: a chart for an Einnahmen-Ausgaben-Rechnung with the Kleinunternehmerregelung, with German names. It has no Vorsteuer account, only an account for the reverse charge. `private`: the household chart `de-AT`. When you set it, `language` has no effect. | Empty: the household chart of `language` |
-| `language` | The household chart without a target group: `de-AT` (German names, Austrian terms) or `en`. | `de-AT` |
+| `language` | `de-AT` (German names, Austrian terms; the chart of the Testbuch) or `en`. | `de-AT` |
 | `currency` | The currency of the book. Bank, card and loan accounts use only this currency. Category accounts accept each currency. | `EUR` |
 
-Errors: an unknown language, an unknown target group, or a target group without a chart. The target group
-`project-manager` has no chart yet. The message names the target groups that have a chart.
+Errors: an unknown language, or a currency that is not a currency code. The message names the
+languages.
 
 Claude shows the chart, you remove what you do not want, and [`open_accounts`](#open_accounts)
 opens the rest.

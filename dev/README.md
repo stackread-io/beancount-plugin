@@ -224,7 +224,7 @@ a paste of many lines as one slash command, and the install fails.
    /beancount:onboarding
    ```
 
-   Select „Eigene Umsatzlisten übernehmen“, a target group and „Anderen Ordner angeben“. Give a
+   Select „Eigene Umsatzlisten übernehmen“. Give a
    directory that is not the directory of your real book, for example `/tmp/testbook`.
 
 To install the published version instead of the clone, use the full HTTPS URL in step 2:
@@ -551,33 +551,29 @@ this repository (spec #408, Q5):
   The coverage check `tests/test_docs.py` fails when an item has no entry, or when an entry names
   an item that does not exist.
 
-## Testbücher
+## Testbuch
 
-A Testbuch is a book with test data for one target group (spec #48). The Testbücher are package
-data of the MCP server, one directory for each target group in
-`plugin/mcp/beancount_mcp/demo/<target group>/`. Each directory has the file layout of a new book
-(`main.beancount`, `accounts.beancount`, `transactions.beancount`, `prices.beancount`,
-`rules.beancount`).
+The Testbuch is a book with the test data of a made-up household in Austria (spec #48,
+[ADR 0048](adr/0048-synthetic-private-testbuch.md)). The plugin serves only private households,
+so there is one Testbuch. It is package data of the MCP server in
+`plugin/mcp/beancount_mcp/demo/`, with the file layout of a new book (`main.beancount`,
+`accounts.beancount`, `transactions.beancount`, `prices.beancount`, `rules.beancount`). The
+generator `tools/generate_demo_book.py` makes it with the seed 54. The tool `create_demo_book`
+copies it to `~/.beancount/testbuch` by default.
 
-| Target group | Directory | Source |
-| --- | --- | --- |
-| Kleinunternehmen | `small-business` | `tools/generate_demo_book.py`, seed 51 |
-| Private | `private` | `tools/generate_demo_book.py`, seed 54 ([ADR 0048](adr/0048-synthetic-private-testbuch.md)) |
-
-The generator makes both Testbücher. To make a Testbuch again after a change of the generator,
-use these commands in the root directory of the repository:
+To make the Testbuch again after a change of the generator, use this command in the root
+directory of the repository:
 
 ```bash
-uv run --project plugin python tools/generate_demo_book.py small-business
-uv run --project plugin python tools/generate_demo_book.py private
+uv run --project plugin python tools/generate_demo_book.py
 ```
 
 Commit the generator and the new files together. Do not edit the generated files.
 
 Rules:
 
-- The tests use the Testbücher. Do not make a second set of test books.
-- `tests/test_demo_books.py` checks each directory in `demo/`: `bean-check` passes, the period is
+- The tests use the Testbuch. Do not make a second set of test books.
+- `tests/test_demo_books.py` checks the Testbuch in `demo/`: `bean-check` passes, the period is
   Jänner 2025 to November 2026, the account names are German, the package data of
   `plugin/pyproject.toml` includes the files, no payee and no narration names a month or a year (see below).
   It also checks that the output of the generator is equal to the committed files.
@@ -587,7 +583,7 @@ Rules:
   text would name another month or year (Q40, Q41).
 
 To read a Testbuch in the page "Haushaltsbuch", set `BEANCOUNT_BOOK` to the absolute path of
-`plugin/mcp/beancount_mcp/demo/small-business` ([Start the server](#start-the-server)). Then
+`plugin/mcp/beancount_mcp/demo` ([Start the server](#start-the-server)). Then
 follow the steps in [Open the page "Haushaltsbuch" from a clone](#open-the-page-haushaltsbuch-from-a-clone):
 the client calls `open_ui`.
 
@@ -636,7 +632,7 @@ the debts, the rounding and the limits.
 
 ## Test data from a real book
 
-No Testbuch comes from this tool any more: the generator makes both Testbücher
+No Testbuch comes from this tool any more: the generator makes the Testbuch
 ([ADR 0048](adr/0048-synthetic-private-testbuch.md)). Do not copy its output into
 `plugin/mcp/beancount_mcp/demo/`. Finding #416 decides about the tool.
 
@@ -694,7 +690,7 @@ plugin/mcp/beancount_mcp/         the MCP server
 plugin/mcp/beancount_mcp/webui.py the HTTP entry point of the server for the page in the browser
 plugin/mcp/beancount_mcp/webui/   the shipped page: the build of plugin/ui in git (plugin/ui/README.md, "The shipped page")
 plugin/mcp/beancount_mcp/reportbook.py the book of the report: the tool report_book and tools/export_report_ui.py
-plugin/mcp/beancount_mcp/demo/    Testbücher, one directory for each target group
+plugin/mcp/beancount_mcp/demo/    the Testbuch (package data)
 plugin/mcp/beancount_importers/   bank importers (Bank Austria), also as beangulp importers
 plugin/commands/                  slash commands
 plugin/skills/                    the skills beancount-accounting, beancount-voice and debt-plan

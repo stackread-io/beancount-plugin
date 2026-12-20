@@ -1,14 +1,8 @@
 # Try the plugin with a Testbuch
 
 Try the commands of the plugin on a Testbuch before you enter your own data. A Testbuch is a
-book with made-up example data. There are two Testbücher:
-
-| Target group | Testbuch |
-| --- | --- |
-| Kleinunternehmen | A sole trader in Austria with the Kleinunternehmerregelung. |
-| Private | A household in Austria: two adults, one child, a rented flat. |
-
-The account names and texts of both Testbücher are German.
+book with made-up example data: a household in Austria with two adults, one child and a rented
+flat. The account names and texts of the Testbuch are German.
 
 ## Before you start
 
@@ -24,9 +18,7 @@ The account names and texts of both Testbücher are German.
    Write down the folder that Claude shows. You need it to go back to your own book.
 2. Type [`/beancount:onboarding`](../reference/commands/onboarding.md). Claude asks:
    „Womit beginnst du?“ Select „Testbuch ansehen“.
-3. Claude asks: „Für wen ist das Buch?“ Select „Kleinunternehmen“ or „Private“.
-
-   Claude puts the Testbuch into its own folder. See
+3. Claude puts the Testbuch into its own folder. See
    [The Testbuch](../reference/commands/onboarding.md#the-testbuch). To use a different folder,
    write its full path to Claude after the answer.
 4. Read the answer of Claude. It shows the folder and the number of transactions of the

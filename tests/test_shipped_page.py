@@ -62,7 +62,7 @@ def test_open_ui_serves_the_shipped_page_without_a_build_in_the_clone(
     """A clone without node_modules and without plugin/ui/dist/: the state of the end user."""
     monkeypatch.setattr(webui, "CLONE_PAGE", tmp_path / "no-dist")
     monkeypatch.setenv("BEANCOUNT_UI_NO_BROWSER", "1")
-    server._create_demo_book("small-business", str(isolated_home / "testbuch"))
+    server._create_demo_book(str(isolated_home / "testbuch"))
     assert webui.page_dir() == SHIPPED
     assert server.book_version().build
 
