@@ -46,7 +46,7 @@ from datetime import datetime, timezone
 from decimal import Decimal
 from pathlib import Path
 
-from . import importing
+from . import file_reading, importing
 from .ledger import LedgerError
 
 # The date an account opened BY AN IMPORT is opened on.
@@ -169,8 +169,9 @@ def read_statement_file(file_path: str) -> tuple[bytes, str]:
 
     The server reads the file itself, so the model does not have to copy its
     contents into the tool call — which fails for a file of a few hundred KB,
-    because one model response cannot hold it. The size is checked BEFORE the
-    file is read.
+    because one model response cannot hold it. Only a regular file is read, and
+    at most ``MAX_STATEMENT_BYTES`` of it (``file_reading.read_regular_file``):
+    a FIFO or a device would otherwise pass the size check and never end.
     """
     target = Path(str(file_path).strip()).expanduser()
     if not target.is_absolute():
@@ -178,20 +179,27 @@ def read_statement_file(file_path: str) -> tuple[bytes, str]:
             f"'{file_path}' is not a full path. Give the full path of the "
             f"statement file, for example {Path.home() / 'Downloads' / 'statement.csv'}."
         )
-    if not target.exists():
-        raise ProposalError(f"No file at {target}.")
-    if target.is_dir():
-        raise ProposalError(f"{target} is a directory, not a statement file.")
-    size = target.stat().st_size
-    if size > MAX_STATEMENT_BYTES:
-        raise ProposalError(
-            f"{target.name} is {size:,} bytes; the limit is "
-            f"{MAX_STATEMENT_BYTES:,}. Export a shorter date range."
-        )
     try:
-        return target.read_bytes(), str(target)
+        return file_reading.read_regular_file(target, MAX_STATEMENT_BYTES), str(target)
+    except FileNotFoundError:
+        raise ProposalError(f"No file at {target}.") from None
+    except file_reading.NotARegularFile as exc:
+        raise ProposalError(
+            f"{target} is {exc.kind}, not a statement file. Nothing was read. "
+            f"Give the path of the statement file that your bank exported."
+        ) from None
+    except file_reading.FileTooLarge as exc:
+        size = f"{exc.size:,} bytes" if exc.size is not None else (
+            f"more than {MAX_STATEMENT_BYTES:,} bytes"
+        )
+        raise ProposalError(
+            f"{target.name} is {size}; the limit is "
+            f"{MAX_STATEMENT_BYTES:,}. Export a shorter date range."
+        ) from None
     except OSError as exc:
-        raise ProposalError(f"Could not read {target}: {exc}") from None
+        raise ProposalError(
+            f"Could not read {target}: {exc.strerror or exc}. Check the path of the statement file."
+        ) from None
 
 
 def stage_statement(book_root, data: bytes, filename: str = "") -> dict:
