@@ -68,9 +68,33 @@ Variant C: keep the average as its own column "Durchschnitt (year)" without a st
 
 ## 8. Prototype
 
-- Needed: open. Variant A without a source text needs no prototype: each state exists.
+- Needed: yes, UI. The developer asked for a prototype for the approval (2026-12-20), before the
+  answers to round 1. The prototype assumes the recommendations of Q1 to Q5.
 - Branch: `proto/2026-12-20-budget-status-source`
-- Variants: A, B, C of section 3.
+- Place: `plugin/ui/src/budget/OverviewPage.tsx` (`ProtoOverview`), only in the dev server, with
+  the demo household. URL: `http://localhost:5173/?plan=<state>&variant=<variant>#budget/uebersicht`.
+- States (`plan`):
+  - `mit`: the budget comes from an approved plan. The page tells the source (variants).
+  - `ohne`: no plan and no average budget (Q1). The page shows the booked amounts and the callout
+    "Kein Plan aktiv". Each element of this state exists today.
+  - `heute`: the page of today for the comparison: a budget and a status without a plan.
+- Variants of the source text (`variant`, only with `plan=mit`). In each variant, the term
+  "Budget" of "Begriffe anzeigen" names the approved plan.
+  - A: a block "Dein Budget kommt aus deinem aktiven Plan" directly below the page header, on the
+    model of the block of "Forecast" (V26), with the link "Aktiven Plan ansehen".
+  - B: one text line under the tables: "Budget aus deinem Plan „(name)“, freigegeben am
+    (date). Aktiven Plan ansehen".
+  - C: no new element. Only the term "Budget" names the plan and the date of the approval.
+- Screenshots: `screenshots/` (1440 px, light mode, demo data).
+- Check: type check passed, UI checker 0 findings, no console error, no horizontal overflow.
+  The tool `tools/ui_look.mjs` did not start in the cloud session (the Chromium of the project
+  version of Playwright is not installed). A script with the same browser engine took the
+  screenshots.
+- Defects seen:
+  - A: the block is about 150 px high and moves the chart down. It repeats on each visit.
+  - C: the end user sees the source only after a click on "Begriffe anzeigen".
+  - Each variant: the name of the plan comes from `active_plan`. Budget months before the first
+    month of that plan can come from an older plan (Q3). The build must name only what is true.
 
 ## 9. Decisions
 

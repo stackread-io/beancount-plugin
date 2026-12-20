@@ -105,7 +105,7 @@ import { hasNoData, PageState } from '../app/PageState';
 import { TimeChart, type TimeChartProps } from '../chart/TimeChart';
 import { useBookData, useWorkingData } from '../data/BookData';
 import type { ActivePlan } from '../data/DataSource';
-import { formatDate } from '../format';
+import { formatDate, formatLongDate, formatMonth } from '../format';
 import { TermsPopover, type MonthGridTerm } from '../grid/MonthGrid';
 import { SyntaxHelp, SyntaxHelpButton, syntaxExamples } from '../list/SyntaxHelp';
 import { LAST_VALID_NOTE, useLastValidQuery, useQuerySearch } from '../list/useQuerySearch';
@@ -243,6 +243,11 @@ export function OverviewPage({ subPath, onNavigate, onReplace, today }: BudgetPa
       </>
     );
   }
+  // PROTOTYPE of spec #453 (throwaway, not for main): the dev server shows the states of the run
+  // dev/design/runs/2026-12-20-budget-status-source/. The tests and the build do not use it.
+  if (import.meta.env.DEV && import.meta.env.MODE !== 'test') {
+    return <ProtoOverview data={report.data} subPath={subPath} onNavigate={onNavigate} onReplace={onReplace} today={today} />;
+  }
   return (
     <OverviewView
       data={report.data}
@@ -252,6 +257,143 @@ export function OverviewPage({ subPath, onNavigate, onReplace, today }: BudgetPa
       onReplace={onReplace}
       today={today}
     />
+  );
+}
+
+// ---- PROTOTYPE of spec #453 (throwaway) ----
+// The search parameters before the hash select the state and the variant:
+// "?plan=mit" (default): the budget of the book comes from an approved plan.
+// "?plan=ohne": the book has no plan. `report_book` gives no average budget (Q1).
+// "?plan=heute": the page of today: an average budget without a plan, and no text of the source.
+// "?variant=A|B|C": the place of the text that tells the source of the budget (Q5).
+type ProtoPlanState = 'mit' | 'ohne' | 'heute';
+type ProtoVariant = 'A' | 'B' | 'C';
+
+const PROTO_PLAN: ActivePlan = {
+  name: 'Schuldenfrei in 2 Jahren',
+  goal_kind: 'schulden',
+  goal_text: 'Ich will in 2 Jahren schuldenfrei sein.',
+  approved: '2025-12-13',
+  first_month: '2026-01',
+  goal_month: '2027-12',
+  reachable: true,
+  currency: 'EUR',
+  amounts: {},
+} as ActivePlan;
+
+const PROTO_STATES: Array<[ProtoPlanState, string]> = [
+  ['mit', 'Mit Plan'],
+  ['ohne', 'Ohne Plan'],
+  ['heute', 'Heute: Durchschnitt ohne Plan'],
+];
+const PROTO_VARIANTS: Array<[ProtoVariant, string]> = [
+  ['A', 'A: Block unter dem Seitenkopf'],
+  ['B', 'B: Zeile unter den Tabellen'],
+  ['C', 'C: nur in „Begriffe anzeigen“'],
+];
+
+function protoParams(): { state: ProtoPlanState; variant: ProtoVariant } {
+  const params = new URLSearchParams(window.location.search);
+  const state = params.get('plan');
+  const variant = params.get('variant');
+  return {
+    state: state === 'ohne' || state === 'heute' ? state : 'mit',
+    variant: variant === 'B' || variant === 'C' ? variant : 'A',
+  };
+}
+
+function ProtoOverview({ data, ...rest }: Omit<OverviewViewProps, 'plan'>) {
+  const { state, variant } = protoParams();
+  // "ohne": the book has no `custom "plan"` entry, so each category has the budget 0.
+  const shown = useMemo<ReportData>(
+    () =>
+      state === 'ohne'
+        ? {
+            ...data,
+            books: data.books.map((book) => ({
+              ...book,
+              categories: book.categories.map((category) => ({ ...category, budget: category.budget.map(() => 0) })),
+            })),
+          }
+        : data,
+    [data, state],
+  );
+  const href = (nextState: ProtoPlanState, nextVariant: ProtoVariant) =>
+    `${window.location.pathname}?plan=${nextState}&variant=${nextVariant}${window.location.hash}`;
+  return (
+    <>
+      <OverviewView
+        data={shown}
+        plan={state === 'mit' ? PROTO_PLAN : null}
+        sourceVariant={state === 'mit' ? variant : undefined}
+        {...rest}
+      />
+      <EuiPageTemplate.Section paddingSize="l" color="subdued">
+        <EuiText size="xs">
+          <p>
+            Prototyp Spec #453. Zustand:{' '}
+            {PROTO_STATES.map(([id, label]) => (
+              <span key={id}>
+                {id === state ? <strong>{label}</strong> : <EuiLink href={href(id, variant)}>{label}</EuiLink>}
+                {' · '}
+              </span>
+            ))}
+            Quelle des Budgets:{' '}
+            {PROTO_VARIANTS.map(([id, label]) => (
+              <span key={id}>
+                {id === variant ? <strong>{label}</strong> : <EuiLink href={href('mit', id)}>{label}</EuiLink>}
+                {' · '}
+              </span>
+            ))}
+          </p>
+        </EuiText>
+      </EuiPageTemplate.Section>
+    </>
+  );
+}
+
+/** Variant A: the block of the plan directly below the page header, as "Forecast" has it (V26). */
+function ProtoPlanSource({ plan }: { plan: ActivePlan }) {
+  return (
+    <EuiPanel color="subdued" paddingSize="m" data-test-subj="overviewPlanSource">
+      <EuiFlexGroup gutterSize="m" alignItems="baseline" justifyContent="spaceBetween" responsive={false} wrap>
+        <EuiFlexItem grow={false}>
+          <EuiTitle size="xs">
+            <h2>Dein Budget kommt aus deinem aktiven Plan</h2>
+          </EuiTitle>
+        </EuiFlexItem>
+        <EuiFlexItem grow={false}>
+          <EuiLink href={ACTIVE_PLAN_HASH}>{VIEW_ACTIVE_PLAN}</EuiLink>
+        </EuiFlexItem>
+      </EuiFlexGroup>
+      <EuiSpacer size="s" />
+      <EuiDescriptionList
+        type="column"
+        compressed
+        columnWidths={[1, 4]}
+        listItems={[
+          { title: 'Plan', description: plan.name },
+          { title: 'Freigegeben am', description: formatDate(plan.approved) },
+          { title: 'Gilt', description: `ab ${formatMonth(plan.first_month)}` },
+        ]}
+      />
+    </EuiPanel>
+  );
+}
+
+/** The term "Budget" names the approved plan (H-27). Variant C names the plan itself. */
+function protoTerms(terms: MonthGridTerm[], plan: ActivePlan, variant: ProtoVariant): MonthGridTerm[] {
+  const source =
+    variant === 'C'
+      ? `dein Plan „${plan.name}“ (freigegeben am ${formatLongDate(plan.approved)})`
+      : 'dein freigegebener Plan';
+  return terms.map((item) =>
+    item.term === 'Budget'
+      ? {
+          term: 'Budget',
+          definition: `Der Betrag, den ${source} für die Kategorie im Zeitraum vorsieht. Der laufende Monat zählt mit seinem ganzen Budget.`,
+        }
+      : item,
   );
 }
 
@@ -317,6 +459,8 @@ export interface OverviewViewProps {
   onReplace?: (hash: string) => void;
   /** The date of today as "2026-12-14" (Q16). Default: the date of the browser. */
   today?: string;
+  /** PROTOTYPE of spec #453: the place of the text that tells the source of the budget. */
+  sourceVariant?: 'A' | 'B' | 'C';
 }
 
 export interface ForecastViewProps extends Omit<OverviewViewProps, 'plan'> {
@@ -394,6 +538,8 @@ interface BudgetLayoutProps<I extends FilterItem> {
   rowCount: number;
   terms: MonthGridTerm[];
   budgetNote: string | null;
+  /** PROTOTYPE of spec #453, variant B: the source of the budget as a text line under the tables. */
+  sourceNote?: ReactNode;
 }
 
 /** The parts of both pages (V10, V11). The page computes the content; this component shows it. */
@@ -418,6 +564,7 @@ function BudgetLayout<I extends FilterItem>({
   rowCount,
   terms,
   budgetNote,
+  sourceNote,
 }: BudgetLayoutProps<I>) {
   const { query, collapsed, changeQuery, toggleGroup, selectPeriod } = view;
   const { queryError, counts, examples } = filter;
@@ -624,6 +771,14 @@ function BudgetLayout<I extends FilterItem>({
                     </EuiText>
                   </>
                 )}
+                {sourceNote && (
+                  <>
+                    <EuiSpacer size="s" />
+                    <EuiText size="xs" color="subdued" data-test-subj="overviewBudgetSource">
+                      <p>{sourceNote}</p>
+                    </EuiText>
+                  </>
+                )}
               </EuiPanel>
             </>
           )}
@@ -658,6 +813,7 @@ export function OverviewView({
   onNavigate = setLocationHash,
   onReplace = replaceLocationHash,
   today,
+  sourceVariant,
 }: OverviewViewProps) {
   const thisYear = useMemo(() => runningYearPeriod(data.books), [data]);
   const bookedUntil = useMemo(() => lastBookedDay(data.books), [data]);
@@ -712,6 +868,15 @@ export function OverviewView({
       title={OVERVIEW_TITLE}
       bookedUntil={bookedUntil}
       periodControl={period && first && running ? { period, ranges, first, last: running } : null}
+      basis={sourceVariant === 'A' && withBudget && plan ? <ProtoPlanSource plan={plan} /> : undefined}
+      sourceNote={
+        sourceVariant === 'B' && withBudget && plan ? (
+          <>
+            Budget aus deinem Plan „{plan.name}“, freigegeben am {formatLongDate(plan.approved)}.{' '}
+            <EuiLink href={ACTIVE_PLAN_HASH}>{VIEW_ACTIVE_PLAN}</EuiLink>
+          </>
+        ) : undefined
+      }
       callouts={callouts}
       staleDays={daysSinceLastBooking(bookedUntil, today ?? isoDay(new Date()))}
       period={period}
@@ -725,7 +890,7 @@ export function OverviewView({
       chart={chart}
       tables={tables}
       rowCount={rows.length}
-      terms={overviewTerms(withBudget)}
+      terms={sourceVariant && plan ? protoTerms(overviewTerms(withBudget), plan, sourceVariant) : overviewTerms(withBudget)}
       budgetNote={period ? budgetMonthsText(withBudgetMonths, monthsOf(period).length) : null}
     />
   );
