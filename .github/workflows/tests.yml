@@ -32,7 +32,7 @@ jobs:
     # The limit stops a run that hangs.
     timeout-minutes: 30
     steps:
-      # No step pushes. So the checkout does not keep the GitHub token in .git/config.
+      # No step of this job pushes. So the checkout does not keep the GitHub token in .git/config.
       - uses: actions/checkout@v4
         with:
           persist-credentials: false
@@ -59,7 +59,7 @@ jobs:
     # The limit stops a run that hangs.
     timeout-minutes: 30
     steps:
-      # No step pushes. So the checkout does not keep the GitHub token in .git/config.
+      # No step of this job pushes. So the checkout does not keep the GitHub token in .git/config.
       - uses: actions/checkout@v4
         with:
           persist-credentials: false

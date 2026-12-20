@@ -4,8 +4,9 @@ These tests need PyYAML. The dependency group "docs" brings it with mkdocs. Step
 tools/check.sh leaves this file out with --ignore. Step 2 (Docs site) of tools/check.sh runs it
 with the group "docs".
 
-Rule: each step that uses actions/checkout sets `persist-credentials: false`. No step of the CI
-pushes, so the checkout must not keep the GitHub token in .git/config.
+Rule: each step that uses actions/checkout sets `persist-credentials: false`, so the checkout
+does not keep the GitHub token in .git/config. Only a job with a step that runs `git push` (the
+tag step of release.yml) may keep the token, and it must say so with `persist-credentials: true`.
 
 The adversarial tests at the end run the check on made-up workflows.
 """
@@ -23,14 +24,21 @@ WORKFLOWS = ROOT / ".github" / "workflows"
 
 
 def checkout_gaps(workflow: dict) -> list[str]:
-    """Findings for one workflow: each checkout step without persist-credentials: false."""
+    """Findings for one workflow: each checkout step that keeps the token without a git push."""
     gaps = []
     for job_name, job in (workflow.get("jobs") or {}).items():
-        for index, step in enumerate(job.get("steps") or []):
+        steps = job.get("steps") or []
+        pushes = any("git push" in str(step.get("run", "")) for step in steps)
+        for index, step in enumerate(steps):
             if not str(step.get("uses", "")).startswith("actions/checkout@"):
                 continue
-            if (step.get("with") or {}).get("persist-credentials") is not False:
-                gaps.append(f"job {job_name!r}, step {index + 1}: set 'persist-credentials: false'")
+            value = (step.get("with") or {}).get("persist-credentials")
+            if value is False:
+                continue
+            if pushes and value is True:
+                continue
+            want = "'persist-credentials: true' (the job runs git push)" if pushes else "'persist-credentials: false'"
+            gaps.append(f"job {job_name!r}, step {index + 1}: set {want}")
     return gaps
 
 
@@ -71,6 +79,18 @@ def test_check_passes_with_persist_credentials_false() -> None:
 )
 def test_check_fails_when_the_checkout_keeps_the_token(step: dict) -> None:
     assert checkout_gaps(_workflow({"run": "echo"}, step))
+
+
+def test_check_lets_a_job_with_git_push_keep_the_token_only_explicitly() -> None:
+    push = {"run": 'git tag -a v1.0.0 -m x\ngit push origin "refs/tags/v1.0.0"'}
+    keep = {"uses": "actions/checkout@v4", "with": {"persist-credentials": True}}
+    assert checkout_gaps(_workflow(keep, push)) == []
+    assert checkout_gaps(_workflow({"uses": "actions/checkout@v4"}, push))
+
+
+def test_check_does_not_let_a_job_without_git_push_keep_the_token() -> None:
+    keep = {"uses": "actions/checkout@v4", "with": {"persist-credentials": True}}
+    assert checkout_gaps(_workflow(keep, {"run": "git ls-remote origin"}))
 
 
 def test_check_ignores_other_actions() -> None:
