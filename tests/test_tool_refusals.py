@@ -35,7 +35,7 @@ def ledger(tmp_path) -> Ledger:
 # ------------------------------------------------------------------ the write gate ---
 # Directives that configure the book or other programs. The tests match the message of the
 # gate: without the gate, bean-check accepts most of them, and refuses the others with a
-# message of its own. `other.beancount` exists, so the include is valid.
+# message of its own. Each test writes `other.beancount` into the book, so the include is valid.
 CONFIGURATION = [
     'plugin "beancount.plugins.auto_accounts"',
     'option "insert_pythonpath" "TRUE"',
@@ -59,7 +59,8 @@ def test_a_directive_outside_the_allow_list_is_refused_and_the_book_does_not_cha
 
 
 @pytest.mark.parametrize("directive", CONFIGURATION)
-def test_the_write_tools_refuse_a_directive_outside_the_allow_list(book, directive):
+def test_the_write_tools_refuse_a_directive_outside_the_allow_list(book, isolated_home, directive):
+    (isolated_home / ".beancount" / "main" / "other.beancount").write_text("; another file\n")
     before = book.get_ledger()
     result = book.add_directives(directive)
     assert result.startswith("REJECTED") and "not a directive a book accepts" in result

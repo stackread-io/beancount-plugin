@@ -94,10 +94,11 @@ def call(name: str, arguments: dict | None = None, request_id: int = 1) -> dict:
 def serve(tools, page: Path, scenario, clock=None):
     """Run `scenario(ui, client)` against a started endpoint.
 
-    The client starts without a cookie. It keeps each cookie that an answer sets, also the
-    cookies of a redirect of a token, and sends them with each later request that has no
-    header `Cookie` of its own. A test that needs a request without the session cookie sends
-    it before the first token, or with a client of its own.
+    The client starts without a cookie. It does not follow a redirect. It keeps each cookie
+    that a response sets, also the cookies of the redirect of a token. It sends these cookies
+    with each later request without a header `Cookie` of its own. A request without the
+    session cookie comes before the first token, uses a client of its own, or sends an empty
+    header `Cookie`.
     """
     async def main():
         ui = webui.WebUi(tools, page, **({"clock": clock} if clock else {}))
@@ -302,17 +303,18 @@ def test_a_cors_preflight_from_another_origin_is_refused(server, testbuch, page)
         }
         # A browser sends a preflight without cookies. The test also sends it with the cookie.
         cookie = await session_cookie(ui, client)
-        answers = []
+        responses = []
         for origin in foreign_origins(ui):
             for path in ("/mcp", "/"):
                 for headers in ({"Cookie": ""}, cookie):
-                    answer = await client.options(
+                    response = await client.options(
                         path, headers={**preflight, **headers, "Origin": origin})
-                    answers.append((origin, path, answer))
-        return answers
-    for origin, path, answer in serve(server.HTTP_TOOLS, page, scenario):
-        assert answer.status_code >= 400, (origin, path, answer.status_code)
-        allowed = [name for name in answer.headers if name.startswith("access-control-allow-")]
+                    responses.append((origin, path, response))
+        return responses
+    for origin, path, response in serve(server.HTTP_TOOLS, page, scenario):
+        assert response.status_code >= 400, (origin, path, response.status_code)
+        allowed = [name for name in response.headers
+                   if name.startswith("access-control-allow-")]
         assert allowed == [], (origin, path, allowed)
 
 
@@ -874,7 +876,10 @@ def test_a_browser_that_prints_does_not_write_to_the_stdout_of_the_server(
 
 
 def test_the_tokens_are_not_on_stdout_or_stderr(page, isolated_home, tmp_path):
-    """Only the result of open_ui has its own URL. The URL of the browser is nowhere."""
+    """stdout has only the URL of the result of open_ui.
+
+    The URL that the browser opens is not on stdout or stderr.
+    """
     script, opened = tmp_path / "browser.py", tmp_path / "opened-url"
     script.write_text(FAKE_BROWSER, encoding="utf-8")
     stdio = Stdio(page, {"BROWSER": f"{sys.executable} {script} {opened} %s"})
