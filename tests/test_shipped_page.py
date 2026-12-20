@@ -159,3 +159,68 @@ def test_the_ci_checks_the_page_only_for_a_pull_request_from_a_release_branch():
     assert "--page" in run
     assert "startsWith(github.head_ref, 'release/')" in run
     assert "base_ref" not in run
+
+
+# ------------------------------------------------------ the comparison with a fresh build ---
+BUILD_SCRIPT = ROOT / "tools" / "check_page_build.mjs"
+
+
+@pytest.fixture
+def two_pages(tmp_path) -> tuple[Path, Path]:
+    """A shipped page and a fresh build with the same files."""
+    if not shutil.which("node"):
+        pytest.skip("needs Node.js")
+    shipped, built = tmp_path / "webui", tmp_path / "build"
+    for page in (shipped, built):
+        (page / "assets").mkdir(parents=True)
+        (page / "index.html").write_text("<!doctype html>", encoding="utf-8")
+        (page / "assets" / "index.js").write_bytes(b"export {};\n")
+    # page-hash.mjs writes sources.sha256, not the build: the comparison leaves it out.
+    (shipped / "sources.sha256").write_text("abc\n", encoding="utf-8")
+    return shipped, built
+
+
+def compare_pages(shipped: Path, built: Path) -> subprocess.CompletedProcess:
+    return subprocess.run(
+        ["node", str(BUILD_SCRIPT), "--compare", str(shipped), str(built)],
+        capture_output=True, text=True)
+
+
+def test_the_build_check_passes_when_the_shipped_page_is_the_build(two_pages):
+    result = compare_pages(*two_pages)
+    assert result.returncode == 0, result.stderr
+
+
+def test_the_build_check_fails_on_one_changed_byte_and_names_the_file(two_pages):
+    shipped, built = two_pages
+    before = {p: p.read_bytes() for p in shipped.rglob("*") if p.is_file()}
+    (built / "assets" / "index.js").write_bytes(b"export {}:\n")
+    result = compare_pages(shipped, built)
+    assert result.returncode == 1
+    assert "assets/index.js (other bytes)" in result.stderr
+    assert "npm run build:page" in result.stderr  # the message tells the repair
+    # The comparison writes nothing into the shipped page.
+    assert {p: p.read_bytes() for p in shipped.rglob("*") if p.is_file()} == before
+
+
+def test_the_build_check_names_a_missing_and_an_extra_file(two_pages):
+    shipped, built = two_pages
+    (built / "LICENSES.txt").write_text("MIT\n", encoding="utf-8")
+    (shipped / "assets" / "old.js").write_text("", encoding="utf-8")
+    result = compare_pages(shipped, built)
+    assert result.returncode == 1
+    assert "LICENSES.txt (missing in webui/)" in result.stderr
+    assert "assets/old.js (not in the fresh build)" in result.stderr
+
+
+def test_the_build_check_tells_its_usage():
+    if not shutil.which("node"):
+        pytest.skip("needs Node.js")
+    result = subprocess.run(["node", str(BUILD_SCRIPT), "--help"], capture_output=True, text=True)
+    assert result.returncode == 2 and "Usage" in result.stderr
+
+
+def test_check_page_runs_the_build_check_after_the_hash_check():
+    script = (ROOT / "tools" / "check.sh").read_text(encoding="utf-8")
+    body = script.split("shipped_page() {", 1)[1].split("\n}\n", 1)[0]
+    assert body.index("page-hash.mjs --check") < body.index("tools/check_page_build.mjs")
