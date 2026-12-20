@@ -16,8 +16,8 @@ concurrency:
   cancel-in-progress: ${{ github.ref != 'refs/heads/main' }}
 
 # tools/check.sh is the same command that the AFK sessions run (.claude/skills/develop/afk.md).
-# Each job runs one part of it (ADR 0021): python (pytest, docs site) and ui (build and tests of
-# plugin/ui). The two jobs run at the same time.
+# Each job runs one part of it (ADR 0021): python (pytest, docs site, copy check of the package
+# agent-dev-workflow) and ui (build and tests of plugin/ui). The two jobs run at the same time.
 jobs:
   python:
     strategy:
@@ -39,7 +39,8 @@ jobs:
       # Same start-up path as the plugin: uv provisions Python and the
       # dependencies from plugin/pyproject.toml. The test group adds pytest.
       - uses: astral-sh/setup-uv@v6
-      # tests/test_shipped_page.py runs plugin/ui/scripts/page-hash.mjs with Node.js.
+      # tests/test_shipped_page.py runs plugin/ui/scripts/page-hash.mjs with Node.js. The copy
+      # check runs .claude/workflow/scripts/check.mjs with Node.js.
       - uses: actions/setup-node@v4
         with:
           node-version: 22
@@ -69,7 +70,8 @@ jobs:
           node-version: 22
           cache: npm
           cache-dependency-path: plugin/ui/package-lock.json
-      # A pull request to main also checks that the shipped page
-      # (plugin/mcp/beancount_mcp/webui/) is not older than its sources (--page).
+      # Only the release builds and commits the shipped page (plugin/mcp/beancount_mcp/webui/).
+      # So only a pull request from a branch release/* also checks that the page is not older
+      # than its sources (--page). Each other pull request and each push runs without --page.
       - name: Run the part ui
-        run: tools/check.sh --part ui ${{ github.base_ref == 'main' && '--page' || '' }}
+        run: tools/check.sh --part ui ${{ startsWith(github.head_ref, 'release/') && '--page' || '' }}

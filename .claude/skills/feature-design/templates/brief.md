@@ -1,6 +1,6 @@
 # Brief: <title of the feature>
 
-Run: `dev/design/runs/<YYYY-MM-DD>-<slug>/`
+Run: `<run folder>/<YYYY-MM-DD>-<slug>/`
 Request of the developer (verbatim): "<…>"
 
 ## Classification (step 1 of develop)
@@ -12,6 +12,6 @@ Request of the developer (verbatim): "<…>"
 
 ## Context (step 2)
 
-- Cores read: `dev/design-standard.md` <yes>, `dev/language-standard.md` <yes>
+- Cores read: <design standard of the config> <yes>, <language standard of the config> <yes>
 - Modules loaded: design <pages, …>, language <text, numbers, …>
 - Candidate patterns: <PT-x: reason>

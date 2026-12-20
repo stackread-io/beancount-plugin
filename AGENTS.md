@@ -2,6 +2,12 @@
 
 These rules apply to each agent that works in this repository: Claude, Codex, Cursor and others.
 
+The workflow of this repository is the package `stackread/agent-dev-workflow`, a read-only copy
+in `.claude/skills/` and `.claude/workflow/`. The rules that the workflow needs in each
+repository are in `.claude/skills/develop/rules.md`: branch names, merges, findings, issues and
+PRs. The facts of this repository for the workflow are in `.claude/workflow/config.md`. This file
+adds only the rules of this repository.
+
 ## Replies to the developer
 
 Reply to the developer in the language of the developer's message, in the style of ASD-STE100
@@ -25,8 +31,8 @@ The full rules for all text of this repository, with the language for each audie
 - Think from the user's point of view. Check the path the user takes.
 - Prototypes: check briefly. Start `npm run dev`, open the changed page, read the console, click the changed feature once.
 - Prototypes: no fresh clone, no full test suite, no clicking through every page.
-- Code for `main`: check fully. Run `tools/check.sh` (tests, UI standards checker, builds) and the
-  path of the end user once. The CI runs the same command.
+- Code for `main`: check fully. Run `tools/check.sh` (tests, UI standards checker, builds, copy
+  check of the workflow) and the path of the end user once. The CI runs the same command.
 - Before every commit, run `git status --short --ignored` to check that git ignores no needed file.
 
 ## Shell commands
@@ -41,6 +47,9 @@ Each of these rules prevents a permission prompt for the developer.
 - Do not run Python from a heredoc or `-c`. Write the script to a temporary file, then run the file.
 - If your agent has a sandbox, run each command in it. Leave the sandbox only after a command
   failed because of the sandbox. Never leave it for diagnosis.
+- `tests/test_webui.py` and `tests/test_shipped_page.py` open a local port. When one of them
+  fails with "PermissionError: [Errno 1] Operation not permitted", run it again with the sandbox
+  off.
 
 ## Skills
 
@@ -51,55 +60,50 @@ its `SKILL.md` and follow the steps.
 | Skill | Path |
 | --- | --- |
 | `develop` | `.claude/skills/develop/SKILL.md` |
+| `grilling` | `.claude/skills/grilling/SKILL.md` |
 | `feature-design` | `.claude/skills/feature-design/SKILL.md` |
 | `write-docs` | `.claude/skills/write-docs/SKILL.md` |
+| `review` | `.claude/skills/review/SKILL.md` |
+| `release` | `.claude/skills/release/SKILL.md` |
+| `sweep` | `.claude/skills/sweep/SKILL.md` |
+| `retro` | `.claude/skills/retro/SKILL.md` |
+
+Do not change a file in `.claude/skills/` or `.claude/workflow/scripts/` by hand. File a gap of
+the workflow as an issue with the label `finding` in `stackread/agent-dev-workflow`. The copy
+check and the update steps are in `dev/README.md`, section "Update the workflow".
 
 ## Way of working
 
 - For each change (function, view, report, import, check, message, fix, refactoring, docs),
   start the skill `develop` (`.claude/skills/develop/SKILL.md`) before you write code. It
   calls `feature-design` for the UI classes K1 to K3.
-- `develop` replaces "plan first, build after approval": the developer releases the tickets in
-  step 5. Build only released tickets (label `ready-for-agent`), or a finding fix that the
-  developer started.
-- In an AFK session (phase B of `develop`), do not ask and wait. Write each assumption into the PR.
-  Merge the ticket PR into the spec branch at the end. The coordinator archives the session.
-- Branch names never contain "claude". A spec branch is `spec/<spec-n>-<slug>`, a ticket branch
-  is `ticket/<n>-<slug>`, a finding branch is `finding/<n>-<slug>` (`<n>` is the number of the
-  `finding` issue), a release branch is `release/<version>`. The slug has at most 5 words, in
-  lower case, with hyphens.
-- Merge into `main` only the spec PR, a finding PR or a release PR, and only after the developer
-  approves it in the session. A GitHub comment is not an approval. Never push to `main` directly.
-  The release procedure is in `dev/README.md`, section "Make a release".
-- Sort each finding: a problem that you see beside the current work. A finding is critical in
-  these cases:
-  - It blocks the merge or the release of the current goal.
-  - `main` is red.
-  - It can lose book data or harm security.
-
-  Fix a critical finding in the current work, on the current branch. File each other finding as
-  an issue with the label `finding`, then continue the main work. The steps are in
-  `.claude/skills/develop/findings.md`.
-- Before you file a finding or open a spec, search the open issues with the labels `finding`,
-  `spec` and `ticket`. On a match, write a comment on that issue instead.
 - Follow `dev/design-standard.md` for the design and `dev/language-standard.md` for all text.
-- For each change of documentation (`README.md`, `docs/`, `dev/`, a skill, `AGENTS.md`,
-  `CLAUDE.md`), start the skill `write-docs` (`.claude/skills/write-docs/SKILL.md`). Step 8 of
-  `develop` calls it.
+- For each change of documentation (`README.md`, `docs/`, `dev/`, `.claude/workflow/config.md`,
+  `AGENTS.md`, `CLAUDE.md`), start the skill `write-docs` (`.claude/skills/write-docs/SKILL.md`).
+  Step 8 of `develop` calls it. The rules of this repository for `docs/` are in `dev/README.md`,
+  section "Rules of this repository for `docs/`".
 - Load both cores and the modules of their load matrices. List them in the plan or the ticket.
 - Run `python3 tools/check_ui_standard.py <changed files>` on each changed UI file. Repair each finding.
-- Commit only as `b0r1sp <b0r1sp@users.noreply.github.com>`.
+- For the research of a design (step 3 of `feature-design`), start with the code of this
+  repository:
+  - the MCP tools: `plugin/mcp/beancount_mcp/server.py`,
+  - the commands: `plugin/commands/`,
+  - the report UI: `plugin/ui/` ([`plugin/ui/README.md`](plugin/ui/README.md)).
+
+  Other Beancount tools for the research: Fava, beanahead, beanhub-import, fava-dashboards.
+- Commit only as `b0r1sp <b0r1sp@users.noreply.github.com>` (key "Commit author" of
+  `.claude/workflow/config.md`).
 - Write no agent lines (Co-Authored-By, Claude-Session) in commits.
 - Write no "Generated by Claude Code" or "Generated with Claude Code" line in issue bodies and PR
   descriptions. The rule covers only lines that the agent writes. The GitHub connection of the
   cloud sessions adds the line itself. Do not try to remove or bypass it.
-- Write no personal data in commits. The repository is public.
+- Write no personal data in commits, issues and PRs. The repository is public.
 - `docs/` holds only documentation for end users. Put documentation for developers into `dev/`:
-  design and language standards, design catalogs, ADRs, research, architecture, workflow.
+  design and language standards, design catalogs, ADRs, research, architecture.
 - Update the docs in the same PR as the code (step 8 of `develop`).
 - Real book data stays local. Example: `plugin/ui/src/data/local.json` is in `.gitignore`.
-- In a ticket session, do not commit `plugin/mcp/beancount_mcp/webui/` (the shipped page). The
-  coordinator builds it in step 12 of `develop`.
+- Only the release builds and commits `plugin/mcp/beancount_mcp/webui/` (the shipped page). A
+  ticket PR and a spec PR do not commit it.
 
 ## Mistakes that agents often make
 
@@ -109,7 +113,3 @@ its `SKILL.md` and follow the steps.
 - Writing a design without loading the modules of the two load matrices.
 - Using an EUI component without reading its page on eui.elastic.co (CR-15).
 - Writing an inline `style` or a `css` prop where EUI has a prop (IM-2).
-- Copying a prototype into `main`. Write the code again in phase B of `develop`.
-- Building before the release of the tickets, or asking and waiting during an AFK session. A
-  finding fix that the developer started needs no ticket.
-- Stopping after the release instead of starting phase B in the same turn.
