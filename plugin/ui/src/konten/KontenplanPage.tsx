@@ -59,7 +59,7 @@ import { entriesOfPeriod } from '../report/entries';
 import { LoadErrorBanner } from '../report/LoadErrorBanner';
 import { loadReportData, REPORT_KEY } from '../report/loadBook';
 import { AccountToken } from '../tree/accountToken';
-import { ProtoSwitch } from '../tree/protoVariant';
+import { ProtoSwitch, protoVariant } from '../tree/protoVariant';
 import { TreeTable, type TreeTableRow, type TreeTableTexts } from '../tree/TreeTable';
 import { EntryDetails } from './EntryDetails';
 import { accountTree, amountInNode, countRows, entriesOfNode, findNode, hasClosed, runningYear, shownTree, type AccountNode } from './accountTree';
@@ -214,6 +214,9 @@ export function KontenplanPage({ subPath }: KontenplanPageProps) {
   const isWide = useIsWithinBreakpoints(['l', 'xl']);
   const [showClosed, setShowClosed] = useState(false);
   const [openId, setOpenId] = useState<string | undefined>(undefined);
+  // PROTOTYPE #452: the element above the two columns that gets the toolbar of the entries.
+  const headAbove = protoVariant() !== '0';
+  const [toolbarSlot, setToolbarSlot] = useState<HTMLDivElement | null>(null);
   // The search text is in the hash after "?q=" (PG-3, spec #81), as on ListPage.
   const [query, setQuery] = useState(readHashQuery);
   useEffect(() => {
@@ -321,6 +324,27 @@ export function KontenplanPage({ subPath }: KontenplanPageProps) {
 
   const isLoading = data === null;
   const selectedAmount = selected && !(selected.isGroup && selected.isCategory) ? amountText(selected) : undefined;
+  const headline = (
+    <EuiFlexGroup gutterSize="m" responsive={false} wrap alignItems="baseline">
+      <EuiFlexItem grow={false}>
+        <EuiTitle size="m">
+          <h2>{title}</h2>
+        </EuiTitle>
+      </EuiFlexItem>
+      {selected && (
+        <EuiFlexItem grow={false}>
+          <EuiLink href={rowHash(undefined, hashPeriod)}>{SHOW_ALL_LINK}</EuiLink>
+        </EuiFlexItem>
+      )}
+      {selectedAmount && (
+        <EuiFlexItem grow={false}>
+          <EuiText size="s" className="eui-textNumber eui-textNoWrap" data-test-subj="kontenplanAmount">
+            {selectedAmount}
+          </EuiText>
+        </EuiFlexItem>
+      )}
+    </EuiFlexGroup>
+  );
   return (
     <>
       {header}
@@ -335,6 +359,16 @@ export function KontenplanPage({ subPath }: KontenplanPageProps) {
         )}
         {/* Q15, PG-6: from the breakpoint `l` a column with the tree, then the entries. Below it,
             the tree shows above the entries with the full width. */}
+        {/* PROTOTYPE #452: from variant A, the headline and the search toolbar of the entries are
+            above the tree and the entries. The tree is the filter of the entries. */}
+        {headAbove && (
+          <>
+            {headline}
+            <EuiSpacer size="m" />
+            <div ref={setToolbarSlot} />
+            <EuiSpacer size="m" />
+          </>
+        )}
         <EuiFlexGroup direction={isWide ? 'row' : 'column'} responsive={false} gutterSize="l" alignItems={isWide ? 'flexStart' : 'stretch'}>
           <EuiFlexItem grow={false} style={isWide ? { inlineSize: '26em' } : undefined} /* ui-standard-ignore: IM-2 c: the tree has a width of 26em next to the entries on a wide screen (PG-6) */>
             <EuiPanel hasBorder paddingSize="s">
@@ -357,26 +391,12 @@ export function KontenplanPage({ subPath }: KontenplanPageProps) {
             </EuiPanel>
           </EuiFlexItem>
           <EuiFlexItem style={{ minInlineSize: 0 }} /* ui-standard-ignore: IM-2 c: a minimum width of 0 lets the table of the entries scroll inside its area, not the page */>
-            <EuiFlexGroup gutterSize="m" responsive={false} wrap alignItems="baseline">
-              <EuiFlexItem grow={false}>
-                <EuiTitle size="m">
-                  <h2>{title}</h2>
-                </EuiTitle>
-              </EuiFlexItem>
-              {selected && (
-                <EuiFlexItem grow={false}>
-                  <EuiLink href={rowHash(undefined, hashPeriod)}>{SHOW_ALL_LINK}</EuiLink>
-                </EuiFlexItem>
-              )}
-              {selectedAmount && (
-                <EuiFlexItem grow={false}>
-                  <EuiText size="s" className="eui-textNumber eui-textNoWrap" data-test-subj="kontenplanAmount">
-                    {selectedAmount}
-                  </EuiText>
-                </EuiFlexItem>
-              )}
-            </EuiFlexGroup>
-            <EuiSpacer size="m" />
+            {!headAbove && (
+              <>
+                {headline}
+                <EuiSpacer size="m" />
+              </>
+            )}
             {period && today && entries.length === 0 && own.length > 0 ? (
               // ST-2: a different period can have entries. FL-8: one period control on the page,
               // so the action selects the running year, as on the page "Übersicht".
@@ -405,6 +425,7 @@ export function KontenplanPage({ subPath }: KontenplanPageProps) {
               onCloseItem={close}
               query={query}
               onQueryChange={changeQuery}
+              toolbarSlot={headAbove ? toolbarSlot : undefined}
             />
             )}
           </EuiFlexItem>

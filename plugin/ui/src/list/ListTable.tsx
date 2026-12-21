@@ -27,6 +27,7 @@
 // selection of the current page, so ListTable keeps the ids of all selected rows. EuiBasicTable
 // clears the selection on a change of the page, of the page size and of the sort order.
 import { useEffect, useMemo, useState, type MouseEvent, type ReactNode } from 'react';
+import { createPortal } from 'react-dom';
 import {
   EuiBasicTable,
   EuiButton,
@@ -104,6 +105,11 @@ export interface ListTableProps<T extends object> {
   query?: string;
   /** Called with the new search text after each change of the search field or of a filter. */
   onQueryChange?: (query: string) => void;
+  /**
+   * PROTOTYPE #452: an element of the page that gets the toolbar, for example above a filter
+   * column. `null`: the element is not there yet, the toolbar does not show.
+   */
+  toolbarSlot?: HTMLElement | null;
 }
 
 type SortState<T> = { field: keyof T & string; direction: 'asc' | 'desc' };
@@ -146,6 +152,7 @@ export function ListTable<T extends object>({
   onCloseItem,
   query,
   onQueryChange,
+  toolbarSlot,
 }: ListTableProps<T>) {
   const { euiTheme } = useEuiTheme();
   const { texts } = config;
@@ -368,7 +375,7 @@ export function ListTable<T extends object>({
       : undefined;
 
   // ---- Toolbar: search, filters, "Filter zurücksetzen", "Spalten auswählen" (FL-9, TB-2, TB-13) ----
-  const toolbar = (
+  const toolbarElement = (
     <TableToolbar
       search={tableSearch}
       openItemId={openItemId}
@@ -386,6 +393,8 @@ export function ListTable<T extends object>({
       }}
     />
   );
+  // PROTOTYPE #452: with a slot, the toolbar shows in that element of the page.
+  const toolbar = toolbarSlot === undefined ? toolbarElement : toolbarSlot ? createPortal(toolbarElement, toolbarSlot) : null;
 
   // ---- Count line: only the count, or the selection with the bulk actions (TB-2 to TB-6) ----
   const noun = countNoun(texts, total);
