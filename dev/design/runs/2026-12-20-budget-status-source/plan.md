@@ -106,8 +106,8 @@ Filled in step 5 (grilling) and step 6 (selected variant).
 | Q2 | Scope: each page that reads `report_book` | open | V-11 |
 | Q3 | `plan` entries without an active plan | open | ADR 0014 V5 |
 | Q4 | End or delete a plan | open | — |
-| Q5 | Text that tells the source of the budget | open | H-27, V-8 |
-| Q6 | UI class | open | `classify.md` |
+| Q5 | Text that tells the source of the budget | Variant A of the prototype (developer, 2026-12-21): a block "Dein Budget kommt aus deinem aktiven Plan" directly below the page header, with the plan, the date of the approval, the first month and the link "Aktiven Plan ansehen". The term "Budget" of "Begriffe anzeigen" names the approved plan. I recommended variant B: the developer decided A. | V26 of ADR 0014, H-27, A-4 |
+| Q6 | UI class | K2: a new block in an existing view. The prototype exists. | `classify.md` |
 | Q7 | Overlap with #450, #454, #457 | open | `spec.md` |
 
 ## 10. EUI pages
