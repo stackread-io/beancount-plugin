@@ -115,6 +115,22 @@ Results of the check on 2026-12-20 (Chromium, 1440 px, 600 px, 400 px):
   rows as the running day; the build takes `today` of the book.
 - B: the two fields use about 400 px of the toolbar at 1440 px. "Spalten auswählen" wraps to a
   second row when a range is set. No ranges.
+- B, detailed check on 2026-12-21:
+  - The control is 400 px wide at each width from 600 px. At 1440 px the search field shrinks
+    to 320 px, and to 338 px with a range. At 400 px the control has its own row of 352 px.
+  - With a range, "Spalten auswählen" wraps to a second row at 1440 px and at 1200 px. On
+    "Kontenplan" the filter buttons wrap too.
+  - One end alone works: `datum>=05.12.2026`, `datum<=30.11.2026`. A typed `datum:03.2026` shows
+    "01.03.2026" and "31.03.2026" in the fields. Other text of the search stays.
+  - The clear button of the search field empties the two fields.
+  - Defect: the placeholders "01.01.2026" and "31.12.2026" look like a set range (H-19). On
+    "Kontenplan" they do not agree with the period of the page.
+  - Defect: a wrong text in a field ("abc") stays in the field without a message (E-17).
+  - Defect: the fields have no visible label.
+- Each variant (the calendar of `EuiDatePicker`): these accessible names are English and have no
+  i18n token in EUI 124: "Press the down key to open a popover containing a calendar." (it
+  replaces the `aria-label` of the field), "Previous Month", "Button. Open the month selector.
+  Dezember is currently selected.". This is a conflict with CR-1 and PG-12.
 - C: the fields cut the dates at 1440 px ("01.01.20…"). The popover keeps the tabs "Relativ" and
   "Jetzt", a list of times of day ("00:00", "00:30") and the quick select "Letzte 15 Minutes".
   Without a range it shows the first and the last day of the rows as if a range was set. The
