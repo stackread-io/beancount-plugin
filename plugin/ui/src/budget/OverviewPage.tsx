@@ -93,7 +93,9 @@ import {
   EuiLink,
   EuiPageTemplate,
   EuiPanel,
+  EuiButtonIcon,
   EuiPopover,
+  EuiPopoverTitle,
   EuiScreenReaderLive,
   EuiSelectable,
   EuiSkeletonRectangle,
@@ -428,6 +430,46 @@ function BudgetLayout<I extends FilterItem>({
   const [isHelpOpen, setIsHelpOpen] = useState(false);
   const helpButtonRef = useRef<HTMLButtonElement>(null);
   const resetFilters = () => changeQuery('');
+  // Prototype of spec #457: "?variant=A" is the callout of today, "?variant=C" is an information
+  // icon with a popover (H-7 to H-9), no parameter is the page without the two.
+  const variant = new URLSearchParams(window.location.search).get('variant');
+  const [isAgeOpen, setIsAgeOpen] = useState(false);
+  const bookedText = bookedUntil ? `Gebucht bis ${formatDate(bookedUntil)}.` : undefined;
+  const description =
+    bookedText && variant === 'C' && staleDays > 0 ? (
+      <EuiFlexGroup gutterSize="xs" alignItems="center" responsive={false}>
+        <EuiFlexItem grow={false}>
+          <EuiText>
+            <p>{bookedText}</p>
+          </EuiText>
+        </EuiFlexItem>
+        <EuiFlexItem grow={false}>
+          <EuiPopover
+            isOpen={isAgeOpen}
+            closePopover={() => setIsAgeOpen(false)}
+            anchorPosition="downLeft"
+            aria-labelledby="overviewAgeTitle"
+            button={
+              <EuiButtonIcon
+                iconType="info"
+                color="primary"
+                aria-label="Stand der Buchungen anzeigen"
+                onClick={() => setIsAgeOpen((open) => !open)}
+                data-test-subj="overviewAgeButton"
+              />
+            }
+          >
+            <EuiPopoverTitle id="overviewAgeTitle">Stand der Buchungen</EuiPopoverTitle>
+            <EuiText size="s">
+              <p>{`Die letzte Buchung ist vom ${formatDate(bookedUntil as string)}. Das ist ${staleDays === 1 ? '1 Tag' : `${staleDays} Tage`} her.`}</p>
+              <p>{STALE_DATA_TEXT}</p>
+            </EuiText>
+          </EuiPopover>
+        </EuiFlexItem>
+      </EuiFlexGroup>
+    ) : (
+      bookedText
+    );
   const isHome = !period || !home || samePeriod(period, home);
 
   const toolbar = (
@@ -512,7 +554,9 @@ function BudgetLayout<I extends FilterItem>({
     <>
       <EuiPageTemplate.Header
         pageTitle={title}
-        description={bookedUntil ? `Gebucht bis ${formatDate(bookedUntil)}.` : undefined}
+        // Prototype: the header puts `description` into a <p>, so the variant with the popover uses the children.
+        description={typeof description === 'string' ? description : undefined}
+        children={typeof description === 'string' ? undefined : description}
         rightSideItems={
           periodControl
             ? [
@@ -534,7 +578,7 @@ function BudgetLayout<I extends FilterItem>({
         </EuiPageTemplate.Section>
       )}
       {/* Prototype of spec #457: the callout shows only with "?variant=A" (the state of today). */}
-      {staleDays > 0 && new URLSearchParams(window.location.search).get('variant') === 'A' && (
+      {staleDays > 0 && variant === 'A' && (
         // Q16, ST-2: an information callout below the page header. The import is in the chat: no button.
         <EuiPageTemplate.Section paddingSize="l">
           <EuiCallOut
