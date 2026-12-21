@@ -104,7 +104,7 @@ load no module.
 | **CR-3** | Do not use the words of W-22 to W-34, Latin abbreviations or exclamation marks. Do not write "erfolgreich", "bitte", "einfach". | W-22 to W-34, L-9, L-20 |
 | **CR-5** | An error message tells the problem, the cause if it helps, and what the user can do. Select the error pattern by the type of error. | E-1 to E-4, E-12 to E-14 |
 | **CR-6** | Write amounts as "1.234,56 €", negative values with "−" (U+2212), dates as "07.12.2026". Use one shared format function. | F-1, F-2, F-8, F-13 |
-| **CR-12** | A tooltip has fewer than 40 words. Do not put a definition into a title. | H-5, H-6a |
+| **CR-12** | A tooltip has fewer than 40 words. Do not put a definition into a title or a panel header. One sentence under a page title and the subtitle of a metric card are allowed. | H-5, H-6a |
 
 ## Anti-patterns
 
@@ -116,7 +116,7 @@ These patterns show that the standard was not applied. Each one is a finding in 
 | **AP-6** | The account path as label: "Expenses:Food:Groceries". | The short name: "Lebensmittel". | F-12 |
 | **AP-7** | Two formats of amounts on one page: "€ 1.234" and "1.234 €". | One shared format function. | F-1, F-13, V-11 |
 | **AP-9** | English text or title case in the German UI: "Total Balance", "Neue Buchung Anlegen". | "Saldo", "Buchung anlegen". The term "Forecast" is no finding (L-1). | L-1, L-3 |
-| **AP-11** | A definition in the panel header. | A short title and a question-mark icon with a tooltip. | H-6a |
+| **AP-11** | A definition in a title or a panel header. The subtitle of a metric card (C-22) is no finding. | A short title and a question-mark icon with a tooltip. | H-4, H-6a |
 
 ## Budget
 
@@ -152,6 +152,6 @@ Always read this file. Then load the modules that the task needs. The UI classes
 | [`text.md`](language-standard/text.md) | 1 to 5 | V, T, L, W, A | Each task of class K1, K2 or K3 |
 | [`numbers.md`](language-standard/numbers.md) | 17 | F | Amounts, numbers, dates, account names. Also class K1. |
 | [`messages.md`](language-standard/messages.md) | 8 | E | Input, import, checks, each error message, each warning callout. Also class K1. |
-| [`help.md`](language-standard/help.md) | 6 | H | Forms, new terms, settings, syntax |
+| [`help.md`](language-standard/help.md) | 6 | H | Forms, new terms, settings, syntax. Each table, chart and metric with a special term (H-4b). Each text line under a chart, a table, a grid or a tree. |
 | [`glossary.md`](language-standard/glossary.md) | Terms of the book, words of the tools | — | Each task that writes UI text with a term of the glossary |
 | [`beancount-voice`](../plugin/skills/beancount-voice/SKILL.md) | All | CH | Each task of class K1, and each text that Claude writes for the end user |

@@ -7,6 +7,8 @@ same way. The section numbers and rule identifiers are the same as in the origin
 ## 6. Help content
 
 Help content is text in the product that helps the user understand a concept or do a task.
+[ADR 0450](../adr/0450-tooltip-at-each-term.md) records the decisions for the tooltip at a term,
+the legend of definitions and the text line.
 
 ### General rules
 
@@ -19,16 +21,34 @@ Help content is text in the product that helps the user understand a concept or 
 ### Short definition: tooltip
 
 - **H-4** Put a question-mark icon in the primary color directly after the term. Show the
-  definition in a tooltip when the pointer is on the icon. You can use it in navigation, in
-  titles and in text.
+  definition in a tooltip when the pointer is on the icon or the icon has the keyboard focus. You
+  can use it in navigation, in titles and in text. This is the default for a column title.
+  - The anchor of a tooltip is an element that the keyboard reaches.
+  - The accessible name of the icon is "Erklärung zu (Begriff)", for example "Erklärung zu
+    Sparquote" (A-2).
+  - A sortable column title is different: EUI draws the icon inside the sort button, and the
+    tooltip is on the button. The icon has no name of its own. The pointer on the column title or
+    the focus on the sort button shows the definition.
+- **H-4a** Do not use the HTML `title` attribute as a tooltip. Use `EuiToolTip`. The keyboard and
+  a touch screen do not reach a `title` attribute.
+- **H-4b** Give a definition to each term of a column title, a card title or a chart legend that
+  is not a word of everyday language. A term that the subtitle of its card defines gets no second
+  definition.
 - **H-5** The tooltip text has fewer than 40 words (approximately two short sentences). If you
   need more words, use a popover (H-7).
-- **H-6** Start the tooltip with the full term. Use sentence case and full punctuation. Write for
-  beginners. Do not put links or other controls in a tooltip. A tooltip has no title, no footer
-  and no action. Do not format the tooltip text: no bold text, no lists, no code.
+- **H-6** Start the tooltip with the full term, then a colon, then the definition: "(Begriff):
+  (Definition)". After the colon, an article starts in lowercase: "Budget: der Betrag, den du für
+  eine Kategorie in einem Monat geplant hast." Each definition ends with a period, in a tooltip
+  and in a legend (H-26). A definition is a sentence for L-12, also without a verb. Use sentence
+  case. Write for beginners. Do not put links or other controls in a tooltip. A tooltip has no
+  title, no footer and no action. Do not format the tooltip text: no bold text, no lists, no
+  code.
 - **H-6a** Do not put a definition into a title or a panel header. Incorrect: a title "Hosted
   deployments – search, monitoring, security" with a paragraph of definition under it. Correct: the
-  title "Hosted deployments" and a question-mark icon with the definition in a tooltip.
+  title "Hosted deployments" and a question-mark icon with the definition in a tooltip. The rule
+  covers only titles and panel headers. These two texts are allowed: one sentence of description
+  under a page title, and the subtitle of a metric card (C-22).
+- **H-6b** A callout holds a message (the E rules and the ST rules), never a definition.
 
 ### Concept for one setting or group: popover
 
@@ -64,8 +84,14 @@ Help content is text in the product that helps the user understand a concept or 
   format keywords, code and examples. You can add images. Use sentence case and full punctuation.
   Write for all levels of users.
 - **H-15** The flyout footer has a "Close" button. If necessary, add a second button that opens
-  the full documentation. A help flyout without other actions can have no footer: then its close
-  button is only at the upper right, and Escape closes it.
+  the full documentation. Exception: a help flyout without other actions can have no footer. Then
+  its close button is only at the upper right. Reason: the developer accepted this conflict with
+  EUI for the syntax reference (V31 of
+  [ADR 0014](../adr/0014-budget-pages-grouped-period-table-and-forecast.md)). A push flyout of
+  EUI (H-11) does not close on Escape. The component of the flyout must add this: Escape closes
+  the flyout when the focus is in the flyout, on the control that opened it, or on no element.
+  Escape in a different part of the page stays with that part. Example and test: `SyntaxHelp.tsx`
+  and `SyntaxHelp.test.tsx` in `plugin/ui/src/list/`.
 - **H-15a** Give help in the product. Do not only send the user to external documentation. A
   flyout next to the work area keeps the help and the task on the same screen. The flyout body can
   have subheadings, short paragraphs and code examples.
@@ -103,20 +129,32 @@ All mechanisms in this section are optional.
   reference: a search field and a list of sections on the left side, the content on the right
   side. Open it from an icon button directly at the field.
 - **H-24** A popover closes when the user clicks outside it. A flyout has a "Close" button in the
-  footer, or only the close button at the upper right (H-15).
+  footer, or only the close button at the upper right with the reason and the Escape key of H-15.
 
-### Legend of definitions for a chart or a table
+### Legend of definitions for an element whose titles take no icon
 
-- **H-25** If a chart or a table uses acronyms or special terms, add a text link with a list icon
-  in the primary color. Put the link near the upper-right corner of the chart or the section. In
-  a table with the search toolbar (TB-13), the link is the last element at the right end of the
-  toolbar. Open a popover when the user clicks the link.
-- **H-26** The popover title uses the same words as the link text. The body is a definition list
-  or a table with one term per row. Write each acronym as it shows in the chart, then its full
-  form. Example: link "Definitions", popover title "Definitions", item "Largest contentful paint
-  (LCP)" in bold text and the definition under it.
-- **H-27** Put all related definitions of a chart or a table in one location. Do not distribute
-  them over many tooltips.
+- **H-25** The tooltip at the term (H-4) is the default, also for each column title of a table.
+  Use a legend of definitions only for an element whose titles take no icon, for example a row of
+  metric cards ([PT-19](../design/patterns.md#pt-19-metric-grid)): the chart library draws the
+  title of a card. The legend is a text link with a list icon in the primary color, near the
+  upper-right corner of the element. The link opens a popover on a click. An element without a
+  term to define (H-4b) has no link.
+- **H-26** The link text has a verb and a noun: "Begriffe anzeigen" (CR-2). The popover title is
+  the noun of the link: "Begriffe". The body is a definition list with one term per row: the term
+  in bold text and the definition under it. The definition there has no term and no colon, and
+  it starts with an uppercase letter: "Der Anteil des Überschusses an den Einnahmen." Write each
+  acronym as it shows in the element, then its full form: "Largest contentful paint (LCP)".
+- **H-27** Write one definition for each term and each meaning. A term with two meanings has two
+  definitions, one for each place that shows the term. Each tooltip and each legend reads its
+  definition from one module, `plugin/ui/src/help/terms.ts`, so that a term has the same
+  definition on each page (V-11).
+
+### Text line under a chart, a table, a grid or a tree
+
+- **H-35** A fact of the data of one chart, table, grid or tree shows as one text line directly
+  below the element: `EuiText` with `size="xs"` and `color="subdued"`. The line has 2 sentences
+  at maximum. It holds only facts of the data: the period, the cut date, the meaning of a mark.
+  Do not put a definition into it (H-4).
 
 ### Search syntax in a search field
 

@@ -359,6 +359,22 @@ Source of REF-E14 to REF-E16: the EUI docs and their source in `github.com/elast
   (`github.com/elastic/eui/blob/main/packages/website/docs/components/display/empty-prompt/index.mdx`).
   An empty prompt in a panel uses `titleSize="xs"`.
 
+Source of REF-E18 to REF-E20: the EUI docs, read 2026-12-20 for spec #450 (run
+`2026-12-20-eui-help-patterns` on the branch `proto/2026-12-20-eui-help-patterns`). Sources of
+the help rules H-4 to H-6b, H-15 and H-25 to H-27
+([ADR 0450](../adr/0450-tooltip-at-each-term.md)).
+
+- **REF-E18 Help content** (`https://eui.elastic.co/docs/patterns/help-content/`). The page has 8
+  mechanisms. H-1 to H-27 cover each one. 3 differences: EUI asks for a "Close" action in the
+  footer of a flyout (H-15 has an exception); a push flyout does not close on Escape (REF-E20);
+  H-6 is stricter about formatting in a tooltip.
+- **REF-E19 Tooltip** (`https://eui.elastic.co/docs/components/display/tooltip/`). The anchor of a
+  tooltip must be focusable. Prefer `EuiToolTip` over the HTML `title` attribute. The page asks
+  to use `EuiIconTip` only as the last resort; this repository does not take over that sentence
+  (Q3 of ADR 0450).
+- **REF-E20 Flyout and the Escape key** (`https://eui.elastic.co/docs/components/containers/flyout/`).
+  A push flyout does not close on Escape.
+
 ## Key figures and report dashboards
 
 Read 2026-12-13 for spec #135 (run `2026-12-13-reports-key-figures` on the branch

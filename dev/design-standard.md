@@ -142,4 +142,4 @@ Typical combinations (modules of the language standard in brackets):
 | A message of a command or an MCP tool (K1) | none (`text`, `numbers`, `messages`) |
 | A new import flow | `prevention`, `flows`, `pages`, `implementation`, `components` (`text`, `numbers`, `messages`, `help`) |
 | A result list of data checks | `prevention`, `flows`, `pages`, `status`, `implementation`, `components` (`text`, `numbers`, `messages`) |
-| An overview page of an account | `charts`, `pages`, `flows`, `implementation`, `components`, `components-charts` (`text`, `numbers`) |
+| An overview page of an account | `charts`, `pages`, `flows`, `implementation`, `components`, `components-charts` (`text`, `numbers`, `help`) |

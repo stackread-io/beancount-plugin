@@ -70,7 +70,8 @@ pattern. They are examples, not a model to copy.
 - **Base:** `ReportPage.tsx` (one chart at full width, then one card with tabs; the chart follows
   the tab), `balanceChart.ts` (daily balance with forecast, overdraft limit, today),
   `YearGridTab.tsx`, all in `plugin/ui/src/report/`.
-- **Rules:** `charts`, `pages`, `numbers`, `flows` (empty state, loading).
+- **Rules:** `charts`, `pages`, `numbers`, `flows` (empty state, loading), `help` (H-4 and H-4b
+  for each special term of a table, a chart or a metric; H-35 for a text line).
 - **Typical decisions:** primary goal (balance, spending, plan against actual), period and
   horizon, which tabs, metrics yes or no.
 
@@ -105,7 +106,8 @@ pattern. They are examples, not a model to copy.
 - **Base:** `plugin/ui/src/report/ForecastTab.tsx`, `Schedule` in `plugin/ui/src/report/types.ts`,
   `custom "schedule"` entries, research in `docs/research/plan-forecast-variance.md` (beanahead as
   model).
-- **Rules:** `pages`, `status` (HS for the status), `numbers`, `charts`.
+- **Rules:** `pages`, `status` (HS for the status), `numbers`, `charts`, `help` (H-4, H-4b: a
+  tooltip at each column title with a special term, for example "Kontostand danach").
 - **Typical decisions:** Tolerance for amount and date when a real transaction matches a planned
   one. Weekend shift. Who creates the schedules (by hand, proposal from history)? Research the
   values for each request; other products use different tolerances.
@@ -192,7 +194,8 @@ pattern. They are examples, not a model to copy.
   label above the plot. A text line under the chart explains the band and the marker (CR-4, D-36).
   The band has no rule yet (spec #41, Q10).
 - **Rules:** `charts` (D-2, D-7, D-31, D-33, D-36), `pages` (PG-1, PG-3), `status` (HS),
-  `numbers`.
+  `numbers`, `help` (H-4, H-4b for a term of the grid of facts or of the history table; H-35 for
+  the text line under the chart).
 - **Typical decisions:** Which event opens the page (budget, balance, check)? Which period does the
   chart show? Which facts go into the grid? The threshold band has no rule yet; describe it in the
   plan.
@@ -297,7 +300,7 @@ panel header, the axes, the legend and the accessible text are the same in each 
 - **Structure:** a panel (D-1a). The panel header has the title in bold text at the upper left, an
   optional subtitle under it and an optional link with verb, noun and an arrow icon at the upper
   right (D-6a). Under the header: the plot, the legend from 2 entries (D-17) and a text line that
-  explains the bands and the markers without color (CR-4, D-36). The legend is under the chart at
+  explains the bands and the markers without color (CR-4, D-36), in the form of H-35. The legend is under the chart at
   each width. The title tells the measure, the unit, the period and the split, so the axes have
   no title (D-7, D-14).
 - **Configuration:** series of the types bar, line and dashed line. A projected part of a series
@@ -321,7 +324,8 @@ panel header, the axes, the legend and the accessible text are the same in each 
   TimeChart"). Demo: `#zeitverlauf` on the catalog page. `ThresholdChart` (PT-9) is a
   configuration of it.
 - **Rules:** `charts` (D-1 to D-3, D-6a, D-7, D-12, D-14, D-17, D-23, D-24, D-27, D-29, D-31 to
-  D-33, D-35 to D-38, C-3, C-4), `numbers` (F-1 to F-5, F-9, F-13), `implementation` (CR-15, IM-1).
+  D-33, D-35 to D-38, C-3, C-4), `numbers` (F-1 to F-5, F-9, F-13), `help` (H-4b for a special
+  term of the legend, H-35 for the text line), `implementation` (CR-15, IM-1).
   The rollover: the tooltip shows the date and each series at that date, without a crosshair line
   or band (D-38, [ADR 0272](../adr/0272-charts-over-time-use-lines-and-a-rollover.md)).
 - **Typical decisions:** Does a series need bars (C-4: a line by default, bars only with a
@@ -337,15 +341,17 @@ shows all rows on one page: pagination cuts the groups apart (PG-13, an exceptio
 - **Structure:** from top to bottom:
   1. The search toolbar of PT-10 (TB-13): the controls at its left, for example a button group
      that selects the values of the grid; the search field with "Suchsyntax anzeigen"; the
-     filters; "Filter zurücksetzen"; "Spalten auswählen"; at its right end one link with a list
-     icon that opens a popover with the terms of the grid (H-25 to H-27). A grid without rows
-     shows only the controls and the link, without the search.
+     filters; "Filter zurücksetzen"; "Spalten auswählen". The toolbar has no link "Begriffe": each
+     column title with a special term has a question-mark icon with the definition in a tooltip
+     (H-4, H-4b, [ADR 0450](../adr/0450-tooltip-at-each-term.md)). The terms of the buttons that
+     select the values have their tooltip at the column of the year sum. A grid without rows
+     shows only the controls, without the search.
   2. Count line: "24 Kategorien"; during a search "5 von 14 Kategorien", without a range (TB-2).
   3. Table: a first column with the row name that stays visible on horizontal scroll, 12 month
      columns ("Jän." to "Dez.", F-9), then the year columns. A group row has the sums of its
      group. The footer row "Summe" has the sums of all rows (PG-8). Amounts are right-aligned
      with tabular numerals and are not cut (PG-4 to PG-7).
-  4. A text line that names the running month.
+  4. A text line that names the running month (H-35).
   5. Empty state in place of the table (ST-1). When no row matches the search: "Keine Kategorie
      gefunden" with the action "Filter zurücksetzen" (ST-2).
 - **Search:** a word without a field searches the row name. The fields are the row name, the
@@ -368,7 +374,7 @@ shows all rows on one page: pagination cuts the groups apart (PG-13, an exceptio
   [`plugin/ui/README.md`](../../plugin/ui/README.md#use-monthgrid) tells. Use in the app:
   `plugin/ui/src/report/YearGridTab.tsx`. Demo: `#monatsraster` on the catalog page.
 - **Rules:** `pages` (PG-3 to PG-9, PG-13, TB-2, TB-13), `numbers` (F-1 to F-5, F-9, F-13), `help`
-  (H-4, H-21, H-22, H-25 to H-34), `text` (A-2, A-10), `flows` (FL-9, ST-1, ST-2), `messages`
+  (H-4 to H-6, H-21, H-22, H-27 to H-35), `text` (A-2, A-10), `flows` (FL-9, ST-1, ST-2), `messages`
   (E-17), `implementation` (CR-15, IM-1, IM-2).
 - **Typical decisions:** Which groups, and does a single group need a group row? Which views does
   the button group offer? Which year columns? Which value does a future month show? When is a
@@ -492,8 +498,9 @@ state up to the last booked day, and a forecast that adds the amounts of the act
      at maximum (BU-1). The title then tells that the chart shows the 5 largest categories (D-7).
      No budget lines. No chart for a period of 1 month. In the forecast mode, the expected part of
      a line is dashed and has its own name in the legend (D-37).
-  5. Count line and legend: "18 Kategorien in 4 Gruppen" (TB-2) and the link "Begriffe anzeigen"
-     (H-25 to H-27).
+  5. Count line: "18 Kategorien in 4 Gruppen" (TB-2). No link "Begriffe anzeigen": each column
+     title with a special term has a question-mark icon with the definition in a tooltip (H-4,
+     H-4b, [ADR 0450](../adr/0450-tooltip-at-each-term.md)).
   6. Two tables in one panel, with aligned columns. The first table has the income, with its own
      column titles (F-3). The second table has the expense groups and the footer row "Summe
      Ausgaben" (PG-8). All rows are on one page (PG-13). Two tables and a footer for the expenses
@@ -503,7 +510,7 @@ state up to the last booked day, and a forecast that adds the amounts of the act
      "(5)", the sums of the group and the count of its categories over the budget, for example
      "2 über Budget". The button has `aria-expanded` and a label that names the action: "Gruppe
      Fixkosten einklappen", "Gruppe Fixkosten ausklappen" (A-11, A-12).
-  8. Text line under the tables, if a column does not count each month of the period.
+  8. Text line under the tables, if a column does not count each month of the period (H-35).
   9. Empty state in place of the tables (ST-1, ST-2): no data for the period, or no result of the
      search. The empty state "no result" has the action "Filter zurücksetzen" (FL-9).
 - **Marks:** a category over its budget has a warning badge with a warning icon, the text "Über
@@ -516,8 +523,8 @@ state up to the last booked day, and a forecast that adds the amounts of the act
   - `model.ts`: the rows and the sums of a period of whole months across the books (PT-0).
   - `overview.ts`: the UI texts and the two table configurations of the page.
   - `OverviewPage.tsx`: the pages "Budget > Übersicht" and "Budget > Forecast", one view in two
-    modes (`BudgetLayout`), with the page header, the search, the chart, the count line, the link
-    "Begriffe anzeigen", the two tables and the empty states. It reads its period from the hash
+    modes (`BudgetLayout`), with the page header, the search, the chart, the count line, the two
+    tables and the empty states. Ticket #469 removes its link "Begriffe anzeigen". It reads its period from the hash
     (`von`, `bis`). The default period of "Übersicht" is the running year up to the running month.
   - `forecast.ts`: the model of the forecast against the active plan (V21, V22).
   - `PeriodControl.tsx` and `period.ts`: the period control of the page header and the ranges,
@@ -526,7 +533,7 @@ state up to the last booked day, and a forecast that adds the amounts of the act
   - Demo: `#zeitraumtabelle` on the catalog page.
 - **Rules:** `pages` (PG-1, PG-3 to PG-9, PG-11 to PG-14, TB-2), `flows` (FL-8, FL-9, ST-1, ST-2,
   ST-4), `charts` (D-7, D-37), the budget BU-1, `numbers` (F-1 to F-5, F-9 to F-11, F-13),
-  `messages` (E-17, E-20), `help` (H-4, H-21, H-25 to H-34), `text` (A-10 to A-12), `status`
+  `messages` (E-17, E-20), `help` (H-4 to H-6, H-21, H-27 to H-35), `text` (A-10 to A-12), `status`
   (HS-3, HS-9), `implementation` (CR-15, IM-1). More rules of this pattern:
   - The period, the search text and the collapsed groups are in the URL hash, for example
     `#budget/uebersicht?von=2026-01&bis=2026-12&q=…&zu=…` (PG-3).
@@ -535,7 +542,7 @@ state up to the last booked day, and a forecast that adds the amounts of the act
   - A row rounds its amount to whole euros (F-5). A group sum and the footer add the rounded
     rows, so that each sum agrees with the rows that the user sees.
   - A period without budget entries shows only the booked amounts: no budget columns, no status
-    and no filter for a status. The search and the legend offer only the columns that show.
+    and no filter for a status. The search offers only the columns that show.
   - A sticky first column has an edge and the background of its row, also in the footer (PG-13).
   - The name of a category is indented under its group row by the width of the button of the
     group row.
@@ -555,8 +562,9 @@ one page: pagination cuts the groups apart (PG-13).
      row header. Each level has an indent. A parent row has an arrow button before its name. A
      row can have a token for its type before its name. The amount column is right-aligned with
      tabular numerals, and no amount is cut (PG-4 to PG-7). A group row has the sum of its group
-     only if the sum has a meaning (PG-8).
-  3. An optional text line that tells which amount a row shows (F-11).
+     only if the sum has a meaning (PG-8). A column title with a special term, for example
+     "Saldo", has a question-mark icon with the definition in a tooltip (H-4, H-4b).
+  3. An optional text line that tells which amount a row shows (F-11, H-35).
   4. Empty state in place of the table (ST-1).
 - **Keyboard and roles:** the roles of a tree grid, one tab stop and the arrow keys (N-5).
 - **Arrow button:** an icon button with a tooltip (A-11). Its accessible name tells the action and
@@ -566,7 +574,8 @@ one page: pagination cuts the groups apart (PG-13).
   `aria-current="true"` and a second signal that is not a color and not bold text, for example a
   thick line at the start of the row (CR-4, A-10). The address keeps the selection.
 - **Token for the type:** an `EuiToken` of size `s`. The icon and the shape tell the type, not
-  only the color (CR-4, A-10). The token has the type as its `title`. The colors of the tokens of
+  only the color (CR-4, A-10). The token has the type as its accessible name (A-2), not as a
+  tooltip in the HTML `title` attribute (H-4a). The colors of the tokens of
   the account types are a recorded exception to HS-7. A test computes the contrast of each token
   in each display mode (PG-12, PG-14).
 - **Base:** `TreeTable` in `plugin/ui/src/tree/TreeTable.tsx`, on a custom `EuiTable` as
@@ -578,7 +587,7 @@ one page: pagination cuts the groups apart (PG-13).
   label, so the amounts do not align, and a click always toggles the node (REF-E13). Model:
   REF-B5.
 - **Rules:** `status` (N-5, HS-7), `pages` (PG-3 to PG-8, PG-12 to PG-14, TB-2), `numbers` (F-1 to
-  F-6, F-11, F-13), `text` (A-10, A-11), `flows` (ST-1), `implementation` (CR-15, IM-1, AP-15:
+  F-6, F-11, F-13), `text` (A-10, A-11), `help` (H-4, H-4a, H-4b, H-35), `flows` (ST-1), `implementation` (CR-15, IM-1, AP-15:
   spacing from `euiTheme.size`).
 - **Typical decisions:** Which rows are open at first? Which groups have a sum? Does a parent
   row show its own amount or the sum with the rows below it? Which rows are hidden at first, and
@@ -624,7 +633,12 @@ of the book. A click on a card opens the page that explains the number
   row, from top to bottom:
   1. The heading of the row, as `EuiTitle` with `size="m"`, an `EuiSpacer` of size `xxl` above
      and `m` below. The heading names the period of the row: "Jänner–Dezember 2026". Follow the
-     heading sizes of spec #236 when it is merged.
+     heading sizes of spec #236 when it is merged. A row with a term to define (H-4b) has the
+     legend of definitions: the link "Begriffe anzeigen" with a list icon at the right end of the
+     line of the heading. It opens a popover with the title "Begriffe" and one definition for
+     each term, in the order of the cards (H-25 to H-27). A card title takes no icon: the chart
+     library draws it ([ADR 0450](../adr/0450-tooltip-at-each-term.md)). A row without a term to
+     define has no link.
   2. The cards of the row in one `EuiFlexGrid` with `gutterSize="m"`: 4 columns from the
      breakpoint `xl`, 2 below, 1 below `m` (C-28, C-29, BU-5: 4 cards in a row at maximum). No
      panel around a row: each card is its own panel (B-6). No raw CSS grid (IM-2).
@@ -656,8 +670,8 @@ of the book. A click on a card opens the page that explains the number
   components and props are in the row "Metric card" of the
   [table of IM-1](../design-standard/components-charts.md#22-components-for-charts).
 - **Rules:** core (AP-1, B-3, B-6, BU-5, CR-4), `charts` (C-21 to C-31a, D-31 to D-33), `pages`
-  (PG-12), `numbers` (F-1, F-4, F-7, F-13), `status` (HS-3), `text` (A-13), `implementation`
-  (CR-15, IM-1, IM-2).
+  (PG-12), `numbers` (F-1, F-4, F-7, F-13), `status` (HS-3), `text` (A-13), `help` (H-4b, H-5,
+  H-6, H-6a, H-25 to H-27), `implementation` (CR-15, IM-1, IM-2).
 - **Typical decisions:** Which key figures answer a question of B-1? Which rows, and which period
   does each row use? Which card has a trend, which a progress bar? Which page does a click on each
   card open? What does a card show when the value cannot be calculated?

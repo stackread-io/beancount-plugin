@@ -212,8 +212,8 @@ without `titleSize` (PG-17). It does not check the order of the heading levels.
   | Actions | Right. The actions column is the last column and stays visible on scroll. |
 
 - **PG-5** Do not wrap or cut amounts, numbers, dates and short codes. Keep column titles short and
-  do not cut them. For an explanation of a column, put a question-mark icon with a tooltip next to
-  the title (H-4). For text of the user:
+  do not cut them. A column title with a special term has a question-mark icon with the definition
+  in a tooltip directly after the title (H-4, H-4b). For text of the user:
   - Let text of the user wrap. Cut it only after 4 lines.
   - Do not cut long text that identifies a row, for example a name or a payee, before line 4.
   - Give each column of user text a maximum width (PG-6).
