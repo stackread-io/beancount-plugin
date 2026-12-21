@@ -591,8 +591,14 @@ function BudgetLayout<I extends FilterItem>({
         <EuiPageTemplate.Section>
           {data.loadError && <LoadErrorBanner error={data.loadError} shownBy={`die Seite „${title}“`} />}
           {/* V19: the search controls the chart and the tables, so it is above them. */}
-          {toolbar}
-          <EuiSpacer size="m" />
+          {/* PROTOTYPE of spec #454, round 2: the toolbar is above the table, inside the panel of
+              the tabs. Without a result, it stays here, so that the user can change the search. */}
+          {(!prototype || rowCount === 0) && (
+            <>
+              {toolbar}
+              <EuiSpacer size="m" />
+            </>
+          )}
           {rowCount === 0 ? (
             // ST-2: the search and the filters remove each category. The action removes them.
             // PG-17: an empty state in the content of the page is 16 px, h2 under the h1.
@@ -625,6 +631,8 @@ function BudgetLayout<I extends FilterItem>({
                         </EuiTab>
                       ))}
                     </EuiTabs>
+                    <EuiSpacer size="m" />
+                    {toolbar}
                     <EuiSpacer size="m" />
                   </>
                 )}

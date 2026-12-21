@@ -115,8 +115,14 @@ Proposals. The grilling decides the labels.
 - Code: `plugin/ui/src/budget/MonthTablePrototype.tsx` and the marked parts of
   `OverviewPage.tsx`. The tab is in the hash as `?tab=zeitraum`. "Forecast" has no tabs in the
   prototype.
-- Pictures with the demo data: `screenshots/a-monate.png`, `screenshots/b-monate.png`,
-  `screenshots/zeitraum.png`, `screenshots/a-monate-18-months.png`.
+- Round 2 of the prototype (2026-12-21), feedback of the developer: "search field above table.
+  filters beside etc", with a reference to spec #451. The toolbar (search field, "Suchsyntax
+  anzeigen", filter group) moved from above the chart into the panel of the tabs, below the tabs
+  and above the table. The search still controls the chart. This is a conflict with V19 of
+  ADR 0014 (the search is above the chart, because it controls the chart and the tables). The
+  date picker of spec #451 is not in the prototype.
+- Pictures with the demo data: `screenshots/variante-a-monate.png`,
+  `screenshots/variante-b-monate.png`, `screenshots/tab-zeitraum.png`.
 - Check: the dev server showed both variants without a console error. The UI checker reports 0
   findings. Look at 1440 px and 600 px: the table scrolls in its panel, the page does not. The
   screenshot tool `tools/ui_look.mjs` did not start in the cloud session (the Chromium of its
