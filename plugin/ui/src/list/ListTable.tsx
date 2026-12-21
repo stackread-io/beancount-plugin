@@ -104,6 +104,8 @@ export interface ListTableProps<T extends object> {
   query?: string;
   /** Called with the new search text after each change of the search field or of a filter. */
   onQueryChange?: (query: string) => void;
+  /** Prototype of spec #459: filter buttons of the page for the filter group of the toolbar. */
+  filterControls?: React.ReactNode;
 }
 
 type SortState<T> = { field: keyof T & string; direction: 'asc' | 'desc' };
@@ -146,6 +148,7 @@ export function ListTable<T extends object>({
   onCloseItem,
   query,
   onQueryChange,
+  filterControls,
 }: ListTableProps<T>) {
   const { euiTheme } = useEuiTheme();
   const { texts } = config;
@@ -371,6 +374,7 @@ export function ListTable<T extends object>({
   const toolbar = (
     <TableToolbar
       search={tableSearch}
+      filterControls={filterControls}
       openItemId={openItemId}
       onCloseItem={onCloseItem}
       columns={{

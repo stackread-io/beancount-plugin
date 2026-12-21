@@ -27,6 +27,8 @@ import { KennzahlenPage } from '../kennzahlen/KennzahlenPage';
 import { EREIGNISSE_HASH, EreignissePage } from '../konten/EreignissePage';
 import { JOURNAL_HASH, JournalPage } from '../konten/JournalPage';
 import { KONTENPLAN_HASH, KontenplanPage } from '../konten/KontenplanPage';
+import { IST_PROTO_HASH, IstProtoPage } from '../proto/IstProtoPage';
+import { KONTENPLAN_PROTO_HASH, KontenplanProtoPage } from '../proto/KontenplanProtoPage';
 import { DRAFTS_KEY, isPlanPath, loadDrafts, menuWithDrafts, PLAN_HASH, PlanPages } from '../plan/PlanPages';
 import { REPORT_HASH, ReportPage } from '../report/ReportPage';
 import { ALLGEMEIN_HASH, AllgemeinPage, BOOK_INFO_KEY, loadBookInfo } from './AllgemeinPage';
@@ -60,6 +62,9 @@ const appPages: Record<string, ComponentType<{ subPath?: string }>> = {
   [JOURNAL_HASH]: JournalPage,
   [KONTENPLAN_HASH]: KontenplanPage,
   [EREIGNISSE_HASH]: EreignissePage,
+  // PROTOTYPE of spec #459: the page "IST" and the page "Kontenplan" after the split.
+  [IST_PROTO_HASH]: IstProtoPage,
+  [KONTENPLAN_PROTO_HASH]: KontenplanProtoPage,
   // "Neuer Plan", the page of each draft and "Aktiver Plan" (spec #134).
   [PLAN_HASH]: PlanPages,
 };
@@ -82,7 +87,7 @@ const sectionPages: Record<string, ComponentType<{ subPath?: string }>> = {
  * "#konten/journal/t-014", and the page "Kontenplan" the selected account,
  * "#konten/kontenplan/Assets:Bank:Giro" (PG-3). The page gets the rest of the hash as subPath.
  */
-const pagesWithSubPath: ReadonlySet<string> = new Set([JOURNAL_HASH, KONTENPLAN_HASH]);
+const pagesWithSubPath: ReadonlySet<string> = new Set([JOURNAL_HASH, KONTENPLAN_HASH, KONTENPLAN_PROTO_HASH]);
 
 /**
  * The key of `appPages` for a hash, and the rest of the hash for the page.

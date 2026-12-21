@@ -27,7 +27,7 @@
 // (the button under the field), H-22 and H-24 (the reference), H-28 to H-34 (the search syntax),
 // E-17 (the error at the field after a pause), PG-3 (the search text in the URL through `query`
 // and `onQueryChange`), IM-2 (custom CSS only with a marker).
-import { useEffect, useMemo, useRef, useState, type ReactElement } from 'react';
+import { useEffect, useMemo, useRef, useState, type ReactElement, type ReactNode } from 'react';
 import {
   EuiButtonEmpty,
   EuiFieldSearch,
@@ -200,6 +200,8 @@ export interface TableToolbarProps<T> {
   search: TableSearch<T>;
   /** One control at the left of the search field, for example the button group of a grid. */
   controls?: ReactElement;
+  /** Prototype of spec #459: filter buttons of the page, the first buttons of the filter group. */
+  filterControls?: ReactNode;
   /** One element at the right end of the toolbar, for example a link to the terms of a grid (H-25). */
   extra?: ReactElement;
   /**
@@ -218,7 +220,7 @@ export interface TableToolbarProps<T> {
  * "Suchsyntax anzeigen" and the reference, the filter buttons, "Filter zurücksetzen" when the
  * search text is not empty, and "Spalten auswählen" when `columns` is given.
  */
-export function TableToolbar<T>({ search: state, controls, extra, columns, openItemId, onCloseItem }: TableToolbarProps<T>) {
+export function TableToolbar<T>({ search: state, controls, filterControls, extra, columns, openItemId, onCloseItem }: TableToolbarProps<T>) {
   const { schema, items, fields, search, queryError, hasFilter, changeSearch, resetFilters } = state;
   const [openFilter, setOpenFilter] = useState<string | null>(null);
   const [isColumnsOpen, setIsColumnsOpen] = useState(false);
@@ -283,9 +285,10 @@ export function TableToolbar<T>({ search: state, controls, extra, columns, openI
               the primary color (H-21, V31). A click opens and closes the reference. */}
           <SyntaxHelpButton isOpen={isHelpOpen} onClick={toggleHelp} buttonRef={helpButtonRef} />
         </EuiFlexItem>
-        {filters.length > 0 && (
+        {(filters.length > 0 || filterControls) && (
           <EuiFlexItem grow={false}>
             <EuiFilterGroup>
+              {filterControls}
               {filters.map((filter) => {
                 const values = filterValues(schema, filter, items);
                 // A typed clause marks the button; a click writes the clause (FL-9).

@@ -59,6 +59,15 @@ export interface TreeTableRow {
   token?: ReactNode;
   /** The text of a badge after the name, for example "Geschlossen" (PG-11). */
   badge?: string;
+  /** Prototype of spec #459: the formatted text of each extra column, by the key of the column. */
+  cells?: Record<string, string>;
+}
+
+/** Prototype of spec #459: one more column after the amount column. */
+export interface TreeTableColumn {
+  key: string;
+  title: string;
+  align?: 'left' | 'right';
 }
 
 export interface TreeTableTexts {
@@ -90,6 +99,8 @@ export interface TreeTableProps {
   rowHref?: (row: TreeTableRow) => string | undefined;
   /** Runs when the user selects a row with a click or with Enter. */
   onSelect?: (row: TreeTableRow) => void;
+  /** Prototype of spec #459: more columns after the amount column. */
+  extraColumns?: TreeTableColumn[];
 }
 
 /** One row with its place in the tree. */
@@ -123,7 +134,7 @@ export function ancestorIds(rows: TreeTableRow[], id: string, path: string[] = [
 
 // PG-5 and PG-7: an amount stays on one line, with digits of equal width.
 
-export function TreeTable({ rows, texts, selectedId, rowHref, onSelect }: TreeTableProps) {
+export function TreeTable({ rows, texts, selectedId, rowHref, onSelect, extraColumns = [] }: TreeTableProps) {
   const { euiTheme } = useEuiTheme();
   const [collapsed, setCollapsed] = useState<ReadonlySet<string>>(new Set());
   const [focusedId, setFocusedId] = useState<string | undefined>(undefined);
@@ -252,6 +263,11 @@ export function TreeTable({ rows, texts, selectedId, rowHref, onSelect }: TreeTa
           <EuiTableHeaderCell scope="col" align="right">
             <span className="eui-textNoWrap">{texts.amountColumn}</span>
           </EuiTableHeaderCell>
+          {extraColumns.map((column) => (
+            <EuiTableHeaderCell key={column.key} scope="col" align={column.align ?? 'left'}>
+              <span className="eui-textNoWrap">{column.title}</span>
+            </EuiTableHeaderCell>
+          ))}
         </EuiTableHeader>
         <EuiTableBody>
           {visible.map(({ row, level, isParent }, index) => {
@@ -381,6 +397,11 @@ export function TreeTable({ rows, texts, selectedId, rowHref, onSelect }: TreeTa
                     )}
                   </span>
                 </EuiTableRowCell>
+                {extraColumns.map((column) => (
+                  <EuiTableRowCell key={column.key} align={column.align ?? 'left'} mobileOptions={{ header: column.title }}>
+                    <span className="eui-textNumber eui-textNoWrap">{row.cells?.[column.key] ?? ''}</span>
+                  </EuiTableRowCell>
+                ))}
               </EuiTableRow>
             );
           })}

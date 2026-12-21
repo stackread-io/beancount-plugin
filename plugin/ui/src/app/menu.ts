@@ -27,6 +27,9 @@ export const appMenu: MenuConfig = {
       title: 'Konten',
       icon: 'tableOfContents',
       links: [
+        // PROTOTYPE of spec #459: the two pages after the split.
+        { label: 'IST (Prototyp)', hash: '#konten/ist-prototyp' },
+        { label: 'Kontenplan (Prototyp)', hash: '#konten/kontenplan-prototyp' },
         { label: 'Kontenplan', hash: '#konten/kontenplan' },
         { label: JOURNAL_TITLE, hash: JOURNAL_HASH },
         { label: 'Ereignisse', hash: '#konten/ereignisse' },

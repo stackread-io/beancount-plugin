@@ -133,6 +133,39 @@ the texts of `entryListConfig`.
   - C: a button "Konten auswählen" that opens the tree in a push flyout next to the entries.
 - "Kontenplan" has one form in each variant, after Q6.
 
+State of 2026-12-21: the developer asked for the prototype before the answers to round 1. The
+prototype uses the recommendations of round 1 as assumptions. They are not decisions.
+
+- Code: `plugin/ui/src/proto/` (`IstProtoPage.tsx`, `AccountFilter.tsx`,
+  `KontenplanProtoPage.tsx`). Small prototype props in `TableToolbar.tsx` and `ListTable.tsx`
+  (`filterControls`) and in `TreeTable.tsx` (`extraColumns`, `cells`). Two links in
+  `app/menu.ts`.
+- URLs: `http://localhost:5173/?variant=A#konten/ist-prototyp`, `?variant=B`, `?variant=C`, and
+  `http://localhost:5173/#konten/kontenplan-prototyp`.
+- Assumptions: the end user can select many rows, and a parent row selects the rows below it
+  (Q4). The hash keeps the accounts in the parameter `konto`. "Kontenplan" is a tree with the
+  columns "Saldo", "Buchungen", "Letzte Buchung" and "Eröffnet", without a period control (Q5).
+  The flyout of an account shows the last 10 bookings and the link "Alle Buchungen anzeigen"
+  (Q6). "Journal" and the page "Kontenplan" of today stay in the menu of the prototype.
+- Check: `tsc --noEmit` passes. `python3 tools/check_ui_standard.py` on the 8 changed files: 0
+  findings. Each variant renders without a console error at 1440 px. Screenshots:
+  `screenshots/`. `tools/ui_look.mjs` did not start in the cloud session (the Chromium of the
+  pinned Playwright is not installed): a script with the Playwright of the session took the
+  screenshots.
+- Defects that the look found:
+  - A: the first render of the list was higher than the window. Repaired: the list has a fixed
+    height.
+  - B and C: the check icon stood above the token. Repaired.
+  - A: a closed account shows in the list with a gray token and no badge. Open.
+  - B: the popover opens up and covers the chart and the period control. Open.
+  - B and C: the check icon is the only signal of a selected row for a screen reader user only
+    through its title; the row has no `aria-selected`. Open.
+  - Accounts and categories together give no chart: the page shows a text. Open.
+  - C: with the flyout open, the page header wraps at 1440 px. Open.
+  - "Kontenplan": a plain search field, not the toolbar of TB-13. Open.
+- Not checked: the 4 display modes (PG-14), the widths 400, 600 and 2000 px (PG-25), the
+  keyboard.
+
 ## 9. Decisions
 
 Filled in step 5 (grilling) and step 6 (selected variant).
