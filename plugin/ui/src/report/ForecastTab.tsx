@@ -129,11 +129,11 @@ const VARIABLE_CONFIG: ListConfig<VariableRow> = {
   columns: [
     { field: 'label', name: 'Monat', type: 'text', widthEm: 10, sortable: false },
     // PROTOTYPE of spec #450. Variant B: one tooltip for each term. Variant A: the legend.
-    { field: 'budget', name: 'Budget', type: 'wholeAmount', sortable: false, ...(TIPS ? { help: tooltipOf(TERMS.budget) } : {}) },
+    { field: 'budget', name: 'Budget', type: 'wholeAmount', sortable: false, ...(TIPS ? { help: tooltipOf(TERMS.budgetVariable) } : {}) },
     { field: 'spent', name: 'Schon ausgegeben', type: 'wholeAmount', sortable: false, ...(TIPS ? { help: tooltipOf(TERMS.alreadySpent) } : {}) },
     { field: 'inForecast', name: 'Im Forecast', type: 'wholeAmount', sortable: false, ...(TIPS ? { help: tooltipOf(TERMS.inForecast) } : {}) },
   ],
-  ...(TIPS ? {} : { terms: { label: TERMS_LINK, items: [TERMS.budget, TERMS.alreadySpent, TERMS.inForecast] } }),
+  ...(TIPS ? {} : { terms: { label: TERMS_LINK, items: [TERMS.budgetVariable, TERMS.alreadySpent, TERMS.inForecast] } }),
   searchFields: ['label'],
 };
 

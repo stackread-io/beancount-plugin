@@ -121,10 +121,19 @@ Filled in step 5 (grilling) and step 6 (selected variant).
 | # | Question | Answer | Rules |
 | --- | --- | --- | --- |
 | Q4 | "Begriffe anzeigen" (A) or a tooltip at each column title (B)? | B, approved on 2026-12-21 after the prototype: each column title with a term has a question-mark icon in the primary color with a tooltip. The table has no link "Begriffe anzeigen". The decision is against the recommendation and against H-27 as it is today: H-27 changes (section 0 of the standards). | H-4 to H-6, H-25 to H-27 |
+| Q10 | How do the cards of "Kennzahlen" get help? A card title takes no icon. | Each row of cards has the link "Begriffe anzeigen" at the upper right, with a popover. H-25 stays for an element whose titles take no icon. | H-25, H-26 |
+| Q11 | Do the links "Begriffe" (year grid) and "Begriffe anzeigen" ("Übersicht", "Forecast") go away? | Yes. Each column title of these tables gets a tooltip. The terms of the view buttons of the year grid get a tooltip at the column of the year sum. | H-4, V-11 |
+| Q1 | Scope | The spec changes the standard, the checker and each page with a deviation. Tickets: the standard with the definitions, the checker, one ticket for each page group. | — |
+| Q2 | Differences to EUI in H-15 and H-24 | Keep the exception "no footer" with its reason (ADR 0014). Correct the sentence about Escape after a test of the flyout. | H-11, H-15, H-24 |
+| Q3 | New rules from the EUI tooltip page | Two rules: a tooltip has an anchor that the keyboard reaches; no HTML `title` attribute as a tooltip. The rule "an icon with a tooltip is the last resort" is not added: Q4 is against it. | H-4, A-11 |
+| Q5 | Source of the definitions | One module `plugin/ui/src/help/terms.ts` holds one German definition for each term. Each tooltip and each legend reads it. The glossary links to it. The developer approves the texts in the first ticket. | V-11 |
+| Q6 | Text line under a chart, a table or a tree | New rule: one line directly below the element, `EuiText size="xs" color="subdued"`, at most 2 sentences, only facts of the data (period, cut date, meaning of a mark). | gap |
+| Q7 | Callouts | No callout changes. `help.md` gets one sentence: a callout holds no definition. Spec #457 decides about the banner of the last booking. | E, ST |
+| Q8 | Definitions in descriptions | H-6a covers only titles and panel headers. One sentence of description under a page title and the subtitle of C-22 are allowed. | H-6a, C-22, AP-11 |
+| Q9 | Prevention and overlap | The load matrix loads `help` for each table, chart and metric with a term, and PT-1, PT-4, PT-9, PT-12, PT-17 and PT-19 name it. The checker gets 4 checks: a tooltip of 40 words or more, a `title` attribute, a help icon outside the shared helper, a hint text of more than 2 sentences. This spec owns `help.md` and the help components; the specs #451, #453, #454, #457, #458 and #459 proceed and use them. | H-5, H-17, BU-9, BU-10 |
 
-Open after Q4: Q1 to Q3, Q5 to Q9 of round 1, and two questions that variant B opens: the help
-of the cards of "Kennzahlen" (a card title takes no icon), and the existing links "Begriffe" and
-"Begriffe anzeigen" of the year grid and of "Übersicht" and "Forecast".
+The developer accepted Q1 to Q3 and Q5 to Q11 on 2026-12-21 with "Accept all ten". The frontier
+is empty.
 
 ## 10. EUI pages
 

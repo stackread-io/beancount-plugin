@@ -17,19 +17,23 @@ const define = (term: string, definition: string): Term => ({ term, definition }
 export const TERMS = {
   budget: define('Budget', 'Der Betrag, den du für eine Kategorie in einem Monat geplant hast.'),
   spent: define('Ausgegeben', 'Die Summe der gebuchten Ausgaben der Kategorie in diesem Monat.'),
-  difference: define('Unterschied', 'Ausgegeben minus Budget.'),
-  balanceAfter: define('Kontostand danach', 'Der erwartete Stand des Girokontos nach dieser Zahlung.'),
-  alreadySpent: define('Schon ausgegeben', 'Die gebuchten variablen Ausgaben des Monats bis heute.'),
+  difference: define('Unterschied', 'Ausgegeben minus Budget. Ein Betrag mit „+“ liegt über dem Budget.'),
+  // Review R3: in the list "Variable Ausgaben laut Budget", the column is a sum of budgets.
+  budgetVariable: define('Budget', 'Die Summe der Budgets des Monats für alle Kategorien ohne Dauerauftrag.'),
+  balanceAfter: define(
+    'Kontostand danach',
+    'Der erwartete Stand des Girokontos nach dieser Zahlung. Eine bezahlte Zahlung hat keinen Wert.',
+  ),
+  alreadySpent: define('Schon ausgegeben', 'Die gebuchten Ausgaben des Monats in den Kategorien ohne Dauerauftrag, bis heute.'),
   inForecast: define(
     'Im Forecast',
     'Das Budget minus die schon gebuchten Ausgaben des Monats. Der Forecast verteilt den Betrag gleichmäßig auf die restlichen Tage.',
   ),
-  surplus: define('Überschuss', 'Einnahmen minus Ausgaben.'),
+  // Review R7: no entry for "Überschuss" and "Nettovermögen". The subtitle of the card defines them.
   savingsRate: define('Sparquote', 'Der Anteil des Überschusses an den Einnahmen.'),
-  fixedCosts: define('Fixkosten', 'Ausgaben, die sich jeden Monat wiederholen, zum Beispiel die Miete.'),
-  netWorth: define('Nettovermögen', 'Vermögen minus Schulden.'),
-  debtFree: define('Schuldenfrei in', 'Die Zeit, bis alle Schulden bezahlt sind, wenn jeder Monat wie der übliche Monat verläuft.'),
-  lowestBalance: define('Tiefster Kontostand', 'Der niedrigste erwartete Stand des Girokontos bis zum Jahresende.'),
+  fixedCosts: define('Fixkosten', 'Der Anteil der Gruppe Fixkosten an den Ausgaben.'),
+  debtFree: define('Schuldenfrei in', 'Die Zeit, bis alle Schulden bezahlt sind, wenn du jeden Monat den Betrag der Karte zahlst.'),
+  lowestBalance: define('Tiefster Kontostand', 'Der niedrigste erwartete Stand des Girokontos in den nächsten 6 Monaten.'),
 } as const;
 
 /** The one text of the link of a legend of definitions (H-25, V-11). */
@@ -37,7 +41,9 @@ export const TERMS_LINK = 'Begriffe anzeigen';
 
 /** The text of a tooltip: it starts with the full term (H-6). */
 export function tooltipOf(item: Term): string {
-  return `${item.term}: ${item.definition}`;
+  // Review R8 (L-3): after the colon, an article starts in lowercase, as "Im Forecast: das Budget …".
+  const text = item.definition.replace(/^(Der|Die|Das) /, (article) => article.toLowerCase());
+  return `${item.term}: ${text}`;
 }
 
 export type ProtoVariant = 'A' | 'B';
