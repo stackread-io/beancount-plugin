@@ -75,7 +75,7 @@ The definition of each term is written in the first ticket and approved by the d
 | H-15 and H-11 | "Escape closes it" against the EUI page: a push flyout does not close on Escape. | open: Q2 |
 | H-15, H-24 | Exception "no footer" against EUI: "Add an explicit Close action to the footer". | open: Q2 |
 | C-22 and H-6a | The subtitle of a metric card is a definition. | open: Q8 |
-| H-27 and the feedback "Use tooltips" | H-27 forbids to distribute the definitions of one table over many tooltips. | open: Q4 |
+| H-27 and the feedback "Use tooltips" | H-27 forbids to distribute the definitions of one table over many tooltips. | Q4: variant B. The developer decides against H-27. The spec changes H-25 to H-27. |
 | gap | No rule for a text line under a chart, a table or a tree. | open: Q6 |
 | gap | No rule for a focusable anchor, for the `title` attribute and for "inline first". | open: Q3 |
 | gap | The glossary has no definition text for the end user. | open: Q5 |
@@ -120,7 +120,11 @@ Filled in step 5 (grilling) and step 6 (selected variant).
 
 | # | Question | Answer | Rules |
 | --- | --- | --- | --- |
-| — | Round 1 is open. | — | — |
+| Q4 | "Begriffe anzeigen" (A) or a tooltip at each column title (B)? | B, approved on 2026-12-21 after the prototype: each column title with a term has a question-mark icon in the primary color with a tooltip. The table has no link "Begriffe anzeigen". The decision is against the recommendation and against H-27 as it is today: H-27 changes (section 0 of the standards). | H-4 to H-6, H-25 to H-27 |
+
+Open after Q4: Q1 to Q3, Q5 to Q9 of round 1, and two questions that variant B opens: the help
+of the cards of "Kennzahlen" (a card title takes no icon), and the existing links "Begriffe" and
+"Begriffe anzeigen" of the year grid and of "Übersicht" and "Forecast".
 
 ## 10. EUI pages
 
