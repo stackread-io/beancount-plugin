@@ -116,7 +116,24 @@ Draft. The modules `text`, `messages` and `glossary` are loaded before this tabl
   values, Down, Enter, Escape and a click on a row work; the focus stays in the field; the cursor
   is after the selected text; the console has no error and no warning. The UI checker has no
   finding.
+- Changed on 2026-12-21 after the feedback of the developer ("styling for the different
+  query-types", "may be even a tree in the suggest"):
+  - Each row has an `EuiToken` for its type: `tokenString`, `tokenNumber` and `tokenDate` for a
+    field, `tokenOperator` for an operator, `tokenKeyword` for a value. The description of the
+    row tells the type too (CR-4).
+  - Variant A is the flat list for the step at the cursor: `?variant=A` or no parameter.
+  - Variant B is new: `?variant=B`. An `EuiTreeView` (`display="compressed"`,
+    `showExpansionArrows`) shows each field with its operators and, for a text field, its 5 most
+    frequent values. Typing filters the fields; one field left opens. Down moves the focus from
+    the field into the tree; the tree has the keys of EUI. A click on a value writes
+    `feld:wert`. This variant replaces the popover with three selects of section 3.
+  - Check: `npm run typecheck` passes; one run of each variant in Chromium passes without an
+    error or a warning in the console; the UI checker has no finding.
+  - Difference for the keyboard: in variant A the focus stays in the field (combobox pattern).
+    In variant B the focus leaves the field, and typing needs the way back.
 - Defects that the look found (questions for round 2):
+  - Variant B: the tokens of size `xs` are small; the EUI page recommends this size in a
+    compressed tree. The `EuiPanel` around the tree shows a second border in the panel.
   - The panel covers the button "Suchsyntax anzeigen" and the error line while the field has the
     focus (H-21, H-32).
   - The table shows "Keine Einträge gefunden" during the steps of a condition: the text

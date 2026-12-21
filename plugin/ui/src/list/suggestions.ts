@@ -5,8 +5,12 @@
 // selection changes only the part at the cursor).
 import { findField, writeValue, type QueryField, type QueryOperator } from './querySyntax';
 
+/** The type of a row. It sets the token of the row. */
+export type SuggestionType = 'string' | 'number' | 'date' | 'operator' | 'value';
+
 /** One row of the list of suggestions. */
 export interface Suggestion {
+  type: SuggestionType;
   /** The id of the row in the DOM. */
   id: string;
   /** The text that the row shows and that a selection writes. */
@@ -104,7 +108,7 @@ export function suggest<T>(text: string, cursor: number, fields: Array<QueryFiel
           ? { text: '12,50', description: 'Betrag, zum Beispiel 12,50' }
           : { text: '07.12.2026', description: 'Datum, Monat 11.2026 oder Jahr 2026' };
       if (typed !== '') return null;
-      return { title: 'Werte', from: valueFrom, to, typed: false, rows: [{ id: 'hint', ...hint }] };
+      return { title: 'Werte', from: valueFrom, to, typed: false, rows: [{ id: 'hint', type: clauseField.kind, ...hint }] };
     }
     const wanted = lower(typed);
     const rows = fieldValues(clauseField, items)
@@ -112,6 +116,7 @@ export function suggest<T>(text: string, cursor: number, fields: Array<QueryFiel
       .slice(0, MAX_VALUES)
       .map((value, index) => ({
         id: `value-${index}`,
+        type: 'value' as const,
         text: value,
         description: '',
         insert: `${writeValue(value)} `,
@@ -132,6 +137,7 @@ export function suggest<T>(text: string, cursor: number, fields: Array<QueryFiel
       typed: true,
       rows: operators.map((operator) => ({
         id: `operator-${operator}`,
+        type: 'operator' as const,
         text: `${exact.name}${operator}`,
         description: OPERATOR_TEXT[operator],
         insert: `${exact.name}${operator}`,
@@ -143,12 +149,62 @@ export function suggest<T>(text: string, cursor: number, fields: Array<QueryFiel
   const contains = fields.filter((field) => !starts.includes(field) && ascii(field.name).includes(wanted));
   const rows = [...starts, ...contains].map((field) => ({
     id: `field-${field.key}`,
+    type: field.kind,
     text: field.name,
     description: KIND_TEXT[field.kind],
     // A text field gets ":" at once: it is the operator of most searches. The end user can change it.
     insert: field.kind === 'string' ? `${field.name}:` : field.name,
   }));
   return rows.length === 0 ? null : { title: 'Felder', from, to, typed: word !== '', rows };
+}
+
+/** One node of the tree of variant B: a field with its operators and, for a text field, its values. */
+export interface SuggestionNode {
+  id: string;
+  type: SuggestionType;
+  text: string;
+  description: string;
+  /** The text that a click writes in place of the word at the cursor. A field has none: a click opens it. */
+  insert?: string;
+  children?: SuggestionNode[];
+}
+
+/** The tree of variant B for the word at the cursor: the fields that match the word, each with its parts. */
+export function suggestTree<T>(text: string, cursor: number, fields: Array<QueryField<T>>, items: T[]): { from: number; to: number; nodes: SuggestionNode[] } {
+  const before = text.slice(0, cursor);
+  let from = wordStart(before);
+  if (before[from] === '-') from += 1;
+  const word = before.slice(from);
+  const to = cursor + (text.slice(cursor).match(/^[^\s()"]*/)?.[0] ?? '').length;
+  // The name part of the word: "besch" of "besch", "betrag" of "betrag>=".
+  const name = word.match(/^[\p{L}_][\p{L}\p{N}_]*/u)?.[0] ?? '';
+  const wanted = ascii(name);
+  const matching = word !== '' && name === '' ? [] : fields.filter((field) => ascii(field.name).includes(wanted));
+  const nodes = matching.map((field) => {
+    const operators = field.kind === 'string' ? STRING_OPERATORS : ALL_OPERATORS;
+    const children: SuggestionNode[] = operators.map((operator) => ({
+      id: `tree-${field.key}-operator-${operator}`,
+      type: 'operator' as const,
+      text: `${field.name}${operator}`,
+      description: OPERATOR_TEXT[operator],
+      insert: `${field.name}${operator}`,
+    }));
+    if (field.kind === 'string') {
+      fieldValues(field, items)
+        .slice(0, 5)
+        .forEach((value, index) =>
+          children.push({
+            id: `tree-${field.key}-value-${index}`,
+            type: 'value',
+            text: value,
+            description: '',
+            insert: `${field.name}:${writeValue(value)} `,
+          }),
+        );
+    }
+    return { id: `tree-${field.key}`, type: field.kind, text: field.name, description: KIND_TEXT[field.kind], children };
+  });
+  return { from, to, nodes };
 }
 
 /** The text and the cursor after the selection of a row. */
