@@ -10,10 +10,10 @@
 //     `responsiveBreakpoint={false}`, widths in em, numbers right, no wrap of amounts),
 //   components/display/tooltip/ (EuiIconTip: a focusable icon with plain text; the tooltip adds to
 //     the accessible name of the icon; `repositionOnScroll` in a container that scrolls),
-//   components/containers/popover/ (opened by a click on a focusable element, EuiPopoverTitle),
-//   components/display/description-list/ (`listItems` with title and description),
+//   components/containers/popover/ and components/display/description-list/ (the terms, through
+//     src/help/TermsLegend.tsx),
 //   components/display/empty-prompt/ (first use and "No results" with the action "Filter
-//     zurücksetzen"), components/navigation/buttons/button/ (EuiButtonEmpty, EuiButton),
+//     zurücksetzen"), components/navigation/buttons/button/ (EuiButton),
 //   components/navigation/buttons/group/ (the button group of a page in `controls`),
 //   utilities/accessibility/ (EuiScreenReaderLive: present from the first render, not in a
 //     conditional wrapper; EuiScreenReaderOnly),
@@ -35,14 +35,10 @@
 import { isValidElement, useMemo, useState, type CSSProperties, type ReactNode } from 'react';
 import {
   EuiButton,
-  EuiButtonEmpty,
-  EuiDescriptionList,
   EuiEmptyPrompt,
   EuiFlexGroup,
   EuiFlexItem,
   EuiIconTip,
-  EuiPopover,
-  EuiPopoverTitle,
   EuiScreenReaderLive,
   EuiScreenReaderOnly,
   EuiSpacer,
@@ -58,6 +54,8 @@ import {
   useEuiTheme,
 } from '@elastic/eui';
 import { formatCount, formatShortMonth, formatSignedAmount, formatWholeAmount } from '../format';
+import { TermsLegend } from '../help/TermsLegend';
+import type { Term } from '../help/terms';
 import { RESET_FILTERS_LABEL, TableCount, TableToolbar, useTableSearch } from '../list/TableToolbar';
 import type { ListFilter, SearchColumn, SearchSchema } from '../list/types';
 
@@ -104,11 +102,8 @@ export interface MonthGridYearColumn {
   searchName?: string;
 }
 
-/** One term of the popover (H-26). */
-export interface MonthGridTerm {
-  term: string;
-  definition: string;
-}
+/** One term of the popover (H-26): a `Term` of src/help/terms.ts. */
+export type MonthGridTerm = Term;
 
 /** The configuration of a grid. All text is German (Austria) (CR-1). */
 export interface MonthGridConfig {
@@ -137,8 +132,11 @@ export interface MonthGridConfig {
     runningMonth: string;
     /** A text line under the grid, for example what the subdued column means (CR-4). */
     explanation?: string;
-    /** The link and the popover with the terms of the grid (H-25 to H-27). */
-    terms?: { label: string; items: MonthGridTerm[] };
+    /**
+     * The terms of the grid: the link "Begriffe anzeigen" with its popover (H-25 to H-27,
+     * `TermsLegend` of src/help/TermsLegend.tsx).
+     */
+    terms?: { items: MonthGridTerm[] };
     /** The empty state of a grid without rows (ST-1). */
     empty: { title: string; body: string };
   };
@@ -287,34 +285,6 @@ function formatValue(value: number | null, format: GridValueFormat): string {
   return format === 'signed' ? formatSignedAmount(value) : formatWholeAmount(value);
 }
 
-/**
- * The link "Begriffe" with its popover: one definition list for all terms of a grid or a table
- * (H-25 to H-27). The popover title is the text of the link (H-26).
- */
-export function TermsPopover({ label, items }: { label: string; items: MonthGridTerm[] }) {
-  const [isOpen, setIsOpen] = useState(false);
-  return (
-    <EuiPopover
-      isOpen={isOpen}
-      closePopover={() => setIsOpen(false)}
-      anchorPosition="downRight"
-      button={
-        <EuiButtonEmpty size="xs" iconType="list" onClick={() => setIsOpen((open) => !open)}>
-          {label}
-        </EuiButtonEmpty>
-      }
-    >
-      <EuiPopoverTitle>{label}</EuiPopoverTitle>
-      <div style={{ maxWidth: '28em' }} /* ui-standard-ignore: IM-2 c: the definitions of the terms wrap at 28em */>
-        <EuiDescriptionList
-          compressed
-          listItems={items.map((item) => ({ title: item.term, description: item.definition }))}
-        />
-      </div>
-    </EuiPopover>
-  );
-}
-
 export function MonthGrid({ config, controls, search, emptyTitleLevel = 2 }: MonthGridProps) {
   const { euiTheme } = useEuiTheme();
   const EmptyHeading = `h${emptyTitleLevel}` as const;
@@ -422,7 +392,7 @@ export function MonthGrid({ config, controls, search, emptyTitleLevel = 2 }: Mon
   };
 
   const count = `${formatCount(rows.length)} ${rows.length === 1 ? texts.count.one : texts.count.other}`;
-  const terms = texts.terms && <TermsPopover label={texts.terms.label} items={texts.terms.items} />;
+  const terms = texts.terms && <TermsLegend items={texts.terms.items} />;
 
   return (
     <>
@@ -454,7 +424,7 @@ export function MonthGrid({ config, controls, search, emptyTitleLevel = 2 }: Mon
             <EuiFlexItem grow={false}>{controls}</EuiFlexItem>
             {texts.terms && (
               <EuiFlexItem grow={false}>
-                <TermsPopover label={texts.terms.label} items={texts.terms.items} />
+                <TermsLegend items={texts.terms.items} />
               </EuiFlexItem>
             )}
           </EuiFlexGroup>

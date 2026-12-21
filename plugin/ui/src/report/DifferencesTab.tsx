@@ -14,11 +14,13 @@
 // (no primary action: the budget and the notes change only in the chat), BU-5 (4 key facts), PG-3
 // (the open row in the hash), PG-12 (Escape closes the details, the focus goes back to the row
 // link), ST-1 and ST-2 (empty state without a button), F-1, F-4, F-5, F-8, F-10 and F-13 (each
-// value through format.ts), V-11 and the glossary (Budget, Ausgegeben, Kategorie, Empfänger, Notiz).
+// value through format.ts), V-11 and the glossary (Budget, Ausgegeben, Kategorie, Empfänger, Notiz),
+// H-4 to H-6 (the help of "Budget", "Ausgegeben" and "Unterschied": src/help/terms.ts).
 import { useMemo } from 'react';
 import { EuiBasicTable, EuiText, type EuiBasicTableColumn } from '@elastic/eui';
 import { DetailFlyout } from '../detail/DetailFlyout';
 import { formatAmount, formatDate, formatMonth, formatSignedAmount, formatWholeAmount } from '../format';
+import { TERMS, tooltipText } from '../help/terms';
 import { findItemLink } from '../list/columns';
 import { ListTable } from '../list/ListTable';
 import type { ListConfig } from '../list/types';
@@ -51,9 +53,15 @@ export function differencesConfig(book: Book, onOpen: (item: Difference) => void
     columns: [
       { field: 'monthKey', name: 'Monat', type: 'month' },
       { field: 'label', name: 'Kategorie', type: 'text', widthEm: 12 },
-      { field: 'budget', name: 'Budget', type: 'wholeAmount' },
-      { field: 'spent', name: 'Ausgegeben', type: 'wholeAmount' },
-      { field: 'difference', name: 'Unterschied', type: 'signedAmount' },
+      // H-4 to H-6: each special term has its definition in a tooltip (src/help/terms.ts).
+      { field: 'budget', name: TERMS.budgetOfCategory.term, type: 'wholeAmount', help: tooltipText(TERMS.budgetOfCategory) },
+      { field: 'spent', name: TERMS.spentInMonth.term, type: 'wholeAmount', help: tooltipText(TERMS.spentInMonth) },
+      {
+        field: 'difference',
+        name: TERMS.differenceToBudget.term,
+        type: 'signedAmount',
+        help: tooltipText(TERMS.differenceToBudget),
+      },
       // Not sortable: the value of a missing note is not a text of the user.
       { field: 'noteStatus', name: 'Notiz', type: 'status', widthEm: 18, sortable: false },
     ],

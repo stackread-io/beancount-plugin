@@ -12,7 +12,7 @@
 // `description` of one sentence), components/display/skeleton/ (EuiSkeletonRectangle with
 // `isLoading` and `contentAriaLabel`), components/display/empty-prompt/ (a title in a heading, a
 // body), components/containers/panel/, components/containers/popover/ and
-// components/display/description-list/ (the terms, src/grid/MonthGrid.tsx: `TermsPopover`); see
+// components/display/description-list/ (the terms, src/help/TermsLegend.tsx: `TermsLegend`); see
 // src/budget/GroupedPeriodTable.tsx for the tables.
 // Rules: PG-1 (page header with the title and a description of one sentence; no primary action:
 // the page does not write, ST-2), Q11 of ADR 0014 ("Gebucht bis (date)"; the period is the running
@@ -106,7 +106,8 @@ import { TimeChart, type TimeChartProps } from '../chart/TimeChart';
 import { useBookData, useWorkingData } from '../data/BookData';
 import type { ActivePlan } from '../data/DataSource';
 import { formatDate } from '../format';
-import { TermsPopover, type MonthGridTerm } from '../grid/MonthGrid';
+import type { MonthGridTerm } from '../grid/MonthGrid';
+import { TermsLegend } from '../help/TermsLegend';
 import { SyntaxHelp, SyntaxHelpButton, syntaxExamples } from '../list/SyntaxHelp';
 import { LAST_VALID_NOTE, useLastValidQuery, useQuerySearch } from '../list/useQuerySearch';
 import { ACTIVE_PLAN_HASH, ACTIVE_PLAN_KEY, loadActivePlan, NEW_PLAN_HASH } from '../plan/PlanPages';
@@ -160,7 +161,6 @@ import {
   periodText,
   STALE_DATA_TEXT,
   staleDataTitle,
-  TERMS_LABEL,
   VIEW_ACTIVE_PLAN,
   type OverviewTables,
 } from './overview';
@@ -604,7 +604,7 @@ function BudgetLayout<I extends FilterItem>({
                     </EuiText>
                   </EuiFlexItem>
                   <EuiFlexItem grow={false}>
-                    <TermsPopover label={TERMS_LABEL} items={terms} />
+                    <TermsLegend items={terms} />
                   </EuiFlexItem>
                 </EuiFlexGroup>
                 <EuiSpacer size="s" />

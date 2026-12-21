@@ -58,6 +58,8 @@ const headers = (table: HTMLElement) =>
 /** The text with a no-break space before "€", as format.ts writes it (F-7). */
 const nb = (text: string) => text.replaceAll(' €', `${NBSP}€`);
 const listTable = () => document.querySelector('.euiPanel table') as HTMLElement;
+/** The question-mark icon of a column help: the icon in the primary color in a column title (H-4). */
+const HELP_ICON = 'svg.euiIcon[class*="-primary"]';
 
 describe('tab "Unterschiede"', () => {
   it('shows the list with the count, the columns and the largest difference first (TB-2, PG-9)', async () => {
@@ -85,6 +87,33 @@ describe('tab "Unterschiede"', () => {
       'Familienfeier mit 20 Gästen',
     ]);
     expect(cells(rows()[5]).slice(0, 5)).toEqual(['April 2026', 'Auto', '180 €', '72 €', '−108 €']);
+  });
+
+  // H-4 to H-6: a question-mark icon after the term, with the definition in a tooltip (spec #450).
+  it.each([
+    ['Budget', 'Budget: der Betrag, den du für eine Kategorie in einem Monat geplant hast.'],
+    ['Ausgegeben', 'Ausgegeben: die Summe der gebuchten Ausgaben der Kategorie in diesem Monat.'],
+    ['Unterschied', 'Unterschied: Ausgegeben minus Budget. Ein Betrag mit „+“ liegt über dem Budget.'],
+  ])('shows the definition of "%s" at the pointer on its icon and at the keyboard focus (PG-12)', async (column, text) => {
+    await renderReport('#bericht/unterschiede');
+    const header = within(listTable()).getByRole('columnheader', { name: new RegExp(`^${column}`) });
+    // The column sorts: the icon is in the sort button, directly after the title.
+    const button = within(header).getByRole('button', { name: column });
+    const icon = button.querySelector(HELP_ICON) as HTMLElement;
+    expect(icon).not.toBeNull();
+    expect(icon.previousElementSibling).toHaveTextContent(column);
+    await userEvent.hover(icon);
+    expect(await screen.findByRole('tooltip')).toHaveTextContent(text);
+    await userEvent.unhover(icon);
+    await waitFor(() => expect(screen.queryByRole('tooltip')).not.toBeInTheDocument());
+    button.focus();
+    expect(button).toHaveFocus();
+    await waitFor(() => expect(button).toHaveAccessibleDescription(text));
+  });
+
+  it('has no help icon at a column with a word of everyday language', async () => {
+    await renderReport('#bericht/unterschiede');
+    expect(listTable().querySelectorAll(`th ${HELP_ICON}`)).toHaveLength(3);
   });
 
   it('shows the chart of the expenses in panel 1 by default', async () => {

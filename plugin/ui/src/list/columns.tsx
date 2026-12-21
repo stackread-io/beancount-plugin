@@ -180,26 +180,50 @@ export function StatusCell<T>({
   );
 }
 
+/** The column types that never sort: their value is not one text or one number. */
+const UNSORTABLE_TYPES: ReadonlySet<ColumnType> = new Set<ColumnType>(['tags', 'sparkline', 'change']);
+
+/** The accessible name of the question-mark icon of a column: "Erklärung zu Budget" (A-2, Q12a of spec #450). */
+export const helpIconLabel = (columnName: string): string => `Erklärung zu ${columnName}`;
+
+/**
+ * The `nameTooltip` of a column with `help` (PG-5, H-4): a question-mark icon in the primary color
+ * directly after the title, with the definition in a tooltip (components/tables/basic/). The
+ * keyboard reaches the tooltip in both cases (PG-12):
+ * - A column that does not sort: EUI renders `EuiIconTip`. The icon takes the focus and has the
+ *   name "Erklärung zu <Spaltentitel>".
+ * - A column that sorts: EUI puts the tooltip on the sort button of the title. The icon is in the
+ *   button and has no name of its own, so the name of the button stays the title. The tooltip is
+ *   the accessible description of the button while it shows.
+ */
+function helpTooltip(columnName: string, help: string, sortable: boolean) {
+  return {
+    content: help,
+    iconProps: sortable ? { color: 'primary' } : { color: 'primary', 'aria-label': helpIconLabel(columnName) },
+  };
+}
+
 /** The EUI column for one column of the configuration. */
 export function toEuiColumn<T extends object>(
   column: ListColumn<T>,
   status: StatusConfig<T> | undefined,
   colors: SeverityColors,
   link?: ItemLink<T>,
+  /** False for a table without the `sorting` prop: then no column title is a sort button. */
+  tableSorts = true,
 ): EuiBasicTableColumn<T> {
   const layout = COLUMN_LAYOUT[column.type];
+  const sortable = !UNSORTABLE_TYPES.has(column.type) && (column.sortable ?? true);
   const base = {
     field: column.field,
     name: column.name,
-    sortable: column.sortable ?? true,
+    sortable,
     align: layout.align,
     ...widthProps(column),
     // PG-5: text of the user wraps and is cut after 4 lines. Amounts, numbers, dates, months,
     // status and changes do not wrap and are not cut.
     truncateText: USER_TEXT_TYPES.has(column.type) ? { lines: TEXT_LINES } : false,
-    // PG-5, H-4: nameTooltip puts a question-mark icon in the primary color with a tooltip next
-    // to the title (components/tables/basic/). src/i18n.ts gives the icon its name "Erklärung".
-    ...(column.help ? { nameTooltip: { content: column.help, iconProps: { color: 'primary' } } } : {}),
+    ...(column.help ? { nameTooltip: helpTooltip(column.name, column.help, tableSorts && sortable) } : {}),
   } as const;
 
   switch (column.type) {

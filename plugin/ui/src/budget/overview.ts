@@ -47,9 +47,6 @@ export const BUDGET_STATUS: Record<BudgetStatus, StatusValue> = {
   none: { label: 'Ohne Budget', severity: 'unknown' },
 };
 
-/** The link and the title of the popover with the terms (H-26). */
-export const TERMS_LABEL = 'Begriffe anzeigen';
-
 /** The terms of the columns of both tables (H-27). */
 export const OVERVIEW_TERMS: MonthGridTerm[] = [
   {

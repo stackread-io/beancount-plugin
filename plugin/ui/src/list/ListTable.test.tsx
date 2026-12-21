@@ -208,10 +208,58 @@ describe('ListTable columns (PG-4 to PG-7, PG-11, CR-6)', () => {
       ],
     });
     renderWithEui(<ListTable config={config} items={items} />);
-    const icon = screen.getByRole('button', { name: 'Erklärung' });
+    const icon = screen.getByRole('button', { name: 'Erklärung zu Betrag' });
     expect(icon.closest('th')).toHaveTextContent('Betrag');
     fireEvent.mouseOver(icon);
     expect(await screen.findByText(help)).toBeInTheDocument();
+  });
+
+  it('lets the keyboard reach the help of a column that does not sort: the icon has the name "Erklärung zu <Spaltentitel>" (PG-12, A-2)', async () => {
+    const help = 'Betrag: der gebuchte Betrag der Buchung.';
+    const config = makeConfig({
+      columns: [
+        { field: 'name', name: 'Name', type: 'text' },
+        { field: 'amount', name: 'Betrag', type: 'amount', sortable: false, help },
+      ],
+    });
+    renderWithEui(<ListTable config={config} items={items} />);
+    const icon = screen.getByRole('button', { name: 'Erklärung zu Betrag' });
+    expect(icon).toHaveAttribute('tabindex', '0');
+    act(() => icon.focus());
+    expect(icon).toHaveFocus();
+    expect(await screen.findByRole('tooltip')).toHaveTextContent(help);
+    await waitFor(() => expect(icon).toHaveAccessibleDescription(help));
+  });
+
+  it('lets the keyboard reach the help of a column that sorts: the definition describes the sort button (PG-12)', async () => {
+    const help = 'Betrag: der gebuchte Betrag der Buchung.';
+    const config = makeConfig({
+      columns: [
+        { field: 'name', name: 'Name', type: 'text' },
+        { field: 'amount', name: 'Betrag', type: 'amount', help },
+      ],
+    });
+    renderWithEui(<ListTable config={config} items={items} />);
+    // The icon is in the sort button and has no name of its own: the name of the button is the title.
+    expect(screen.queryByRole('button', { name: /Erklärung/ })).not.toBeInTheDocument();
+    const button = within(screen.getByRole('columnheader', { name: /Betrag/ })).getByRole('button', { name: 'Betrag' });
+    act(() => button.focus());
+    expect(button).toHaveFocus();
+    expect(await screen.findByRole('tooltip')).toHaveTextContent(help);
+    await waitFor(() => expect(button).toHaveAccessibleDescription(help));
+  });
+
+  it('gives the help icon its name in a table without a sort: no title is a sort button', () => {
+    const help = 'Betrag: der gebuchte Betrag der Buchung.';
+    const config = makeConfig({
+      defaultSort: undefined,
+      columns: [
+        { field: 'name', name: 'Name', type: 'text' },
+        { field: 'amount', name: 'Betrag', type: 'amount', help },
+      ],
+    });
+    renderWithEui(<ListTable config={config} items={items} />);
+    expect(screen.getByRole('button', { name: 'Erklärung zu Betrag' })).toHaveAttribute('tabindex', '0');
   });
 
   it('shows a status with a tooltip on an element that the keyboard reaches (HS-3, PG-12)', async () => {

@@ -193,13 +193,28 @@ describe('tab "Forecast": lists', () => {
     expect(screen.getByText('1–7 von 7 Monaten')).toBeInTheDocument();
     expect(cellsOf(rows()[0])).toEqual(['Dezember 2026', `1.520${NBSP}€`, `252${NBSP}€`, `1.268${NBSP}€`]);
     expect(cellsOf(rows()[1])).toEqual(['Jänner 2027', `1.150${NBSP}€`, `0${NBSP}€`, `1.150${NBSP}€`]);
-    // H-4 to H-6: a question-mark icon with a tooltip that starts with the term.
-    await userEvent.hover(screen.getByRole('button', { name: 'Erklärung' }));
-    expect(
-      await screen.findByText(
-        'Im Forecast: das Budget minus die schon gebuchten Ausgaben des Monats. Der Forecast verteilt den Betrag gleichmäßig auf die restlichen Tage.',
-      ),
-    ).toBeInTheDocument();
+  });
+
+  // H-4 to H-6: a question-mark icon with a tooltip that starts with the term (spec #450, "Definitions").
+  it.each([
+    ['prognose/zahlungen/6', 'Kontostand danach', 'Kontostand danach: der erwartete Stand des Girokontos nach dieser Zahlung. Eine bezahlte Zahlung hat keinen Wert.'],
+    ['prognose/variabel/6', 'Budget', 'Budget: die Summe der Budgets des Monats für alle Kategorien ohne Dauerauftrag.'],
+    ['prognose/variabel/6', 'Schon ausgegeben', 'Schon ausgegeben: die gebuchten Ausgaben des Monats in den Kategorien ohne Dauerauftrag, bis heute.'],
+    ['prognose/variabel/6', 'Im Forecast', 'Im Forecast: das Budget minus die schon gebuchten Ausgaben des Monats. Der Forecast verteilt den Betrag gleichmäßig auf die restlichen Tage.'],
+  ])('%s: the icon after "%s" takes the focus and shows the definition', async (path, column, text) => {
+    await renderReport(path);
+    const icon = screen.getByRole('button', { name: `Erklärung zu ${column}` });
+    expect(icon.closest('th')).toHaveTextContent(column);
+    expect(icon).toHaveAttribute('tabindex', '0');
+    await userEvent.hover(icon);
+    expect(await screen.findByRole('tooltip')).toHaveTextContent(text);
+  });
+
+  it('has a help icon only at the columns with a special term', async () => {
+    await renderReport('prognose/zahlungen/6');
+    expect(screen.getAllByRole('button', { name: /^Erklärung zu / }).map((icon) => icon.getAttribute('aria-label'))).toEqual([
+      'Erklärung zu Kontostand danach',
+    ]);
   });
 
   it('shows the empty state for a book without a schedule; the control of the horizon stays (ST-1, ST-2)', async () => {

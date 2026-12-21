@@ -86,8 +86,12 @@ export interface ListColumn<T> extends SearchColumn<T> {
   visible?: boolean;
   /**
    * The explanation of the column: a question-mark icon with this tooltip next to the title
-   * (PG-5, H-4). Start with the full term and write fewer than 40 words (H-5, H-6).
-   * In a sortable column, EUI shows the tooltip on the whole title and no icon button.
+   * (PG-5, H-4). Take the text of a term from `tooltipText()` of src/help/terms.ts: it starts with
+   * the full term and has fewer than 40 words (H-5, H-6). The keyboard reaches the tooltip (PG-12):
+   * - A column that does not sort: the icon takes the focus. Its accessible name is "Erklärung zu
+   *   <Spaltentitel>".
+   * - A column that sorts: EUI shows the tooltip on the sort button of the title. The tooltip is
+   *   the accessible description of that button.
    */
   help?: string;
   /**

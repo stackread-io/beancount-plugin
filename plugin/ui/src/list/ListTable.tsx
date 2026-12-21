@@ -246,13 +246,15 @@ export function ListTable<T extends object>({
     return map;
   }, [expandedRow, pageItems, expandedIds]);
 
+  // Without a sort, the table has no `sorting` prop, and no column title is a sort button.
+  const hasSort = sort !== undefined;
   // Columns. The first 2 row actions are primary; EUI puts more actions into the "…" menu (PG-10).
   const columns: Array<EuiBasicTableColumn<T>> = useMemo(() => {
     const link: ItemLink<T> | undefined = onOpenItem ? { idOf, onOpen: onOpenItem } : undefined;
     const dataColumns = config.columns
       .filter((column) => !hiddenColumns.has(column.field))
       .map((column) =>
-        toEuiColumn(column, config.status, euiTheme.colors, column.field === config.linkField ? link : undefined),
+        toEuiColumn(column, config.status, euiTheme.colors, column.field === config.linkField ? link : undefined, hasSort),
       );
     // The expand button is the last column, after the actions, as in the example of
     // components/tables/basic/ ("Expanding rows").
@@ -313,7 +315,7 @@ export function ListTable<T extends object>({
       },
       ...expanderColumns,
     ];
-  }, [config, hiddenColumns, euiTheme, hasSelection, expandedIds, onOpenItem]);
+  }, [config, hiddenColumns, euiTheme, hasSelection, expandedIds, onOpenItem, hasSort]);
 
   // A click on a row opens its details (PT-8). A click on a control of the row (check box, link,
   // action) does its own task. The keyboard uses the link of the row (PG-12).

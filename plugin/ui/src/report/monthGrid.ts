@@ -137,7 +137,6 @@ export function monthGridConfig(book: Book, kind: CategoryKind, rows: CategoryRo
           ? undefined
           : `${formatMonth(`${book.year}-${String(running).padStart(2, '0')}`)} ist der laufende Monat. Seine Spalte hat einen grauen Hintergrund.`,
       terms: {
-        label: 'Begriffe',
         items: [
           { term: words.booked, definition: `Die gebuchten ${words.measure} bis heute.` },
           { term: BUDGET_LABEL, definition: 'Der Betrag für das ganze Jahr.' },

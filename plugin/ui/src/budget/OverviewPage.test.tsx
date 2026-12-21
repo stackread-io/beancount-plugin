@@ -193,8 +193,8 @@ describe('OverviewView: terms (H-25 to H-27)', () => {
     renderWithEui(<OverviewView data={demo()} />);
     await user.click(screen.getByRole('button', { name: 'Begriffe anzeigen' }));
     const dialog = await screen.findByRole('dialog');
-    // H-26: the popover title uses the words of the link.
-    expect(within(dialog).getByText('Begriffe anzeigen')).toBeInTheDocument();
+    // Q12b of spec #450: the popover title is the noun "Begriffe".
+    expect(within(dialog).getByText('Begriffe')).toBeInTheDocument();
     expect(within(dialog).getAllByRole('term').map((term) => term.textContent)).toEqual([
       'Budget',
       'Ausgegeben',

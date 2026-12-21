@@ -152,7 +152,6 @@ describe('monthGridConfig', () => {
 
   it('has the 4 terms of the popover "Begriffe" for the expenses and the income (H-26)', () => {
     const terms = monthGridConfig(book, 'expense', expenses, 'booked').texts.terms!;
-    expect(terms.label).toBe('Begriffe');
     expect(terms.items).toEqual([
       { term: 'Ausgegeben', definition: 'Die gebuchten Ausgaben bis heute.' },
       { term: 'Budget', definition: 'Der Betrag für das ganze Jahr.' },

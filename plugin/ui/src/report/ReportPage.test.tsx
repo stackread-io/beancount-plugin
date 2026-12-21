@@ -385,7 +385,7 @@ describe('ReportView: year grid of the tabs "Ausgaben" and "Einnahmen" (PT-13)',
   it('opens the popover "Begriffe" with the 4 terms (H-25 to H-27)', async () => {
     const user = userEvent.setup();
     await renderReport(demo(), 'ausgaben');
-    await user.click(screen.getByRole('button', { name: 'Begriffe' }));
+    await user.click(screen.getByRole('button', { name: 'Begriffe anzeigen' }));
     const popover = await screen.findByRole('dialog');
     expect(within(popover).getAllByRole('term').map((term) => term.textContent)).toEqual([
       'Ausgegeben',
